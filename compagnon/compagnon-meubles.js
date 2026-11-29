@@ -2,12 +2,14 @@
 // Maquette de la refonte de la maison (étape 1) : la pièce en vue isométrique, dans le trait du Donjon
 // (contour sombre, formes arrondies, ombres en aplat ; pas de dégradé, pas de pixel art).
 // Tout se calcule d'après la taille de la pièce (piece.l × piece.p cases) : rien n'est écrit en dur pour 6 × 6.
-// Les objets sont placés en cases (i, j) et ont deux orientations (o = 0, ou o = 1 = le miroir).
+// Les objets sont placés en cases (i, j) et ont deux orientations (o = 0, ou o = 1 = le miroir) ;
+// les objets marqués « quatre » (les sièges) pivotent sur quatre côtés : o = 2 et 3 les montrent de dos.
 // La « caméra » est le viewBox du SVG : zoomer ou se déplacer ne change que lui.
 //
 // Repère : origine (0, 0) au coin du fond ; i va vers la droite et l'avant, j vers la gauche et l'avant, z vers le haut.
 // Mur droit = plan j = 0 (le long de i) ; mur gauche = plan i = 0 (le long de j).
-// Objet au sol : (i, j) = coin du fond de son emprise ; o = 1 échange la largeur et la profondeur (miroir).
+// Objet au sol : (i, j) = coin du fond de son emprise ; o = 1 échange la largeur et la profondeur (miroir) ;
+// o = 2 = o = 0 tourné d'un demi-tour, o = 3 = o = 1 tourné d'un demi-tour (l'objet regarde vers le fond de la pièce).
 // Objet au mur : o = 0 sur le mur droit (i = position le long du mur), o = 1 sur le mur gauche (j = position) ; z = hauteur du bas.
 // Objet au plafond : (i, j) comme au sol.
 
@@ -79,14 +81,50 @@ var CPM = (function () {
   }
 
   // Contexte de dessin d'un objet : P(u, v, z) en coordonnées propres de l'objet (u le long de sa largeur, v de sa profondeur)
-  function contexte(i, j, o, z, H, env) {
+  // o = 2 ou 3 (objet vu de dos) : il faut sa largeur w et sa profondeur d ; les faces visibles sont alors celles du côté
+  // u = 0 et v = 0, et les morceaux du dessin sont remis dans l'ordre de profondeur (tri, voir morceau et trier).
+  function contexte(i, j, o, z, H, env, w, d) {
+    o = o || 0; var W = w || 1, D = d || 1;
     return {
-      o: o, z: z || 0, H: H || HAUTEUR, env: env || {},
-      P: function (u, v, w) { return o ? proj(i + v, j + u, w) : proj(i + u, j + v, w); },
-      // Couleur d'une face selon sa direction dans la pièce : face « +u » ou « +v »
-      faceU: function (c) { return o ? nuance(c, -0.2) : c; },
-      faceV: function (c) { return o ? c : nuance(c, -0.2); }
+      o: o, inv: o >= 2, tri: o >= 2, z: z || 0, H: H || HAUTEUR, env: env || {},
+      P: function (u, v, h) {
+        if (o === 1) return proj(i + v, j + u, h);
+        if (o === 2) return proj(i + W - u, j + D - v, h);
+        if (o === 3) return proj(i + D - v, j + W - u, h);
+        return proj(i + u, j + v, h);
+      },
+      // Couleur d'une face selon sa direction dans la pièce : face « u » ou « v » (celle qu'on voit)
+      faceU: function (c) { return o % 2 ? nuance(c, -0.2) : c; },
+      faceV: function (c) { return o % 2 ? c : nuance(c, -0.2); }
     };
+  }
+  // Un morceau du dessin, avec la boîte (u0, v0, z0, u1, v1, z1) qu'il occupe : sert à le remettre à sa place quand l'objet est vu de dos
+  function morceau(k, b, s) { return k.tri ? '\u0001' + b.map(function (x) { return Math.round(x * 1000) / 1000; }).join(',') + '\u0002' + s + '\u0003' : s; }
+  // Ordre de profondeur des morceaux d'un objet vu de dos (de face, l'ordre écrit dans le dessin est déjà le bon).
+  // Vu de dos, le fond de l'objet est du côté des u et des v grands : on dessine d'abord ce qui est loin et ce qui est bas.
+  // Ce qui n'est pas dans un morceau reste collé au morceau d'avant (l'ombre au sol, écrite en premier, reste dessous).
+  function trier(s) {
+    if (s.indexOf('\u0001') < 0) return s;
+    var tete = '', l = [], re = /\u0001([^\u0002]*)\u0002([\s\S]*?)\u0003/g, m, fin = 0;
+    while ((m = re.exec(s))) {
+      var avant = s.slice(fin, m.index);
+      if (l.length) l[l.length - 1].s += avant; else tete += avant;
+      l.push({ b: m[1].split(',').map(Number), s: m[2] });
+      fin = re.lastIndex;
+    }
+    if (l.length) l[l.length - 1].s += s.slice(fin); else tete += s.slice(fin);
+    var e = 0.002;
+    function avantB(a, b) { a = a.b; b = b.b; return a[0] >= b[3] - e || a[1] >= b[4] - e || a[5] <= b[2] + e; }   // a se dessine avant b
+    function doit(a, b) { return avantB(a, b) && !avantB(b, a); }
+    var sortie = tete;
+    while (l.length) {
+      var k = 0;
+      for (var x = 0; x < l.length; x++) {
+        if (!l.some(function (y, n) { return n !== x && doit(y, l[x]); })) { k = x; break; }
+      }
+      sortie += l.splice(k, 1)[0].s;
+    }
+    return sortie;
   }
   // Repère à plat sur une face : origine (u, v, z), axe x et axe y (vecteurs d'une case), en unités locales (40 par case)
   function plan(k, o3, ax3, ay3) {
@@ -94,17 +132,21 @@ var CPM = (function () {
     return matrice(o, k.P(o3[0] + ax3[0], o3[1] + ax3[1], o3[2] + ax3[2]), k.P(o3[0] + ay3[0], o3[1] + ay3[1], o3[2] + ay3[2]));
   }
   // Pavé aux coins adoucis : dessus clair, deux faces visibles
+  // (vu de dos, les faces visibles sont celles du côté u et du côté v, pas u + du et v + dv)
   function boite(k, u, v, z, du, dv, dz, c, r) {
-    var P = k.P, rr = r == null ? 1.6 : r;
-    return poly([P(u + du, v, z), P(u + du, v + dv, z), P(u + du, v + dv, z + dz), P(u + du, v, z + dz)], k.faceU(c), rr) +
-           poly([P(u, v + dv, z), P(u + du, v + dv, z), P(u + du, v + dv, z + dz), P(u, v + dv, z + dz)], k.faceV(c), rr) +
-           poly([P(u, v, z + dz), P(u + du, v, z + dz), P(u + du, v + dv, z + dz), P(u, v + dv, z + dz)], nuance(c, 0.16), rr);
+    var P = k.P, rr = r == null ? 1.6 : r, fu = k.inv ? u : u + du, fv = k.inv ? v : v + dv;
+    return morceau(k, [u, v, z, u + du, v + dv, z + dz],
+      poly([P(fu, v, z), P(fu, v + dv, z), P(fu, v + dv, z + dz), P(fu, v, z + dz)], k.faceU(c), rr) +
+      poly([P(u, fv, z), P(u + du, fv, z), P(u + du, fv, z + dz), P(u, fv, z + dz)], k.faceV(c), rr) +
+      poly([P(u, v, z + dz), P(u + du, v, z + dz), P(u + du, v + dv, z + dz), P(u, v + dv, z + dz)], nuance(c, 0.16), rr));
   }
   // Coussin : un pavé très arrondi, avec une couture
   function coussin(k, u, v, z, du, dv, dz, c) {
-    var P = k.P;
-    return boite(k, u, v, z, du, dv, dz, c, 4.5) +
+    var P = k.P, tri = k.tri; k.tri = false;
+    var s = boite(k, u, v, z, du, dv, dz, c, 4.5) +
       ligne([P(u + 0.12, v + dv * 0.5, z + dz), P(u + du - 0.12, v + dv * 0.5, z + dz)], nuance(c, -0.18), 1, ' opacity="0.6"');
+    k.tri = tri;
+    return morceau(k, [u, v, z, u + du, v + dv, z + dz], s);
   }
   // Cylindre (r en cases) ; r2 = rayon du haut (tronc de cône) ; dessus visible
   function cylindre(k, u, v, z, r, h, c, r2, dessus) {
@@ -195,25 +237,25 @@ var CPM = (function () {
   // rayon : meubles ou deco (onglets du mode Arranger) ; t : teinte par défaut (nuancier ou couleur) ; z : hauteur du bas (mur)
   // usage : ce que le compagnon y fait (pour plus tard) ; dessin(k, t) en coordonnées propres de l'objet
   var MEUBLES = {
-    canape: { nom: 'Canapé', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 1.05, t: 'sauge', usage: 'sieste',
+    canape: { nom: 'Canapé', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 1.05, t: 'sauge', usage: 'sieste', quatre: true,
       dessin: function (k, t) {
         var s = '', pied = BOIS_S;
         [[0.1, 0.12], [1.78, 0.12], [0.1, 0.78], [1.78, 0.78]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.12, 0.1, 0.14, pied, 1); });
         s += boite(k, 0, 0, 0.14, 2, 1, 0.26, nuance(t, -0.06), 2.5);
         s += boite(k, 0, 0, 0.4, 2, 0.3, 0.62, t, 4);
-        s += coussin(k, 0.3, 0.22, 0.62, 0.68, 0.16, 0.34, nuance(t, 0.1));
-        s += coussin(k, 1.02, 0.22, 0.62, 0.68, 0.16, 0.34, nuance(t, 0.1));
+        s += coussin(k, 0.3, 0.3, 0.6, 0.68, 0.16, 0.34, nuance(t, 0.1));
+        s += coussin(k, 1.02, 0.3, 0.6, 0.68, 0.16, 0.34, nuance(t, 0.1));
         s += boite(k, 0, 0.3, 0.4, 0.26, 0.7, 0.34, t, 4);
         s += coussin(k, 0.26, 0.3, 0.4, 0.74, 0.68, 0.18, nuance(t, 0.06));
         s += coussin(k, 1.0, 0.3, 0.4, 0.74, 0.68, 0.18, nuance(t, 0.06));
         s += boite(k, 1.74, 0.3, 0.4, 0.26, 0.7, 0.34, t, 4);
         // un petit coussin de couleur
         var c = k.P(0.5, 0.45, 0.8);
-        s += '<path d="M' + n1(c[0] - 9) + ' ' + n1(c[1] + 6) + ' Q' + n1(c[0] - 11) + ' ' + n1(c[1] - 8) + ' ' + n1(c[0] - 1) + ' ' + n1(c[1] - 11) + ' Q' + n1(c[0] + 9) + ' ' + n1(c[1] - 8) + ' ' + n1(c[0] + 8) + ' ' + n1(c[1] + 4) +
-          ' Q' + n1(c[0]) + ' ' + n1(c[1] + 10) + ' ' + n1(c[0] - 9) + ' ' + n1(c[1] + 6) + 'Z" fill="#d8a73a" stroke="' + O + '" stroke-width="' + EP + '"/>';
+        s += morceau(k, [0.3, 0.46, 0.6, 0.7, 0.56, 1], '<path d="M' + n1(c[0] - 9) + ' ' + n1(c[1] + 6) + ' Q' + n1(c[0] - 11) + ' ' + n1(c[1] - 8) + ' ' + n1(c[0] - 1) + ' ' + n1(c[1] - 11) + ' Q' + n1(c[0] + 9) + ' ' + n1(c[1] - 8) + ' ' + n1(c[0] + 8) + ' ' + n1(c[1] + 4) +
+          ' Q' + n1(c[0]) + ' ' + n1(c[1] + 10) + ' ' + n1(c[0] - 9) + ' ' + n1(c[1] + 6) + 'Z" fill="#d8a73a" stroke="' + O + '" stroke-width="' + EP + '"/>');
         return ombreSol(k, 0, 0, 2, 1) + s;
       } },
-    fauteuil: { nom: 'Fauteuil', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.05, t: 'terracotta', usage: 'sieste',
+    fauteuil: { nom: 'Fauteuil', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.05, t: 'terracotta', usage: 'sieste', quatre: true,
       dessin: function (k, t) {
         var s = '';
         [[0.12, 0.14], [0.78, 0.14], [0.12, 0.78], [0.78, 0.78]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.1, 0.14, BOIS_S, 1); });
@@ -516,11 +558,11 @@ var CPM = (function () {
         [[-5, -2, '#c25b4a'], [4, -3, '#e8a33a'], [0, -6.5, '#6cae5c']].forEach(function (a) { s += rond(f[0] + a[0], f[1] + a[1], 3.6, a[2]); });
         return s;
       } },
-    chaise: { nom: 'Chaise', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.1, t: 'miel', chez: 'cuisine', usage: 'sieste',
+    chaise: { nom: 'Chaise', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.1, t: 'miel', chez: 'cuisine', usage: 'sieste', quatre: true,
       dessin: function (k, t) {
         var s = ombreSol(k, 0.2, 0.2, 0.6, 0.6), b = nuance(t, -0.15);
         [[0.22, 0.22], [0.7, 0.22], [0.22, 0.7], [0.7, 0.7]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.08, 0.08, 0.45, b, 1); });
-        s += boite(k, 0.22, 0.2, 0.45, 0.08, 0.08, 0.58, b, 1) + boite(k, 0.7, 0.2, 0.45, 0.08, 0.08, 0.58, b, 1);
+        s += boite(k, 0.22, 0.2, 0.52, 0.08, 0.08, 0.51, b, 1) + boite(k, 0.7, 0.2, 0.52, 0.08, 0.08, 0.51, b, 1);
         s += boite(k, 0.2, 0.18, 0.66, 0.6, 0.08, 0.07, t, 1.5) + boite(k, 0.2, 0.18, 0.88, 0.6, 0.1, 0.16, t, 2);
         s += boite(k, 0.18, 0.18, 0.45, 0.64, 0.64, 0.07, t, 2) + coussin(k, 0.24, 0.3, 0.52, 0.52, 0.46, 0.07, '#c25b4a');
         return s;
@@ -734,7 +776,7 @@ var CPM = (function () {
         [[-10, 2], [9, 1], [2, 13], [-3, -21], [17, -10]].forEach(function (p) { s += rond(x + p[0], y + p[1], 2.6, '#e03131', 0.8); });
         return s;
       } },
-    banc: { nom: 'Banc', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 1.05, t: 'miel', chez: 'jardin', lieu: 'partout', usage: 'sieste',
+    banc: { nom: 'Banc', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 1.05, t: 'miel', chez: 'jardin', lieu: 'partout', usage: 'sieste', quatre: true,
       dessin: function (k, t) {
         var s = ombreSol(k, 0.1, 0.2, 1.8, 0.65), fer = '#3a3b40';
         [[0.18, 0.28], [1.72, 0.28], [0.18, 0.74], [1.72, 0.74]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.08, 0.45, fer, 1); });
@@ -1181,10 +1223,14 @@ var CPM = (function () {
   }
 
   // ---------- Emprise, collisions ----------
+  // Orientation d'un objet : 0 à 3 pour un objet qui pivote sur quatre côtés, sinon 0 ou 1
+  function sens(ob) { var m = MEUBLES[ob.m], o = Math.round(ob.o || 0); return m && m.quatre && m.plan === 'sol' ? ((o % 4) + 4) % 4 : (o ? 1 : 0); }
+  // Orientation suivante (bouton Pivoter / Retourner) : quart de tour pour un objet « quatre », miroir pour les autres
+  function tourner(ob) { var m = MEUBLES[ob.m]; return m && m.quatre && m.plan === 'sol' ? (sens(ob) + 1) % 4 : (ob.o ? 0 : 1); }
   function emprise(ob) {
     var m = MEUBLES[ob.m];
     if (m.plan === 'mur') return { k0: ob.o ? ob.j : ob.i, k1: (ob.o ? ob.j : ob.i) + m.w, z0: ob.z, z1: ob.z + m.h, mur: ob.o };
-    var w = ob.o ? m.d : m.w, d = ob.o ? m.w : m.d;
+    var o = sens(ob), w = o % 2 ? m.d : m.w, d = o % 2 ? m.w : m.d;
     return { i0: ob.i, j0: ob.j, i1: ob.i + w, j1: ob.j + d };
   }
   // L'objet tient-il dans la pièce sans toucher les autres ? (le compagnon compte comme un objet de 1 × 1)
@@ -1246,8 +1292,9 @@ var CPM = (function () {
     var m = MEUBLES[ob.m]; if (!m) return '';
     var t = teinte(ob.t || m.t), k;
     if (m.plan === 'mur') k = ob.o ? contexte(0, ob.j, 1, ob.z, H, env) : contexte(ob.i, 0, 0, ob.z, H, env);
-    else k = contexte(ob.i, ob.j, ob.o ? 1 : 0, 0, H, env);
-    return m.dessin(k, t, ob);
+    else k = contexte(ob.i, ob.j, sens(ob), 0, H, env, m.w, m.d);
+    var s = m.dessin(k, t, ob);
+    return k.tri ? trier(s) : s;
   }
   // Valeurs par défaut de l'habillage (une pièce d'avant n'a pas tous les champs)
   function habillage(piece) {
@@ -1298,7 +1345,7 @@ var CPM = (function () {
     var lampes = [];
     if (nuit) piece.objets.forEach(function (ob, n) {
       var L = lumiereDe(ob); if (!L) return;
-      var k = contexte(ob.i, ob.j, ob.o ? 1 : 0, 0, H), z = L.zH != null ? H + L.zH : L.z, c = L.c || amb.lampe;
+      var mo = MEUBLES[ob.m], k = contexte(ob.i, ob.j, sens(ob), 0, H, null, mo && mo.w, mo && mo.d), z = L.zH != null ? H + L.zH : L.z, c = L.c || amb.lampe;
       lampes.push({ n: n, pt: k.P(L.u, L.v, z), sol: k.P(L.u, L.v, 0), r: L.r * TW, c: c });
       s += '<radialGradient id="' + id + '-gl' + n + '"><stop offset="0" stop-color="' + c + '" stop-opacity="0.85"/><stop offset="0.45" stop-color="' + c + '" stop-opacity="0.35"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>' +
         '<radialGradient id="' + id + '-gm' + n + '"><stop offset="0" stop-color="#000" stop-opacity="0.9"/><stop offset="0.5" stop-color="#000" stop-opacity="0.45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>';
@@ -1482,7 +1529,7 @@ var CPM = (function () {
     PIECES: PIECES, pieceDepart: pieceDepart, vaDans: vaDans, HABILLAGES: HABILLAGES, habGratuit: habGratuit, semaine: semaine, vitrine: vitrine, TOUJOURS: TOUJOURS, enPot: function (aid) { return !!PLANTES_POT[aid]; },
     PLINTHES: PLINTHES, AMBIANCES: AMBIANCES, VUES: VUES, vueOuverte: vueOuverte, vueFenetre: vueFenetre, habillage: habillage, saisonDe: saisonDe, tuileFinition: tuileFinition, tuileVue: tuileVue,
     proj: proj, versSol: versSol, versMur: versMur, nuance: nuance, teinte: teinte,
-    emprise: emprise, placeLibre: placeLibre, caseOccupee: caseOccupee,
+    emprise: emprise, sens: sens, tourner: tourner, placeLibre: placeLibre, caseOccupee: caseOccupee,
     bornes: bornes, camera: camera, scene: scene, vignette: vignette, tuile: tuile,
     objetDeco: objetDeco, nomObjet: nomObjet, nomDeco: nomDeco, PICTO_DECO: PICTO_DECO,
     // outils de dessin, prêtés au quartier de la Vallée (même trait que la maison)

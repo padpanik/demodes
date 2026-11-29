@@ -310,7 +310,7 @@ var QQ = (function () {
         return;
       }
       if (!K.MEUBLES[ob.m]) return;
-      var w = versMonde(L, ob.u, ob.v), o2 = L.o ? (ob.o ? 0 : 1) : (ob.o || 0);
+      var w = versMonde(L, ob.u, ob.v), o2 = L.o ? ((ob.o || 0) ^ 1) : (ob.o || 0);   // la parcelle en miroir : 0 ↔ 1, 2 ↔ 3
       var x = { m: ob.m, i: w[0], j: w[1], o: o2, t: ob.t };
       var mm = K.MEUBLES[ob.m], lu = mm.w || 1, lv = mm.d || 1;
       el.push({ cle: cle(L, ob.u + lu / 2, ob.v + lv / 2), s: '<g class="qd-obj" data-lot="' + L.n + '">' + K.dessinObjet(x, 2.6, { nuit: op.nuit }) + '</g>', lueurs: op.nuit && mm.lumiere ? [P(ob.u + 0.5, ob.v + 0.5, mm.lumiere.z || 1)] : [] });

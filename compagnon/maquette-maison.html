@@ -246,7 +246,7 @@
       <div class="outils-m">
         <template v-if="objetChoisi">
           <div class="nom"><b>{{ MEUBLES[objetChoisi.m].nom }}</b><small>{{ aideChoisi }}</small></div>
-          <button class="outil" @click="retourner" v-html="ico('retourner', 18) + 'Retourner'"></button>
+          <button class="outil" @click="retourner" v-html="MEUBLES[objetChoisi.m].quatre ? ico('pivoter', 18) + 'Pivoter' : ico('retourner', 18) + 'Retourner'"></button>
           <button class="outil" :class="{ on: teintesOuvertes }" @click="teintesOuvertes = !teintesOuvertes" v-html="ico('teinte', 18) + 'Teinte'"></button>
           <button class="outil" @click="ranger" v-html="ico('ranger', 18) + 'Ranger'"></button>
         </template>
@@ -378,6 +378,7 @@
       meubles: '<path d="M6.5 11V8a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v3"/><path d="M4 12.5a2 2 0 0 1 4 0V15h8v-2.5a2 2 0 0 1 4 0V18H4z"/><path d="M6 18v2M18 18v2"/>',
       deco: '<rect x="4" y="5" width="16" height="13" rx="1.5"/><path d="M4 15.5l4.5-4.5 3.5 3.5 2.5-2.5 5.5 5"/><circle cx="15.5" cy="9" r="1.4"/>',
       habillage: '<rect x="3.5" y="4" width="13.5" height="5.5" rx="1.5"/><path d="M17 6.5h3V12h-8.5v3"/><rect x="10" y="15" width="3" height="5.5" rx="1"/>',
+      pivoter: '<path d="M18.5 9.5A7 7 0 1 0 19 14"/><path d="M19.5 4.5v5h-5"/>',
       retourner: '<path d="M12 3.5v17" stroke-dasharray="2 2.2"/><path d="M9 7.5L4 17h5z"/><path d="M15 7.5l5 9.5h-5z"/>',
       teinte: '<path d="M12 3.5c3 4 6 7 6 10.5a6 6 0 0 1-12 0c0-3.5 3-6.5 6-10.5z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
       ranger: '<path d="M4.5 9h15v10.5h-15z"/><path d="M3 5.5h18V9H3z"/><path d="M10 12.5h4"/>',
@@ -640,7 +641,7 @@
           return true;
         },
         retourner: function () {
-          var ob = this.objetChoisi, m = this.MEUBLES[ob.m], n = Object.assign({}, ob, { o: ob.o ? 0 : 1 });
+          var ob = this.objetChoisi, m = this.MEUBLES[ob.m], n = Object.assign({}, ob, { o: CPM.tourner(ob) });
           if (m.plan === 'mur') { if (n.o) { n.j = ob.i; n.i = 0; } else { n.i = ob.j; n.j = 0; } }
           var essais = [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1]];
           for (var k = 0; k < essais.length; k++) {
