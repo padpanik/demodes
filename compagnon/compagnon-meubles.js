@@ -26,14 +26,18 @@ var CPM = (function () {
     var r = hex(c), cible = f > 0 ? 255 : 0, k = Math.abs(f);
     return '#' + r.map(function (v) { var n = Math.round(v + (cible - v) * k); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
   }
-  // Nuancier commun : une douzaine de teintes choisies pour aller ensemble (murs, sols, meubles)
+  // Nuancier commun : des teintes choisies pour aller ensemble (murs, sols, meubles), rangées par couleur.
+  // 4.50 : douze teintes de plus (demande d'une joueuse : plus de choix de couleurs).
   var NUANCIER = [
-    { id: 'creme', nom: 'Crème', c: '#efe2c8' }, { id: 'sable', nom: 'Sable', c: '#d9bb8c' },
-    { id: 'miel', nom: 'Miel', c: '#c08a52' }, { id: 'moutarde', nom: 'Moutarde', c: '#d8a73a' },
-    { id: 'terracotta', nom: 'Terracotta', c: '#c9733f' }, { id: 'brique', nom: 'Brique', c: '#a8483a' },
-    { id: 'prune', nom: 'Prune', c: '#7d4a6b' }, { id: 'nuit', nom: 'Bleu nuit', c: '#3d5378' },
-    { id: 'ardoise', nom: 'Bleu gris', c: '#7f9bb0' }, { id: 'sauge', nom: 'Sauge', c: '#8faa86' },
-    { id: 'foret', nom: 'Forêt', c: '#4f6e4a' }, { id: 'chocolat', nom: 'Chocolat', c: '#6b4a35' }
+    { id: 'blanc', nom: 'Blanc cassé', c: '#f6f1e7' }, { id: 'creme', nom: 'Crème', c: '#efe2c8' }, { id: 'sable', nom: 'Sable', c: '#d9bb8c' },
+    { id: 'citron', nom: 'Citron', c: '#ecd26a' }, { id: 'moutarde', nom: 'Moutarde', c: '#d8a73a' }, { id: 'miel', nom: 'Miel', c: '#c08a52' },
+    { id: 'peche', nom: 'Pêche', c: '#eeb08c' }, { id: 'terracotta', nom: 'Terracotta', c: '#c9733f' }, { id: 'corail', nom: 'Corail', c: '#de7a6a' },
+    { id: 'brique', nom: 'Brique', c: '#a8483a' }, { id: 'rose', nom: 'Rose poudré', c: '#e3b3b8' }, { id: 'framboise', nom: 'Framboise', c: '#b84a6a' },
+    { id: 'prune', nom: 'Prune', c: '#7d4a6b' }, { id: 'lavande', nom: 'Lavande', c: '#a99ac8' }, { id: 'ciel', nom: 'Bleu ciel', c: '#a7c8de' },
+    { id: 'ardoise', nom: 'Bleu gris', c: '#7f9bb0' }, { id: 'nuit', nom: 'Bleu nuit', c: '#3d5378' }, { id: 'canard', nom: 'Bleu canard', c: '#3f7b80' },
+    { id: 'menthe', nom: 'Menthe', c: '#a9d3bd' }, { id: 'sauge', nom: 'Sauge', c: '#8faa86' },
+    { id: 'foret', nom: 'Forêt', c: '#4f6e4a' }, { id: 'gris', nom: 'Gris perle', c: '#b5b0a8' }, { id: 'anthracite', nom: 'Anthracite', c: '#4a4846' },
+    { id: 'chocolat', nom: 'Chocolat', c: '#6b4a35' }
   ];
   var TEINTES = {}; NUANCIER.forEach(function (t) { TEINTES[t.id] = t.c; });
   function teinte(t) { return TEINTES[t] || t || '#c08a52'; }
@@ -519,6 +523,22 @@ var CPM = (function () {
         s += boite(k, 0.22, 0.2, 0.45, 0.08, 0.08, 0.58, b, 1) + boite(k, 0.7, 0.2, 0.45, 0.08, 0.08, 0.58, b, 1);
         s += boite(k, 0.2, 0.18, 0.66, 0.6, 0.08, 0.07, t, 1.5) + boite(k, 0.2, 0.18, 0.88, 0.6, 0.1, 0.16, t, 2);
         s += boite(k, 0.18, 0.18, 0.45, 0.64, 0.64, 0.07, t, 2) + coussin(k, 0.24, 0.3, 0.52, 0.52, 0.46, 0.07, '#c25b4a');
+        return s;
+      } },
+    // 4.50 : une table de cuisine plus grande, avec de la place pour quatre chaises autour (toujours en vente chez Pipa)
+    grandeTable: { nom: 'Grande table', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 1.0, t: 'miel', chez: 'cuisine', usage: 'manger', horsVitrine: true,
+      dessin: function (k, t) {
+        var s = ombreSol(k, 0.08, 0.1, 1.84, 0.8), b = nuance(t, -0.15), P = k.P;
+        [[0.14, 0.16], [1.74, 0.16], [0.14, 0.72], [1.74, 0.72]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.12, 0.12, 0.66, b, 1); });
+        s += boite(k, 0.16, 0.18, 0.56, 1.68, 0.64, 0.08, nuance(t, -0.08), 1);
+        s += boite(k, 0.04, 0.06, 0.66, 1.92, 0.88, 0.08, t, 2.5);
+        // un chemin de table, une corbeille de fruits et une carafe
+        s += poly([P(0.5, 0.06, 0.745), P(1.5, 0.06, 0.745), P(1.5, 0.94, 0.745), P(0.5, 0.94, 0.745)], '#efe2c8', 1, 0.9);
+        s += ligne([P(0.56, 0.06, 0.745), P(0.56, 0.94, 0.745)], '#c25b4a', 1.2) + ligne([P(1.44, 0.06, 0.745), P(1.44, 0.94, 0.745)], '#c25b4a', 1.2);
+        s += cylindre(k, 0.95, 0.5, 0.745, 0.2, 0.07, '#c98d55', 0.26);
+        var f = k.P(0.95, 0.5, 0.86);
+        [[-5, -1, '#c25b4a'], [4, -2, '#e8a33a'], [0, -5.5, '#6cae5c'], [-1, 1.5, '#d8a73a']].forEach(function (a) { s += rond(f[0] + a[0], f[1] + a[1], 3.4, a[2]); });
+        s += cylindre(k, 1.42, 0.42, 0.745, 0.07, 0.22, '#c9d8e2', 0.05);
         return s;
       } },
     gamelle: { nom: 'Gamelles', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 0.3, t: 'brique', chez: 'cuisine', usage: 'manger',
@@ -1042,9 +1062,46 @@ var CPM = (function () {
     return nom ? VLP.g(nom, cx, cy, taille || 24) : rond(cx, cy, (taille || 24) * 0.3, '#e9b949', 1);
   }
   function nomDeco(aid) { var a = typeof CP !== 'undefined' && CP.art ? CP.art(aid) : null; return (a && a.nom) || 'Bibelot'; }
+  // 4.50 (demande d'une joueuse) : les plantes ne sont plus sur un socle, mais dans un pot posé au sol
+  var PLANTES_POT = { cactus: 'cactus', tournesol: 'tournesol', 'val-edelweiss': 'edelweiss' };
+  function plantePot(k, sorte, pot) {
+    var P = k.P, c = P(0.5, 0.5, 0), s = '<ellipse cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" rx="14" ry="7" fill="#000" opacity="0.18"/>';
+    s += cylindre(k, 0.5, 0.5, 0, 0.16, 0.34, pot, 0.21) + cylindre(k, 0.5, 0.5, 0.3, 0.22, 0.07, nuance(pot, 0.1), 0.22);
+    var h = P(0.5, 0.5, 0.37), x = h[0], y = h[1];
+    s += '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="8.5" ry="4.2" fill="#4a3426"/>';
+    function tige(x0, y0, x1, y1, ep) { return '<path d="M' + n1(x0) + ' ' + n1(y0) + ' L' + n1(x1) + ' ' + n1(y1) + '" stroke="' + O + '" stroke-width="' + (ep + 2) + '" stroke-linecap="round"/><path d="M' + n1(x0) + ' ' + n1(y0) + ' L' + n1(x1) + ' ' + n1(y1) + '" stroke="#4f8a46" stroke-width="' + ep + '" stroke-linecap="round"/>'; }
+    function feuille(x0, y0, dx, dy, c) {
+      return '<path d="M' + n1(x0) + ' ' + n1(y0) + ' q' + n1(dx * 0.2 - dy * 0.35) + ' ' + n1(dy * 0.2 + dx * 0.35) + ' ' + n1(dx) + ' ' + n1(dy) + ' q' + n1(-dx * 0.55 + dy * 0.35) + ' ' + n1(-dy * 0.55 - dx * 0.35) + ' ' + n1(-dx) + ' ' + n1(-dy) + 'Z" fill="' + (c || '#5a9a4f') + '" stroke="' + O + '" stroke-width="1.1" stroke-linejoin="round"/>';
+    }
+    if (sorte === 'cactus') {
+      var V = '#5aa860', Vf = '#40854a';
+      s += '<path d="M' + n1(x - 13) + ' ' + n1(y - 22) + ' q0 -6 3.5 -6 t3.5 6 v8 h2.5 v4 h-6 q-3.5 0 -3.5 -4z" fill="' + Vf + '" stroke="' + O + '" stroke-width="1.2"/>';
+      s += '<path d="M' + n1(x + 13) + ' ' + n1(y - 27) + ' q0 -6 -3.5 -6 t-3.5 6 v13 h-2.5 v4 h6 q3.5 0 3.5 -4z" fill="' + Vf + '" stroke="' + O + '" stroke-width="1.2"/>';
+      s += '<path d="M' + n1(x - 6) + ' ' + n1(y) + ' V' + n1(y - 32) + ' q0 -7 6 -7 t6 7 V' + n1(y) + 'z" fill="' + V + '" stroke="' + O + '" stroke-width="1.3"/>';
+      s += ligne([[x - 2, y - 2], [x - 2, y - 35]], '#7cc06a', 1.1) + ligne([[x + 2.5, y - 2], [x + 2.5, y - 34]], Vf, 0.9);
+      [[-3.5, -26], [3.5, -18], [-3.5, -10], [3.5, -31]].forEach(function (p) { s += '<path d="M' + n1(x + p[0]) + ' ' + n1(y + p[1]) + ' l' + (p[0] > 0 ? 2.2 : -2.2) + ' -1" stroke="#f8f0dc" stroke-width="0.8"/>'; });
+      s += rond(x + 1, y - 40, 2.8, '#f783ac', 0.9) + rond(x + 1, y - 40, 1, '#fcc419', 0);
+    } else if (sorte === 'tournesol') {
+      s += tige(x, y - 1, x + 1, y - 42, 2.2) + feuille(x + 0.5, y - 16, -13, -6) + feuille(x + 0.8, y - 25, 12, -7, '#4f8a46');
+      var fx = x + 1, fy = y - 46, p = '';
+      for (var a = 0; a < 360; a += 30) p += '<ellipse cx="' + n1(fx) + '" cy="' + n1(fy - 8.5) + '" rx="3.4" ry="6" transform="rotate(' + a + ' ' + n1(fx) + ' ' + n1(fy) + ')" fill="#fcc419" stroke="' + O + '" stroke-width="1"/>';
+      s += p + rond(fx, fy, 6.5, '#8d5a2b', 1.2) + rond(fx - 1.6, fy - 1.6, 1, '#6b4224', 0) + rond(fx + 1.8, fy + 0.8, 1, '#6b4224', 0) + rond(fx + 0.2, fy + 2.4, 1, '#6b4224', 0);
+    } else {
+      // edelweiss : touffe grise et étoiles blanches
+      s += feuille(x, y - 1, -11, -8, '#8faa86') + feuille(x, y - 1, 11, -9, '#8faa86') + feuille(x, y - 1, -2, -14, '#a3bd9a');
+      [[-7, -20, 5.5], [6, -24, 6], [0, -31, 5]].forEach(function (f) {
+        s += tige(x, y - 3, x + f[0], y + f[1], 1.4);
+        var cx = x + f[0], cy = y + f[1], e = '';
+        for (var b = 0; b < 360; b += 45) e += '<ellipse cx="' + n1(cx) + '" cy="' + n1(cy - f[2] * 0.62) + '" rx="' + n1(f[2] * 0.3) + '" ry="' + n1(f[2] * 0.62) + '" transform="rotate(' + b + ' ' + n1(cx) + ' ' + n1(cy) + ')" fill="#fbf6ec" stroke="' + O + '" stroke-width="0.8"/>';
+        s += e + rond(cx, cy, f[2] * 0.32, '#e9d46a', 0.8);
+      });
+    }
+    return s;
+  }
   Object.assign(MEUBLES, {
     bibelot: { nom: 'Bibelot', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 1.1, t: 'sable', lieu: 'partout', usage: 'bibelot', deco: true,
       dessin: function (k, t, ob) {
+        if (ob && PLANTES_POT[ob.a]) return plantePot(k, PLANTES_POT[ob.a], ob.t ? t : '#c9733f');   // le pot prend la teinte choisie
         var s = ombreSol(k, 0.26, 0.26, 0.48, 0.48), P = k.P;
         s += boite(k, 0.24, 0.24, 0, 0.52, 0.52, 0.08, nuance(t, -0.15), 1.5) + boite(k, 0.3, 0.3, 0.08, 0.4, 0.4, 0.34, t, 1.2) + boite(k, 0.26, 0.26, 0.42, 0.48, 0.48, 0.06, nuance(t, 0.1), 1.2);
         var h = P(0.5, 0.5, 0.48);
@@ -1083,7 +1140,7 @@ var CPM = (function () {
   // ---------- La boutique de Pipa : prix, habillages payants, vitrine de la semaine ----------
   var PRIX = {
     canape: 30, fauteuil: 18, tableBasse: 15, tapis: 12, bibliotheque: 25, commode: 18, lampadaire: 14, plante: 8, pouf: 6, malle: 12, poele: 30,
-    fenetre: 15, tableau: 8, etagere: 8, horloge: 10, suspension: 12, planTravail: 25, cuisiniere: 25, frigo: 30, tableRonde: 15, chaise: 8, gamelle: 6, ustensiles: 6,
+    fenetre: 15, tableau: 8, etagere: 8, horloge: 10, suspension: 12, planTravail: 25, cuisiniere: 25, frigo: 30, tableRonde: 15, grandeTable: 25, chaise: 8, gamelle: 6, ustensiles: 6,
     lit: 30, chevet: 15, armoire: 25, nounours: 8, miroir: 10, tableJeu: 25, arcade: 40, coffreJouets: 12, ballon: 4, cible: 8, vitrine: 25, piedestal: 18, ecu: 10,
     arbre: 20, banc: 15, massif: 8, bassin: 30, lanterne: 12,
     fauteuilBascule: 35, aquarium: 45, cheminee: 60, guirlande: 20, lustre: 40, tapisRond: 25, fontaine: 50, nichoir: 20
@@ -1112,7 +1169,9 @@ var CPM = (function () {
     return a;
   }
   var RARES = melange(Object.keys(MEUBLES).filter(function (id) { return MEUBLES[id].exclusif; }), 11);
-  var COURANTS = melange(Object.keys(MEUBLES).filter(function (id) { return !MEUBLES[id].exclusif && MEUBLES[id].prix; }), 23);
+  var COURANTS = melange(Object.keys(MEUBLES).filter(function (id) { return !MEUBLES[id].exclusif && !MEUBLES[id].horsVitrine && MEUBLES[id].prix; }), 23);
+  // 4.50 : l'essentiel de la cuisine reste toujours en vente, à côté de la vitrine qui tourne (on peut y racheter des chaises)
+  var TOUJOURS = ['chaise', 'grandeTable', 'tableRonde', 'planTravail'];
   var HABS = melange(HABILLAGES.map(function (h) { return h.cle; }), 37);
   function tranche(l, w, n) { var r = []; for (var q = 0; q < n; q++) r.push(l[((w * n + q) % l.length + l.length) % l.length]); return r; }
   // La vitrine d'une semaine : 2 objets rares, 4 courants, 2 habillages
@@ -1420,7 +1479,7 @@ var CPM = (function () {
 
   var kit = {
     TW: TW, TH: TH, ZU: ZU, HAUTEUR: HAUTEUR, MEUBLES: MEUBLES, NUANCIER: NUANCIER, MOTIFS_MUR: MOTIFS_MUR, SOLS: SOLS,
-    PIECES: PIECES, pieceDepart: pieceDepart, vaDans: vaDans, HABILLAGES: HABILLAGES, habGratuit: habGratuit, semaine: semaine, vitrine: vitrine,
+    PIECES: PIECES, pieceDepart: pieceDepart, vaDans: vaDans, HABILLAGES: HABILLAGES, habGratuit: habGratuit, semaine: semaine, vitrine: vitrine, TOUJOURS: TOUJOURS, enPot: function (aid) { return !!PLANTES_POT[aid]; },
     PLINTHES: PLINTHES, AMBIANCES: AMBIANCES, VUES: VUES, vueOuverte: vueOuverte, vueFenetre: vueFenetre, habillage: habillage, saisonDe: saisonDe, tuileFinition: tuileFinition, tuileVue: tuileVue,
     proj: proj, versSol: versSol, versMur: versMur, nuance: nuance, teinte: teinte,
     emprise: emprise, placeLibre: placeLibre, caseOccupee: caseOccupee,

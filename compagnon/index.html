@@ -684,13 +684,13 @@
             <template v-if="objetChoisiM">
               <div class="nom"><b>{{ CPM.nomObjet(objetChoisiM) }}</b><small>{{ aideChoisi }}</small></div>
               <button class="outil" @click="retourner" v-html="ico('retourner', 18) + 'Retourner'"></button>
-              <button v-if="!objetChoisiM.a" class="outil" :class="{ on: teintesOuvertes }" @click="teintesOuvertes = !teintesOuvertes" v-html="ico('teinte', 18) + 'Teinte'"></button>
+              <button v-if="!objetChoisiM.a || CPM.enPot(objetChoisiM.a)" class="outil" :class="{ on: teintesOuvertes }" @click="teintesOuvertes = !teintesOuvertes" v-html="ico('teinte', 18) + 'Teinte'"></button>
               <button class="outil" @click="ranger" v-html="ico('ranger', 18) + 'Ranger'"></button>
             </template>
             <div v-else class="aide-m">Touche un objet de la pièce pour le déplacer, ou choisis-en un ci-dessous pour le poser.</div>
           </div>
           <div v-if="objetChoisiM && teintesOuvertes" class="nuancier-m">
-            <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ on: (objetChoisiM.t || CPM.MEUBLES[objetChoisiM.m].t) === t.id }" :style="{ background: t.c }" :title="t.nom" @click="teindre(t.id)"></button>
+            <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ on: (objetChoisiM.t || (CPM.enPot(objetChoisiM.a) ? 'terracotta' : CPM.MEUBLES[objetChoisiM.m].t)) === t.id }" :style="{ background: t.c }" :title="t.nom" @click="teindre(t.id)"></button>
           </div>
           <section class="panneau-m">
             <nav class="onglets-arr">
@@ -856,6 +856,17 @@
             <div class="articles-m">
               <div v-for="a in articlesPipa" :key="a.id" class="article-m" :class="{ trop: a.prix > etoiles }" @click="achatM = a">
                 <span v-if="a.rare" class="ruban">Rare</span>
+                <span v-if="a.n" class="atoi">×{{ a.n }}</span>
+                <span class="vig" v-html="a.vig"></span>
+                <b>{{ a.nom }}</b>
+                <span class="etiquette-p"><span v-html="ETOILE_P"></span>{{ a.prix }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="etal-m">
+            <h3>Toujours en rayon <small>· pour la cuisine</small></h3>
+            <div class="articles-m">
+              <div v-for="a in articlesToujours" :key="a.id" class="article-m" :class="{ trop: a.prix > etoiles }" @click="achatM = a">
                 <span v-if="a.n" class="atoi">×{{ a.n }}</span>
                 <span class="vig" v-html="a.vig"></span>
                 <b>{{ a.nom }}</b>
@@ -1397,6 +1408,11 @@
           var v = this.vitrineS, M = CPM.MEUBLES, n = this.possedesM;
           return v.rares.map(id => ({ id: id, rare: true })).concat(v.objets.map(id => ({ id: id }))).map(a => ({
             id: a.id, rare: a.rare, genre: 'objet', nom: M[a.id].nom, prix: M[a.id].prix, n: n[a.id] || 0, vig: CPM.vignette(a.id, null, 66), vigG: CPM.vignette(a.id, null, 120) }));
+        },
+        // L'essentiel de la cuisine, toujours en vente (4.50)
+        articlesToujours: function() {
+          var M = CPM.MEUBLES, n = this.possedesM;
+          return CPM.TOUJOURS.map(id => ({ id: id, genre: 'objet', nom: M[id].nom, prix: M[id].prix, n: n[id] || 0, vig: CPM.vignette(id, null, 66), vigG: CPM.vignette(id, null, 120) }));
         },
         habVitrine: function() {
           return this.vitrineS.habillages.map(cle => {
