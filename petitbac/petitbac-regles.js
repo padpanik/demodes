@@ -74,9 +74,25 @@ var PB = (function () {
     return { points: pts, detail: detail };
   }
 
+  // Mots d'exemple pour une catégorie où personne n'a trouvé : jusqu'à n mots de la liste qui commencent par la lettre.
+  // Le choix dépend seulement de « graine » (ex. identifiant de manche + catégorie) : tous les téléphones montrent les mêmes.
+  function exemples(liste, lettre, n, graine) {
+    var mots = String(liste || '').split(',').map(m => m.trim()).filter(m => m && commencePar(m, lettre));
+    var h = 0, g = String(graine || '');
+    for (var i = 0; i < g.length; i++) h = (h * 31 + g.charCodeAt(i)) >>> 0;
+    var choisis = [];
+    while (mots.length && choisis.length < (n || 2)) {
+      h = (h * 1103515245 + 12345) >>> 0;
+      choisis.push(mots.splice(h % mots.length, 1)[0]);
+    }
+    return choisis;
+  }
+  // Passer la lettre : il faut plus de la moitié des joueurs présents
+  function assezPourPasser(nbDemandes, nbPresents) { return nbDemandes * 2 > nbPresents; }
+
   return { CATEGORIES: CATEGORIES, PAR_DEFAUT: PAR_DEFAUT, ALPHABET: ALPHABET, DIFFICILES: DIFFICILES, POINTS: POINTS,
            normaliser: normaliser, sansArticle: sansArticle, cle: cle, commencePar: commencePar,
-           tirerLettre: tirerLettre, valide: valide, compter: compter };
+           tirerLettre: tirerLettre, valide: valide, compter: compter, exemples: exemples, assezPourPasser: assezPourPasser };
 })();
 
 if (typeof module !== 'undefined') module.exports = PB;

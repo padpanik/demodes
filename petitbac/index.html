@@ -41,6 +41,10 @@
     .tete-manche .milieu { flex: 1; min-width: 0; }
     .tete-manche .titre { font-weight: 800; font-size: 1.05em; }
     .tete-manche .sous { font-size: 0.82em; color: #6b7a86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-passer { flex-shrink: 0; border: 1.5px solid #c9d2d9; background: #fff; border-radius: 12px; padding: 5px 9px; font: inherit; font-size: 0.8em; font-weight: 700; color: #3b4b57; cursor: pointer; line-height: 1.1; }
+    .btn-passer small { display: block; font-size: 0.85em; font-weight: 600; color: #6b7a86; }
+    .btn-passer.actif { background: #fff3d6; border-color: #e0b34a; }
+    .exemples { background: #fff8e6; border: 1.5px dashed #e0c070; border-radius: 12px; padding: 8px 10px; margin-bottom: 5px; font-size: 0.88em; color: #5b4a1e; }
     .chrono { width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95em; color: #1d2b36;
               background: conic-gradient(#4a90d9 calc(var(--part, 1) * 360deg), #e3e8ec 0); position: relative; }
     .chrono::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #f3f5f7; }
@@ -184,6 +188,8 @@
               <div class="titre">Manche {{ pub.manche }}/{{ pub.nbManches }}</div>
               <div class="sous">{{ sousTitre }}</div>
             </div>
+            <button v-if="pub.phase === 'ecriture' && peutEcrire" class="btn-passer" :class="{ actif: jeVeuxPasser }" :disabled="connexion !== 'ok'" @click="passerLettre"
+                    :title="'Changer de lettre si plus de la moitié des joueurs le veulent'">{{ jeVeuxPasser ? '✓ Passer' : 'Passer ⏭' }}<small v-if="(pub.passe || []).length">{{ pub.passe.length }}/{{ besoinPasser }}</small></button>
             <div v-if="pub.phase === 'ecriture' || pub.phase === 'stop'" class="chrono" :class="{ urgent: resteSec <= 10 }" :style="{ '--part': partRestante }"><span>{{ resteSec }}</span></div>
           </div>
 
@@ -221,6 +227,7 @@
               <span class="pts" v-if="r.ok">+{{ r.pts }}</span>
               <button v-if="r.t && r.p !== moi && r.lettreOk" class="btn-vote" :class="{ contre: r.monVote }" @click="voter(r.p)">{{ r.monVote ? '👎 Refusé' : '👎' }}</button>
             </div>
+            <div v-if="exemplesVus.length" class="exemples">💡 Personne n'a trouvé. Par exemple : <strong>{{ exemplesVus.join(', ') }}</strong></div>
             <div class="aide-vote">Touche 👎 pour refuser une réponse qui ne va pas. Points provisoires.</div>
             <button class="btn principal btn-large" :class="{ }" @click="basculerPret" :disabled="connexion !== 'ok'">{{ jeSuisPret ? '✓ Prêt · en attente (' + pub.prets.length + '/' + nbConnectes + ')' : 'J\'ai tout vérifié ✓' }}</button>
             <button v-if="role === 'hote'" class="btn" style="margin-top:6px;width:100%" @click="compterPoints">Compter les points maintenant</button>
@@ -267,8 +274,10 @@
           <div class="titre-carte">Règles</div>
           <ul>
             <li>Une lettre est tirée au hasard. Pour chaque catégorie, trouve un mot qui commence par cette lettre (« le », « la », « l' », « un »… ne comptent pas).</li>
+            <li>Lettre trop dure ? Touche <strong>Passer</strong> : si plus de la moitié des joueurs le veulent, une autre lettre est tirée et le chrono repart.</li>
             <li>Le premier qui a tout rempli peut crier <strong>STOP !</strong> : les autres ont encore 3 secondes. Sinon, la manche s'arrête à la fin du chrono.</li>
             <li>Ensuite, chacun vérifie les réponses des autres : une réponse refusée par plus de la moitié des autres joueurs ne compte pas.</li>
+            <li>Si personne n'a trouvé dans une catégorie, le jeu propose un ou deux mots d'exemple pendant la vérification.</li>
             <li>Points : <strong>{{ PB.POINTS.unique }}</strong> pour une réponse que personne d'autre n'a, <strong>{{ PB.POINTS.partage }}</strong> si quelqu'un a la même, <strong>{{ PB.POINTS.seul }}</strong> si tu es le seul à avoir trouvé dans la catégorie, 0 pour une case vide ou refusée.</li>
             <li>Le meilleur total après la dernière manche gagne.</li>
           </ul>
@@ -284,6 +293,7 @@
   <script src="commun.js"></script>
   <script src="etoiles.js"></script>
   <script src="petitbac/petitbac-regles.js"></script>
+  <script src="petitbac/petitbac-exemples.js"></script>
   <script>
     if (!ACCES.memorise()) location.replace('index.html');
 
@@ -300,7 +310,7 @@
       var r = lireStockage('petitbac-reglages') || {};
       return { ordre: ordre.slice(), scores: {}, victoires: {}, phase: 'attente',
                categories: r.categories || PB.PAR_DEFAUT.slice(), duree: r.duree || 120, nbManches: r.nbManches || 5, difficiles: !!r.difficiles,
-               manche: 0, lettre: '', lettres: [], mancheId: null, reste: 0, stopPar: '', progres: {},
+               manche: 0, lettre: '', lettres: [], mancheId: null, reste: 0, stopPar: '', progres: {}, passe: [],
                reponses: {}, votes: {}, prets: [], gains: {}, n: 0 };
     }
 
@@ -396,6 +406,14 @@
                      raison: !t ? '' : !lettreOk ? 'ne commence pas par ' + p.lettre : !ok ? 'refusé par ' + contre.join(', ') : contre.length ? '👎 ' + contre.join(', ') : '' };
           });
         },
+        jeVeuxPasser: function() { return !!this.pub && (this.pub.passe || []).indexOf(this.moi) !== -1; },
+        besoinPasser: function() { return Math.floor(this.nbConnectes / 2) + 1; },
+        // Vérification : si personne n'a de réponse valable dans la catégorie, un ou deux mots d'exemple
+        exemplesVus: function() {
+          var p = this.pub, l = this.reponsesVues;
+          if (!p || p.phase !== 'vote' || !l.length || l.some(r => r.ok)) return [];
+          return PB.exemples(PB_EXEMPLES[p.categories[this.catVue]], p.lettre, 2, p.mancheId + '|' + this.catVue);
+        },
         jeSuisPret: function() { return !!this.pub && this.pub.prets.indexOf(this.moi) !== -1; },
         classement: function() {
           if (!this.pub) return [];
@@ -465,6 +483,7 @@
           this.envoyerJeu({ type: 'STOP', mancheId: this.pub.mancheId });
         },
         voter: function(cible) { this.envoyerJeu({ type: 'VOTE', mancheId: this.pub.mancheId, p: cible, k: this.catVue }); },
+        passerLettre: function() { this.envoyerJeu({ type: 'PASSER', mancheId: this.pub.mancheId, oui: !this.jeVeuxPasser }); },
         basculerPret: function() { this.envoyerJeu({ type: 'PRET', mancheId: this.pub.mancheId, pret: !this.jeSuisPret }); },
         basculerCategorie: function(c) {
           if (this.role !== 'hote' || pubHote.phase !== 'attente') return;
@@ -503,13 +522,14 @@
           pubHote.lettres = [];
           this.nouvelleManche();
         },
-        nouvelleManche: function() {
-          var lettre = PB.tirerLettre(pubHote.lettres, pubHote.difficiles);
+        // passer : la lettre est changée en cours d'écriture (même numéro de manche, grilles vidées, chrono relancé)
+        nouvelleManche: function(passer) {
+          var lettre = PB.tirerLettre(pubHote.lettres, pubHote.difficiles), ancienne = pubHote.lettre;
           pubHote.lettres.push(lettre);
-          Object.assign(pubHote, { phase: 'ecriture', manche: pubHote.manche + 1, lettre: lettre, mancheId: nouvelId(), stopPar: '',
-                                   progres: {}, reponses: {}, votes: {}, prets: [], gains: {} });
+          Object.assign(pubHote, { phase: 'ecriture', manche: pubHote.manche + (passer ? 0 : 1), lettre: lettre, mancheId: nouvelId(), stopPar: '',
+                                   progres: {}, passe: [], reponses: {}, votes: {}, prets: [], gains: {} });
           secret = { mancheId: pubHote.mancheId, reponses: {}, finaux: [], finEcriture: Date.now() + pubHote.duree * 1000, finStop: 0, finCollecte: 0 };
-          this.ajouterLog('Manche ' + pubHote.manche + ' : lettre ' + lettre, true);
+          this.ajouterLog(passer ? 'Lettre ' + ancienne + ' passée : nouvelle lettre ' + lettre : 'Manche ' + pubHote.manche + ' : lettre ' + lettre, true);
           this.publier();
         },
         mancheSuivante: function() {
@@ -587,6 +607,16 @@
               var i = l.indexOf(p);
               if (i === -1) l.push(p); else l.splice(i, 1);
               if (l.length) pubHote.votes[cle] = l; else delete pubHote.votes[cle];
+              this.publier();
+              break;
+            }
+            case 'PASSER': {
+              if (ph !== 'ecriture' || pubHote.ordre.indexOf(p) === -1) return;
+              var l2 = pubHote.passe || (pubHote.passe = []), i2 = l2.indexOf(p);
+              if (m.oui && i2 === -1) l2.push(p);
+              if (!m.oui && i2 !== -1) l2.splice(i2, 1);
+              var pres = this.presents();
+              if (PB.assezPourPasser(l2.filter(x => pres.indexOf(x) !== -1).length, pres.length)) return this.nouvelleManche(true);
               this.publier();
               break;
             }

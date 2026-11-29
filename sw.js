@@ -5,7 +5,7 @@
 //   version mise en ligne est donc visible dès le prochain lancement.
 // Pensez à changer VERSION à chaque mise en ligne (même numéro que dans commun.js et brilliant/index.html).
 
-const VERSION = '4.48';
+const VERSION = '4.49';
 const CACHE = 'desdale-' + VERSION;
 // Au-delà de ce délai sans réponse du réseau, on sert la copie gardée (réseau faible)
 const DELAI_RESEAU = 3000;
@@ -34,6 +34,7 @@ const FICHIERS = [
   './gribouille/gribouille-regles.js',
   './petitbac/',
   './petitbac/petitbac-regles.js',
+  './petitbac/petitbac-exemples.js',
   './agents/',
   './agents/agents-regles.js',
   './quatre/',
