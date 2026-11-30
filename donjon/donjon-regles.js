@@ -329,6 +329,22 @@ var DJ = (function () {
     etageSuivant(e);
     return e;
   }
+  // Traits des monstres (4.54) : chaque élite en a un ; une rencontre ordinaire d'au moins 2 monstres, parfois (sur l'un d'eux).
+  // Leur propre tirage (la graine et l'étage) : le reste de l'étage ne change pas.
+  function donnerTraits(e) {
+    var h = hasard(((e.graine | 0) ^ 0x5bd1e995) + e.etage * 7919), T = D.TRAITS, seul = Object.keys(T).filter(t => !T[t].groupe);
+    var parSalle = {};
+    e.ennemis.forEach(m => { (parSalle[m.salle] = parSalle[m.salle] || []).push(m); });
+    Object.keys(parSalle).sort().forEach(s => {
+      var ms = parSalle[s], rangs = ms.map(m => MONSTRES[m.type].rang || 'normal');
+      if (rangs.indexOf('boss') >= 0) return;
+      if (rangs.indexOf('elite') >= 0) { ms.forEach((m, i) => { if (rangs[i] === 'elite') m.trait = auHasard(seul, h); }); }
+      else if (ms.length >= 2 && h() < D.TRAITS_CHANCE[Math.min(2, e.etage - 1)]) auHasard(ms, h).trait = auHasard(Object.keys(T), h);
+      // En échange de son trait, un peu moins de PV
+      ms.forEach(m => { if (m.trait) { m.pvBase *= D.TRAIT_PV; m.pv = m.pvMax = Math.max(1, Math.round(m.pvMax * D.TRAIT_PV)); } });
+    });
+  }
+  function valTrait(e, m) { var T = m && m.trait && D.TRAITS[m.trait]; return T ? T.n[Math.min(2, Math.max(0, (e.etage || 1) - 1))] : 0; }
   // Le dernier étage : le 3e, ou celui de la faille
   function dernierEtage(e) { return !!e.faille || e.etage >= NB_ETAGES; }
   function etageSuivant(e) {
@@ -341,6 +357,7 @@ var DJ = (function () {
       // Le boss du sanctuaire : on l'affronte sans avoir traversé d'étage, il est un peu moins solide
       if (e.faille && e.faille.sanct && MONSTRES[m.type].rang === 'boss') { var bs = D.BOSS_SANCTUAIRE.find(x => x[0] === m.type), k = bs ? bs[2] : 1; mo.pv = mo.pvMax = Math.round(mo.pvMax * k); mo.pvBase *= k; }
     });
+    donnerTraits(e);
     e.vues[c.depart] = 1;
     Object.values(e.joueurs).forEach((p, i) => {
       var d = DEPARTS[i % DEPARTS.length];
@@ -843,7 +860,7 @@ var DJ = (function () {
     e.vues[voisin] = 1;
     var V = e.salles[voisin];
     if (V.boss) annonce(e, '👑 ' + nomCp(p) + ' entre dans l\'antre de ' + MONSTRES[lieuDe(e).boss].nom + ' !');
-    else if (V.role === 'elite') annonce(e, '⭐ Un élite garde cette pièce…');
+    else if (V.role === 'elite') { var el = e.ennemis.find(m => m.salle === voisin && m.trait); annonce(e, '⭐ Un élite garde cette pièce…' + (el ? ' ' + D.TRAITS[el.trait].ico + ' ' + D.TRAITS[el.trait].nom + ' !' : '')); }
     else if (V.role === 'feu') annonce(e, '🔥 Un feu de camp : on peut s\'y reposer.');
     else if (V.role === 'marchand') annonce(e, '🛒 Un marchand ambulant !');
     else if (V.role === 'defi') annonce(e, '💀 La salle du défi : un second élite et son butin. Rien n\'oblige à l\'affronter.', null, p.nom);
@@ -930,7 +947,7 @@ var DJ = (function () {
     var rang = ms.some(m => MONSTRES[m.type].rang === 'boss') ? 'boss' : ms.some(m => MONSTRES[m.type].rang === 'elite') ? 'elite' : 'normal';
     var c = e.combats[salle] = { id: ++e.seq, salle: salle, tour: 0, joueurs: [], fini: {}, journal: [], fx: [], pret: 0, rang: rang, poussiere: 0 };
     if (e.embuscade === salle) c.embuscade = 1;
-    ms.forEach(m => { m.armure = 0; m.etats = {}; m.k = 0; m.mem = m.mem || {}; m.intention = null; });
+    ms.forEach(m => { m.armure = m.trait === 'blinde' ? valTrait(e, m) : 0; m.etats = {}; m.k = 0; m.mem = m.mem || {}; delete m.mem.enrage; m.intention = null; });
     var noms = ms.map(nomMonstre);
     annonce(e, (rang === 'boss' ? '👑 ' : rang === 'elite' ? '⭐ ' : '⚔️ ') + 'Combat ! ' + noms.filter((n, i) => noms.indexOf(n) === i).join(', ') + ' !');
     nouveauTour(e, c, h);
@@ -1044,6 +1061,14 @@ var DJ = (function () {
     c.prec = c.types || {}; c.types = {};
     maree(e, c);
     braises(e, c);
+    // Protecteur (trait, 4.54) : ses alliés gagnent de l'armure au début de chaque tour
+    monstresDe(e, c).filter(m => m.trait === 'protecteur').forEach(m => {
+      var n = valTrait(e, m), l = monstresDe(e, c).filter(x => x !== m);
+      if (!l.length) return;
+      var avant = LIGNE; ouvrir(c, '🛡️', nomMonstre(m), 'protège les siens');
+      l.forEach(x => { x.armure += n; fx(e, c, x.id, '+' + n + ' 🛡️', 'bouclier'); });
+      LIGNE = avant;
+    });
     // Intentions des monstres (annoncées avant que les joueurs jouent)
     var cibles = vivantsDe(e, c);
     monstresDe(e, c).forEach(m => {
@@ -1135,6 +1160,21 @@ var DJ = (function () {
     if (reste && bloque) noter(nomQui(e, qui), '🛡️' + bloque, 'neutre', qui);   // journal : la part encaissée par l'armure
     if (attaque && source && cible.etats.epines) infliger(e, c, source, cible.etats.epines, null, false);
     if (attaque && source && source.paquet && reste > 0 && source.etats.venin && cible.pv > 0) ajouterEtat(cible, 'poison', source.etats.venin);
+    // Traits des monstres (4.54)
+    if (source && !source.paquet && source.trait === 'vampire' && cible.paquet && reste > 0 && source.pv > 0) {
+      var gv = Math.min(source.pvMax - source.pv, Math.floor(reste * valTrait(e, source) / 100));
+      if (gv > 0) { source.pv += gv; fx(e, c, source.id, '🩸+' + gv, 'soin'); }
+    }
+    if (!cible.paquet && cible.pv > 0 && cible.trait === 'enrage' && !cible.mem.enrage && cible.pv <= cible.pvMax / 2) {
+      cible.mem.enrage = 1; ajouterEtat(cible, 'force', valTrait(e, cible));
+      fx(e, c, cible.id, '😡💪+' + valTrait(e, cible), 'etat'); journal(c, '😡 ' + nomMonstre(cible) + ' enrage : +' + valTrait(e, cible) + ' Force !');
+    }
+    // Riposte : à la première attaque de chaque joueur, à chaque tour (sinon un élite qui encaisse vingt cartes tuerait à lui seul)
+    var ripK = c.tour + ':' + (source && source.nom);
+    if (attaque && source && source.paquet && !cible.paquet && cible.trait === 'riposte' && n > 0 && !source.fantome && (cible.mem.rip || {})[ripK] !== 1) {
+      cible.mem.rip = {}; cible.mem.rip[ripK] = 1;
+      fx(e, c, cible.id, '⚔️ riposte', 'etat'); infliger(e, c, source, valTrait(e, cible), null, false);
+    }
     if (cible.paquet) verifierKo(e, c, cible);
     else if (cible.pv <= 0) mortMonstre(e, c, cible);
     return reste;
@@ -1402,6 +1442,7 @@ var DJ = (function () {
     monstresDe(e, c).slice().forEach(m => {
       if (e.ennemis.indexOf(m) < 0) return;
       m.armure = 0;
+      if (m.trait === 'blinde') { m.armure = valTrait(e, m); fx(e, c, m.id, '🔩+' + m.armure, 'bouclier'); }
       tickDot(e, c, m);
       if (e.ennemis.indexOf(m) < 0) return;
       var i = m.intention || { nom: '…' }, vivants = vivantsDe(e, c);

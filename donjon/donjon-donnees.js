@@ -244,6 +244,19 @@ var DJD = (function () {
   //   prep, maudit, vol, soin, divise }. ctx = { k : n° de son tour (0, 1, …), h : hasard, nb : monstres en jeu, dernier : intention d'avant }
   // m.pv / m.pvMax déjà posés ; taille 2 = gros sur la carte.
   function a(n, x) { return { att: n, x: x || 1 }; }
+  // ---------- Traits des monstres (4.54, demandé par l'utilisateur : « diversifier avec les traits ») ----------
+  // Chaque élite en reçoit un, tiré au hasard ; une rencontre ordinaire de 2 monstres ou plus en reçoit parfois un (sur l'un d'eux).
+  // Valeurs par étage (1, 2, 3). Protecteur seulement en groupe (un élite est seul). Chiffres choisis par Claude, mesurés à la simulation.
+  var TRAITS = {
+    blinde:     { nom: 'Blindé',     ico: '🔩', n: [3, 4, 5], texte: '+{n} armure au début de chacun de ses tours' },
+    vampire:    { nom: 'Vampire',    ico: '🩸', n: [50, 50, 50], texte: 'Se soigne de la moitié des dégâts qu\'il t\'inflige' },
+    enrage:     { nom: 'Enragé',     ico: '😡', n: [1, 2, 2], texte: 'Sous la moitié de ses PV : +{n} Force' },
+    riposte:    { nom: 'Riposte',    ico: '⚔️', n: [2, 2, 3], texte: 'À chaque tour, rend {n} dégâts à la première attaque qui le frappe' },
+    protecteur: { nom: 'Protecteur', ico: '🛡️', n: [4, 5, 6], texte: 'Tant qu\'il est debout, ses alliés gagnent {n} armure à chaque tour', groupe: true }
+  };
+  // Un monstre qui reçoit un trait perd un peu de PV en échange (TRAIT_PV) : plus varié, pas beaucoup plus dur
+  var TRAIT_PV = 0.88;
+  var TRAITS_CHANCE = [0.1, 0.2, 0.3];   // une rencontre ordinaire, selon l'étage
   function mix(o, p) { Object.keys(p).forEach(function (x) { o[x] = p[x]; }); return o; }
   var MONSTRES = {
     // Étage 1 : les Caves
@@ -269,9 +282,19 @@ var DJD = (function () {
         return c.k % 3 === 0 ? mix(a(8), { nom: 'Ruée', deb: { e: 'vuln', n: 2 } }) : mix(a(11), { nom: 'Coup de massue' });
       } },
     // Boss
+    // Boss en deux phases (4.54, demandé par l'utilisateur : « diversifier ») : sous la moitié de ses PV, transition (se libère de ses maux) puis nouveau cycle
     roi: { nom: 'Le Roi Gluant', dessin: 'roi', taille: 2, rang: 'boss', pv: [100, 100], vitesse: 700, chasse: true,
+      phase2: { seuil: 0.5, annonce: '🟢 Le Roi Gluant se liquéfie de rage !', transition: { nom: 'SE LIQUÉFIE (+1 Force)', force: 1, armure: 8, purge: true } },
       ia: function (m, c) {
-        var t = c.k % 5;
+        var t;
+        if (c.phase === 2) {
+          t = c.k % 4;
+          if (t === 0) return c.nb < 3 ? { nom: 'Appelle ses sujets', appel: { type: 'gluant', n: 2 }, armure: 6 } : mix(a(6), { nom: 'Bave royale', tous: true, deb: { e: 'faible', n: 1, tous: true } });
+          if (t === 1) return mix(a(7, 2), { nom: 'Rebonds gluants' });
+          if (t === 2) return { nom: 'Il se répand… 💥', prep: true, armure: 8 };
+          return mix(a(14), { nom: 'MARÉE GLUANTE', tous: true, deb: { e: 'faible', n: 1, tous: true } });
+        }
+        t = c.k % 5;
         if (t === 0) return mix(a(6), { nom: 'Bave royale', tous: true, deb: { e: 'faible', n: 1, tous: true } });
         if (t === 1) return c.nb < 3 ? { nom: 'Appelle un gluant', appel: { type: 'gluant', n: 1 }, armure: 6 } : mix(a(10), { nom: 'Coup de sceptre' });
         if (t === 2) return mix(a(13), { nom: 'Coup de couronne' });
@@ -299,9 +322,19 @@ var DJD = (function () {
         return t === 0 ? { nom: 'Il se gonfle… 💥', prep: true, armure: 8 } : t === 1 ? mix(a(20), { nom: 'Bond écrasant' }) : mix(a(6), { nom: 'Coup de langue', deb: { e: 'faible', n: 2 } });
       } },
     // Boss : il fait pousser des sporions, puis reprend des forces sur ceux qu'on a laissés debout (mais un sporion qui éclate rend Vulnérable)
+    // Boss en deux phases (4.54, demandé par l'utilisateur : « diversifier ») : sous la moitié de ses PV, transition (se libère de ses maux) puis nouveau cycle
     mycelium: { nom: 'Le Grand Mycélium', ico: '🍄', couronne: true, taille: 2, rang: 'boss', pv: [82, 82], vitesse: 900,
+      phase2: { seuil: 0.5, annonce: '🍄 Le Grand Mycélium entre en floraison !', transition: { nom: 'FLORAISON (+1 Force)', force: 1, armure: 8, purge: true } },
       ia: function (m, c) {
-        var t = c.k % 5;
+        var t;
+        if (c.phase === 2) {
+          t = c.k % 4;
+          if (t === 0) return c.nb < 3 ? { nom: 'Germination', appel: { type: 'sporion', n: 2 }, armure: 6 } : mix(a(9), { nom: 'Coup de racine' });
+          if (t === 1) return mix(a(5), { nom: 'Spores étouffantes', tous: true, deb: { e: 'poison', n: 2, tous: true } });
+          if (t === 2) return mix(a(5), { nom: 'Absorbe ses sporions', soinPar: { type: 'sporion', n: 8 } });
+          return mix(a(6, 2), { nom: 'RACINES DÉVORANTES', deb: { e: 'faible', n: 1 } });
+        }
+        t = c.k % 5;
         if (t === 0) return c.nb < 2 ? { nom: 'Germination', appel: { type: 'sporion', n: 2 }, armure: 6 } : mix(a(9), { nom: 'Coup de racine', armure: 6 });
         if (t === 1) return mix(a(5, 2), { nom: 'Fouet de racines' });
         if (t === 2) return mix(a(5), { nom: 'Absorbe ses sporions', soinPar: { type: 'sporion', n: 6 } });
@@ -332,9 +365,18 @@ var DJD = (function () {
     // Boss : ses tentacules repoussent ; plus il en a, plus il se protège et plus son étreinte serre. Les couper avant l'étreinte.
     tentacule: { nom: 'Tentacule', ico: '🦑', pv: [10, 10], vitesse: 900,
       ia: function (m, c) { return c.k % 2 === 0 ? mix(a(5), { nom: 'Gifle' }) : mix(a(3), { nom: 'Enserre', deb: { e: 'faible', n: 1 } }); } },
+    // Boss en deux phases (4.54, demandé par l'utilisateur : « diversifier ») : sous la moitié de ses PV, transition (se libère de ses maux) puis nouveau cycle
     pieuvre: { nom: 'La Pieuvre des profondeurs', ico: '🐙', couronne: true, taille: 2, rang: 'boss', pv: [74, 74], vitesse: 900,
+      phase2: { seuil: 0.5, annonce: '🐙 La Pieuvre noircit toute l\'eau d\'encre !', transition: { nom: 'NUAGE D\'ENCRE (+1 Force)', force: 1, armure: 8, purge: true, deb: { e: 'faible', n: 1, tous: true } } },
       ia: function (m, c) {
-        var t = c.k % 4, bras = Math.max(0, c.nb - 1);
+        var t, bras = Math.max(0, c.nb - 1);
+        if (c.phase === 2) {
+          t = c.k % 3;
+          if (t === 0) return c.nb < 4 ? { nom: 'Sort ses tentacules', appel: { type: 'tentacule', n: 2 }, armure: 4 } : mix(a(10), { nom: 'Coup de bec' });
+          if (t === 1) return mix(a(5), { nom: 'Tourbillon', tous: true, deb: { e: 'fragile', n: 1, tous: true } });
+          return mix(a(10 + 4 * bras), { nom: bras ? 'ÉTREINTE (' + bras + ' tentacule' + (bras > 1 ? 's' : '') + ')' : 'Étreinte' });
+        }
+        t = c.k % 4;
         if (t === 0) return c.nb < 3 ? { nom: 'Sort ses tentacules', appel: { type: 'tentacule', n: 2 }, armure: 4 } : mix(a(10), { nom: 'Coup de bec', armure: 4 });
         if (t === 1) return mix(a(6, 2), { nom: 'Double gifle' });
         if (t === 2) return mix(a(7), { nom: 'Jet d\'encre', armure: 2 + 3 * bras, deb: { e: 'fragile', n: 2 } });
@@ -356,9 +398,19 @@ var DJD = (function () {
     golemglace: { nom: 'Golem de glace', ico: '🧊', taille: 2, rang: 'elite', pv: [76, 80], vitesse: 1200,
       ia: function (m, c) { var t = c.k % 3; return t === 0 ? { nom: 'Carapace de givre', armure: 18 } : t === 1 ? mix(a(12), { nom: 'Poing glacé', deb: { e: 'givre', n: 2 } }) : mix(a(5, 3), { nom: 'Éclats' }); } },
     // Boss : il fait monter des glaçons (qui gèlent une carte en éclatant) ; son blizzard gèle tout le monde
+    // Boss en deux phases (4.54, demandé par l'utilisateur : « diversifier ») : sous la moitié de ses PV, transition (se libère de ses maux) puis nouveau cycle
     dragongivre: { nom: 'Le Dragon de givre', ico: '🐉', couronne: true, taille: 2, rang: 'boss', pv: [130, 130], vitesse: 800, chasse: true,
+      phase2: { seuil: 0.5, annonce: '🐉 Le Dragon de givre déchaîne le blizzard !', transition: { nom: 'FUREUR DU BLIZZARD (+2 Force)', force: 2, armure: 12, purge: true } },
       ia: function (m, c) {
-        var t = c.k % 5;
+        var t;
+        if (c.phase === 2) {
+          t = c.k % 4;
+          if (t === 0) return mix(a(4, 3), { nom: 'Tempête de grêle' });
+          if (t === 1) return c.nb < 3 ? { nom: 'Mur de glace', appel: { type: 'glacon', n: 2 }, armure: 10 } : { nom: 'Ailes déployées', armure: 12, force: 1 };
+          if (t === 2) return { nom: 'Il inspire… 💥', prep: true, armure: 10 };
+          return mix(a(16), { nom: 'SOUFFLE ABSOLU', tous: true, deb: { e: 'givre', n: 2, tous: true } });
+        }
+        t = c.k % 5;
         if (t === 0) return mix(a(7), { nom: 'Souffle glacé', tous: true, deb: { e: 'givre', n: 1, tous: true } });
         if (t === 1) return mix(a(8, 2), { nom: 'Griffes' });
         if (t === 2) return c.nb < 3 ? { nom: 'Mur de glace', appel: { type: 'glacon', n: 2 }, armure: 10 } : { nom: 'Ailes déployées', armure: 12, force: 2 };
@@ -387,9 +439,19 @@ var DJD = (function () {
         return c.nb < 3 ? { nom: 'Ouvre un chapitre', appel: { type: 'livre', n: 1 }, armure: 4 } : mix(a(5, 3), { nom: 'Tourbillon de pages' });
       } },
     // Boss : il appelle ses livres ; son ARCHIVAGE frappe plus fort pour chaque livre encore debout
+    // Boss en deux phases (4.54, demandé par l'utilisateur : « diversifier ») : sous la moitié de ses PV, transition (se libère de ses maux) puis nouveau cycle
     archiviste: { nom: 'L\'Archiviste', ico: '📜', couronne: true, taille: 2, rang: 'boss', pv: [140, 140], vitesse: 750, chasse: true,
+      phase2: { seuil: 0.5, annonce: '📜 L\'Archiviste réécrit l\'histoire !', transition: { nom: 'RÉÉCRIT L\'HISTOIRE (+2 Force)', force: 2, armure: 12, purge: true } },
       ia: function (m, c) {
-        var t = c.k % 5, livres = Math.max(0, c.nb - 1);
+        var t, livres = Math.max(0, c.nb - 1);
+        if (c.phase === 2) {
+          t = c.k % 4;
+          if (t === 0) return mix(a(7), { nom: 'Confisque tes notes', volCarte: 1 });
+          if (t === 1) return mix(a(8, 2), { nom: 'Index maudit' });
+          if (t === 2) return c.nb < 3 ? { nom: 'Ouvre les rayonnages', appel: { type: 'livre', n: 2 }, armure: 8 } : { nom: 'SILENCE !', armure: 10, deb: { e: 'faible', n: 2, tous: true } };
+          return mix(a(14 + 3 * livres), { nom: livres ? 'ARCHIVAGE FINAL (' + livres + ' livre' + (livres > 1 ? 's' : '') + ')' : 'Archivage final', tous: true });
+        }
+        t = c.k % 5;
         if (t === 0) return c.nb < 3 ? { nom: 'Ouvre les rayonnages', appel: { type: 'livre', n: 2 }, armure: 6 } : mix(a(6, 2), { nom: 'Volée de livres' });
         if (t === 1) return mix(a(8, 2), { nom: 'Coups de tampon' });
         if (t === 2) return { nom: 'SILENCE !', armure: 10, deb: { e: 'faible', n: 2, tous: true } };
@@ -466,9 +528,18 @@ var DJD = (function () {
         return mix(a(15), { nom: 'Éclair' });
       } },
     // Boss
+    // Boss en deux phases (4.54, demandé par l'utilisateur : « diversifier ») : sous la moitié de ses PV, transition (se libère de ses maux) puis nouveau cycle
     reine: { nom: 'La Reine Araignée', ico: '🕷️', couronne: true, taille: 2, rang: 'boss', pv: [130, 130], vitesse: 700, chasse: true,
+      phase2: { seuil: 0.5, annonce: '🕷️ La Reine Araignée entre en frénésie !', transition: { nom: 'FRÉNÉSIE (+2 Force)', force: 2, armure: 10, purge: true } },
       ia: function (m, c) {
-        var t = c.k % 4;
+        var t;
+        if (c.phase === 2) {
+          t = c.k % 3;
+          if (t === 0) return c.nb < 4 ? { nom: 'Grande couvée', appel: { type: 'araignon', n: 3 } } : mix(a(4, 3), { nom: 'Pattes' });
+          if (t === 1) return mix(a(9), { nom: 'Morsure venimeuse', deb: { e: 'poison', n: 5 } });
+          return mix(a(6), { nom: 'PLUIE DE VENIN', tous: true, deb: { e: 'poison', n: 3, tous: true } });
+        }
+        t = c.k % 4;
         if (t === 0) return { nom: 'Toile géante', armure: 10, deb: { e: 'faible', n: 2, tous: true } };
         if (t === 1) return c.nb < 4 ? { nom: 'Couvée', appel: { type: 'araignon', n: 2 } } : mix(a(4, 3), { nom: 'Pattes' });
         if (t === 2) return mix(a(8, 2), { nom: 'Crocs' });
@@ -494,10 +565,20 @@ var DJD = (function () {
     ombre: { nom: 'Chevalier d\'ombre', ico: '🗡️', taille: 2, rang: 'elite', pv: [98, 102], vitesse: 800, chasse: true,
       ia: function (m, c) { var t = c.k % 3; return t === 0 ? mix(a(5, 3), { nom: 'Lames' }) : t === 1 ? { nom: 'Garde d\'ombre', armure: 12, deb: { e: 'vuln', n: 1 } } : mix(a(18), { nom: 'Exécution' }); } },
     // Boss final
+    // Boss en deux phases (sa Fureur devient une vraie phase 2) (4.54, demandé par l'utilisateur : « diversifier ») : sous la moitié de ses PV, transition (se libère de ses maux) puis nouveau cycle
     liche: { nom: 'La Liche', ico: '💀', couronne: true, taille: 2, rang: 'boss', pv: [170, 170], vitesse: 700, chasse: true,
+      phase2: { seuil: 0.5, annonce: '💀 La Liche entre en fureur !', transition: { nom: 'FUREUR (+3 Force)', force: 3, armure: 12, purge: true } },
       ia: function (m, c) {
-        if (!m.mem.fureur && m.pv * 2 <= m.pvMax) return { nom: 'Fureur (+3 Force)', force: 3, armure: 12, fureur: true };
-        var t = c.k % 6;
+        var t;
+        if (c.phase === 2) {
+          t = c.k % 5;
+          if (t === 0) return mix(a(14), { nom: 'Rayon d\'ombre' });
+          if (t === 1) return c.nb < 3 ? { nom: 'Âmes damnées', appel: { type: 'squelette', n: 2 } } : mix(a(5, 3), { nom: 'Moisson' });
+          if (t === 2) return mix(a(10), { nom: 'Drain de vie', soin: 12 });
+          if (t === 3) return { nom: 'Le néant approche… 💥', prep: true, armure: 15 };
+          return mix(a(26), { nom: 'NÉANT', tous: true });
+        }
+        t = c.k % 6;
         if (t === 0) return mix(a(14), { nom: 'Rayon d\'ombre' });
         if (t === 1) return { nom: 'Malédiction', maudit: 1, tous: true, deb: { e: 'vuln', n: 1, tous: true } };
         if (t === 2) return c.nb < 3 ? { nom: 'Os dansants', appel: { type: 'squelette', n: 2 } } : mix(a(5, 3), { nom: 'Moisson' });
@@ -753,7 +834,7 @@ var DJD = (function () {
   var BOSS_SANCTUAIRE = [['roi', 'caves', 1.4], ['reine', 'catacombes', 0.6], ['mycelium', 'champignonniere', 1.5], ['dragongivre', 'glace', 0.55], ['pieuvre', 'riviere', 1.4], ['archiviste', 'bibliotheque', 0.33]];
 
   return { ETATS: ETATS, CLASSES: CLASSES, CARTES: CARTES, FIOLES: FIOLES, RELIQUES: RELIQUES, MONSTRES: MONSTRES,
-           ETAGES: ETAGES, LIEUX: LIEUX, REGLES_LIEU: REGLES_LIEU, PERILS: PERILS, DIFFICULTES: DIFFICULTES, ORDRE_DIFFICULTES: ORDRE_DIFFICULTES, POISON_GROUPE: POISON_GROUPE, SOIN_GROUPE: SOIN_GROUPE, SEMAINE: SEMAINE, CLE_PAR_NIVEAU: CLE_PAR_NIVEAU, EVENEMENTS: EVENEMENTS, RISQUES: RISQUES, PRIX: PRIX,
+           ETAGES: ETAGES, LIEUX: LIEUX, REGLES_LIEU: REGLES_LIEU, PERILS: PERILS, TRAITS: TRAITS, TRAITS_CHANCE: TRAITS_CHANCE, TRAIT_PV: TRAIT_PV, DIFFICULTES: DIFFICULTES, ORDRE_DIFFICULTES: ORDRE_DIFFICULTES, POISON_GROUPE: POISON_GROUPE, SOIN_GROUPE: SOIN_GROUPE, SEMAINE: SEMAINE, CLE_PAR_NIVEAU: CLE_PAR_NIVEAU, EVENEMENTS: EVENEMENTS, RISQUES: RISQUES, PRIX: PRIX,
            LEGENDAIRES: LEGENDAIRES, SANCTUAIRE: SANCTUAIRE, BOSS_SANCTUAIRE: BOSS_SANCTUAIRE, ESPECES: ESPECES, SOUVENIRS: SOUVENIRS };
 })();
 if (typeof module !== 'undefined') module.exports = DJD;

@@ -119,7 +119,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
   Failles du jour (2 par jour, difficulté au choix) → reliques du reliquaire, emportées au Donjon (`av.r`).
 
 **Choix pris par Claude, encore à confirmer avec l'utilisateur** : prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
-toutes faites (4.27) ; règle des Braises des Forges (1 pour toi, 3 pour les monstres, au lieu de « Brûlure 2 à tous ») ; quelques valeurs de Chinchón et Cieljo.
+toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 30 novembre 2026 : Braises des Forges 1 / 3, chiffres des failles du jour.)
 
 ## Jeux envisagés et idées en attente (liste tenue à la demande de l'utilisateur ; retirer la ligne quand c'est fait)
 
@@ -127,7 +127,7 @@ toutes faites (4.27) ; règle des Braises des Forges (1 pour toi, 3 pour les mon
 - 7 piliers Duel : guildes et merveilles à deux faces, un boss d'expédition. Expédition : Conservatoire, Forêt enchantée, sorties en groupe.
 - Mon compagnon : lui apprendre sa langue ; redessiner le renard et le dragon. Compagnons en jeu : à poser dans les autres jeux à plusieurs.
 - Hébergement : porte Cloudflare Access ; retirer la carte « Désdale déménage » et l'origine GitHub Pages, rendre les icônes crème définitives.
-- Donjon : traits de monstres (Blindé, Vampire, Enragé, Protecteur, Riposte), boss en deux phases, et la boussole du carnet du projet.
+- Donjon : la boussole du carnet du projet (cartes de lieu, préparation, carrefour, Grimoire étendu). Traits et boss en deux phases : faits (4.54).
 - Vallée : boss du monde de la semaine aux PV partagés, autres zones (collines, côte), découvertes, envies du compagnon ; carte du monde en vignette.
 - Bulle 💬 sous les fenêtres ouvertes (proposé, pas encore demandé).
 

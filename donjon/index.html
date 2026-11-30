@@ -737,6 +737,7 @@
     .fen-dep .champ input { width: 100%; }
     .fen-dep .pseudo-portail { margin: 8px 0; }
     /* Boss en deux phases (3.79) */
+    .mc-nom .trait-m { display: inline-block; margin-left: 4px; background: #3b2a55; color: #fff; border-radius: 6px; padding: 0 3px; font-size: 0.85em; box-shadow: 0 0 5px #9775fa; cursor: pointer; }
     .mc-nom .phase-m { display: inline-block; margin-left: 4px; background: #e8590c; color: #fff; border-radius: 6px; padding: 0 4px; font-size: 0.85em; box-shadow: 0 0 6px #ff922b; }
     /* Choix des reliques en fin de donjon (3.79) */
     .choix-rel .slots-rel { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; }
@@ -1076,7 +1077,7 @@
                 <span class="intention-nom">{{ m.intention && !aveugle ? m.intention.nom : '' }}<template v-if="m.intention && m.intention.avant && !aveugle"> <s>{{ m.intention.avant }}</s></template></span>
                 <span class="mc-des"><span v-html="spriteMonstre(m)"></span><span v-if="m.armure" class="armure-b">🛡️{{ m.armure }}</span>
                   <span v-for="k in fxSur(m.id)" :key="'x' + k.id" class="coup-flottant" :class="k.cl">{{ k.v }}</span></span>
-                <span class="mc-nom">{{ MONSTRES[m.type].nom }}<b v-if="m.mem && m.mem.phase > 1" class="phase-m" @click.stop="info('🔥 Phase 2 : ' + MONSTRES[m.type].nom + ' a changé de façon de combattre. Lis bien son prochain coup.')">II</b></span>
+                <span class="mc-nom">{{ MONSTRES[m.type].nom }}<b v-if="m.trait && D.TRAITS[m.trait]" class="trait-m" @click.stop="infoTrait(m)">{{ D.TRAITS[m.trait].ico }}</b><b v-if="m.mem && m.mem.phase > 1" class="phase-m" @click.stop="info('🔥 Phase 2 : ' + MONSTRES[m.type].nom + ' a changé de façon de combattre. Lis bien son prochain coup.')">II</b></span>
                 <span class="mc-pv"><i :style="{ width: pct(m.pv, m.pvMax) }"></i><b>{{ Math.max(0, m.pv) }} / {{ m.pvMax }}</b></span>
                 <span class="etats-c"><span v-for="(n, et) in m.etats" :key="et" @click.stop="infoEtat(et, n)">{{ D.ETATS[et] ? D.ETATS[et].ico : '' }}{{ n }}</span></span>
               </button>
@@ -1448,6 +1449,7 @@
             <li>Une carte <strong>épuisée</strong> quitte le combat une fois jouée (elle revient au combat suivant). 💫 <strong>Assommer</strong> fait perdre au monstre visé son prochain coup, boss compris. 📌 <strong>Prévoyance</strong> fait garder toute sa main pour le tour suivant ; avec la relique 🔖 <strong>Marque-page</strong>, touche une carte puis « Garder » pour la garder au tour suivant.</li>
             <li>Chaque monstre <strong>annonce ce qu'il va faire</strong> : ⚔️ 12 = 12 dégâts, ×2 = deux coups, 🛡️ armure, 💪 force, 😤 grosse attaque au prochain tour… Lis-les pour choisir entre attaquer et te protéger.</li>
             <li><strong>Armure 🛡️</strong> : elle prend les coups avant tes PV, puis disparaît au début de ton tour. États : 🎯 Vulnérable (+50 % de dégâts reçus), 🥀 Faible (−25 % de dégâts), 🧊 Fragile (−25 % d'armure), ☠️ Poison et 🔥 Brûlure (PV perdus au début du tour), 💪 Force (+dégâts à chaque coup). Touche un état pour le relire.</li>
+            <li><strong>Traits des monstres</strong> : chaque élite a un trait, et parfois un monstre d'une rencontre ordinaire (en échange, il a un peu moins de PV). Son icône suit son nom (touche-la pour le détail) : 🔩 <strong>Blindé</strong> (de l'armure à chacun de ses tours), 🩸 <strong>Vampire</strong> (se soigne de la moitié des dégâts qu'il t'inflige), 😡 <strong>Enragé</strong> (plus fort sous la moitié de ses PV), ⚔️ <strong>Riposte</strong> (à chaque tour, rend des dégâts à la première attaque qui le frappe), 🛡️ <strong>Protecteur</strong> (ses alliés gagnent de l'armure à chaque tour : abats-le d'abord). <strong>Tous les boss ont deux phases</strong> : à la moitié de leurs PV, ils se libèrent de leurs maux et changent de façon de combattre (II à côté du nom).</li>
             <li>Après chaque combat : de l'or 🪙, parfois une fiole, et <strong>une carte au choix parmi 3</strong> (ou passer : un paquet léger pioche plus souvent tes meilleures cartes). Les élites donnent une <strong>relique</strong> (effet permanent), les boss une relique puissante au choix.</li>
             <li><strong>Lire une carte</strong> : sa <strong>couleur</strong> dit sa nature (rouge attaque, bleu défense, vert compétence, violet pouvoir, gris malédiction) ; la <strong>gemme</strong> dans le coin en bas à gauche dit son niveau : pas de gemme = carte de départ, rond bronze = commune, losange bleu = peu commune, hexagone doré = rare, étoile violette = rare des Terres (Grimoire).</li>
             <li><strong>Salles</strong> : 🔥 feu de camp (se reposer ou améliorer une carte), 🛒 marchand (cartes, fioles, relique, retrait d'une carte), ❓ autel (un choix, parfois risqué). Les coffres sont gardés tant que les monstres de la pièce sont là.</li>
@@ -2189,6 +2191,11 @@
         },
         toucheC: function(qui) { return this.fxSur(qui).some(k => k.cl === 'mal'); },   // vient de prendre un coup : il tremble
         info: function(t) { this.infoTxt = t; this.infoFiole = null; clearTimeout(this._info); this._info = setTimeout(() => { this.infoTxt = ''; this.infoFiole = null; }, 5000); },
+        // Trait d'un monstre (4.54) : son nom et ce qu'il fait, à la valeur de l'étage
+        infoTrait: function(m) {
+          var T = DJ.D.TRAITS[m.trait], n = T ? T.n[Math.min(2, Math.max(0, (this.partie.etage || 1) - 1))] : 0;
+          if (T) this.info(T.ico + ' ' + DJ.MONSTRES[m.type].nom + ' : ' + T.nom + '. ' + T.texte.replace('{n}', n) + '.');
+        },
         infoEtat: function(et, n) { var E = DJ.D.ETATS[et]; if (E) this.info(E.ico + ' ' + E.nom + ' ' + n + ' : ' + E.texte.replace('{n}', n).replace('tour·s', n > 1 ? 'tours' : 'tour') + '.'); },
         jouable: function(id) { var k = DJ.carte(id); return !!(k && !k.injouable && this.monJ && DJ.cout(this.partie, this.monJ, id) <= this.monJ.energie && this.combat && !this.combat.fini[this.moi]); },
         // Dégâts réels d'une attaque (force, faiblesse, vulnérabilité du seul monstre) quand ils diffèrent de la carte
