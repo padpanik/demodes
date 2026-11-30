@@ -995,7 +995,7 @@
           <button v-if="aEmporter" class="sac-dep" @click="emporter = 'salon'">
             <span class="ico">🎒</span>
             <span class="txt"><b>Ce que j'emporte</b><span class="l">
-              <template v-if="grimChoix || fiolesPrises.length"><template v-if="grimChoix">{{ DJ.carte(grimChoix).ico }} {{ DJ.carte(grimChoix).nom }}</template><template v-if="grimChoix && fiolesPrises.length"> · </template><template v-if="fiolesPrises.length">{{ fiolesPrises.map(f => VL.FIOLES[f].ico).join(' ') }}</template></template>
+              <template v-if="grimChoix || fiolesPrises.length || reliquePrise"><template v-if="reliquePrise">{{ DJ.D.RELIQUES[reliquePrise].ico }} </template><template v-if="grimChoix">{{ DJ.carte(grimChoix).ico }} {{ DJ.carte(grimChoix).nom }}</template><template v-if="grimChoix && fiolesPrises.length"> · </template><template v-if="fiolesPrises.length">{{ fiolesPrises.map(f => VL.FIOLES[f].ico).join(' ') }}</template></template>
               <template v-else>rien de plus : touche pour choisir</template>
             </span></span>
             <span class="chev">›</span>
@@ -1478,6 +1478,13 @@
           </div>
           <div class="aide">Elle rejoint ton paquet pour ce donjon seulement.</div>
         </template>
+        <template v-if="reliquaireV.length">
+          <div class="sous-sem">🏺 Une relique de ton reliquaire</div>
+          <div class="tuiles-tr">
+            <button v-for="r in reliquaireV" :key="r" :class="{ actif: reliquePrise === r }" @click="choisirRelique(r)">{{ DJ.D.RELIQUES[r].ico }} {{ DJ.D.RELIQUES[r].nom }}<small style="display:block;font-weight:400;font-size:0.78em;opacity:.85">{{ DJ.D.RELIQUES[r].texte }}</small></button>
+          </div>
+          <div class="aide">Gagnées dans les failles du jour de la Vallée. Touche-en une pour la prendre ; elle quitte ton reliquaire quand le donjon commence, et ton héros de la semaine pourra la garder.</div>
+        </template>
         <template v-if="besaceTotal">
           <div class="sous-sem">🧪 Des fioles de ta besace <small>{{ fiolesPrises.length }} / {{ VL.DONJON_MAX }}</small></div>
           <div class="tuiles-tr">
@@ -1577,6 +1584,10 @@
       var g = lireStockage('donjon-grimoire') || {}, c = (Array.isArray(g.c) ? g.c : []).filter(id => { var k = DJ.carte(id); return k && k.rar === 'l'; });
       return { c: c, choix: c.indexOf(g.choix) >= 0 ? g.choix : null };
     }
+    // Le reliquaire de la Vallée (4.53) : reliques gagnées dans les failles du jour, une à emporter par donjon
+    function lireReliquaire() {
+      try { return VL.charger(lireStockage('vallee-etat')).reliquaire.slice(); } catch (e) { return []; }
+    }
     function lireBesace() {
       try { return Object.assign({}, VL.charger(lireStockage('vallee-etat')).besace); } catch (e) { return {}; }
     }
@@ -1635,6 +1646,7 @@
         infoTxt: '', infoFiole: null,
         sem: lireSemaine(),   // ma semaine (3.29) : difficulté ouverte, clé, trophées, éclats et bonus
         VL: VL, besaceV: lireBesace(), fiolesV: lireStockage('donjon-fioles-vallee') || [],   // fioles de la Vallée (3.50)
+        reliquaireV: lireReliquaire(), reliqueV: lireStockage('donjon-relique-vallee') || null,   // reliquaire de la Vallée (4.53)
         trSel: null, choixRel: [], msgRel: '', atelier: false, carteAt: null,
         RARETES_REL: { c: 'Commune', u: 'Peu commune', r: 'Rare', boss: 'De boss' },
         emporter: null,       // fenêtre « Que veux-tu emporter ? » (3.88) : 'solo', 'faille' ou 'salon'
@@ -1706,9 +1718,10 @@
         },
         difPartie: function() { var d = this.partie && this.partie.difficulte; return DJ.D.DIFFICULTES[d] ? d : 'heroique'; },
         perilMax: function() { return this.sem.cle || 0; },   // clé mythique obtenue cette semaine
-        avSemaine: function() { return Object.assign({ b: this.sem.b, v: this.fiolesPrises, g: this.grimChoix }, this.sem.hero || {}); },
+        avSemaine: function() { return Object.assign({ b: this.sem.b, v: this.fiolesPrises, g: this.grimChoix, r: this.reliquePrise }, this.sem.hero || {}); },
+        reliquePrise: function() { return this.reliquaireV.indexOf(this.reliqueV) >= 0 ? this.reliqueV : null; },
         grimChoix: function() { return this.grim.c.indexOf(this.grim.choix) >= 0 ? this.grim.choix : null; },
-        aEmporter: function() { return this.grim.c.length > 0 || this.besaceTotal > 0; },
+        aEmporter: function() { return this.grim.c.length > 0 || this.besaceTotal > 0 || this.reliquaireV.length > 0; },
         salleAttente: function() { return !!(this.role && !this.partie); },
         besaceTotal: function() { return Object.values(this.besaceV).reduce((a, n) => a + n, 0); },
         // Les fioles choisies qui sont encore dans la besace
@@ -2025,6 +2038,7 @@
           if (this.role === 'client') this.envoyerHote({ action: 'AV', av: this.avSemaine });
         },
         grimChoix: function() { if (this.role === 'client') this.envoyerHote({ action: 'AV', av: this.avSemaine }); },
+        reliquePrise: function(v) { ecrireStockage('donjon-relique-vallee', v); if (this.role === 'client') this.envoyerHote({ action: 'AV', av: this.avSemaine }); },
         sem: { immediate: true, handler: function() {
           if (!this.ouverte(this.difficulte)) this.difficulte = this.sem.ouvert;
           if (this.peril > this.perilMax) this.peril = this.perilMax;
@@ -2365,7 +2379,7 @@
           if (s && !DJ.compatible(s)) { ecrireStockage(CLE_SOLO, null); s = null; }   // exploration d'une ancienne version : on repart de zéro
           if (s && FAILLE && !(s.faille && s.faille.id === FAILLE.id)) s = null;   // une autre faille : on repart de zéro
           var neuf = !(s && s.phase === 'jeu') && !FAILLE;
-          partieHote = s && s.phase === 'jeu' ? s : FAILLE ? DJ.nouvelle(Math.floor(Math.random() * 1e9), { Moi: this.monCp }, nouvelId(), { difficulte: 'normal', avantages: { Moi: this.avSemaine }, faille: FAILLE }) : DJ.nouvelle(Math.floor(Math.random() * 1e9), { Moi: this.monCp }, nouvelId(), { peril: this.peril, difficulte: this.difficulte, avantages: { Moi: this.avSemaine }, lieux: this.lieuxDepart() });
+          partieHote = s && s.phase === 'jeu' ? s : FAILLE ? DJ.nouvelle(Math.floor(Math.random() * 1e9), { Moi: this.monCp }, nouvelId(), { difficulte: FAILLE.difficulte && DJ.D.DIFFICULTES[FAILLE.difficulte] ? FAILLE.difficulte : 'normal', avantages: { Moi: this.avSemaine }, faille: FAILLE }) : DJ.nouvelle(Math.floor(Math.random() * 1e9), { Moi: this.monCp }, nouvelId(), { peril: this.peril, difficulte: this.difficulte, avantages: { Moi: this.avSemaine }, lieux: this.lieuxDepart() });
           if (neuf) this.prochain = tirerProchain();   // le donjon suivant se tire dès maintenant
           if (partieHote.joueurs.Moi) { partieHote.joueurs.Moi.cp = this.monCp; partieHote.joueurs.Moi.surnom = 'L\'explorateur'; }
           this.sel = null;
@@ -2431,6 +2445,7 @@
           if (!a || a.maintenant !== p.maintenant) this._majT = Date.now();   // le donjon avance (voyant de liaison)
           var moi = p.joueurs[this.moi], avant = a && a.joueurs[this.moi];
           if (moi && moi.vallee && moi.vallee.length && lireStockage('vallee-fioles-partie') !== p.id) this.consommerFioles(p.id, moi.vallee);
+          if (moi && moi.reliquaire && lireStockage('vallee-relique-partie') !== p.id) this.consommerRelique(p.id, moi.reliquaire);
           // Coups reçus : lus dans les effets du combat (`fx` à mon nom, chacun compté une fois), sinon dans mes PV (hors combat, dernier coup d'un combat)
           if (!a || a.id !== p.id) this._fxVu = 0;   // autre donjon : les numéros d'effets repartent de zéro
           var cF = moi && p.combats && p.combats[moi.salle], vu = this._fxVu || 0, coup = 0, pare = false, maxFx = vu;
@@ -2490,6 +2505,18 @@
           this.besaceV = lireBesace();
           this.fiolesV = [];
         },
+        // Le donjon a commencé avec la relique du reliquaire : elle le quitte (une seule fois par donjon)
+        consommerRelique: function(id, r) {
+          ecrireStockage('vallee-relique-partie', id);
+          try {
+            var et = VL.charger(lireStockage('vallee-etat'));
+            VL.prendreRelique(et, r);
+            ecrireStockage('vallee-etat', et);
+          } catch (e) {}
+          this.reliquaireV = lireReliquaire();
+          this.reliqueV = null;
+        },
+        choisirRelique: function(r) { this.reliqueV = this.reliqueV === r ? null : r; },
         majSemaine: function(fn) {
           var s = lireSemaine();
           if (fn) fn(s);
@@ -2627,13 +2654,14 @@
         // Fin d'une faille (3.60) : poussières comme d'habitude, le héros de la semaine garde son paquet ; rien pour la semaine du Donjon
         // (ni éclats, ni difficulté ouverte, ni record) ; l'issue part à la Vallée, qui donne la récompense de la faille
         finirFaille: function(p, gagne) {
-          var pous = Math.round((p.poussiere || 0) * DJ.D.DIFFICULTES.normal.poussieres);
+          var dif = DJ.D.DIFFICULTES[p.difficulte] ? p.difficulte : 'normal';   // faille du jour : la difficulté choisie (4.53)
+          var pous = Math.round((p.poussiere || 0) * DJ.D.DIFFICULTES[dif].poussieres);
           var conv = EX.convertirPoussiere(lireStockage('expedition-poussiere'), pous);
           ecrireStockage('expedition-poussiere', conv.reste);
           var avant = Etoiles.gagneesAujourdhui();
           Etoiles.recompenseJeu(conv.etoiles, 'Donjon des compagnons · ' + p.faille.nom);
           Etoiles.finDePartie('Donjon', gagne, false, p.id, { lieu: 'faille' });
-          var g = { etoiles: conv.etoiles, etoilesDonnees: Etoiles.gagneesAujourdhui() - avant, reste: conv.reste, partie: '', souvenir: null, peril: 0, poussieres: pous, mult: 1, difficulte: 'normal', faille: true };
+          var g = { etoiles: conv.etoiles, etoilesDonnees: Etoiles.gagneesAujourdhui() - avant, reste: conv.reste, partie: '', souvenir: null, peril: 0, poussieres: pous, mult: 1, difficulte: dif, faille: true };
           var moiJ = p.joueurs && p.joueurs[this.moi];
           if (moiJ && DJ.D.CLASSES[moiJ.classe]) {
             var hero = DJ.heroSemaine(moiJ);
@@ -2643,7 +2671,7 @@
           }
           // Le sanctuaire et les failles profondes (3.71) : une carte rare au choix parmi 3, pour le Grimoire des Terres
           if (gagne && p.faille.carte) { var rr = DJ.tirerRares(lireGrimoire().c, 3); if (rr.length) g.rares = rr; }
-          ecrireStockage('vallee-faille-resultat', { id: p.faille.id, gagne: gagne });
+          ecrireStockage('vallee-faille-resultat', { id: p.faille.id, gagne: gagne, difficulte: dif });
           ecrireStockage('donjon-recompense', { id: p.id, gains: g });
           this.gains = g;
           if (gagne) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100, 60, 250]); } else this.vibre(200);
@@ -3085,7 +3113,7 @@
           }
         },
         auRetourPremierPlan: function() {
-          this.besaceV = lireBesace();
+          this.besaceV = lireBesace(); this.reliquaireV = lireReliquaire();
           if (document.visibilityState === 'hidden') { this.direction(null); return; }
           if (!this.role) return;
           if (this.role === 'hote') {

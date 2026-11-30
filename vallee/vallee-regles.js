@@ -349,7 +349,10 @@ var VL = (function () {
     // Le marais (3.53) : bois flotté, joncs, galets et un cristal sur la berge du vieux saule
     [3, 2, 8, 1, 'bois'], [3, 2, 9, 6, 'plante'], [4, 2, 9, 1, 'plante'], [4, 2, 4, 6, 'bois'], [5, 2, 4, 5, 'pierre'], [5, 2, 5, 7, 'plante'], [5, 2, 1, 3, 'cristal'],
     // La montagne (3.54) : surtout de la pierre et des cristaux (un filon de plus), un edelweiss, du bois de sapin
-    [3, 0, 8, 2, 'pierre'], [3, 0, 2, 5, 'cristal', true], [4, 0, 2, 6, 'plante'], [4, 0, 9, 6, 'bois'], [5, 0, 7, 6, 'cristal'], [5, 0, 6, 2, 'pierre']
+    [3, 0, 8, 2, 'pierre'], [3, 0, 2, 5, 'cristal', true], [4, 0, 2, 6, 'plante'], [4, 0, 9, 6, 'bois'], [5, 0, 7, 6, 'cristal'], [5, 0, 6, 2, 'pierre'],
+    // Plus de récolte (4.53, demandé par l'utilisateur : « augmenter la récolte un peu », avec plus de points) : un de plus presque partout
+    [0, 0, 8, 5, 'bois'], [1, 0, 2, 6, 'pierre'], [2, 0, 1, 2, 'bois'], [0, 1, 2, 7, 'pierre'], [2, 1, 6, 6, 'plante'], [0, 2, 3, 1, 'bois'],
+    [1, 2, 5, 6, 'plante'], [2, 2, 9, 1, 'plante'], [3, 0, 4, 3, 'pierre'], [4, 0, 6, 5, 'plante'], [5, 0, 3, 5, 'cristal']
   ].map((r, k) => Object.assign({ id: 'r' + k, res: r[4], filon: !!r[5] }, g(r[0], r[1], r[2], r[3])));
   var OUTILS = {
     hache: { nom: 'Hache', ico: '🪓', texte: '+1 bois à chaque récolte' },
@@ -451,14 +454,15 @@ var VL = (function () {
     var p = g(1, 1, 2, 3);
     var e = { v: 1, x: p.x, y: p.y, dir: 'b', brume: {}, ouverts: {}, pris: {}, quetes: {}, coffre: false, coffreM: false, cle: false, pas: 0,
               sac: ORDRE_RES.reduce((o, k) => { o[k] = 0; return o; }, {}), recolte: { j: '', pris: {} }, outils: {}, besace: {}, terres: { s: saisonDe(), ouv: {}, feux: {}, tour: false, carto: false, troc: { j: '', n: 0 }, rum: 0, failles: {} },
-              rumeurs: { w: semaineDe(), ok: {} }, carnet: { saisons: [], total: 0 }, sanct: { w: semaineDe(), ok: false } };
+              rumeurs: { w: semaineDe(), ok: {} }, carnet: { saisons: [], total: 0 }, sanct: { w: semaineDe(), ok: false },
+              fj: { j: '', l: [], ok: {} }, reliquaire: [] };
     reveler(e);
     return e;
   }
   // Une sauvegarde vient du téléphone (ou d'un fichier) : on la vérifie
   function charger(s) {
     var e = nouvelEtat();
-    if (!s || typeof s !== 'object' || s.v !== 1) return e;
+    if (!s || typeof s !== 'object' || s.v !== 1) { majFaillesJour(e); return e; }
     ['ouverts', 'pris'].forEach(k => { if (s[k] && typeof s[k] === 'object') e[k] = Object.assign({}, s[k]); });
     if (s.quetes && typeof s.quetes === 'object') Object.keys(QUETES).forEach(id => { if (s.quetes[id] && typeof s.quetes[id] === 'object') e.quetes[id] = Object.assign({}, s.quetes[id]); });
     e.dir = ['h', 'b', 'g', 'd'].indexOf(s.dir) >= 0 ? s.dir : 'b';
@@ -493,11 +497,20 @@ var VL = (function () {
       Object.keys(s.recolte.pris || {}).forEach(id => { if (points().some(r => r.id === id)) e.recolte.pris[id] = 1; });
     }
     if (s.outils && typeof s.outils === 'object') Object.keys(OUTILS).forEach(o => { if (s.outils[o]) e.outils[o] = 1; });
+    // Les failles du jour et le reliquaire (4.53)
+    if (s.fj && typeof s.fj === 'object' && typeof s.fj.j === 'string' && Array.isArray(s.fj.l)) {
+      e.fj.j = s.fj.j;
+      e.fj.l = s.fj.l.filter(F => F && typeof F === 'object' && (F.k === 0 || F.k === 1) && LIEUX_FAILLE[F.etage] && LIEUX_FAILLE[F.etage].some(L => L.id === F.lieu) && tuile(F.x | 0, F.y | 0) !== null)
+        .slice(0, NB_FAILLES_JOUR).map(F => failleJour(F.k, F.etage, F.lieu, F.x | 0, F.y | 0, e.fj.j));
+      Object.keys(s.fj.ok || {}).forEach(k => { if (/^[01]$/.test(k)) e.fj.ok[k] = 1; });
+    }
+    if (Array.isArray(s.reliquaire)) e.reliquaire = s.reliquaire.filter(id => DJ_D.RELIQUES[id]).slice(0, RELIQUAIRE_MAX);
     if (s.besace && typeof s.besace === 'object') {
       var n = 0;
       Object.keys(FIOLES).forEach(f => { var k = Math.max(0, Math.min(BESACE_MAX - n, s.besace[f] | 0)); if (k) { e.besace[f] = k; n += k; } });
     }
     reveler(e);
+    majFaillesJour(e);
     return e;
   }
 
@@ -689,6 +702,9 @@ var VL = (function () {
     var avant = ecranDe(e.x, e.y);
     e.x = nx; e.y = ny; e.pas++;
     var r = { bouge: true, decouvre: reveler(e) };
+    if (majFaillesJour(e)) r.nouvellesFailles = true;
+    var fjr = failleJourEn(e, nx, ny);
+    if (fjr && !failleJourFermee(e, fjr)) r.failleJour = fjr;
     var apres = ecranDe(e.x, e.y);
     if (avant.ex !== apres.ex || avant.ey !== apres.ey) r.ecran = true;
     var c = CHAMPIGNONS.find(c => c.x === nx && c.y === ny && champignonVisible(e, c));
@@ -1405,6 +1421,7 @@ var VL = (function () {
   function resultatFaille(e, r) {
     if (!r || typeof r.id !== 'string') return null;
     if (r.id.indexOf('sanct:') === 0) return resultatSanct(e, r);
+    if (r.id.indexOf('j:') === 0) return resultatFailleJour(e, r);
     var F = TERRES.failles.find(q => q.id === r.id);
     if (!F) return { perime: true };
     if (!r.gagne) return { perdu: true, faille: F };
@@ -1416,6 +1433,104 @@ var VL = (function () {
     e.sac.coeur = (e.sac.coeur | 0) + co;
     return { gagne: true, faille: F, etoiles: F.etoiles, cristaux: c, coeur: co, carte: F.etage === 2 };
   }
+
+  // ---------- Les failles du jour (4.53) ----------
+  // Demandé par l'utilisateur : « des choses à faire un peu tous les jours ». Deux failles s'ouvrent chaque jour (heure du téléphone)
+  // à des endroits tirés au hasard : la première dans la Vallée, la seconde dans la Vallée ou dans un écran des Terres déjà vu.
+  // On marche dessus pour y descendre ; on choisit la difficulté parmi celles que le Donjon a ouvertes cette semaine.
+  // Refermée (boss vaincu) : quelques étoiles et une RELIQUE tirée au hasard, plus rare selon la difficulté, rangée dans le reliquaire ;
+  // on en emporte une à l'entrée d'un donjon (« Que veux-tu emporter ? »). Une faille du jour ne se referme qu'une fois.
+  // Chiffres choisis par Claude : étoiles 2 / 4 / 6 (+2 en profondeur 2) ; rareté ci-dessous ; reliquaire de 6.
+  var NB_FAILLES_JOUR = 2, RELIQUAIRE_MAX = 6;
+  var FJ_ETOILES = { normal: 2, heroique: 4, mythique: 6 }, FJ_PROFONDE = 2;
+  var FJ_RARETE = { normal: [['c', 0.7], ['u', 0.3]], heroique: [['u', 0.65], ['r', 0.35]], mythique: [['r', 0.7], ['boss', 0.3]] };
+  var ECRANS_SANS_FAILLE = { village: 1, quartier: 1 };
+  function failleJour(k, etage, lieu, x, y, j) {
+    var L = LIEUX_FAILLE[etage].find(q => q.id === lieu) || LIEUX_FAILLE[etage][0];
+    return { k: k, id: 'j:' + j + ':' + k, jour: true, etage: etage, lieu: L.id, nomLieu: L.nom, ico: L.ico, regle: L.regle || '',
+             nom: 'La faille ' + L.de, x: x, y: y, terres: dansTerres(x, y) };
+  }
+  // Les cases où une faille peut s'ouvrir : herbe libre d'un écran ouvert (la Vallée sauf le village et le quartier, les Terres déjà vues),
+  // loin des bords, sans point de récolte, coffre, habitant, champignon, luciole ni action
+  function casesFaille(e, terres) {
+    var b = bits(e), l = [];
+    ecrans().forEach(c => {
+      var E = c.E, enT = c.ex >= TX && c.ex < TX + TW && c.ey >= TY && c.ey < TY + TH;
+      if (enT !== !!terres || ECRANS_SANS_FAILLE[E.id] || !zoneOuverte(e, E)) return;
+      if (enT && (TERRES.saison !== saisonDe() || !b.e.brume[cleE(c.ex, c.ey)])) return;
+      var cases = [];
+      for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) {
+        var gx = c.ex * W + x, gy = c.ey * H + y, t = E.l[y][x], k = gx + ',' + gy;
+        if ((t !== '.' && t !== ',') || !libre(e, gx, gy) || pointEn(gx, gy) || ACTIONS[k] || TERRES.actions[k]) continue;
+        if (CHAMPIGNONS.some(q => q.x === gx && q.y === gy) || LUCIOLES.some(q => q.x === gx && q.y === gy) || (JUMELLES.x === gx && JUMELLES.y === gy)) continue;
+        if (TERRES.camp && Math.abs(gx - TERRES.camp.x) + Math.abs(gy - TERRES.camp.y) < 4) continue;
+        cases.push({ x: gx, y: gy });
+      }
+      if (cases.length) l.push({ ex: c.ex, ey: c.ey, cases: cases });
+    });
+    return l;
+  }
+  // Tire les failles du jour si le jour a changé (au chargement, et à chaque pas : minuit peut passer en jouant)
+  function majFaillesJour(e, j) {
+    j = j || jourDe();
+    if (e.fj && e.fj.j === j) return false;
+    var h = 0; for (var i = 0; i < j.length; i++) h = Math.imul(h ^ j.charCodeAt(i), 0x9e3779b1);
+    var r = alea(h ^ GRAINE ^ Math.floor(Math.random() * 1e9)), l = [];
+    var ici = ecranDe(e.x, e.y), valle = casesFaille(e, false), terres = casesFaille(e, true);
+    var pioche = (liste, sauf) => {
+      var ok = liste.filter(c => !(c.ex === ici.ex && c.ey === ici.ey) && !(sauf && c.ex === sauf.ex && c.ey === sauf.ey));
+      if (!ok.length) ok = liste.filter(c => !(sauf && c.ex === sauf.ex && c.ey === sauf.ey));
+      if (!ok.length) return null;
+      var E = ok[Math.floor(r() * ok.length)], C = E.cases[Math.floor(r() * E.cases.length)];
+      return { ex: E.ex, ey: E.ey, x: C.x, y: C.y };
+    };
+    var a = pioche(valle), bb = a && pioche(terres.length && r() < 0.5 ? terres : valle.concat(terres), a);
+    [a, bb].forEach((c, k) => {
+      if (!c) return;
+      var et = k + 1, L = LIEUX_FAILLE[et][Math.floor(r() * LIEUX_FAILLE[et].length)];
+      l.push(failleJour(k, et, L.id, c.x, c.y, j));
+    });
+    e.fj = { j: j, l: l, ok: {} };
+    return true;
+  }
+  function failleJourEn(e, x, y) { return (e.fj && e.fj.l || []).find(F => F.x === x && F.y === y) || null; }
+  function failleJourFermee(e, F) { return !!(F && e.fj && e.fj.j === F.id.split(':')[1] && e.fj.ok[F.k]); }
+  // Ce que la page du Donjon reçoit : la difficulté choisie (normal, heroique, mythique)
+  function defiFailleJour(F, dif) {
+    return { id: F.id, jour: true, k: F.k, nom: F.nom, lieu: F.lieu, etage: F.etage, ico: F.ico, carte: false, difficulte: FJ_ETOILES[dif] != null ? dif : 'normal' };
+  }
+  function etoilesFailleJour(F, dif) { return (FJ_ETOILES[dif] || FJ_ETOILES.normal) + (F.etage > 1 ? FJ_PROFONDE : 0); }
+  // Une relique au hasard selon la difficulté (jamais deux fois la même dans le reliquaire)
+  function tirerRelique(dif, l, rnd) {
+    rnd = rnd || Math.random;
+    var tab = FJ_RARETE[dif] || FJ_RARETE.normal, x = rnd(), rar = tab[tab.length - 1][0];
+    for (var i = 0, s = 0; i < tab.length; i++) { s += tab[i][1]; if (x < s) { rar = tab[i][0]; break; } }
+    var ok = Object.keys(DJ_D.RELIQUES).filter(id => DJ_D.RELIQUES[id].rar === rar && (l || []).indexOf(id) < 0);
+    if (!ok.length) ok = Object.keys(DJ_D.RELIQUES).filter(id => DJ_D.RELIQUES[id].rar !== 'boss' && (l || []).indexOf(id) < 0);
+    return ok.length ? ok[Math.floor(rnd() * ok.length)] : null;
+  }
+  function resultatFailleJour(e, r) {
+    var p = r.id.split(':'), F = (e.fj && e.fj.l || []).find(q => q.id === r.id);
+    if (!F || e.fj.j !== p[1]) return { perime: true, jour: true };
+    if (!r.gagne) return { perdu: true, faille: F, jour: true };
+    if (failleJourFermee(e, F)) return { deja: true, faille: F, jour: true };
+    var dif = FJ_ETOILES[r.difficulte] != null ? r.difficulte : 'normal';
+    e.fj.ok[F.k] = 1;
+    var rel = e.reliquaire.length < RELIQUAIRE_MAX ? tirerRelique(dif, e.reliquaire) : null;
+    if (rel) e.reliquaire.push(rel);
+    return { gagne: true, faille: F, jour: true, difficulte: dif, etoiles: etoilesFailleJour(F, dif), relique: rel, plein: !rel };
+  }
+  // Les difficultés ouvertes cette semaine dans le Donjon (`donjon-semaine` : lundi, difficulté ouverte) ; lundi seul Normal
+  function lundiDe(t) {
+    var d = new Date(t || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function difficultesOuvertes(sem, t) {
+    var o = DJ_D.ORDRE_DIFFICULTES, ouv = sem && sem.s === lundiDe(t) && o.indexOf(sem.ouvert) >= 0 ? sem.ouvert : 'normal';
+    return o.slice(0, o.indexOf(ouv) + 1);
+  }
+  // Le Donjon a pris une relique du reliquaire (une seule fois par donjon)
+  function prendreRelique(e, id) { var i = e.reliquaire.indexOf(id); if (i < 0) return false; e.reliquaire.splice(i, 1); return true; }
 
   // ---------- Le sanctuaire (3.71) ----------
   // Une place fixe par saison ; le boss y change chaque lundi (le même pour tous). On le combat dans le Donjon, seul,
@@ -1601,6 +1716,8 @@ var VL = (function () {
     PORTE: PORTE, nomTerres: nomTerres, saisonDe: saisonDe, genererTerres: genererTerres, terresPretes: terresPretes, changerSaison: changerSaison, traverser: traverser,
     semaineDe: semaineDe, rumeursDe: rumeursDe, trouverRumeur: trouverRumeur, carnet: carnet, majRumeurs: majRumeurs,
     expeditionEn: expeditionEn, LIEUX_EXPEDITION: LIEUX_EXPEDITION, failleEn: failleEn, failleFermee: failleFermee, defiFaille: defiFaille, resultatFaille: resultatFaille, NB_FAILLES: NB_FAILLES, points: points, BOSS_SANCTUAIRE: BOSS_SANCTUAIRE, bossSemaine: bossSemaine, sanctVaincu: sanctVaincu, defiSanct: defiSanct, majSanct: majSanct, SANCT_ETOILES: SANCT_ETOILES,
+    NB_FAILLES_JOUR: NB_FAILLES_JOUR, RELIQUAIRE_MAX: RELIQUAIRE_MAX, FJ_ETOILES: FJ_ETOILES, FJ_RARETE: FJ_RARETE, majFaillesJour: majFaillesJour, failleJourEn: failleJourEn,
+    failleJourFermee: failleJourFermee, defiFailleJour: defiFailleJour, etoilesFailleJour: etoilesFailleJour, tirerRelique: tirerRelique, prendreRelique: prendreRelique, difficultesOuvertes: difficultesOuvertes, casesFaille: casesFaille,
     feuEn: feuEn, feuAllume: feuAllume, allumer: allumer, destinations: destinations, voyager: voyager, monterTour: monterTour, trocsRestants: trocsRestants, PRIX_CARTE: PRIX_CARTE,
     ouvrirCoffreT: ouvrirCoffreT, infoTerres: infoTerres, dansTerres: dansTerres, regions: regions, regionDe: regionDe, partVueTerres: partVueTerres
   };

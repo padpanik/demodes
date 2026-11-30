@@ -116,6 +116,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
   boutique de Pipa. Choix de l'utilisateur : `claude/maison-compagnon.md` (projet claude.ai).
 - **La Vallée de Désdale** (`notes/vallee.md`) : monde ouvert, quêtes, récolte, saisons ; quartier des amis en isométrique derrière un portail
   (`vallee/quartier.html`). **Après toute retouche de la carte ou des quêtes : `node vallee/vallee-test.js`.**
+  Failles du jour (2 par jour, difficulté au choix) → reliques du reliquaire, emportées au Donjon (`av.r`).
 
 **Choix pris par Claude, encore à confirmer avec l'utilisateur** : prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
 toutes faites (4.27) ; règle des Braises des Forges (1 pour toi, 3 pour les monstres, au lieu de « Brûlure 2 à tous ») ; quelques valeurs de Chinchón et Cieljo.

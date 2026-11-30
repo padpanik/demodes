@@ -578,6 +578,10 @@
         <p v-if="!besace" style="color:#6d5a44;font-size:0.9em;margin:4px 0">Pas encore de fiole. Mme Sauge en prépare avec tes plantes{{ VL.ouvertFab(e, 'hutte') ? '' : ', une fois l\'établi de Bruno réparé' }}.</p>
         <div v-for="(n, f) in e.besace" :key="f" class="article-vl"><span class="ico" v-html="riche(VL.FIOLES[f].ico)"></span><div><b>{{ VL.FIOLES[f].nom }} × {{ n }}</b><small>{{ VL.FIOLES[f].texte }}</small></div></div>
         <p v-if="besace" style="color:#6d5a44;font-size:0.88em;margin:6px 0 0">Au Donjon, onglet Partie, choisis les {{ VL.DONJON_MAX }} fioles à emporter.</p>
+        <div class="sac-titre">🏺 Reliquaire ({{ e.reliquaire.length }} / {{ VL.RELIQUAIRE_MAX }})</div>
+        <p v-if="!e.reliquaire.length" style="color:#6d5a44;font-size:0.9em;margin:4px 0">Vide. Referme une faille du jour pour y gagner une relique.</p>
+        <div v-for="r in e.reliquaire" :key="r" class="article-vl"><span class="ico">{{ DJD.RELIQUES[r].ico }}</span><div><b>{{ DJD.RELIQUES[r].nom }}</b><small>{{ DJD.RELIQUES[r].texte }}</small></div></div>
+        <p v-if="e.reliquaire.length" style="color:#6d5a44;font-size:0.88em;margin:6px 0 0">Au Donjon, « Que veux-tu emporter ? » t'en propose une à chaque départ.</p>
         <div class="sac-titre"><i class="pi" v-html="pic('outils')"></i> Outils</div>
         <div v-for="(o, k) in VL.OUTILS" :key="k" class="article-vl" :class="{ fait: !e.outils[k] }"><span class="ico" v-html="riche(o.ico)"></span><div><b>{{ o.nom }}</b><small>{{ o.texte }}</small></div><span class="raison">{{ e.outils[k] ? '✓ À toi' : 'À la forge' }}</span></div>
         <div class="boutons-vl"><button class="btn-vl" @click="fermer">Fermer</button></div>
@@ -688,6 +692,7 @@
           <li><b>Pouvoir de ton compagnon</b> : ronces <i class="pi" v-html="pic('flamme')"></i>, rocher <i class="pi" v-html="pic('force')"></i>, trou <i class="pi" v-html="pic('bond')"></i>, buisson très épais <i class="pi" v-html="pic('flair')"></i>. Fonce dans l'obstacle qui va avec ton pouvoir pour l'ouvrir.</li>
           <li><b>Les Terres de la saison</b> : passe la Porte des brumes, au bord ouest du ruisseau. Allume les feux de camp (une bûche <i class="pi" v-html="pic('bois')"></i>) pour y revenir d'un coup ; grimpe à la tour de guet ; au hameau, Barnabé troque des cristaux et Mlle Taupinette vend sa carte. Le bouton <i class="pi" v-html="pic('carte')"></i> de la carte montre toute la région.</li>
           <li><b>Les rumeurs du lundi</b> : chaque lundi, le tableau de quêtes du village donne 3 rumeurs. Chacune cache un objet à quelques pas d'un repère des Terres (un feu, la tour, un habitant du hameau, un pont) : un pas, c'est une case. Marche dessus pour le trouver. Ton carnet de voyage (menu ☰) les garde, avec le bilan de chaque saison.</li>
+          <li><b>Les failles du jour</b> : deux s'ouvrent chaque jour à des endroits au hasard, dans la Vallée et parfois dans les Terres déjà vues (regarde ta carte). Marche dessus pour descendre un seul étage, à la difficulté de ton choix parmi celles ouvertes cette semaine au Donjon. Refermée, elle rapporte des étoiles et une relique, plus rare si c'est plus dur, rangée dans ton reliquaire (sac) : tu en emportes une au départ d'un donjon. Elles se referment à minuit.</li>
           <li><b>Les failles du Donjon</b> : deux par saison, dans les Terres. On y descend pour un seul étage, en Normal, avec son héros de la semaine ; vaincre le boss referme la faille (étoiles, cristaux et un cœur de faille <i class="pi" v-html="pic('coeurfaille')"></i>). La plus lointaine est plus profonde, donc plus dure, et rapporte en plus une carte rare pour ton Grimoire.</li>
           <li><b>Le sanctuaire</b> <i class="pi" v-html="pic('sanctuaire')"></i> : quelque part dans les Terres, un gardien différent chaque lundi. Vaincs-le (une fois par semaine) : des étoiles et une carte rare au choix parmi 3. Les cartes rares vont dans ton <b>Grimoire</b> : au Donjon, tu en glisses une dans ton paquet au départ.</li>
           <li><b>Les composants rares</b>, seulement dans les Terres : la brumelle <i class="pi" v-html="pic('brumelle')"></i> dans la forêt brumeuse, l'ambre <i class="pi" v-html="pic('ambre')"></i> dans les collines, les écailles d'argent <i class="pi" v-html="pic('ecaille')"></i> au bord de la rivière. Mme Sauge en fait des fioles que rien d'autre n'égale (esquive, orage, renouveau, essence de faille).</li>
@@ -746,7 +751,7 @@
       el: '#app',
       data: {
         EMOTES: EMOTES, amis: [], presentsJ: {}, voisins: VL.nettoyerVoisins(lireStockage('vallee-voisins')), ami: null, bulles: {},
-        VL: VL, POUVOIRS: VL.POUVOIRS, QUETES: VL.QUETES, ETOILE: ETOILE, LIBELLES: LIBELLES,
+        VL: VL, DJD: DJD, POUVOIRS: VL.POUVOIRS, QUETES: VL.QUETES, ETOILE: ETOILE, LIBELLES: LIBELLES,
         v: 0,                       // monte à chaque changement de l'état (le dessin se recalcule)
         dir: null, sens: etat.dir === 'g' ? 'g' : 'd', saut: false, ecranCle: 0, lieuMontre: null,
         animal: lireStockage('compagnon-animal'), etoiles: Etoiles.solde(), nonLus: 0, livreSel: null,
@@ -1133,6 +1138,8 @@
               if (VL.etatQuete(etat, 'atelier') === 'rendre' && !this._atelierDit) { this._atelierDit = true; t += ' · Retourne voir Bruno !'; }
               this.annoncer(t);
             }
+            if (r.nouvellesFailles && etat.fj.l.length) this.annoncer('🌀 Un nouveau jour : ' + (etat.fj.l.length > 1 ? 'deux failles se sont ouvertes' : 'une faille s\'est ouverte') + ' ! Regarde ta carte.');
+            if (r.failleJour) { this.v++; this.sauver(); this.envoyerPosition(); this.dir = null; return this.ouvrirFailleJour(r.failleJour); }
             if (r.sacPlein) this.annoncerUneFois('plein' + r.sacPlein, '🎒 Ton sac est plein : ' + VL.SAC_MAX + ' ' + VL.RESSOURCES[r.sacPlein].nom.toLowerCase() + ' au plus. Fabrique quelque chose !');
             if (r.filon) this.annoncerUneFois('filon', '💎 Un filon de cristal ! Il faudrait une pioche' + (VL.ouvertFab(etat, 'forge') ? ' (forge de Bruno).' : '. Bruno en forge une, quand sa forge tourne.'));
             this.v++; this.sauver(); this.envoyerPosition();
@@ -1479,6 +1486,24 @@
           ecrireStockage('expedition-lieu', XL.id);
           this.entrer('expedition/?lieu=' + XL.id);
         },
+        // Une faille du jour (4.53) : on marche dessus ; on y descend à la difficulté choisie (celles ouvertes cette semaine au Donjon)
+        ouvrirFailleJour: function(F) {
+          var difs = VL.difficultesOuvertes(lireStockage('donjon-semaine')), D = DJD.DIFFICULTES, RAR = { c: 'commune', u: 'peu commune', r: 'rare', boss: 'de boss' };
+          var enCours = lireStockage('donjon-faille'), autre = enCours && enCours.phase === 'jeu' && enCours.faille && enCours.faille.id !== F.id;
+          var plein = etat.reliquaire.length >= VL.RELIQUAIRE_MAX;
+          var rar = d => VL.FJ_RARETE[d].map(q => RAR[q[0]]).join(' ou ');
+          this.lire({ ico: F.ico, titre: F.nom, texte: 'Une faille du jour' + (F.etage > 1 ? ', profonde,' : '') + ' vers ' + F.nomLieu.charAt(0).toLowerCase() + F.nomLieu.slice(1) +
+              (F.regle ? ' (règle : ' + F.regle + ')' : '') + '. Un seul étage, avec ton héros de la semaine. Vaincs le boss : des étoiles et une relique pour ton reliquaire (' + etat.reliquaire.length + ' / ' + VL.RELIQUAIRE_MAX + '), à emporter au Donjon. ' +
+              'Plus c\'est dur, plus la relique est rare.' + (difs.length < 3 ? ' (Les autres difficultés s\'ouvrent au Donjon, au fil de la semaine.)' : '') +
+              (plein ? ' ⚠️ Ton reliquaire est plein : pas de relique tant que tu n\'en as pas emporté une.' : '') + (autre ? ' (Tu quitteras l\'autre faille où tu étais descendu.)' : '') + ' Elle se referme à minuit.',
+            boutons: difs.map((d, i) => ({ t: D[d].ico + ' ' + D[d].nom + ' · ' + VL.etoilesFailleJour(F, d) + ' ⭐ + relique ' + rar(d), principal: i === 0, f: () => this.descendreFailleJour(F, d) }))
+              .concat([{ t: 'Plus tard', f: () => this.fermer() }]) });
+        },
+        descendreFailleJour: function(F, d) {
+          localStorage.removeItem('vallee-faille-resultat');
+          ecrireStockage('vallee-faille', VL.defiFailleJour(F, d));
+          this.entrer('donjon/?faille');
+        },
         descendreFaille: function(FA) {
           localStorage.removeItem('vallee-faille-resultat');
           ecrireStockage('vallee-faille', VL.defiFaille(FA));
@@ -1497,6 +1522,18 @@
           var rf = VL.resultatFaille(etat, r);
           if (!rf || rf.perime) return;
           this.sauver(); this.v++;
+          if (rf.jour) {   // une faille du jour (4.53)
+            if (rf.gagne) {
+              Etoiles.ajouter(rf.etoiles, 'Vallée : ' + rf.faille.nom + ' (faille du jour)', true); this.etoiles = Etoiles.solde();
+              this.son('victoire'); this.vibre([60, 50, 120]);
+              var RL = rf.relique && DJD.RELIQUES[rf.relique];
+              return this.lire({ ico: RL ? RL.ico : '🪨', titre: 'Faille refermée !', texte: 'Le boss vaincu, ' + rf.faille.nom.charAt(0).toLowerCase() + rf.faille.nom.slice(1) + ' se referme dans un grondement. +' + rf.etoiles + ' ⭐. ' +
+                (RL ? 'Dans les débris, une relique brille : « ' + RL.nom + ' » (' + RL.texte + '). Elle rejoint ton reliquaire (' + etat.reliquaire.length + ' / ' + VL.RELIQUAIRE_MAX + ') : au Donjon, « Que veux-tu emporter ? » te la proposera.'
+                    : 'Ton reliquaire est plein : pas de relique cette fois. Emporte-en une au Donjon pour faire de la place.') });
+            }
+            if (rf.perdu) this.lire({ ico: rf.faille.ico, titre: rf.faille.nom, texte: 'La faille est toujours ouverte… Ton héros se relèvera : tu peux y redescendre jusqu\'à minuit.' });
+            return;
+          }
           if (rf.sanct) {
             if (rf.gagne) {
               Etoiles.ajouter(rf.etoiles, 'Vallée : le sanctuaire', true); this.etoiles = Etoiles.solde();

@@ -1154,6 +1154,11 @@ var VLD = (function () {
       var k = VL.ecranDe(p.x, p.y);
       if (k.ex === ex && k.ey === ey && VL.pointVisible(e, p, ctx)) poser(p.y - y0 - 0.05, pointRecolte(p, (p.x - x0) * T, (p.y - y0) * T, ctx));
     });
+    // Les failles du jour (4.53) : comme celles des Terres ; refermées, une cicatrice de runes jusqu'à minuit
+    (e.fj && e.fj.l || []).forEach(F => {
+      var k = VL.ecranDe(F.x, F.y);
+      if (k.ex === ex && k.ey === ey) poser(F.y - y0 - 0.2, faille((F.x - x0) * T, (F.y - y0) * T, VL.failleJourFermee(e, F)));
+    });
     var J = VL.JUMELLES, kj = VL.ecranDe(J.x, J.y);
     if (kj.ex === ex && kj.ey === ey && VL.jumellesVisibles(e)) poser(J.y - y0 + 0.4, jumellesDessin((J.x - x0) * T, (J.y - y0) * T));
     // Les alpages : deux chèvres qui broutent
@@ -1280,6 +1285,8 @@ var VLD = (function () {
     IT.feux.forEach(F => { if (F.id !== 'camp') rep.push([F.x, F.y, VL.feuAllume(e, F) ? 'feu' : 'cendres']); });
     rep.push([IT.tour.x, IT.tour.y, 'tour', null, true]);
     IT.failles.forEach(F => rep.push([F.x, F.y, VL.failleFermee(e, F) ? 'faillefermee' : 'faille', VL.failleFermee(e, F) ? null : '#e5dbff']));
+    // Les failles du jour (4.53) : ouvertes, elles se voient même sous la brume (c'est le but : aller les chercher)
+    (e.fj && e.fj.l || []).forEach(F => { var f = VL.failleJourFermee(e, F); rep.push([F.x, F.y, f ? 'faillefermee' : 'faille', f ? null : '#ffd8a8', !f]); });
     (IT.expeditions || []).forEach(X => rep.push([X.x, X.y, X.pic || 'tente', '#fff3bf']));
     if (IT.sanct) rep.push([IT.sanct.x, IT.sanct.y, 'sanctuaire', VL.sanctVaincu(e) ? '#fff3bf' : '#e5dbff']);
     rep.forEach(q => {

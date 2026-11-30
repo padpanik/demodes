@@ -384,12 +384,14 @@ var DJ = (function () {
   var VALLEE_FIOLES = 2;
   function nettoyerAvantages(av) {
     if (!av || typeof av !== 'object') return null;
-    if (av.hero && !av.classe) av = Object.assign({ b: av.b, v: av.v, g: av.g }, av.hero);   // déjà vérifié une fois (chez l'hôte) : même forme
+    if (av.hero && !av.classe) av = Object.assign({ b: av.b, v: av.v, g: av.g, r: av.r }, av.hero);   // déjà vérifié une fois (chez l'hôte) : même forme
     var S = D.SEMAINE, b = {}, hero = null;
     // Fioles fabriquées dans la Vallée (3.50) : 2 au plus, parmi les fioles connues
     var v = (Array.isArray(av.v) ? av.v : []).map(String).filter(f => FIOLES[f]).slice(0, VALLEE_FIOLES);
     // Une carte du Grimoire des Terres (3.71) : une carte rare, glissée dans le paquet pour ce donjon
     var gk = typeof av.g === 'string' && carte(av.g), g = gk && gk.rar === 'l' ? av.g : null;
+    // Une relique du reliquaire de la Vallée (4.53, gagnée dans une faille du jour) : elle rejoint le héros pour ce donjon
+    var r = typeof av.r === 'string' && RELIQUES[av.r] ? av.r : null;
     Object.keys(S.bonus).forEach(k => { var n = av.b && av.b[k] | 0; if (n > 0) b[k] = Math.min(n, S.bonus[k].max); });
     if (av.classe && CLASSES[av.classe] && Array.isArray(av.paquet)) {
       var paquet = av.paquet.slice(0, S.paquetMax).map(String).filter(id => { var c = carte(id); return c && c.type !== 'malediction' && c.rar !== 'l'; });
@@ -401,7 +403,7 @@ var DJ = (function () {
       });
       if (paquet.length >= 5) hero = { classe: av.classe, paquet: paquet, reliques: reliques, pv: Math.max(0, Math.min(S.pvMax, av.pv | 0)) };
     }
-    return { b: b, hero: hero, v: v, g: g };
+    return { b: b, hero: hero, v: v, g: g, r: r };
   }
   function appliquerAvantages(e, p, av) {
     av = nettoyerAvantages(av);
@@ -421,6 +423,8 @@ var DJ = (function () {
     // Fioles de la Vallée : celles qui tiennent dans le sac ; le téléphone du joueur les retire de sa besace (p.vallee)
     p.vallee = (av.v || []).filter(f => donnerFiole(e, p, f, h));
     if (av.g) { p.paquet.push(av.g); p.grimoire = av.g; }
+    // La relique du reliquaire : le téléphone du joueur la retire de son reliquaire (p.reliquaire), sauf si le héros l'avait déjà
+    if (av.r) p.reliquaire = donnerRelique(e, p, av.r, h) || null;
     p.semaine = { hero: !!(H && H.classe === p.classe), b: Object.keys(b).length };
   }
   // Le héros à garder pour la semaine, à la fin d'un donjon : le paquet sans malédiction (le repos les efface), les reliques,
