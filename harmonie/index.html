@@ -220,6 +220,7 @@
 
             <div class="actions-hm">
               <button v-if="choisi !== null" class="btn" @click="choisi = null">↩ Annuler</button>
+              <button v-if="peutAnnuler && choisi === null" class="btn" @click="annulerCoup">↶ Annuler</button>
               <button v-if="peutPasser" class="btn" @click="agir({ type: 'passer' })">{{ maContrainte.mode === 'joker' ? 'Garder mon plateau' : 'Passer' }}</button>
               <button v-if="!solo && role === 'hote' && absents.length" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">Passer pour {{ absents.join(', ') }}</button>
               <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
@@ -338,6 +339,7 @@
         veilleSupportee: false,
         soloEnCours: false,
         record: lireStockage('harmonie-record') || 0,
+        soloAvant: null,  // seul : l'état d'avant le dernier coup (pour l'annuler)
         choisi: null      // le premier jeton touché (case 0 à 31)
       },
       computed: {
@@ -358,6 +360,11 @@
         aMoiDAgir: function() { return this.aJouer; },
         possibles: function() { return this.aJouer ? HM.premiers(this.e, this.moiJ) : []; },
         cibles: function() { return this.aJouer && this.choisi !== null ? HM.seconds(this.e, this.moiJ, this.choisi) : []; },
+        // Annuler son dernier coup : seul, tant que la partie n'est pas finie ; à plusieurs, tant que tout le monde n'a pas joué la carte
+        peutAnnuler: function() {
+          if (!this.e || this.e.phase !== 'jeu') return false;
+          return this.solo ? !!this.soloAvant : !!(this.e.joues[this.moiJ] && this.e.dernier[this.moiJ] && !this.e.dernier[this.moiJ].absent);
+        },
         peutPasser: function() { return this.aJouer && (this.maContrainte.mode === 'joker' || !this.possibles.length); },
         autres: function() {
           var e = this.e;
@@ -460,7 +467,7 @@
           this.lancerSolo();
         },
         lancerSolo: function() {
-          this.solo = true;
+          this.solo = true; this.soloAvant = null;
           this.majSolo(true);
           this.onglet = 'play';
         },
@@ -477,10 +484,21 @@
         // ================== ACTIONS DU JOUEUR ==================
         agir: function(action) {
           if (this.solo) {
+            var avant = JSON.stringify(etatSolo);
             if (HM.appliquer(etatSolo, etatSolo.joueurs[0], action)) return this.vibre(60);
+            this.soloAvant = avant;
             return this.majSolo();
           }
           this.envoyerJeu({ type: 'ACTION', partieId: this.pub.partieId, action: action });
+        },
+        annulerCoup: function() {
+          this.choisi = null;
+          if (this.solo) {
+            if (!this.soloAvant) return;
+            etatSolo = JSON.parse(this.soloAvant); this.soloAvant = null;
+            return this.majSolo(true);
+          }
+          this.envoyerJeu({ type: 'ANNULER', partieId: this.pub.partieId });
         },
         nouvellePartie: function() {
           if (this.solo) return this.nouveauSolo();
@@ -507,6 +525,8 @@
           } else if (m.type === 'ACTION') {
             if (!e || m.partieId !== pubHote.partieId || !m.action) return;
             if (HM.appliquer(e, p, m.action)) return;
+          } else if (m.type === 'ANNULER') {
+            if (!e || m.partieId !== pubHote.partieId || HM.annuler(e, p)) return;
           } else if (m.type === 'REMPLACER') {
             // Joueurs absents : l'hôte les fait passer pour cette carte (leur plateau ne bouge pas)
             if (!hote || !e || e.phase !== 'jeu') return;

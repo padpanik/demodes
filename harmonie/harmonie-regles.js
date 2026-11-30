@@ -107,7 +107,7 @@ var HM = (function () {
     if (seconds(e, j, a).indexOf(b) < 0) return 'Échange impossible';
     var p = e.plateaux[j], t = p[a]; p[a] = p[b]; p[b] = t;
     e.joues[j] = true;
-    var d = e.dernier[j] = { a: a, b: b, cubes: [] };
+    var d = e.dernier[j] = { a: a, b: b, cubes: [], cols0: JSON.parse(JSON.stringify(e.cols[j])) };
     verifierColonnes(e, j, d);
     return finTourSiPret(e);
   }
@@ -159,6 +159,14 @@ var HM = (function () {
     v.nbPioche = e.pioche.length; delete v.pioche;
     return v;
   }
+  // Annuler son coup tant que la carte n'est pas finie (à plusieurs : tant que tout le monde n'a pas joué)
+  function annuler(e, j) {
+    if (e.phase !== 'jeu' || !e.joues[j] || e.joueurs.indexOf(j) < 0) return 'Rien à annuler';
+    var d = e.dernier[j];
+    if (d && d.cols0) { var p = e.plateaux[j], t = p[d.a]; p[d.a] = p[d.b]; p[d.b] = t; e.cols[j] = d.cols0; }
+    delete e.joues[j]; delete e.dernier[j];
+    return null;
+  }
   // Un absent : l'hôte le fait passer pour ce tour (il ne bouge rien)
   function passerPour(e, j) {
     if (e.phase !== 'jeu' || e.joues[j] || e.joueurs.indexOf(j) < 0) return 'Rien à passer';
@@ -167,7 +175,7 @@ var HM = (function () {
   }
 
   return { COLS: COLS, LIGNES: LIGNES, NB: NB, FAMILLES: FAMILLES, CARTES_SALON: CARTES_SALON, nouvellePartie: nouvellePartie, contrainte: contrainte,
-           premiers: premiers, seconds: seconds, appliquer: appliquer, passerPour: passerPour, points: points, vuePour: vuePour, plateauRange: plateauRange,
+           premiers: premiers, seconds: seconds, appliquer: appliquer, annuler: annuler, passerPour: passerPour, points: points, vuePour: vuePour, plateauRange: plateauRange,
            colonne: colonne, casesColonne: casesColonne, familleColonne: familleColonne, rangee: rangee, hasard: hasard };
 })();
 if (typeof module !== 'undefined') module.exports = HM;
