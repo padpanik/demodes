@@ -142,7 +142,8 @@ function gererMenus(e, p, h) {
       var bas = p.pv < p.pvMax * 0.5;
       var choix = { coffre: 1, des: 1, autel: bas ? 1 : 0, fontaine: p.pv < p.pvMax * 0.8 ? 0 : 1, miroir: 0, grimoires: 0, enclume: 0, champignons: 0,
         bivouac: p.pv < p.pvMax * 0.7 ? 0 : 1, puits: 0, colporteur: 0, sage: 0, voyageur: bas ? 1 : 0, idole: 1, roue: bas ? 1 : 0, gardien: bas ? 1 : 0,
-        cartographe: 1, chaudron: p.pv < p.pvMax * 0.7 ? 1 : 0, ratelier: 0, alchimiste: 0, coffremaudit: 0 }[m.id] || 0;
+        cartographe: 1, chaudron: p.pv < p.pvMax * 0.7 ? 1 : 0, ratelier: 0, alchimiste: 0, coffremaudit: 0,
+        lieuCaves: 0, lieuCatacombes: 1, lieuForteresse: 0, lieuChampignonniere: bas ? 1 : 0, lieuRiviere: bas ? 1 : 0, lieuGlace: bas ? 1 : 0, lieuBibliotheque: 1, lieuForges: bas ? 1 : 0, lieuHorloge: bas ? 1 : 0 }[m.id] || 0;
       r = DJ.choisir(e, p.nom, 'choix', choix, h);
       if (r) r = DJ.choisir(e, p.nom, 'choix', 1 - choix, h);
       if (r) p.menus.shift();
@@ -195,7 +196,7 @@ function partie(classe, graine, peril, nb, diff, av, risque, faille) {   // fail
       if (e.ennemis.some(m => m.salle === S.id) && !combattre(S)) return resultat(false, S.role);
       ps.forEach(q => gererMenus(e, q, h));
       Object.keys(S.coffres).forEach(k => { if (S.t[+k] === 'C') DJ.ouvrirCoffre(e, S, +k % DJ.W, Math.floor(+k / DJ.W), p, h); });
-      ['F', 'M', 'A'].concat(ose ? ['X'] : []).forEach(tt => { if (S.t.indexOf(tt) >= 0) ps.forEach(q => { DJ.interagir(e, q, S, tt, h); gererMenus(e, q, h); }); });
+      ['F', 'M', 'A', 'U'].concat(ose ? ['X'] : []).forEach(tt => { if (S.t.indexOf(tt) >= 0) ps.forEach(q => { DJ.interagir(e, q, S, tt, h); gererMenus(e, q, h); }); });
       var iT = S.t.indexOf('T');
       if (ose && iT >= 0) {
         var tx = iT % DJ.W, ty = Math.floor(iT / DJ.W);

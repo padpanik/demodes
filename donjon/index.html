@@ -1452,7 +1452,7 @@
             <li><strong>Traits des monstres</strong> : chaque élite a un trait, et parfois un monstre d'une rencontre ordinaire (en échange, il a un peu moins de PV). Son icône suit son nom (touche-la pour le détail) : 🔩 <strong>Blindé</strong> (de l'armure à chacun de ses tours), 🩸 <strong>Vampire</strong> (se soigne de la moitié des dégâts qu'il t'inflige), 😡 <strong>Enragé</strong> (plus fort sous la moitié de ses PV), ⚔️ <strong>Riposte</strong> (à chaque tour, rend des dégâts à la première attaque qui le frappe), 🛡️ <strong>Protecteur</strong> (ses alliés gagnent de l'armure à chaque tour : abats-le d'abord). <strong>Tous les boss ont deux phases</strong> : à la moitié de leurs PV, ils se libèrent de leurs maux et changent de façon de combattre (II à côté du nom).</li>
             <li>Après chaque combat : de l'or 🪙, parfois une fiole, et <strong>une carte au choix parmi 3</strong> (ou passer : un paquet léger pioche plus souvent tes meilleures cartes). Les élites donnent une <strong>relique</strong> (effet permanent), les boss une relique puissante au choix.</li>
             <li><strong>Lire une carte</strong> : sa <strong>couleur</strong> dit sa nature (rouge attaque, bleu défense, vert compétence, violet pouvoir, gris malédiction) ; la <strong>gemme</strong> dans le coin en bas à gauche dit son niveau : pas de gemme = carte de départ, rond bronze = commune, losange bleu = peu commune, hexagone doré = rare, étoile violette = rare des Terres (Grimoire).</li>
-            <li><strong>Salles</strong> : 🔥 feu de camp (se reposer ou améliorer une carte), 🛒 marchand (cartes, fioles, relique, retrait d'une carte), ❓ autel (un choix, parfois risqué). Les coffres sont gardés tant que les monstres de la pièce sont là.</li>
+            <li><strong>Salles</strong> : 🔥 feu de camp (se reposer ou améliorer une carte), 🛒 marchand (cartes, fioles, relique, retrait d'une carte), ❓ autel (un choix, parfois risqué), ✴️ <strong>salle du lieu</strong> (un choix propre à chaque lieu : garde-manger des gobelins, sarcophage, armurerie, champignon doré, radeau, lac gelé, pupitre de l'Archiviste, grande enclume, mécanisme de l'horloge). <strong>Caches des compagnons</strong> : dans un coin de certaines pièces, un coffre muré par des ronces, un rocher, un trou ou un passage secret ; seul le compagnon qui a ce pouvoir l'ouvre (une relique, ou de l'or et parfois une fiole). Les coffres sont gardés tant que les monstres de la pièce sont là.</li>
             <li><strong>Choisis ton chemin</strong> : le plan montre déjà ce qu'il y a dans les pièces voisines (⚔️ monstres, ⭐ élite, 🔥, 🛒, ❓, 👑 boss). Seuls l'élite et le boss sont obligatoires. Chaque étage cache aussi une <strong>pièce à risque</strong>, jamais obligatoire : 💀 <strong>salle du défi</strong> (un second élite : une relique de plus), 💰 <strong>trésor piégé</strong> (ouvrir le grand coffre déclenche une embuscade où tu commences Vulnérable ; ensuite, beaucoup d'or, une fiole et des poussières), 🔮 <strong>coffre maudit</strong> (une relique, contre une malédiction dans le paquet : 🏋️ Fardeau ou 🌀 Doute, qu'on peut jouer pour 1 ⚡ pour s'en débarrasser le temps du combat).</li>
             <li><strong>Fioles</strong> (2 emplacements) : à boire pendant ton tour ; la fiole de soin se boit aussi hors combat.</li>
             <li>Difficulté, choisie avant d'entrer (par l'hôte dans un salon) : 🛡️ Normal (monstres un peu plus doux ; poussières ×0,7), ⚔️ Héroïque (le défi prévu ; ×1), 💀 Mythique (monstres plus coriaces ; ×1,5). En Mythique, on choisit aussi sa clé.</li>
@@ -1955,7 +1955,7 @@
         // Plan de l'étage (plein écran) : il remplit la place libre entre la fiche et la pièce, mis à l'échelle (preserveAspectRatio)
         planSvg: function() {
           var p = this.partie, S = this.salles || {}, CW = 50, CH = 34, o = '', moi = this.monJ;
-          var ICO = { feu: '🔥', marchand: '🛒', autel: '❓', elite: '⭐', boss: '👑', depart: '🚪', defi: '💀', tresor: '💰', maudit: '🔮' };
+          var ICO = { feu: '🔥', marchand: '🛒', autel: '❓', elite: '⭐', boss: '👑', depart: '🚪', defi: '💀', tresor: '💰', maudit: '🔮', lieu: '✴️' };
           if (!p) return '';
           var cx = s => s.x * CW + CW / 2, cy = s => s.y * CH + CH / 2, vu = id => !!p.vues[id];
           // 3.40 (demandé par l'utilisateur : choisir son chemin) : une pièce voisine pas encore vue montre déjà ce qu'elle contient ;
@@ -3137,6 +3137,62 @@
       }
     });
 
+    // ================== SALLE DU LIEU (4.55) : l'objet propre à chaque lieu, au centre de sa pièce ==================
+    function dessinSalleLieu(id, X, Y) {
+      var cx = X + 16, o = ' stroke="#241812" stroke-width="1.5"', ombre = '<ellipse cx="' + cx + '" cy="' + (Y + 30) + '" rx="22" ry="5" fill="rgba(0,0,0,.4)"/>';
+      var etin = (x, y, c) => '<path d="M' + x + ' ' + y + ' l1.2 3 l3 1.2 l-3 1.2 l-1.2 3 l-1.2 -3 l-3 -1.2 l3 -1.2 Z" fill="' + (c || '#fff3bf') + '" class="scintille"/>';
+      switch (id) {
+        case 'caves':   // garde-manger : caisse, deux sacs, une pomme
+          return ombre + '<rect x="' + (X - 4) + '" y="' + (Y + 10) + '" width="20" height="18" rx="2" fill="#a0703f"' + o + '/><path d="M' + (X - 4) + ' ' + (Y + 19) + ' h20 M' + (X + 6) + ' ' + (Y + 10) + ' v18" stroke="#6d4a26" stroke-width="1.4"/>' +
+            '<path d="M' + (X + 14) + ' ' + (Y + 29) + ' q-4 -16 8 -18 q-2 -4 3 -4 q5 0 3 4 q12 2 8 18 Z" fill="#c9a66b"' + o + '/><path d="M' + (X + 22) + ' ' + (Y + 11) + ' l6 0" stroke="#6d4a26" stroke-width="2"/>' +
+            '<path d="M' + (X - 8) + ' ' + (Y + 29) + ' q-3 -11 5 -12 l2 -3 l2 3 q8 1 5 12 Z" fill="#b08d57"' + o + '/><circle cx="' + (X + 6) + '" cy="' + (Y + 6) + '" r="4.5" fill="#e03131"' + o + '/><path d="M' + (X + 6) + ' ' + (Y + 1.5) + ' l1.5 -3" stroke="#2f9e44" stroke-width="1.6"/>';
+        case 'catacombes':   // sarcophage aux runes
+          return '<circle cx="' + cx + '" cy="' + (Y + 12) + '" r="40" fill="url(#dj-magie)" class="scintille-d"/>' + ombre +
+            '<path d="M' + (X - 6) + ' ' + (Y + 30) + ' L' + (X - 3) + ' ' + (Y + 4) + ' Q' + cx + ' ' + (Y - 6) + ' ' + (X + 35) + ' ' + (Y + 4) + ' L' + (X + 38) + ' ' + (Y + 30) + ' Z" fill="#868e96"' + o + '/>' +
+            '<path d="M' + (X - 1) + ' ' + (Y + 8) + ' Q' + cx + ' ' + (Y - 1) + ' ' + (X + 33) + ' ' + (Y + 8) + ' L' + (X + 34) + ' ' + (Y + 26) + ' H' + (X - 2) + ' Z" fill="#adb5bd"' + o + '/>' +
+            '<path class="scintille" d="M' + (cx - 8) + ' ' + (Y + 12) + ' l4 6 l-4 6 M' + cx + ' ' + (Y + 10) + ' v14 M' + (cx + 8) + ' ' + (Y + 12) + ' l-4 6 l4 6" fill="none" stroke="#b197fc" stroke-width="2" stroke-linecap="round"/>';
+        case 'forteresse':   // râtelier : bouclier et épée
+          return ombre + '<rect x="' + (X - 6) + '" y="' + (Y + 2) + '" width="3.5" height="28" fill="#6d4a26"' + o + '/><rect x="' + (X + 34.5) + '" y="' + (Y + 2) + '" width="3.5" height="28" fill="#6d4a26"' + o + '/>' +
+            '<rect x="' + (X - 7) + '" y="' + Y + '" width="46" height="4" rx="1.5" fill="#8d5a2b"' + o + '/>' +
+            '<path d="M' + (X + 3) + ' ' + (Y + 6) + ' h16 v9 q0 10 -8 14 q-8 -4 -8 -14 Z" fill="#c92a2a"' + o + '/><path d="M' + (X + 11) + ' ' + (Y + 8) + ' v18 M' + (X + 5) + ' ' + (Y + 14) + ' h12" stroke="#ffd43b" stroke-width="2"/>' +
+            '<path d="M' + (X + 28) + ' ' + (Y - 6) + ' l3 0 l0 26 l-3 0 Z" fill="#dee2e6"' + o + '/><rect x="' + (X + 24) + '" y="' + (Y + 19) + '" width="11" height="3" rx="1" fill="#8d5a2b"' + o + '/><rect x="' + (X + 28) + '" y="' + (Y + 22) + '" width="3" height="7" fill="#5d3a18"/>';
+        case 'champignonniere':   // champignon doré qui luit
+          return '<circle cx="' + cx + '" cy="' + (Y + 6) + '" r="44" fill="url(#dj-lueur)" class="scintille-d"/>' + ombre +
+            '<path d="M' + (cx - 5) + ' ' + (Y + 30) + ' q-2 -12 0 -18 h10 q2 6 0 18 Z" fill="#fff4e6"' + o + '/>' +
+            '<path d="M' + (cx - 22) + ' ' + (Y + 13) + ' Q' + (cx - 20) + ' ' + (Y - 16) + ' ' + cx + ' ' + (Y - 17) + ' Q' + (cx + 20) + ' ' + (Y - 16) + ' ' + (cx + 22) + ' ' + (Y + 13) + ' Z" fill="#fab005"' + o + '/>' +
+            '<circle cx="' + (cx - 9) + '" cy="' + (Y - 2) + '" r="3.5" fill="#fff3bf"/><circle cx="' + (cx + 7) + '" cy="' + (Y - 8) + '" r="3" fill="#fff3bf"/><circle cx="' + (cx + 11) + '" cy="' + (Y + 5) + '" r="2.5" fill="#fff3bf"/>' +
+            etin(cx - 24, Y - 12) + etin(cx + 22, Y - 4);
+        case 'riviere':   // radeau sur l'eau, perche
+          return '<ellipse cx="' + cx + '" cy="' + (Y + 20) + '" rx="30" ry="12" fill="#1c7ed6" opacity=".85"/><path class="scintille" d="M' + (cx - 22) + ' ' + (Y + 22) + ' q5 -3 10 0 M' + (cx + 10) + ' ' + (Y + 27) + ' q5 -3 10 0" stroke="#a5d8ff" stroke-width="1.6" fill="none"/>' +
+            [0, 1, 2, 3].map(k => '<rect x="' + (X - 4 + k * 10) + '" y="' + (Y + 8) + '" width="9" height="20" rx="2" fill="' + (k % 2 ? '#a0703f' : '#b5824b') + '"' + o + '/>').join('') +
+            '<path d="M' + (X - 4) + ' ' + (Y + 13) + ' h40 M' + (X - 4) + ' ' + (Y + 23) + ' h40" stroke="#6d4a26" stroke-width="1.6"/><path d="M' + (X + 30) + ' ' + (Y + 18) + ' L' + (X + 40) + ' ' + (Y - 14) + '" stroke="#5d3a18" stroke-width="3" stroke-linecap="round"/>';
+        case 'glace':   // lac gelé, fissures, parchemin pris dans la glace
+          return '<ellipse cx="' + cx + '" cy="' + (Y + 18) + '" rx="30" ry="14" fill="#d0ebff"' + o + '/><ellipse cx="' + (cx - 6) + '" cy="' + (Y + 15) + '" rx="14" ry="5" fill="#fff" opacity=".6"/>' +
+            '<rect x="' + (cx - 6) + '" y="' + (Y + 14) + '" width="13" height="9" rx="1.5" fill="#f3d9a4" stroke="#8d6e3a" stroke-width="1" opacity=".75" transform="rotate(-12 ' + cx + ' ' + (Y + 18) + ')"/>' +
+            '<path d="M' + (cx + 4) + ' ' + (Y + 8) + ' l4 6 l-3 4 l7 6 M' + (cx - 14) + ' ' + (Y + 22) + ' l6 -3 l3 5" stroke="#74c0fc" stroke-width="1.5" fill="none"/>' + etin(cx + 18, Y + 6, '#e7f5ff');
+        case 'bibliotheque':   // pupitre, registre ouvert, plume
+          return ombre + '<path d="M' + (cx - 4) + ' ' + (Y + 30) + ' h8 l-1 -16 h-6 Z" fill="#6d4a26"' + o + '/><rect x="' + (cx - 10) + '" y="' + (Y + 28) + '" width="20" height="4" rx="1.5" fill="#5d3a18"' + o + '/>' +
+            '<path d="M' + (cx - 18) + ' ' + (Y + 14) + ' L' + (cx - 14) + ' ' + (Y + 2) + ' H' + (cx + 14) + ' L' + (cx + 18) + ' ' + (Y + 14) + ' Z" fill="#8d5a2b"' + o + '/>' +
+            '<path d="M' + cx + ' ' + (Y + 12) + ' Q' + (cx - 8) + ' ' + (Y + 8) + ' ' + (cx - 15) + ' ' + (Y + 11) + ' L' + (cx - 12) + ' ' + (Y + 1) + ' Q' + (cx - 6) + ' ' + (Y - 1) + ' ' + cx + ' ' + (Y + 2) + ' Q' + (cx + 6) + ' ' + (Y - 1) + ' ' + (cx + 12) + ' ' + (Y + 1) + ' L' + (cx + 15) + ' ' + (Y + 11) + ' Q' + (cx + 8) + ' ' + (Y + 8) + ' ' + cx + ' ' + (Y + 12) + ' Z" fill="#fff8e7"' + o + '/>' +
+            '<path d="M' + (cx - 10) + ' ' + (Y + 5) + ' h6 M' + (cx - 10) + ' ' + (Y + 8) + ' h5 M' + (cx + 4) + ' ' + (Y + 5) + ' h6 M' + (cx + 4) + ' ' + (Y + 8) + ' h5" stroke="#868e96" stroke-width="1"/>' +
+            '<path d="M' + (cx + 10) + ' ' + (Y + 4) + ' q6 -12 14 -16 q-4 10 -12 16 Z" fill="#fff"' + o + '/>';
+        case 'forges':   // enclume, métal rougi, marteau
+          return '<circle cx="' + cx + '" cy="' + (Y + 8) + '" r="40" fill="url(#dj-lueur)" class="scintille-d"/>' + ombre +
+            '<path d="M' + (cx - 8) + ' ' + (Y + 30) + ' l3 -10 h10 l3 10 Z" fill="#495057"' + o + '/>' +
+            '<path d="M' + (cx - 20) + ' ' + (Y + 6) + ' h30 q8 0 10 5 h-10 l-2 9 h-22 l-2 -9 q-6 0 -4 -5 Z" fill="#5c636a"' + o + '/>' +
+            '<rect x="' + (cx - 10) + '" y="' + (Y + 1) + '" width="14" height="5" rx="2" fill="#ff6b6b" stroke="#c92a2a" stroke-width="1.2" class="scintille"/>' +
+            '<rect x="' + (cx + 8) + '" y="' + (Y - 14) + '" width="4" height="18" fill="#8d5a2b"' + o + ' transform="rotate(30 ' + (cx + 10) + ' ' + (Y - 5) + ')"/><rect x="' + (cx + 5) + '" y="' + (Y - 18) + '" width="12" height="7" rx="1.5" fill="#868e96"' + o + ' transform="rotate(30 ' + (cx + 10) + ' ' + (Y - 5) + ')"/>' +
+            [[-6, -4], [2, -8], [-12, -9]].map(q => '<circle class="etincelle" cx="' + (cx + q[0]) + '" cy="' + (Y + q[1]) + '" r="1.4" fill="#ffd43b"/>').join('');
+        case 'horloge':   // grand rouage et sablier
+          var dents = '';
+          for (var k = 0; k < 10; k++) { var a = k * Math.PI / 5; dents += '<rect x="' + (cx - 3) + '" y="' + (Y - 7) + '" width="6" height="7" fill="#c9a66b" stroke="#241812" stroke-width="1.2" transform="rotate(' + (k * 36) + ' ' + cx + ' ' + (Y + 10) + ')"/>'; }
+          return ombre + '<g class="flotte-o">' + dents + '<circle cx="' + cx + '" cy="' + (Y + 10) + '" r="15" fill="#e0b13f"' + o + '/><circle cx="' + cx + '" cy="' + (Y + 10) + '" r="6" fill="#8d6e3a"' + o + '/></g>' +
+            '<path d="M' + (cx + 14) + ' ' + (Y + 12) + ' h12 l-5 8 l5 8 h-12 l5 -8 Z" fill="#fff3bf"' + o + '/><path d="M' + (cx + 17) + ' ' + (Y + 26) + ' h6 l-3 -4 Z" fill="#fab005"/><path d="M' + (cx + 13) + ' ' + (Y + 12) + ' h14 M' + (cx + 13) + ' ' + (Y + 28) + ' h14" stroke="#8d5a2b" stroke-width="2.4"/>';
+        default:
+          return ombre + '<text x="' + cx + '" y="' + (Y + 24) + '" text-anchor="middle" font-size="22">❔</text>';
+      }
+    }
+
     // ================== DESSIN D'UNE PIÈCE (SVG, cases de 32) ==================
     function dessinerSalle(S, flair, joueurs, etage, lieu) {
       var T = 32, s = '', W = DJ.W, H = DJ.H, E = lieu || DJ.D.ETAGES[(etage || 1) - 1] || DJ.D.ETAGES[0], so = E.sol, mu = E.mur, deco = E.decor;
@@ -3223,6 +3279,8 @@
                '<g class="flotte-o"><path d="M' + ax + ' ' + (Y - 20) + ' l8 9 l-8 12 l-8 -12 Z" fill="#9775fa" stroke="#241812" stroke-width="1.5" stroke-linejoin="round"/>' +
                '<path d="M' + ax + ' ' + (Y - 20) + ' l-8 9 h16 Z" fill="#d0bfff"/><path d="M' + ax + ' ' + (Y - 20) + ' l8 9 l-8 12 l-8 -12 Z" fill="none" stroke="#241812" stroke-width="1.5" stroke-linejoin="round"/>' +
                '<path d="M' + (ax - 13) + ' ' + (Y - 14) + ' l1.2 3 l3 1.2 l-3 1.2 l-1.2 3 l-1.2 -3 l-3 -1.2 l3 -1.2 Z" fill="#fff" class="scintille"/><path d="M' + (ax + 13) + ' ' + (Y - 3) + ' l.9 2.2 l2.2 .9 l-2.2 .9 l-.9 2.2 l-.9 -2.2 l-2.2 -.9 l2.2 -.9 Z" fill="#fff" class="scintille"/></g>';
+        } else if (c === 'U') {
+          s += dessinSalleLieu(E.id, X, Y);
         } else if (c === 'X') {
           // Coffre maudit (3.40) : coffre sombre cerclé de fer, dans une brume violette
           var mx = X + 16;

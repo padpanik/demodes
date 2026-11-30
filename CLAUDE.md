@@ -127,7 +127,7 @@ toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 3
 - 7 piliers Duel : guildes et merveilles à deux faces, un boss d'expédition. Expédition : Conservatoire, Forêt enchantée, sorties en groupe.
 - Mon compagnon : lui apprendre sa langue ; redessiner le renard et le dragon. Compagnons en jeu : à poser dans les autres jeux à plusieurs.
 - Hébergement : porte Cloudflare Access ; retirer la carte « Désdale déménage » et l'origine GitHub Pages, rendre les icônes crème définitives.
-- Donjon : la boussole du carnet du projet (cartes de lieu, préparation, carrefour, Grimoire étendu). Traits et boss en deux phases : faits (4.54).
+- Donjon : la boussole du carnet du projet (cartes de lieu, préparation, carrefour, Grimoire étendu). Faits : traits et boss en deux phases (4.54), salle du lieu et caches des compagnons (4.55).
 - Vallée : boss du monde de la semaine aux PV partagés, autres zones (collines, côte), découvertes, envies du compagnon ; carte du monde en vignette.
 - Bulle 💬 sous les fenêtres ouvertes (proposé, pas encore demandé).
 

@@ -138,7 +138,8 @@ var DJ = (function () {
     etage = etage || 1;
     for (var k = 0; k < 80; k++) {
       // 3.40 : une pièce de plus par étage, pour la pièce à risque (facultative)
-      var h = hasard((graine >>> 0) + k * 7919 + etage * 104729), n = humains >= 3 ? 11 : 10, p = plan(h, n);
+      // 4.55 : encore une pièce de plus, pour la salle du lieu
+      var h = hasard((graine >>> 0) + k * 7919 + etage * 104729), n = humains >= 3 ? 12 : 11, p = plan(h, n);
       if (p.liste.length < n) continue;
       var boss = p.liste.reduce((a, b) => p.salles[b].prof > p.salles[a].prof ? b : a, p.depart);
       if (p.salles[boss].prof < 3) continue;
@@ -191,6 +192,9 @@ var DJ = (function () {
       reste.splice(reste.indexOf(rq), 1);
       role[rq] = risque;
     }
+    // La salle du lieu (4.55) : son événement propre (D.EVENEMENTS[…].lieu), une par étage
+    var etgL = lieu || D.ETAGES[etage - 1], evLieu = etgL && Object.keys(D.EVENEMENTS).find(k => D.EVENEMENTS[k].lieu === etgL.id);
+    if (evLieu && reste.length > 2) role[reste.shift()] = 'lieu';
     var combats = p.liste.filter(id => role[id] === 'combat').sort((a, b) => S[a].prof - S[b].prof);
 
     // Coffres : la petite clé avant sa porte, la grande clé chez l'élite, un trésor (relique), de l'or et des poussières
@@ -201,6 +205,9 @@ var DJ = (function () {
     if (combats.length) mettre(combats[combats.length - 1], 'relique');
     melanger(combats, h).slice(0, 2).forEach((id, i) => mettre(id, i ? 'or' : 'poussiere'));
     var etg = lieu || D.ETAGES[etage - 1];   // 3.41 : monstres, élites et boss du lieu tiré pour cet étage
+    // Caches des compagnons : dans des pièces ordinaires différentes (ni départ, ni boss, ni élite, ni pièce à risque)
+    var caches = {}, pourCache = melanger(p.liste.filter(id => ['combat', 'marchand', 'autel', 'feu', 'lieu'].indexOf(role[id]) >= 0 && (coffres[id] || []).length < 3), h);
+    pouvoirs.forEach(pw => { var id = pourCache.shift(); if (id) caches[id] = pw; });
     // L'élite qui garde la grande clé ; l'autre attend dans la salle du défi
     var typeElite = auHasard(etg.elites, h), typeDefi = etg.elites.filter(t => t !== typeElite)[0] || typeElite;
 
@@ -224,6 +231,14 @@ var DJ = (function () {
       if (role[id] === 'autel') { poser(s, CENTRE[0], CENTRE[1] - 1, 'A'); s.evenement = auHasard(Object.keys(D.EVENEMENTS).filter(ev => !D.EVENEMENTS[ev].hors), h); }
       if (role[id] === 'maudit') { poser(s, CENTRE[0], CENTRE[1] - 1, 'X'); s.evenement = 'coffremaudit'; }
       if (role[id] === 'tresor') poser(s, CENTRE[0], CENTRE[1] - 1, 'T');
+      if (role[id] === 'lieu') { poser(s, CENTRE[0], CENTRE[1] - 1, 'U'); s.evenement = evLieu; }
+      // Caches des compagnons (4.55) : un coffre dans un coin, muré par l'obstacle d'un pouvoir du groupe (une cache par pouvoir et par étage)
+      var cache = caches[id];
+      if (cache) {
+        var nC = (coffres[id] || []).length, co = COINS[nC < 3 ? 3 : 2], vx = co[0] === 1 ? 1 : -1, vy = co[1] === 1 ? 1 : -1;
+        poser(s, co[0], co[1], 'C'); s.coffres[idx(co[0], co[1])] = 'cache:' + cache;
+        poser(s, co[0] + vx, co[1], POUVOIRS[cache].obstacle); poser(s, co[0], co[1] + vy, POUVOIRS[cache].obstacle);
+      }
       // Monstres : une rencontre par pièce de combat (la plus proche du départ est facile), l'élite, le boss
       var groupe = null;
       if (role[id] === 'boss') groupe = [etg.boss];
@@ -548,6 +563,15 @@ var DJ = (function () {
       var n = 25 + entier(h, 16);
       ici.forEach(q => donnerOr(e, q, n));
       annonce(e, '🪙 Un coffre plein d\'or : +' + n + ' or' + (ici.length > 1 ? ' chacun' : '') + ' !');
+    } else if (typeof c === 'string' && c.indexOf('cache:') === 0) {
+      // Cache d'un compagnon (4.55) : une relique (D.CACHE.relique), sinon de l'or et parfois une fiole ; et des poussières
+      var PW = POUVOIRS[c.slice(6)] || { ico: '🐾' };
+      e.poussiere += D.CACHE.poussieres;
+      ici.forEach(q => {
+        if (h() < D.CACHE.relique) { var rc = donnerRelique(e, q, null, h, h() < 0.6 ? 'c' : 'u'); if (rc) { annonce(e, PW.ico + ' Une cache ! ' + nomCp(q) + ' trouve : ' + RELIQUES[rc].ico + ' ' + RELIQUES[rc].nom + '. ' + RELIQUES[rc].texte + '.', null, q.nom); return; } }
+        var fc = h() < D.CACHE.fiole ? donnerFiole(e, q, null, h) : null; donnerOr(e, q, D.CACHE.or);
+        annonce(e, PW.ico + ' Une cache ! ' + nomCp(q) + ' trouve +' + D.CACHE.or + ' or' + (fc ? ' et ' + FIOLES[fc].ico + ' ' + FIOLES[fc].nom : '') + '.', null, q.nom);
+      });
     } else { e.poussiere += 3; annonce(e, '✨ ' + nomCp(p) + ' trouve 3 poussières d\'étoile !'); }
   }
 
@@ -588,8 +612,8 @@ var DJ = (function () {
     } else if (t === 'M') {
       if (!p.boutiques[S.id]) p.boutiques[S.id] = creerBoutique(e, p, h);
       p.menus.push({ type: 'marchand', salle: S.id });
-    } else if (t === 'A' || t === 'X') {
-      if (p.faits[S.id]) { aide(e, p, t === 'X' ? '🔮 Tu as déjà fait ton choix devant ce coffre.' : '❓ Il n\'y a plus rien ici.'); return; }
+    } else if (t === 'A' || t === 'X' || t === 'U') {
+      if (p.faits[S.id]) { aide(e, p, t === 'X' ? '🔮 Tu as déjà fait ton choix devant ce coffre.' : t === 'U' ? '✔️ Tu as déjà fait ton choix ici.' : '❓ Il n\'y a plus rien ici.'); return; }
       p.menus.push({ type: 'evenement', salle: S.id, id: S.evenement || 'fontaine' });
     } else if (t === 'E') {
       if (Object.keys(e.combats).length) { aide(e, p, '🪜 Attendez que tout le monde ait fini son combat.'); return; }
@@ -777,6 +801,49 @@ var DJ = (function () {
           else { p.pv = Math.max(1, p.pv - 12); dire('il se réveille… −12 PV.'); }
         }
         fermer(); return null;
+      // ----- Salles des lieux (4.55) -----
+      case 'lieuCaves':
+        if (i === 0) { donnerOr(e, p, 20); var f1 = donnerFiole(e, p, null, h); dire('+20 or' + (f1 ? ' et ' + FIOLES[f1].ico + ' ' + FIOLES[f1].nom : ' (plus de place pour la fiole)') + '.'); }
+        else { donnerOr(e, p, 70); p.paquet.push('blessure'); dire('+70 or… et une Blessure.'); }
+        fermer(); return null;
+      case 'lieuCatacombes':
+        if (i === 0) { var r1 = donnerRelique(e, p, null, h); p.paquet.push('doute'); dire((r1 ? RELIQUES[r1].ico + ' ' + RELIQUES[r1].nom + ' (' + RELIQUES[r1].texte + ')' : 'le sarcophage est vide') + ', et le 🌀 Doute.'); }
+        else dire('+' + soigner(p, Math.round(p.pvMax * 0.15)) + ' PV.');
+        fermer(); return null;
+      case 'lieuForteresse':
+        if (i === 0) { if (p.or < 30) return 'Pas assez d\'or'; p.or -= 30; p.pvMax += 5; p.pv += 5; dire('+5 PV max.'); }
+        else {
+          var la = melanger(p.paquet.map((id, k) => k).filter(k => ameliorable(p.paquet[k]) && carte(p.paquet[k]).type === 'attaque'), h).slice(0, 1);
+          la.forEach(k => { p.paquet[k] += '+'; });
+          dire(la.length ? la.map(k => carte(p.paquet[k]).nom).join(' et ') + '.' : 'rien à aiguiser.');
+        }
+        fermer(); return null;
+      case 'lieuChampignonniere':
+        if (i === 0) { p.pvMax += 6; p.pv = Math.max(1, p.pv - 2); dire('+6 PV max, mais −8 PV.'); }
+        else { var f2 = donnerFiole(e, p, 'poison', h); if (f2) dire(FIOLES.poison.ico + ' ' + FIOLES.poison.nom + '.'); else { donnerOr(e, p, 25); dire('plus de place pour la fiole : tu revends les spores, +25 or.'); } }
+        fermer(); return null;
+      case 'lieuRiviere':
+        if (i === 0) { e.revele = e.etage; donnerOr(e, p, 25); annonce(e, '🛶 ' + nomCp(p) + ' descend le courant : tout l\'étage est sur la carte ! +25 or.'); }
+        else { var f3 = donnerFiole(e, p, 'soin', h); if (f3) dire('une Fiole de soin.'); else { donnerOr(e, p, 20); dire('plus de place pour la fiole : tu vends le poisson, +20 or.'); } }
+        fermer(); return null;
+      case 'lieuGlace':
+        if (i === 0) { p.pv = Math.max(1, p.pv - 8); p.menus[0] = { type: 'choix', titre: 'Le lac gelé : une carte rare', cartes: tirerCartes(p, 3, 'boss', h) }; return null; }
+        dire('+' + soigner(p, Math.round(p.pvMax * 0.15)) + ' PV.'); fermer(); return null;
+      case 'lieuBibliotheque':
+        if (i === 1) p.pv = Math.max(1, p.pv - 6);
+        p.menus[0] = { type: 'paquet', mode: i === 0 ? 'copier' : 'retirer' }; return null;
+      case 'lieuForges':
+        if (i === 0) {
+          p.pv = Math.max(1, p.pv - 8);
+          var lf = melanger(p.paquet.map((id, k) => k).filter(k => ameliorable(p.paquet[k])), h).slice(0, 2);
+          lf.forEach(k => { p.paquet[k] += '+'; });
+          dire(lf.length ? lf.map(k => carte(p.paquet[k]).nom).join(', ') + '.' : 'rien à forger.');
+        } else { donnerOr(e, p, 40); dire('+40 or.'); }
+        fermer(); return null;
+      case 'lieuHorloge':
+        if (i === 0) { p.pv = Math.max(1, p.pv - 10); if (donnerRelique(e, p, 'sablier', h)) dire('⏳ le Sablier (' + RELIQUES.sablier.texte + ').'); else { donnerOr(e, p, 60); dire('tu as déjà un sablier : tu revends celui-ci, +60 or.'); } }
+        else dire('+' + soigner(p, Math.round(p.pvMax * 0.15)) + ' PV.');
+        fermer(); return null;
       case 'cartographe':
         if (i === 0) { if (p.or < 20) return 'Pas assez d\'or'; p.or -= 20; e.revele = e.etage; annonce(e, '🗺️ ' + nomCp(p) + ' achète le plan : tout l\'étage est sur la carte !'); }
         else { donnerOr(e, p, 12); dire('+12 or.'); }
@@ -865,6 +932,7 @@ var DJ = (function () {
     else if (V.role === 'marchand') annonce(e, '🛒 Un marchand ambulant !');
     else if (V.role === 'defi') annonce(e, '💀 La salle du défi : un second élite et son butin. Rien n\'oblige à l\'affronter.', null, p.nom);
     else if (V.role === 'tresor') annonce(e, '💰 Un grand coffre, sans gardien… ça sent le piège.', null, p.nom);
+    else if (V.role === 'lieu') { var EL = D.EVENEMENTS[V.evenement]; if (EL) annonce(e, EL.ico + ' ' + EL.titre + ' : ' + EL.texte, null, p.nom); }
     else if (V.role === 'maudit') annonce(e, '🔮 Un coffre maudit : une relique, contre une malédiction dans ton paquet. À toi de voir.', null, p.nom);
     // Bottes de marche : chaque pièce découverte soigne un peu
     Object.values(e.joueurs).forEach(q => { if (a(q, 'bottes') && !q.fantome) soigner(q, 2); });

@@ -256,6 +256,8 @@ var DJD = (function () {
   };
   // Un monstre qui reçoit un trait perd un peu de PV en échange (TRAIT_PV) : plus varié, pas beaucoup plus dur
   var TRAIT_PV = 0.88;
+  // Cache d'un compagnon (4.55) : coffre muré par l'obstacle de son pouvoir ; chance d'une relique, sinon de l'or (et une fiole s'il y a la place)
+  var CACHE = { relique: 0.25, fiole: 0.5, or: 25, poussieres: 2 };
   var TRAITS_CHANCE = [0.1, 0.2, 0.3];   // une rencontre ordinaire, selon l'étage
   function mix(o, p) { Object.keys(p).forEach(function (x) { o[x] = p[x]; }); return o; }
   var MONSTRES = {
@@ -786,6 +788,26 @@ var DJD = (function () {
       choix: ['Prendre le marteau (ajoute Frappe lourde+ au paquet)', 'Prendre le pavois (ajoute Garde haute+ au paquet)'] },
     alchimiste: { titre: 'Alchimiste distrait', ico: '⚗️', texte: 'Il cherche une fiole pour finir son chef-d\'œuvre.',
       choix: ['Lui donner ta première fiole (contre une relique commune)', 'Repartir avec un échantillon (une fiole au hasard, si tu as la place)'] },
+    // La salle du lieu (4.55, demandé par l'utilisateur : « que chaque lieu ait sa personnalité ») : une par étage, propre au lieu (lieu: …),
+    // jamais tirée pour un autel. Règle : le 2e choix est toujours possible. Chiffres choisis par Claude.
+    lieuCaves: { titre: 'Le garde-manger des gobelins', ico: '🧺', lieu: 'caves', hors: true, texte: 'Des sacs de provisions volées, gardés par personne… pour l\'instant.',
+      choix: ['Se servir (une fiole au hasard et +20 or)', 'Tout rafler (+70 or, mais une Blessure dans le paquet)'] },
+    lieuCatacombes: { titre: 'Le sarcophage scellé', ico: '⚰️', lieu: 'catacombes', hors: true, texte: 'Des runes courent sur la pierre. Quelque chose de précieux repose dedans… avec quelqu\'un.',
+      choix: ['Briser le sceau (une relique, mais 🌀 Doute dans le paquet)', 'Prier pour le défunt (soigne 15 % des PV)'] },
+    lieuForteresse: { titre: 'L\'armurerie de la garnison', ico: '🛡️', lieu: 'forteresse', hors: true, texte: 'Des râteliers rouillés, mais quelques pièces tiennent encore.',
+      choix: ['Revêtir une cotte de mailles (+5 PV max, mais −30 or)', 'Aiguiser tes lames (améliore une attaque au hasard)'] },
+    lieuChampignonniere: { titre: 'Le champignon doré', ico: '🍄', lieu: 'champignonniere', hors: true, texte: 'Un champignon géant luit au milieu d\'un cercle de spores.',
+      choix: ['Le croquer (+6 PV max, mais −8 PV)', 'Récolter ses spores (une Fiole de poison)'] },
+    lieuRiviere: { titre: 'Le radeau amarré', ico: '🛶', lieu: 'riviere', hors: true, texte: 'Un radeau tangue contre la berge. Le courant file vers le fond de la grotte.',
+      choix: ['Descendre le courant (tout l\'étage sur la carte, +25 or)', 'Pêcher un moment (une Fiole de soin)'] },
+    lieuGlace: { titre: 'Le lac gelé', ico: '🧊', lieu: 'glace', hors: true, texte: 'Sous la glace, des parchemins figés depuis des siècles.',
+      choix: ['Briser la glace (−8 PV : 1 carte rare parmi 3)', 'Se réchauffer au bord (soigne 15 % des PV)'] },
+    lieuBibliotheque: { titre: 'Le pupitre de l\'Archiviste', ico: '📖', lieu: 'bibliotheque', hors: true, texte: 'Un grand registre ouvert, une plume encore humide.',
+      choix: ['Recopier une page (copie une carte de ton paquet)', 'Effacer une page (−6 PV : retire une carte de ton paquet)'] },
+    lieuForges: { titre: 'La grande enclume', ico: '⚒️', lieu: 'forges', hors: true, texte: 'Le métal y est encore rouge. Le marteau t\'attend.',
+      choix: ['Forger au rouge (−8 PV : améliore 2 cartes au hasard)', 'Vendre ta ferraille (+40 or)'] },
+    lieuHorloge: { titre: 'Le mécanisme de l\'horloge', ico: '⏱️', lieu: 'horloge', hors: true, texte: 'Des rouages géants tournent lentement. L\'un d\'eux tient un sablier.',
+      choix: ['Prendre le sablier (−10 PV : relique Sablier, sinon +60 or)', 'Remonter le temps (soigne 15 % des PV)'] },
     // Le coffre maudit a sa propre pièce (hors : jamais tiré pour un autel)
     coffremaudit: { titre: 'Coffre maudit', ico: '🔮', hors: true, texte: 'Une brume violette s\'en échappe. Ce qu\'il contient a un prix.',
       choix: ['L\'ouvrir (une relique, mais une malédiction dans le paquet)', 'Le laisser fermé'] }
@@ -834,7 +856,7 @@ var DJD = (function () {
   var BOSS_SANCTUAIRE = [['roi', 'caves', 1.4], ['reine', 'catacombes', 0.6], ['mycelium', 'champignonniere', 1.5], ['dragongivre', 'glace', 0.55], ['pieuvre', 'riviere', 1.4], ['archiviste', 'bibliotheque', 0.33]];
 
   return { ETATS: ETATS, CLASSES: CLASSES, CARTES: CARTES, FIOLES: FIOLES, RELIQUES: RELIQUES, MONSTRES: MONSTRES,
-           ETAGES: ETAGES, LIEUX: LIEUX, REGLES_LIEU: REGLES_LIEU, PERILS: PERILS, TRAITS: TRAITS, TRAITS_CHANCE: TRAITS_CHANCE, TRAIT_PV: TRAIT_PV, DIFFICULTES: DIFFICULTES, ORDRE_DIFFICULTES: ORDRE_DIFFICULTES, POISON_GROUPE: POISON_GROUPE, SOIN_GROUPE: SOIN_GROUPE, SEMAINE: SEMAINE, CLE_PAR_NIVEAU: CLE_PAR_NIVEAU, EVENEMENTS: EVENEMENTS, RISQUES: RISQUES, PRIX: PRIX,
+           ETAGES: ETAGES, LIEUX: LIEUX, REGLES_LIEU: REGLES_LIEU, PERILS: PERILS, TRAITS: TRAITS, TRAITS_CHANCE: TRAITS_CHANCE, CACHE: CACHE, TRAIT_PV: TRAIT_PV, DIFFICULTES: DIFFICULTES, ORDRE_DIFFICULTES: ORDRE_DIFFICULTES, POISON_GROUPE: POISON_GROUPE, SOIN_GROUPE: SOIN_GROUPE, SEMAINE: SEMAINE, CLE_PAR_NIVEAU: CLE_PAR_NIVEAU, EVENEMENTS: EVENEMENTS, RISQUES: RISQUES, PRIX: PRIX,
            LEGENDAIRES: LEGENDAIRES, SANCTUAIRE: SANCTUAIRE, BOSS_SANCTUAIRE: BOSS_SANCTUAIRE, ESPECES: ESPECES, SOUVENIRS: SOUVENIRS };
 })();
 if (typeof module !== 'undefined') module.exports = DJD;
