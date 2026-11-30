@@ -2153,7 +2153,7 @@
           }
           this.dire(this.pivote(ob) ? 'Pas la place de le tourner ici' : 'Pas la place de le retourner ici');
         },
-        // Un siège pivote sur quatre côtés (bouton Pivoter) ; les autres objets se retournent en miroir
+        // Un meuble « quatre » (sièges, lits, tables, rangements…) pivote sur quatre côtés (bouton Pivoter) ; les autres se retournent en miroir
         pivote: function(ob) { var m = ob && CPM.MEUBLES[ob.m]; return !!(m && m.quatre && m.plan === 'sol'); },
         choisirOngletArr: function(id) { this.ongletArr = id; if (id === 'habillage') { this.choisi = null; this.teintesOuvertes = false; } },
         teindre: function(t) { this.$set(this.objetChoisiM, 't', t); },

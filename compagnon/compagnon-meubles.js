@@ -127,9 +127,11 @@ var CPM = (function () {
     return sortie;
   }
   // Repère à plat sur une face : origine (u, v, z), axe x et axe y (vecteurs d'une case), en unités locales (40 par case)
+  // Vu de dos (k.inv), un dessin posé sur une face tournée vers le fond (tiroirs, livres, ornement…) est caché : scale(0).
   function plan(k, o3, ax3, ay3) {
-    var o = k.P(o3[0], o3[1], o3[2]);
-    return matrice(o, k.P(o3[0] + ax3[0], o3[1] + ax3[1], o3[2] + ax3[2]), k.P(o3[0] + ay3[0], o3[1] + ay3[1], o3[2] + ay3[2]));
+    var o = k.P(o3[0], o3[1], o3[2]), a = k.P(o3[0] + ax3[0], o3[1] + ax3[1], o3[2] + ax3[2]), b = k.P(o3[0] + ay3[0], o3[1] + ay3[1], o3[2] + ay3[2]);
+    if (k.inv && ((a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])) * (k.o % 2 ? -1 : 1) < 0) return 'scale(0)';
+    return matrice(o, a, b);
   }
   // Pavé aux coins adoucis : dessus clair, deux faces visibles
   // (vu de dos, les faces visibles sont celles du côté u et du côté v, pas u + du et v + dv)
@@ -266,7 +268,7 @@ var CPM = (function () {
         s += boite(k, 0.74, 0.32, 0.4, 0.22, 0.64, 0.36, t, 4);
         return ombreSol(k, 0.04, 0.04, 0.92, 0.92) + s;
       } },
-    tableBasse: { nom: 'Table basse', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 0.62, t: 'miel', usage: 'jouer',
+    tableBasse: { nom: 'Table basse', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 0.62, t: 'miel', usage: 'jouer',
       dessin: function (k, t) {
         var s = '', bois = t;
         [[0.14, 0.18], [1.74, 0.18], [0.14, 0.7], [1.74, 0.7]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.12, 0.12, 0.36, nuance(bois, -0.15), 1); });
@@ -287,7 +289,7 @@ var CPM = (function () {
         for (var x = 9; x <= 71; x += 4) s += '<path d="M' + x + ' 4 v-3 M' + x + ' 76 v3" stroke="' + c2 + '" stroke-width="1.2"/>';
         return s + '</g>';
       } },
-    bibliotheque: { nom: 'Bibliothèque', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 2.1, t: 'chocolat', usage: 'lire',
+    bibliotheque: { nom: 'Bibliothèque', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 2.1, t: 'chocolat', usage: 'lire',
       dessin: function (k, t) {
         var s = ombreSol(k, 0, 0, 2, 0.55) + boite(k, 0, 0, 0, 2, 0.55, 2.1, t, 2);
         s += '<g transform="' + plan(k, [0, 0.55, 2.1], [1, 0, 0], [0, 0, -1]) + '">';
@@ -316,7 +318,7 @@ var CPM = (function () {
         });
         return s + '</g>';
       } },
-    commode: { nom: 'Commode', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.2, t: 'miel', usage: '',
+    commode: { nom: 'Commode', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 1.2, t: 'miel', usage: '',
       dessin: function (k, t) {
         var s = ombreSol(k, 0.04, 0.06, 0.92, 0.7);
         [[0.08, 0.1], [0.8, 0.1], [0.08, 0.66], [0.8, 0.66]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.08, 0.12, BOIS_S, 1); });
@@ -374,7 +376,7 @@ var CPM = (function () {
         s += '<circle cx="' + n1(h[0]) + '" cy="' + n1(h[1]) + '" r="2" fill="' + nuance(t, -0.3) + '" stroke="' + O + '" stroke-width="0.8"/>';
         return s;
       } },
-    malle: { nom: 'Malle', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 0.75, t: 'chocolat', usage: 'jouer',
+    malle: { nom: 'Malle', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 0.75, t: 'chocolat', usage: 'jouer',
       dessin: function (k, t) {
         var s = ombreSol(k, 0.06, 0.18, 0.88, 0.64);
         s += boite(k, 0.06, 0.18, 0, 0.88, 0.64, 0.44, t, 2) + boite(k, 0.03, 0.15, 0.44, 0.94, 0.7, 0.2, nuance(t, 0.08), 4);
@@ -493,7 +495,7 @@ var CPM = (function () {
 
   Object.assign(MEUBLES, {
     // ----- cuisine -----
-    planTravail: { nom: 'Plan de travail', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 1.3, t: 'sauge', chez: 'cuisine',
+    planTravail: { nom: 'Plan de travail', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 1.3, t: 'sauge', chez: 'cuisine',
       dessin: function (k, t) {
         var P = k.P, s = ombreSol(k, 0.02, 0.05, 1.96, 0.85);
         s += boite(k, 0.06, 0.08, 0, 1.88, 0.78, 0.08, '#3a2c22', 1) + boite(k, 0.02, 0.05, 0.08, 1.96, 0.85, 0.8, t, 1.5);
@@ -521,7 +523,7 @@ var CPM = (function () {
           ' Q' + n1(h[0] + 9) + ' ' + n1(h[1] - 7) + ' ' + n1(h[0] + 7) + ' ' + n1(h[1] + 1) + 'Z" fill="#6cae5c" stroke="' + O + '" stroke-width="1"/>';
         return s;
       } },
-    cuisiniere: { nom: 'Cuisinière', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.35, t: 'creme', chez: 'cuisine',
+    cuisiniere: { nom: 'Cuisinière', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 1.35, t: 'creme', chez: 'cuisine',
       dessin: function (k, t) {
         var P = k.P, s = ombreSol(k, 0.04, 0.05, 0.92, 0.86);
         s += boite(k, 0.04, 0.05, 0, 0.92, 0.86, 0.92, t, 2);
@@ -540,7 +542,7 @@ var CPM = (function () {
         s += '<path d="M' + n1(v[0] - 3) + ' ' + n1(v[1]) + ' q-3 -5 0 -9 q3 -4 0 -9 M' + n1(v[0] + 3) + ' ' + n1(v[1] - 2) + ' q-3 -5 0 -8" stroke="#fff" stroke-opacity="0.6" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
         return s;
       } },
-    frigo: { nom: 'Réfrigérateur', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 2.05, t: 'creme', chez: 'cuisine',
+    frigo: { nom: 'Réfrigérateur', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 2.05, t: 'creme', chez: 'cuisine',
       dessin: function (k, t) {
         var s = ombreSol(k, 0.06, 0.06, 0.88, 0.84) + boite(k, 0.06, 0.06, 0, 0.88, 0.84, 2.0, t, 4);
         s += '<g transform="' + face(k, 0.06, 0.9, 2.0) + '"><path d="M1 27 H34.2" stroke="' + O + '" stroke-width="1.3"/>' +
@@ -568,7 +570,7 @@ var CPM = (function () {
         return s;
       } },
     // 4.50 : une table de cuisine plus grande, avec de la place pour quatre chaises autour (toujours en vente chez Pipa)
-    grandeTable: { nom: 'Grande table', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 1.0, t: 'miel', chez: 'cuisine', usage: 'manger', horsVitrine: true,
+    grandeTable: { nom: 'Grande table', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 1.0, t: 'miel', chez: 'cuisine', usage: 'manger', horsVitrine: true,
       dessin: function (k, t) {
         var s = ombreSol(k, 0.08, 0.1, 1.84, 0.8), b = nuance(t, -0.15), P = k.P;
         [[0.14, 0.16], [1.74, 0.16], [0.14, 0.72], [1.74, 0.72]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.12, 0.12, 0.66, b, 1); });
@@ -603,7 +605,7 @@ var CPM = (function () {
         return s + '</g>';
       } },
     // ----- chambre -----
-    lit: { nom: 'Lit', rayon: 'meubles', plan: 'sol', w: 1, d: 2, h: 1.0, t: 'nuit', chez: 'chambre', usage: 'dormir',
+    lit: { nom: 'Lit', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 2, h: 1.0, t: 'nuit', chez: 'chambre', usage: 'dormir',
       dessin: function (k, t) {
         var P = k.P, s = ombreSol(k, 0.02, 0.02, 0.96, 1.96);
         [[0.04, 0.04], [0.86, 0.04], [0.04, 1.86], [0.86, 1.86]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.1, 0.12, BOIS_S, 1); });
@@ -617,7 +619,7 @@ var CPM = (function () {
         s += boite(k, 0, 1.86, 0.12, 1, 0.12, 0.44, BOIS, 2.5);
         return s;
       } },
-    chevet: { nom: 'Chevet et lampe', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.05, t: 'miel', chez: 'chambre', lumiere: { u: 0.5, v: 0.42, z: 0.9, r: 1.9 },
+    chevet: { nom: 'Chevet et lampe', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 1.05, t: 'miel', chez: 'chambre', lumiere: { u: 0.5, v: 0.42, z: 0.9, r: 1.9 },
       dessin: function (k, t) {
         var s = ombreSol(k, 0.15, 0.15, 0.7, 0.62);
         s += boite(k, 0.15, 0.15, 0, 0.7, 0.62, 0.55, t, 2) + boite(k, 0.12, 0.12, 0.55, 0.76, 0.68, 0.05, nuance(t, -0.1), 1.5);
@@ -629,7 +631,7 @@ var CPM = (function () {
         s += ligne([a, b], O, 3.4) + ligne([a, b], '#c9a66b', 1.6) + cylindre(k, 0.5, 0.42, 0.78, 0.17, 0.22, '#f3d9a4', 0.1);
         return s;
       } },
-    armoire: { nom: 'Armoire', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 2.25, t: 'chocolat', chez: 'chambre',
+    armoire: { nom: 'Armoire', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 2.25, t: 'chocolat', chez: 'chambre',
       dessin: function (k, t) {
         var s = ombreSol(k, 0.04, 0.08, 0.92, 0.84);
         [[0.08, 0.12], [0.84, 0.12], [0.08, 0.82], [0.84, 0.82]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.08, 0.08, 0.08, BOIS_S, 1); });
@@ -663,7 +665,7 @@ var CPM = (function () {
         return s + '</g>';
       } },
     // ----- salle de jeux -----
-    tableJeu: { nom: 'Table de jeu', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 0.95, t: 'foret', chez: 'jeux', usage: 'jouer',
+    tableJeu: { nom: 'Table de jeu', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 0.95, t: 'foret', chez: 'jeux', usage: 'jouer',
       dessin: function (k, t) {
         var P = k.P, s = ombreSol(k, 0.06, 0.08, 1.88, 0.84);
         [[0.14, 0.16], [1.74, 0.16], [0.14, 0.72], [1.74, 0.72]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.12, 0.12, 0.66, BOIS_S, 1); });
@@ -682,7 +684,7 @@ var CPM = (function () {
         s += boite(k, 1.34, 0.6, 0.755, 0.26, 0.17, 0.05, '#c25b4a', 1) + boite(k, 1.36, 0.6, 0.805, 0.26, 0.17, 0.02, '#fbf3e6', 1);
         return s;
       } },
-    arcade: { nom: 'Borne d\'arcade', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 2.1, t: 'prune', chez: 'jeux', usage: 'jouer', lumiere: { u: 0.5, v: 0.75, z: 1.45, r: 1.5, c: '#7ad3ff' },
+    arcade: { nom: 'Borne d\'arcade', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 2.1, t: 'prune', chez: 'jeux', usage: 'jouer', lumiere: { u: 0.5, v: 0.75, z: 1.45, r: 1.5, c: '#7ad3ff' },
       dessin: function (k, t) {
         var P = k.P, s = ombreSol(k, 0.1, 0.1, 0.8, 0.8);
         s += boite(k, 0.1, 0.1, 0, 0.8, 0.8, 0.95, t, 2);
@@ -699,7 +701,7 @@ var CPM = (function () {
         [[0.58, 0.66, '#ffd43b'], [0.74, 0.7, '#4dabf7'], [0.66, 0.8, '#69db7c']].forEach(function (b) { var q = P(b[0], b[1], 1.05); s += '<ellipse cx="' + n1(q[0]) + '" cy="' + n1(q[1]) + '" rx="2.6" ry="1.4" fill="' + b[2] + '" stroke="' + O + '" stroke-width="0.8"/>'; });
         return s;
       } },
-    coffreJouets: { nom: 'Coffre à jouets', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.0, t: 'brique', chez: 'jeux', usage: 'jouer',
+    coffreJouets: { nom: 'Coffre à jouets', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 1.0, t: 'brique', chez: 'jeux', usage: 'jouer',
       dessin: function (k, t) {
         var P = k.P, s = ombreSol(k, 0.08, 0.15, 0.84, 0.7);
         s += poly([P(0.08, 0.15, 0.5), P(0.92, 0.15, 0.5), P(0.92, 0.03, 0.98), P(0.08, 0.03, 0.98)], nuance(t, 0.06), 2);
@@ -725,7 +727,7 @@ var CPM = (function () {
         return s + '</g>';
       } },
     // ----- salle des trophées -----
-    vitrine: { nom: 'Vitrine', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 2.15, t: 'chocolat', chez: 'trophees', usage: 'admirer',
+    vitrine: { nom: 'Vitrine', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 2.15, t: 'chocolat', chez: 'trophees', usage: 'admirer',
       dessin: function (k, t) {
         var P = k.P, s = ombreSol(k, 0.06, 0.1, 0.88, 0.75);
         s += boite(k, 0.06, 0.1, 0, 0.88, 0.75, 0.32, t, 2) + boite(k, 0.1, 0.12, 0.32, 0.8, 0.7, 1.55, '#2b211b', 1);
@@ -743,7 +745,7 @@ var CPM = (function () {
         s += '<g transform="' + face(k, 0.04, 0.87, 2.09) + '"><path d="M14 4 h9 M18.5 1.5 v5" stroke="#e9b949" stroke-width="1.4"/></g>';
         return s;
       } },
-    piedestal: { nom: 'Piédestal', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.6, t: 'creme', chez: 'trophees', usage: 'admirer',
+    piedestal: { nom: 'Piédestal', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 1.6, t: 'creme', chez: 'trophees', usage: 'admirer',
       dessin: function (k, t) {
         var s = ombreSol(k, 0.16, 0.16, 0.68, 0.68);
         s += boite(k, 0.16, 0.16, 0, 0.68, 0.68, 0.12, nuance(t, -0.1), 2) + boite(k, 0.24, 0.24, 0.12, 0.52, 0.52, 0.72, t, 1.5);
@@ -947,7 +949,7 @@ var CPM = (function () {
 
   // ---------- Objets rares de la boutique de Pipa (on ne les trouve que dans sa vitrine) ----------
   Object.assign(MEUBLES, {
-    fauteuilBascule: { nom: 'Rocking-chair', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 1.2, t: 'brique', chez: 'salon', exclusif: true, usage: 'sieste',
+    fauteuilBascule: { nom: 'Rocking-chair', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 1.2, t: 'brique', chez: 'salon', exclusif: true, usage: 'sieste',
       dessin: function (k, t) {
         var P = k.P, s = ombreSol(k, 0.12, 0.08, 0.76, 0.84), bois = BOIS;
         [0.18, 0.78].forEach(function (u) {
