@@ -119,7 +119,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
   Failles du jour (2 par jour, difficulté au choix) → reliques du reliquaire, emportées au Donjon (`av.r`).
 
 **Choix pris par Claude, encore à confirmer avec l'utilisateur** : prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
-toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo ; choix maison d'Harmonie (`notes/harmonie.md`). (Confirmés le 30 novembre 2026 : Braises des Forges 1 / 3, chiffres des failles du jour.)
+toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 30 novembre 2026 : Braises des Forges 1 / 3, chiffres des failles du jour, choix maison d'Harmonie.)
 
 ## Jeux envisagés et idées en attente (liste tenue à la demande de l'utilisateur ; retirer la ligne quand c'est fait)
 

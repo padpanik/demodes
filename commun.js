@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.58';
+const VERSION = '4.59';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.59', 'Harmonie', 'Jetons à plat, valeur en chiffre.'],
   ['4.58', 'Harmonie', 'Nouveau look : plateau en bois, jetons de porcelaine, cartes et cubes en relief.'],
   ['4.57', 'Nouveau jeu', 'Harmonie : remets de l’ordre dans ton plateau, seul ou entre amis.'],
   ['4.56', 'Donjon', 'Le carrefour : à chaque escalier, choisis le lieu de l’étage suivant.'],
