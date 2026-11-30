@@ -19,6 +19,7 @@
   `premiers` / `seconds` (cases touchables), `appliquer(e, j, { type: 'echanger', a, b } | { type: 'passer' })`, `points`, `vuePour` sans l'ordre de la pioche) ;
   `harmonie/index.html` (copie de la mécanique de Cieljo sans ordinateurs : salon en étoile, hôte arbitre, préfixe réseau `hm`, solo `harmonie-solo`).
 - **Look (4.58, demandé par l'utilisateur : « ça fait un peu cheap »)** : table en papier de riz (`.table-hm`), plateau en bois veiné avec 8 rainures creusées, jetons de porcelaine (bord dégradé, face bombée, reflet, symbole en relief, valeur en perles ; `dessinJeton`, `nuance`), cubes isométriques gris et or (`CUBE_GRIS`, `CUBE_DORE`), carte du tour façon carte à jouer (titre en police à empattements, barre d'avancement), jetons jouables qui luisent doucement, jeton choisi soulevé.
+- **Couleurs (4.60, choix de l'utilisateur)** : Montagne en gris ardoise (#5f6b7a), Feuille en vert tendre (#66a80f), pour ne plus confondre avec le bois et la Goutte.
 - **Jetons à plat (4.59, demandé par l'utilisateur)** : style Material sans effet, disque de la couleur de la famille, symbole blanc, valeur en chiffre. Plus de lueur sur les jetons jouables ; le jeton choisi a un cercle blanc. Choix maison confirmés par l'utilisateur le 30 novembre 2026.
 - **Écran** : carte du tour (famille, n / total, qui a joué), plateaux miniatures des autres (✓ quand ils ont joué), mon plateau : toucher un jeton possible (anneau vert)
   puis sa cible ; colonnes verrouillées encadrées, rangées en doré, cubes gris et doré au-dessus ; jetons qui viennent de bouger animés.

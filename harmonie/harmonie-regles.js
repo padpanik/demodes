@@ -12,11 +12,11 @@ var HM = (function () {
     { id: 'feu', nom: 'Feu', c: '#e8590c', c2: '#ffd8a8' },
     { id: 'flocon', nom: 'Flocon', c: '#339af0', c2: '#d0ebff' },
     { id: 'lune', nom: 'Lune', c: '#7048e8', c2: '#e5dbff' },
-    { id: 'feuille', nom: 'Feuille', c: '#2f9e44', c2: '#d3f9d8' },
+    { id: 'feuille', nom: 'Feuille', c: '#66a80f', c2: '#e9fac8' },
     { id: 'goutte', nom: 'Goutte', c: '#0c8599', c2: '#c5f6fa' },
     { id: 'etoile', nom: 'Étoile', c: '#e8a400', c2: '#fff3bf' },
     { id: 'fleur', nom: 'Fleur', c: '#d6336c', c2: '#ffdeeb' },
-    { id: 'montagne', nom: 'Montagne', c: '#7a5230', c2: '#f1e3d3' }
+    { id: 'montagne', nom: 'Montagne', c: '#5f6b7a', c2: '#e9ecef' }
   ];
   var CARTES_PAR_FAMILLE = 3, CARTES_SALON = 18;
 
