@@ -48,7 +48,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
    en tête de `NOUVEAUTES` (`commun.js` : `[version, partie de l'appli, ce qui change]`), montrée une fois dans « Quoi de neuf ? ».
 2. Nouveau fichier servi : l'ajouter à `FICHIERS` dans `sw.js` (avec son dossier).
 3. Nouveau jeu : copier `lettres/index.html`, l'ajouter à la liste `jeux` d'`index.html` (clé de sauvegarde, `nouveau: true` pour le badge
-   « Nouveau », à retirer quand il n'est plus récent ; porteurs actuels : Poker, Cieljo, Chinchón, Combien sur 10 ?).
+   « Nouveau », à retirer quand il n'est plus récent ; porteurs actuels : Poker, Cieljo, Chinchón, Combien sur 10 ?, Harmonie).
 4. `node --check` sur les scripts modifiés ; pas d'échappements doublés (`\\'`) après une modification par script.
 5. Tester (capture à 360 × 800), commit + push sur `main`, puis vérifier la construction Cloudflare (1 à 2 minutes).
 
@@ -57,7 +57,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
 - `ACCES` (dans `commun.js` **et** `brilliant/index.html`) : PBKDF2-SHA256, sel `demodes-acces-v1`, 150 000 itérations, 48 octets.
   Octets 0–31 : `EMPREINTE` publiée ; 32–39 : « clé de salon », jamais publiée, gardée dans `localStorage['brillant-acces']`.
 - Identifiant réseau d'un salon : `'dm-' + cléSalon + '-' + [jeu + '-'] + nomSimplifié`. Préfixes : aucun pour Brilliant, `yams`, `bg`, `as`, `bn`,
-  `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`.
+  `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`, `hm`.
 - Changer le code = recalculer l'empreinte dans les deux fichiers ; tous les salons changent d'identifiant.
 
 ## Réseau et salons (détail et historique : `notes/commun.md`)
@@ -100,11 +100,11 @@ mode invisible 👻, chat « Tous » et « Ce salon », état de la connexion su
 ## Les jeux (règles = choix de l'utilisateur, à ne pas changer sans lui)
 
 **Une note par jeu, `notes/<jeu>.md`** (règles complètes, détail du code, historique) : la lire avant de toucher au jeu. Notes : `brilliant`, `yams`,
-`backgammon`, `assaut`, `bataille`, `gribouille`, `petitbac`, `agents`, `quatre`, `dominos`, `chinchon`, `cieljo`, et les grands chantiers ci-dessous.
+`backgammon`, `assaut`, `bataille`, `gribouille`, `petitbac`, `agents`, `quatre`, `dominos`, `chinchon`, `cieljo`, `harmonie`, et les grands chantiers ci-dessous.
 Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - Brilliant (règles du livret, 4 niveaux), Yams (**barème maison**), Backgammon (à deux), Assaut (pièces cachées, armée jamais envoyée en clair),
   Bataille navale (flotte gardée sur son téléphone, sons libres de droits), Gribouille, Petit bac, Agents secrets, Quatre en ligne,
-  Dominos et Triominos, Chinchón, Cieljo, Combien sur 10 ? (questions maison).
+  Dominos et Triominos, Chinchón, Cieljo, Combien sur 10 ? (questions maison), Harmonie (version maison de Serenity, tout le monde joue en même temps).
 - Sons fabriqués par le code (sauf la Bataille navale) ; annonce vocale du tour seulement sur le téléphone du joueur concerné.
 
 **Les grands chantiers** (note plus longue, qui fait foi pour les règles comme pour le code) :
@@ -119,11 +119,11 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
   Failles du jour (2 par jour, difficulté au choix) → reliques du reliquaire, emportées au Donjon (`av.r`).
 
 **Choix pris par Claude, encore à confirmer avec l'utilisateur** : prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
-toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 30 novembre 2026 : Braises des Forges 1 / 3, chiffres des failles du jour.)
+toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo ; choix maison d'Harmonie (`notes/harmonie.md`). (Confirmés le 30 novembre 2026 : Braises des Forges 1 / 3, chiffres des failles du jour.)
 
 ## Jeux envisagés et idées en attente (liste tenue à la demande de l'utilisateur ; retirer la ligne quand c'est fait)
 
-- Jeux à ajouter (règles à voir avec l'utilisateur) : Schadenfreude, Serenity (notés le 28 octobre 2026).
+- Jeux à ajouter (règles à voir avec l'utilisateur) : Schadenfreude (noté le 28 octobre 2026 ; Serenity fait : Harmonie, 4.57).
 - 7 piliers Duel : guildes et merveilles à deux faces, un boss d'expédition. Expédition : Conservatoire, Forêt enchantée, sorties en groupe.
 - Mon compagnon : lui apprendre sa langue ; redessiner le renard et le dragon. Compagnons en jeu : à poser dans les autres jeux à plusieurs.
 - Hébergement : porte Cloudflare Access ; retirer la carte « Désdale déménage » et l'origine GitHub Pages, rendre les icônes crème définitives.

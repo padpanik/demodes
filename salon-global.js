@@ -20,6 +20,7 @@ var SalonGlobal = (function () {
     quatre: { nom: 'Quatre en ligne', page: 'quatre/', cle: 'quatre-sauvegarde' },
     domino: { nom: 'Dominos', page: 'domino/', cle: 'domino-sauvegarde' },
     cieljo: { nom: 'Cieljo', page: 'cieljo/', cle: 'cieljo-sauvegarde' },
+    harmonie: { nom: 'Harmonie', page: 'harmonie/', cle: 'harmonie-sauvegarde' },
     chinchon: { nom: 'Chinchón', page: 'chinchon/', cle: 'chinchon-sauvegarde' },
     poker: { nom: 'Poker', page: 'poker/', cle: 'poker-sauvegarde' },
     joyaux: { nom: '7 piliers', page: 'joyaux/', cle: 'joyaux-sauvegarde' },

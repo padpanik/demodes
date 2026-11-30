@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.56';
+const VERSION = '4.57';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.57', 'Nouveau jeu', 'Harmonie : remets de l’ordre dans ton plateau, seul ou entre amis.'],
   ['4.56', 'Donjon', 'Le carrefour : à chaque escalier, choisis le lieu de l’étage suivant.'],
   ['4.55', 'Donjon', 'Chaque lieu a sa salle (garde-manger, sarcophage, radeau, lac gelé…) et ton compagnon ouvre des caches murées.'],
   ['4.54', 'Donjon', 'Les élites ont un trait (Blindé, Vampire, Enragé, Riposte, Protecteur) et tous les boss ont deux phases.'],
@@ -205,7 +206,7 @@ if (!clientId) { clientId = nouvelId() + nouvelId(); ecrireStockage('brillant-cl
 // ---------- Un seul salon à la fois ----------
 // Chaque jeu garde en mémoire son salon en cours (et s'y reconnecte tout seul). Quand on entre dans un salon,
 // on oublie ceux des autres jeux : sinon le téléphone peut rester accroché à une ancienne partie.
-const SALONS_JEUX = { brilliant: 'brillant-sauvegarde-v1', yams: 'yams-sauvegarde', backgammon: 'bg-sauvegarde', assaut: 'assaut-sauvegarde', bataille: 'bataille-sauvegarde', gribouille: 'gribouille-sauvegarde', petitbac: 'petitbac-sauvegarde', agents: 'agents-sauvegarde', quatre: 'quatre-sauvegarde', domino: 'domino-sauvegarde', lettres: 'lettres-sauvegarde', donjon: 'donjon-sauvegarde', joyaux: 'joyaux-sauvegarde', dix: 'dix-sauvegarde', chinchon: 'chinchon-sauvegarde', cieljo: 'cieljo-sauvegarde', poker: 'poker-sauvegarde' };
+const SALONS_JEUX = { brilliant: 'brillant-sauvegarde-v1', yams: 'yams-sauvegarde', backgammon: 'bg-sauvegarde', assaut: 'assaut-sauvegarde', bataille: 'bataille-sauvegarde', gribouille: 'gribouille-sauvegarde', petitbac: 'petitbac-sauvegarde', agents: 'agents-sauvegarde', quatre: 'quatre-sauvegarde', domino: 'domino-sauvegarde', lettres: 'lettres-sauvegarde', donjon: 'donjon-sauvegarde', joyaux: 'joyaux-sauvegarde', dix: 'dix-sauvegarde', chinchon: 'chinchon-sauvegarde', cieljo: 'cieljo-sauvegarde', poker: 'poker-sauvegarde', harmonie: 'harmonie-sauvegarde' };
 function oublierSalonDuJeu(jeu) {
   var cle = SALONS_JEUX[jeu], sv = lireStockage(cle);
   if (!sv || !sv.role) return false;
@@ -236,7 +237,7 @@ oublierSalonsPerimes();   // au chargement de chaque page, avant que l'accueil o
 var DEMENAGEMENT = { ouvert: true, ancienHote: 'padpanik.github.io', nouvelle: 'https://demodes.desdale.workers.dev/' };
 
 var Sauvegarde = (function () {
-  var NOTRES = /^(brillant|desdale|compagnon|expedition|yams2?|bg|assaut|bataille|gribouille|petitbac|agents|quatre|domino|lettres|donjon|joyaux|dix|chinchon|cieljo|poker|vallee)-/;
+  var NOTRES = /^(brillant|desdale|compagnon|expedition|yams2?|bg|assaut|bataille|gribouille|petitbac|agents|quatre|domino|lettres|donjon|joyaux|dix|chinchon|cieljo|poker|harmonie|vallee)-/;
   var EXCLUES = ['brillant-acces', 'brillant-client-id', 'desdale-admin', 'desdale-nuage', 'desdale-registre-etat', 'desdale-registre-cache', 'desdale-registre-adresse', 'desdale-meteo', 'desdale-meteo-pos'];
   function gardee(k) { return NOTRES.test(k) && EXCLUES.indexOf(k) === -1 && !/-sauvegarde(-v1)?$/.test(k) && !/-prive$/.test(k); }
   function cles() { var l = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (gardee(k)) l.push(k); } } catch (e) {} return l.sort(); }

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- La page est rangée dans son dossier : les adresses relatives partent de la racine du site (fichiers communs) -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Harmonie · Désdale</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f3f5f7">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Désdale">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="reseau.js"></script>
+  <link rel="stylesheet" href="commun.css">
+  <style>
+    .petit-titre { font-size: 0.85em; font-weight: 700; color: #5b6b78; margin: 6px 0 4px; }
+    .regles ul { padding-left: 18px; margin: 8px 0 0; font-size: 0.88em; line-height: 1.45; color: #3b4b57; }
+    .panneau-vide { text-align: center; padding: 36px 16px; color: #5b6b78; }
+
+    /* Les autres joueurs : plateaux miniatures */
+    .autres-hm { display: grid; gap: 4px; margin: 0 0 4px; }
+    .autres-hm .j { min-width: 0; background: #fff; border-radius: 10px; padding: 3px 4px 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .autres-hm .j.attend { box-shadow: 0 0 0 2px #f0b429; }
+    .autres-hm .j.absent { opacity: 0.5; }
+    .autres-hm .tete { display: flex; justify-content: space-between; gap: 4px; font-size: 0.72em; font-weight: 700; line-height: 1.3; }
+    .autres-hm .nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-hm { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; margin-top: 2px; }
+    .mini-hm span { aspect-ratio: 1 / 1; border-radius: 50%; }
+    .autres-hm .mini-hm { max-width: 92px; margin: 2px auto 0; }
+    .mini-hm span.verrou { border-radius: 2px; }
+
+    /* La carte du tour */
+    .carte-hm { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 6px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 6px; }
+    .carte-hm .fam { width: 46px; height: 60px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex: none; }
+    .carte-hm .fam svg { width: 34px; height: 34px; }
+    .carte-hm .txt { flex: 1; min-width: 0; }
+    .carte-hm .txt b { font-size: 1.02em; }
+    .carte-hm .txt small { display: block; color: #5b6b78; font-size: 0.8em; }
+    .statut-hm { font-size: 0.86em; font-weight: 700; color: #3b4b57; line-height: 1.25; margin-top: 2px; }
+    .statut-hm.moi { color: #2f8a5b; }
+
+    /* Mon plateau : 8 colonnes, cubes au-dessus */
+    .plateau-hm { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; background: #efe6d6; border-radius: 14px; padding: 6px 5px 6px; box-shadow: inset 0 0 0 2px #d9c9ad; }
+    .tete-col { display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 14px; }
+    .tete-col i { width: 9px; height: 9px; border-radius: 2px; background: #868e96; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25); }
+    .tete-col i.dore { background: #fab005; border-radius: 50%; }
+    .col-hm { display: flex; flex-direction: column; gap: 3px; border-radius: 9px; padding: 2px 1px; }
+    .col-hm.verrou { background: rgba(255,255,255,0.55); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.12); }
+    .col-hm.rangee { background: rgba(250,176,5,0.22); box-shadow: inset 0 0 0 1.5px #f0b429; }
+    .jeton { position: relative; border: none; padding: 0; background: none; aspect-ratio: 1 / 1; border-radius: 50%; line-height: 0; cursor: default; transition: transform 0.15s; }
+    .jeton svg { width: 100%; height: 100%; display: block; }
+    .jeton.possible { cursor: pointer; box-shadow: 0 0 0 2.5px #2f8a5b; }
+    .jeton.choisi { transform: scale(1.12); box-shadow: 0 0 0 3px #f76707; z-index: 1; }
+    .jeton.cible { cursor: pointer; box-shadow: 0 0 0 1.5px rgba(247,103,7,0.45); }
+    .jeton.eteint { opacity: 0.45; }
+    .jeton.bouge { animation: bouge 0.5s ease-out; }
+    @keyframes bouge { from { transform: scale(0.6); } to { transform: scale(1); } }
+    .bas-hm { display: flex; justify-content: space-between; font-size: 0.8em; color: #5b6b78; margin: 6px 2px 0; }
+    .bas-hm b { color: #1d2b36; }
+    .actions-hm { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .actions-hm .btn { flex: 1; min-width: 30%; }
+
+    /* Fin de partie */
+    .fin-hm { background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .fin-hm .titre { font-weight: 900; font-size: 1.12em; text-align: center; margin-bottom: 8px; }
+    .bilan { display: flex; align-items: center; gap: 10px; border-top: 1px solid #eef1f3; padding: 6px 0; }
+    .bilan .mini-hm { width: 92px; flex: none; margin: 0; }
+    .bilan .texte { flex: 1; min-width: 0; }
+    .bilan .qui { font-weight: 800; font-size: 0.92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bilan .detail { font-size: 0.8em; color: #5b6b78; }
+    .bilan .total { font-weight: 900; font-size: 1.2em; }
+
+    /* Salle d'attente */
+    .attente-hm .presents { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+    .attente-hm .presents span { background: #eef4ff; border-radius: 12px; padding: 4px 10px; font-weight: 700; font-size: 0.9em; }
+    .attente-hm .presents span.absent { opacity: 0.45; }
+  </style>
+</head>
+<body>
+  <div id="app" v-cloak class="app">
+
+    <fiche-jeu jeu="harmonie" nom="Harmonie" resume="Désdale · range ton plateau, seul ou entre amis" :onglet.sync="onglet" :son.sync="sonActif" :connexion="role ? connexion : ''">
+
+      <!-- PARTIE : salon, jouer seul -->
+      <template v-slot:partie>
+        <section class="carte salon-actif" v-if="role">
+          <div class="salon-tete">
+            <span class="pastille" :class="{ attente: connexion !== 'ok' }"></span>
+            <div>
+              <div class="salon-nom">Salon « {{ roomCode }} »</div>
+              <div class="salon-role">Tu joues en tant que {{ moi }} · {{ connexionTexte }}</div>
+            </div>
+          </div>
+          <div class="actions-accueil">
+            <button class="btn principal" @click="onglet = 'play'">Jouer →</button>
+            <button class="btn" @click="quitterSalon">Quitter</button>
+          </div>
+        </section>
+
+        <template v-if="!role">
+          <section class="carte">
+            <div class="titre-carte">À plusieurs (2 à 8), chacun sur son téléphone</div>
+            <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
+            <label class="champ">Nom du salon
+              <input type="text" v-model="channelInput" placeholder="ex : partie-du-dimanche" autocomplete="off">
+            </label>
+            <div class="salons-connus" v-if="salonsConnus.length">
+              <span v-for="nom in salonsConnus" :key="nom" class="salon-puce" :class="{ actif: estSalonSaisi(nom) }">
+                <button class="nom" @click="channelInput = nom">{{ nom }}</button>
+                <button class="oter" @click="oublierSalon(nom)" aria-label="Retirer de la liste">✕</button>
+              </span>
+            </div>
+            <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
+          </section>
+          <section class="carte">
+            <div class="titre-carte">Seul</div>
+            <div class="aide" style="margin-bottom:8px">24 cartes pour tout ranger. Plateau rangé avant la fin : un point par carte restante.</div>
+            <button class="btn principal" style="width:100%" @click="demarrerSolo">🧘 {{ soloEnCours ? 'Reprendre la partie' : 'Jouer seul' }}</button>
+            <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
+            <button v-if="soloEnCours" class="btn" style="width:100%;margin-top:6px" @click="nouveauSolo">Nouvelle partie</button>
+            <div class="aide" v-if="record">Meilleur score seul : {{ record }} points.</div>
+          </section>
+        </template>
+
+        <p class="version">Désdale · Harmonie · version {{ version }}</p>
+      </template>
+
+      <!-- JOUER -->
+      <template v-slot:jouer>
+        <div v-if="!pub" class="panneau-vide">
+          <p>Joue seul ou entre dans un salon depuis l'onglet « Partie ».</p>
+          <button class="btn principal" @click="onglet = 'config'">Aller à l'onglet « Partie »</button>
+        </div>
+
+        <!-- Salle d'attente du salon -->
+        <section v-else-if="pub.phase === 'attente'" class="carte attente-hm">
+          <div class="titre-carte">Salle d'attente</div>
+          <div class="petit-titre">Présents ({{ presents.length }})</div>
+          <div class="presents">
+            <span v-for="p in pub.ordre" :key="p" :class="{ absent: !estPresent(p) }">{{ p }}{{ p === moi ? ' (moi)' : '' }}</span>
+          </div>
+          <button v-if="role === 'hote'" class="btn principal" style="width:100%" :disabled="presents.length < 2" @click="envoyerJeu({ type: 'COMMENCER' })">
+            {{ presents.length < 2 ? 'En attente d\'un 2e joueur…' : 'Commencer (' + Math.min(presents.length, MAX_JOUEURS) + ' joueurs)' }}</button>
+          <div v-else class="aide">L'hôte lance la partie quand tout le monde est là.</div>
+          <div class="aide">Tout le monde part du même plateau en désordre et reçoit les mêmes cartes.</div>
+        </section>
+
+        <template v-else-if="e">
+          <!-- Fin de partie -->
+          <div class="fin-hm" v-if="e.phase === 'fin'">
+            <div class="titre">{{ titreFin }}</div>
+            <div v-for="b in bilans" :key="b.j" class="bilan">
+              <div class="mini-hm"><span v-for="(x, k) in e.plateaux[b.j]" :key="k" :class="{ verrou: colVerrou(b.j, k) }" :style="{ background: FAM[x.f].c }"></span></div>
+              <div class="texte">
+                <div class="qui">{{ b.j }}{{ b.j === moiJ && !solo ? ' (moi)' : '' }}</div>
+                <div class="detail">{{ b.gris }} cube{{ b.gris > 1 ? 's' : '' }}<span v-if="b.dores"> · {{ b.dores }} doré{{ b.dores > 1 ? 's' : '' }}</span><span v-if="b.bonus"> · +{{ b.bonus }} cartes restantes</span></div>
+              </div>
+              <div class="total">{{ b.total }}</div>
+            </div>
+            <div class="aide" v-if="solo && record">Meilleur score seul : {{ record }} points.</div>
+            <div class="actions-hm">
+              <button v-if="solo || estJoueur" class="btn principal" @click="nouvellePartie">Nouvelle partie</button>
+              <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
+              <button v-if="!solo && role === 'hote'" class="btn" @click="envoyerJeu({ type: 'ARRETER' })">Salle d'attente</button>
+            </div>
+          </div>
+
+          <template v-else>
+            <div v-if="autres.length" class="autres-hm" :style="{ gridTemplateColumns: 'repeat(' + Math.min(autres.length, 4) + ', minmax(0, 1fr))' }">
+              <div v-for="a in autres" :key="a.nom" class="j" :class="{ attend: !a.joue, absent: a.absent }">
+                <div class="tete"><span class="nom">{{ a.joue ? '✓ ' : '' }}{{ a.nom }}</span><span>{{ a.points }}</span></div>
+                <div class="mini-hm"><span v-for="(x, k) in e.plateaux[a.nom]" :key="k" :class="{ verrou: colVerrou(a.nom, k) }" :style="{ background: FAM[x.f].c }"></span></div>
+              </div>
+            </div>
+
+            <div class="carte-hm">
+              <div class="fam" :style="{ background: FAM[e.carte].c2, boxShadow: 'inset 0 0 0 2.5px ' + FAM[e.carte].c }" v-html="symbole(e.carte, FAM[e.carte].c)"></div>
+              <div class="txt">
+                <b>{{ FAM[e.carte].nom }}</b><small>Carte {{ e.tour }} / {{ e.total }}<template v-if="!solo"> · {{ nbJoues }} / {{ e.joueurs.length }} ont joué</template></small>
+                <div class="statut-hm" :class="{ moi: aMoiDAgir }">{{ statut }}</div>
+              </div>
+            </div>
+
+            <template v-if="estJoueur">
+              <div class="plateau-hm">
+                <div v-for="c in 8" :key="'c' + c">
+                  <div class="tete-col"><i v-for="n in (mesCols[c - 1] ? mesCols[c - 1].n : 0)" :key="n"></i><i v-if="mesCols[c - 1] && aDore(moiJ, mesCols[c - 1].f)" class="dore"></i></div>
+                  <div class="col-hm" :class="{ verrou: mesCols[c - 1], rangee: mesCols[c - 1] && mesCols[c - 1].n >= 2 }">
+                    <button v-for="y in 4" :key="(y - 1) * 8 + c - 1 + '-' + jetonCle((y - 1) * 8 + c - 1)" class="jeton" :class="classeJeton((y - 1) * 8 + c - 1)"
+                            @click="toucher((y - 1) * 8 + c - 1)" v-html="dessinJeton(monPlateau[(y - 1) * 8 + c - 1])" :aria-label="FAM[monPlateau[(y - 1) * 8 + c - 1].f].nom + ' ' + monPlateau[(y - 1) * 8 + c - 1].v"></button>
+                  </div>
+                </div>
+              </div>
+              <div class="bas-hm"><span>Points : <b>{{ mesPoints.total }}</b> ({{ mesPoints.gris }} cubes<span v-if="mesPoints.dores">, {{ mesPoints.dores }} dorés</span>)</span><span>Colonnes rangées : <b>{{ nbRangees }}</b> / 8</span></div>
+            </template>
+            <div v-else class="aide" style="text-align:center">Tu regardes cette partie.</div>
+
+            <div class="actions-hm">
+              <button v-if="choisi !== null" class="btn" @click="choisi = null">↩ Annuler</button>
+              <button v-if="peutPasser" class="btn" @click="agir({ type: 'passer' })">{{ maContrainte.mode === 'joker' ? 'Garder mon plateau' : 'Passer' }}</button>
+              <button v-if="!solo && role === 'hote' && absents.length" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">Passer pour {{ absents.join(', ') }}</button>
+              <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
+            </div>
+          </template>
+        </template>
+      </template>
+
+      <!-- RÉGLAGES -->
+      <template v-slot:reglages>
+        <section class="carte reglages">
+          <div class="titre-carte">Réglages</div>
+          <reglages-base :son.sync="sonActif" :vibration.sync="vibrationActive"></reglages-base>
+        </section>
+      </template>
+
+      <!-- RÈGLES -->
+      <template v-slot:regles>
+        <section class="carte regles">
+          <div class="titre-carte">Règles d'Harmonie</div>
+          <ul>
+            <li><strong>But :</strong> remettre de l'ordre dans ton plateau. 8 familles (feu, flocon, lune, feuille, goutte, étoile, fleur, montagne), 4 jetons chacune, numérotés de 1 à 4, mélangés sur 8 colonnes de 4.</li>
+            <li><strong>À chaque carte :</strong> une famille est tirée. Tout le monde joue en même temps : échange un jeton de cette famille avec n'importe quel autre jeton de ton plateau. Touche le jeton, puis celui avec lequel l'échanger.</li>
+            <li><strong>Colonne réunie :</strong> les 4 jetons d'une même famille dans une colonne rapportent 1 cube, et la colonne est verrouillée : ses jetons n'en sortent plus. Rangée de 1 à 4 de haut en bas : 1 cube de plus.</li>
+            <li><strong>Cube doré :</strong> le premier à réunir une famille gagne son cube doré (au même tour, chacun le sien).</li>
+            <li><strong>Famille déjà réunie :</strong> si sa colonne n'est pas rangée, tu dois la ranger (échange dans la colonne) ; si elle est rangée, tu as un joker : échange deux jetons au choix, ou garde ton plateau.</li>
+            <li><strong>Fin :</strong> à plusieurs, 18 cartes ; seul, 24 cartes, et si tout est rangé avant la fin, chaque carte restante vaut un point. Chaque cube vaut un point ; le plus de points gagne.</li>
+            <li>Tout le monde part du même plateau et reçoit les mêmes cartes : c'est le mieux rangé qui gagne.</li>
+          </ul>
+        </section>
+      </template>
+    </fiche-jeu>
+  </div>
+
+  <script src="icones-jeux.js"></script>
+  <script src="fiche-jeu.js"></script>
+  <script src="joueur.js"></script>
+  <script src="commun.js"></script>
+  <script src="etoiles.js"></script>
+  <script src="harmonie/harmonie-regles.js"></script>
+  <script>
+    if (!ACCES.memorise()) location.replace('index.html');
+
+    const CLE_SAUVEGARDE = 'harmonie-sauvegarde';
+    const JEU_RESEAU = 'hm';
+    const DELAI_SILENCE = 15000;
+    const MAX_SALONS = 8;
+    const MAX_JOUEURS = 8;
+    const NOM_JEU = 'Harmonie';
+    const SEUIL_SOLO = 20;   // seul : une « victoire » (étoiles) à partir de 20 points (médiane d'un joueur automatique simple)
+    function copie(o) { return JSON.parse(JSON.stringify(o)); }
+
+    // ================== JETONS (SVG faits par le code) : un symbole par famille ==================
+    const SYMBOLES = {
+      feu: c => '<path d="M12 2.5c1.2 4 5.5 5.2 5.5 10.5a5.5 5.5 0 0 1-11 0c0-3 1.8-4.4 2.4-6.4 1 1.1 1.8 2.1 1.9 3.2.4-2.8.1-5.2 1.2-7.3z" fill="' + c + '"/>',
+      flocon: c => '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M12 3l-2 2.2M12 3l2 2.2M12 21l-2-2.2M12 21l2-2.2" stroke="' + c + '" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
+      lune: c => '<path d="M15.5 3.2a9 9 0 1 0 5.3 14.6 7.2 7.2 0 0 1-5.3-14.6z" fill="' + c + '"/>',
+      feuille: c => '<path d="M4.5 19.5C4.5 10 10.5 4.5 20 4.5c0 9.5-5.5 15.5-15 15z" fill="' + c + '"/><path d="M5 19l9-9" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>',
+      goutte: c => '<path d="M12 2.8c3.3 4.9 6.3 8.2 6.3 12.1a6.3 6.3 0 0 1-12.6 0c0-3.9 3-7.2 6.3-12.1z" fill="' + c + '"/>',
+      etoile: c => '<path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.1 6.3 20.1l1.2-6.3L2.9 9.4l6.3-.8z" fill="' + c + '"/>',
+      fleur: c => [0, 72, 144, 216, 288].map(r => '<ellipse cx="12" cy="6.6" rx="3.4" ry="4.4" fill="' + c + '" transform="rotate(' + r + ' 12 12)"/>').join('') + '<circle cx="12" cy="12" r="2.8" fill="#fff3bf"/>',
+      montagne: c => '<path d="M1.8 20.5 9 7.5l4.3 6.6 2.9-4.1 6 10.5z" fill="' + c + '"/><path d="M9 7.5l-2 3.6 2-1 1.6 1.3z" fill="#fff"/>'
+    };
+    const FAM = HM.FAMILLES;
+    function symbole(f, c) { return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' + SYMBOLES[FAM[f].id](c) + '</svg>'; }
+    const CACHE_JETONS = {};
+    // Un jeton : disque clair cerclé de la couleur de sa famille, le symbole, et sa valeur (1 à 4) en points en bas
+    function dessinJeton(x) {
+      var k = x.f + '-' + x.v;
+      if (CACHE_JETONS[k]) return CACHE_JETONS[k];
+      var F = FAM[x.f], pts = '';
+      for (var i = 0; i < x.v; i++) pts += '<circle cx="' + (20 - (x.v - 1) * 2.6 + i * 5.2) + '" cy="31.5" r="1.9" fill="' + F.c + '"/>';
+      return (CACHE_JETONS[k] = '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="18.6" fill="' + F.c2 + '" stroke="' + F.c + '" stroke-width="2.4"/>' +
+        '<g transform="translate(10.5 5) scale(0.8)">' + SYMBOLES[F.id](F.c) + '</g>' + pts + '</svg>');
+    }
+
+    // ================== RÉSEAU ==================
+    let peer = null;
+    let connections = [];
+    let connParPseudo = {};
+    let hostConn = null;
+    let dernierMsgHote = 0;
+    let monPseudo = '';
+    let pubHote = null;       // chez l'hôte : { ordre, phase, partieId, etat (complet, avec la pioche) }
+    let salle = { infos: {} };
+    let etatSolo = null;      // en solo : l'état complet
+
+    new Vue({
+      el: '#app',
+      data: {
+        version: VERSION,
+        FAM: FAM,
+        MAX_JOUEURS: MAX_JOUEURS,
+        onglet: 'config',
+        pub: null,
+        joueurs: [],
+        solo: false,
+        historique: [],
+        pseudoInput: pseudoPour('harmonie-sauvegarde'),
+        channelInput: lireStockage('harmonie-dernier-salon') || lireStockage('brillant-dernier-salon') || '',
+        salonsConnus: lireStockage('brillant-salons') || [],
+        role: null,
+        connexion: 'aucune',
+        roomCode: '',
+        entreeEnCours: false,
+        sonActif: lireStockage('brillant-son') !== false,
+        vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false,
+        veilleSupportee: false,
+        soloEnCours: false,
+        record: lireStockage('harmonie-record') || 0,
+        choisi: null      // le premier jeton touché (case 0 à 31)
+      },
+      computed: {
+        moi: function() { return this.pseudoInput.trim() || 'Moi'; },
+        moiJ: function() { return this.solo && this.e ? this.e.joueurs[0] : this.moi; },
+        connexionTexte: function() { return { ok: 'en ligne', connexion: 'connexion…', perdue: 'reconnexion…', aucune: 'hors ligne' }[this.connexion]; },
+        e: function() { return this.pub && this.pub.e; },
+        presents: function() { return this.pub ? this.pub.ordre.filter(p => this.estPresent(p)) : []; },
+        estJoueur: function() { return !!this.e && this.e.joueurs.indexOf(this.moiJ) !== -1; },
+        enLigne: function() { return this.solo || this.connexion === 'ok'; },
+        monPlateau: function() { return (this.e && this.e.plateaux[this.moiJ]) || []; },
+        mesCols: function() { return (this.e && this.e.cols[this.moiJ]) || []; },
+        mesPoints: function() { return this.estJoueur ? HM.points(this.e, this.moiJ) : { total: 0, gris: 0, dores: 0 }; },
+        nbRangees: function() { return this.mesCols.filter(x => x && x.n >= 2).length; },
+        nbJoues: function() { return this.e ? this.e.joueurs.filter(j => this.e.joues[j]).length : 0; },
+        maContrainte: function() { return this.e && this.e.phase === 'jeu' && this.estJoueur ? HM.contrainte(this.e, this.moiJ) : { mode: 'normal' }; },
+        aJouer: function() { return this.estJoueur && this.e.phase === 'jeu' && !this.e.joues[this.moiJ] && this.enLigne; },
+        aMoiDAgir: function() { return this.aJouer; },
+        possibles: function() { return this.aJouer ? HM.premiers(this.e, this.moiJ) : []; },
+        cibles: function() { return this.aJouer && this.choisi !== null ? HM.seconds(this.e, this.moiJ, this.choisi) : []; },
+        peutPasser: function() { return this.aJouer && (this.maContrainte.mode === 'joker' || !this.possibles.length); },
+        autres: function() {
+          var e = this.e;
+          return e.joueurs.filter(j => j !== this.moiJ).map(j => ({ nom: j, joue: !!e.joues[j], points: HM.points(e, j).total, absent: !this.solo && !this.estPresent(j) }));
+        },
+        // Les joueurs absents qu'on attend pour cette carte
+        absents: function() { var e = this.e; return e && e.phase === 'jeu' ? e.joueurs.filter(j => !e.joues[j] && !this.estPresent(j)) : []; },
+        statut: function() {
+          var e = this.e, F = FAM[e.carte].nom, C = this.maContrainte;
+          if (!this.estJoueur) return 'Les joueurs rangent leur plateau…';
+          if (e.joues[this.moiJ]) {
+            var att = e.joueurs.filter(j => !e.joues[j]);
+            return att.length ? 'C\'est noté. On attend ' + att.join(', ') + '…' : '';
+          }
+          if (!this.enLigne) return 'Reconnexion…';
+          if (C.mode === 'ranger') return 'Ta colonne ' + F + ' est réunie : range-la (échange dans la colonne, 1 en haut).';
+          if (C.mode === 'joker') return 'Joker ! Échange deux jetons au choix, ou garde ton plateau.';
+          if (!this.possibles.length) return 'Rien à échanger : passe.';
+          return this.choisi === null ? 'Touche un jeton ' + F + ', puis celui avec lequel l\'échanger.' : 'Touche le jeton avec lequel l\'échanger.';
+        },
+        titreFin: function() {
+          var e = this.e, r = e.resultat, moi = this.moiJ;
+          if (this.solo) { var s = r.scores[moi].total; return (s >= SEUIL_SOLO ? '🌸 ' : '') + s + ' points' + (HM.plateauRange(e, moi) ? ' : tout est rangé !' : ''); }
+          if (r.vainqueurs.indexOf(moi) !== -1) return r.vainqueurs.length > 1 ? '🏆 Égalité : tu gagnes avec ' + r.vainqueurs.filter(j => j !== moi).join(', ') + ' !' : '🏆 Tu gagnes la partie !';
+          return '🏆 ' + r.vainqueurs.join(' et ') + (r.vainqueurs.length > 1 ? ' gagnent' : ' gagne') + ' la partie';
+        },
+        bilans: function() {
+          var e = this.e, r = e.resultat;
+          if (!r) return [];
+          return e.joueurs.map(j => Object.assign({ j: j }, r.scores[j])).sort((a, b) => b.total - a.total);
+        }
+      },
+      watch: {
+        sonActif: function(v) { ecrireStockage('brillant-son', v); },
+        vibrationActive: function(v) { ecrireStockage('brillant-vibration', v); if (v) vibrer(40); },
+        pseudoInput: function() { this.sauvegarder(); },
+        'e.tour': function() { this.choisi = null; }
+      },
+      created: function() {
+        window.addEventListener('desdale-profil', () => { if (!this.role) this.pseudoInput = pseudoPortail(); });
+        if (!ACCES.cleSalon) return;
+        this.majSoloEnCours();
+        this.restaurer();
+        setInterval(() => this.battement(), 4000);
+        document.addEventListener('visibilitychange', () => this.auRetourPremierPlan());
+        window.addEventListener('online', () => this.auRetourPremierPlan());
+        window.addEventListener('pageshow', () => this.auRetourPremierPlan());
+      },
+      methods: {
+        symbole: symbole,
+        dessinJeton: dessinJeton,
+        ouvrirProfil: function() { ouvrirProfilPortail(false); },
+        ajouterLog: function(m, systeme) {
+          this.historique.push({ m: m, s: !!systeme });
+          if (this.historique.length > 100) this.historique.splice(0, this.historique.length - 100);
+        },
+        vibre: function(motif) { if (this.vibrationActive) vibrer(motif); },
+        son: function(nom, arg) { if (this.sonActif) Sons.jouer(nom, arg); },
+        estPresent: function(p) {
+          if (this.solo || p === this.moi) return true;
+          if (this.role === 'hote') return !!(salle.infos[p] && salle.infos[p].connecte);
+          var j = this.joueurs.find(x => x.pseudo === p);
+          return !j || j.connecte !== false;
+        },
+        colVerrou: function(j, k) { return !!(this.e.cols[j] && this.e.cols[j][k % 8]); },
+        aDore: function(j, f) { return !!(this.e.dores[f] && this.e.dores[f].indexOf(j) >= 0); },
+        // Clé d'un jeton : change quand il vient de bouger (petite animation)
+        jetonCle: function(k) { var d = this.e.dernier[this.moiJ]; return d && (d.a === k || d.b === k) ? 'b' + this.e.tour : 'r'; },
+        classeJeton: function(k) {
+          var d = this.e.dernier[this.moiJ], c = {};
+          if (d && (d.a === k || d.b === k)) c.bouge = true;
+          if (!this.aJouer) return c;
+          if (this.choisi === k) c.choisi = true;
+          else if (this.choisi !== null) { if (this.cibles.indexOf(k) >= 0) c.cible = true; else c.eteint = true; }
+          else if (this.possibles.indexOf(k) >= 0) c.possible = true;
+          return c;
+        },
+        toucher: function(k) {
+          if (!this.aJouer) return;
+          if (this.choisi === k) { this.choisi = null; return; }
+          if (this.choisi !== null && this.cibles.indexOf(k) >= 0) {
+            var a = this.choisi; this.choisi = null;
+            return this.agir({ type: 'echanger', a: a, b: k });
+          }
+          if (this.possibles.indexOf(k) >= 0) { this.choisi = k; this.son('toc'); return; }
+          this.vibre(40);
+        },
+
+        // ================== SOLO ==================
+        majSoloEnCours: function() { var s = lireStockage('harmonie-solo'); this.soloEnCours = !!(s && s.phase !== 'fin'); },
+        demarrerSolo: function() {
+          var s = lireStockage('harmonie-solo');
+          if (s && s.phase !== 'fin' && s.v === 1) etatSolo = s;
+          else return this.nouveauSolo();
+          this.lancerSolo();
+        },
+        nouveauSolo: function() {
+          etatSolo = HM.nouvellePartie([this.moi], { solo: true });
+          etatSolo.partieId = nouvelId();
+          this.lancerSolo();
+        },
+        lancerSolo: function() {
+          this.solo = true;
+          this.majSolo(true);
+          this.onglet = 'play';
+        },
+        majSolo: function(debut) {
+          var ancien = this.pub;
+          this.pub = { phase: 'jeu', ordre: etatSolo.joueurs, partieId: etatSolo.partieId, e: HM.vuePour(etatSolo) };
+          if (!debut && ancien) this.reagir(ancien, this.pub);
+          ecrireStockage('harmonie-solo', etatSolo);
+          this.majSoloEnCours();
+        },
+        abandonnerSolo: function() { localStorage.removeItem('harmonie-solo'); if (this.solo) this.quitterSolo(); else { etatSolo = null; this.majSoloEnCours(); } },
+        quitterSolo: function() { this.solo = false; this.pub = null; etatSolo = null; this.choisi = null; this.onglet = 'config'; this.majSoloEnCours(); },
+
+        // ================== ACTIONS DU JOUEUR ==================
+        agir: function(action) {
+          if (this.solo) {
+            if (HM.appliquer(etatSolo, etatSolo.joueurs[0], action)) return this.vibre(60);
+            return this.majSolo();
+          }
+          this.envoyerJeu({ type: 'ACTION', partieId: this.pub.partieId, action: action });
+        },
+        nouvellePartie: function() {
+          if (this.solo) return this.nouveauSolo();
+          this.envoyerJeu({ type: 'NOUVELLE' });
+        },
+        envoyerJeu: function(m) {
+          if (this.role === 'hote') return this.traiterJeu(monPseudo, m);
+          if (this.connexion !== 'ok') return;
+          this.envoyerHote({ action: 'JEU', m: m });
+        },
+
+        // ================== HÔTE : il arbitre et garde la pioche ==================
+        estConnecte: function(p) { return p === monPseudo || !!(salle.infos[p] && salle.infos[p].connecte); },
+        traiterJeu: function(p, m) {
+          if (!pubHote) return;
+          var e = pubHote.etat, hote = p === monPseudo;
+          if (m.type === 'COMMENCER') {
+            if (!hote || pubHote.phase !== 'attente') return;
+            var joueurs = pubHote.ordre.filter(x => this.estConnecte(x)).slice(0, MAX_JOUEURS);
+            if (joueurs.length < 2) return;
+            pubHote.etat = HM.nouvellePartie(joueurs);
+            pubHote.partieId = pubHote.etat.partieId = nouvelId();
+            pubHote.phase = 'jeu';
+          } else if (m.type === 'ACTION') {
+            if (!e || m.partieId !== pubHote.partieId || !m.action) return;
+            if (HM.appliquer(e, p, m.action)) return;
+          } else if (m.type === 'REMPLACER') {
+            // Joueurs absents : l'hôte les fait passer pour cette carte (leur plateau ne bouge pas)
+            if (!hote || !e || e.phase !== 'jeu') return;
+            var tour = e.tour;
+            e.joueurs.filter(j => !e.joues[j] && !this.estConnecte(j)).forEach(j => { if (e.tour === tour) HM.passerPour(e, j); });
+          } else if (m.type === 'NOUVELLE' || m.type === 'ARRETER') {
+            if (m.type === 'ARRETER' ? !hote : (!e || e.phase !== 'fin' || e.joueurs.indexOf(p) === -1)) return;
+            pubHote.phase = 'attente'; pubHote.etat = null; pubHote.partieId = null;
+          } else return;
+          this.publier();
+        },
+        // Ce que voit chaque téléphone : tout sauf l'ordre de la pioche
+        etatPour: function() {
+          return { ordre: pubHote.ordre.slice(), phase: pubHote.phase, partieId: pubHote.partieId, e: pubHote.etat ? HM.vuePour(pubHote.etat) : null };
+        },
+
+        // ================== RÉCEPTION DE L'ÉTAT ==================
+        appliquerPub: function(pub) {
+          var ancien = this.pub;
+          this.pub = pub;
+          if (ancien && !this._restauration && !this.solo) this.reagir(ancien, pub);
+          this.sauvegarder();
+        },
+        reagir: function(a, p) {
+          var ea = a && a.e, e = p.e, moi = this.moiJ;
+          if (!e) return;
+          // Une colonne réunie ou rangée par mon échange
+          var d = e.dernier[moi];
+          if (d && d.cubes && d.cubes.length && (!ea || !ea.dernier[moi] || ea.tour !== e.tour || !ea.joues[moi])) { setTimeout(() => this.son('victoire'), 150); this.vibre([40, 40, 80]); }
+          // Nouvelle carte
+          if (e.phase === 'jeu' && ea && ea.tour !== e.tour) { this.son('toc'); this.vibre([20, 30, 20]); }
+          if (e.phase === 'fin' && (!ea || ea.phase !== 'fin') && e.joueurs.indexOf(moi) !== -1) {
+            var s = e.resultat.scores[moi].total;
+            if (this.solo) {
+              if (s > this.record) { this.record = s; ecrireStockage('harmonie-record', s); }
+              Etoiles.finDePartie(NOM_JEU, s >= SEUIL_SOLO, false, p.partieId);
+              if (s >= SEUIL_SOLO) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100]); }
+            } else {
+              var gagne = e.resultat.vainqueurs.indexOf(moi) !== -1;
+              Etoiles.finDePartie(NOM_JEU, gagne, true, p.partieId, { joueurs: e.joueurs.length });
+              if (gagne) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100]); }
+            }
+          }
+        },
+        publier: function() {
+          this.diffuser();
+          this.appliquerPub(this.etatPour());
+        },
+        // ---------- Liste des salons ----------
+        estSalonSaisi: function(nom) { return ACCES.simplifier(nom) === ACCES.simplifier(this.channelInput); },
+        retenirSalon: function(nom) {
+          var cle = ACCES.simplifier(nom);
+          this.salonsConnus = [nom].concat((lireStockage('brillant-salons') || this.salonsConnus).filter(n => ACCES.simplifier(n) !== cle)).slice(0, MAX_SALONS);
+          ecrireStockage('brillant-salons', this.salonsConnus);
+          ecrireStockage('harmonie-dernier-salon', nom);
+        },
+        oublierSalon: function(nom) {
+          var cle = ACCES.simplifier(nom);
+          this.salonsConnus = this.salonsConnus.filter(n => ACCES.simplifier(n) !== cle);
+          ecrireStockage('brillant-salons', this.salonsConnus);
+          if (ACCES.simplifier(this.channelInput) === cle) this.channelInput = this.salonsConnus[0] || '';
+        },
+
+        // ---------- Sauvegarde ----------
+        sauvegarder: function() {
+          if (this._restauration) return;
+          ecrireStockage(CLE_SAUVEGARDE, {
+            t: Date.now(), fini: !!(this.pub && this.pub.e && this.pub.e.phase === 'fin'),
+            pseudo: this.pseudoInput, role: this.role, salon: this.roomCode, pub: this.role ? this.pub : null,
+            pubHote: this.role === 'hote' ? pubHote : null, salle: this.role === 'hote' ? salle : null
+          });
+        },
+        restaurer: function() {
+          var sv = lireStockage(CLE_SAUVEGARDE);
+          monPseudo = this.moi;
+          if (!sv) return;
+          if (sv.role && sv.salon && sv.pub) {
+            this.role = sv.role;
+            this.roomCode = sv.salon;
+            this.onglet = 'play';
+            this.connexion = 'perdue';
+            this._restauration = true;
+            this.appliquerPub(sv.pub);
+            this._restauration = false;
+            if (sv.role === 'hote') {
+              pubHote = sv.pubHote || copie(sv.pub);
+              salle = sv.salle || { infos: {} };
+              Object.values(salle.infos).forEach(i => { i.connecte = false; });
+              this.creerPartie(true);
+            } else this.rejoindrePartie(true);
+          }
+        },
+
+        // ---------- Entrée dans un salon ----------
+        validerPseudo: function() {
+          monPseudo = this.pseudoInput.trim();
+          if (!monPseudo) { ouvrirProfilPortail(true); return false; }
+          return true;
+        },
+        entrerSalon: function() {
+          if (this.role || this._entree) return;
+          if (this.solo) this.quitterSolo();
+          if (!this.validerPseudo()) return;
+          if (!this.channelInput.trim()) { alert('Saisis un nom de salon.'); return; }
+          fermerAutresSalons('harmonie');   // un seul salon à la fois sur ce téléphone
+          this._entree = { essais: 0 };
+          this.entreeEnCours = true;
+          this.creerPartie(false);
+        },
+        finEntree: function(reussie, message) {
+          var e = this._entree;
+          this._entree = null;
+          this.entreeEnCours = false;
+          if (reussie) this.retenirSalon(this.roomCode);
+          else if (e && message) alert(message);
+        },
+        suiteEntree: function() {
+          var e = this._entree;
+          if (!e) return;
+          this.reinitialiserPeer(false);
+          if (++e.essais >= 4) return this.finEntree(false, 'Impossible d\'entrer dans le salon pour le moment.\n\nSi vous êtes sur le même Wi-Fi (location, hôtel, Wi-Fi invité…), il empêche souvent les téléphones de se parler : passe l\'un des deux en 4G/5G (Wi-Fi coupé), puis réessaie.');
+          this.entreeEnCours = e.essais + 1;
+          setTimeout(() => { if (this._entree === e && !this.role) this.creerPartie(false); }, 1200);
+        },
+        quitterSalon: function() {
+          if (!confirm('Quitter le salon ?')) return;
+          if (this.role === 'client' && peer) {
+            this.envoyerHote({ action: 'DEPART' });
+            var ancienPeer = peer;
+            peer = null;
+            setTimeout(() => { try { ancienPeer.destroy(); } catch (e) {} }, 400);
+          }
+          this.reinitialiserPeer(false);
+          pubHote = null;
+          salle = { infos: {} };
+          this.pub = null;
+          this.ajouterLog('Tu as quitté le salon.', true);
+          this.sauvegarder();
+        },
+        reinitialiserPeer: function(garder) {
+          clearTimeout(this._timerReco);
+          var ancien = peer;
+          peer = null;
+          connections = [];
+          connParPseudo = {};
+          hostConn = null;
+          if (ancien) { try { ancien.destroy(); } catch (e) {} }
+          if (!garder) { this.role = null; this.joueurs = []; this.roomCode = ''; this.connexion = 'aucune'; }
+        },
+        planifierReconnexion: function(delai) {
+          clearTimeout(this._timerReco);
+          this._timerReco = setTimeout(() => {
+            if (!this.role || this.connexion === 'ok') return;
+            if (this.role === 'hote') return this.creerPartie(true);
+            this._echecsClient = (this._echecsClient || 0) + 1;
+            if (this._echecsClient >= 4 && this.pub) { this._echecsClient = 0; return this.reprendreLeSalon(); }
+            this.rejoindrePartie(true);
+          }, delai || 3000);
+        },
+        // L'hôte ne répond plus : on rouvre le salon. La partie en cours était chez lui : retour à la salle d'attente.
+        reprendreLeSalon: function() {
+          pubHote = { ordre: this.pub.ordre.slice(), phase: 'attente', partieId: null, etat: null };
+          salle = { infos: {} };
+          pubHote.ordre.forEach(p => { if (p !== monPseudo) salle.infos[p] = { connecte: false, clientId: null }; });
+          this._repriseParClient = true;
+          this.role = 'hote';
+          this.ajouterLog('L\'hôte ne répond plus : tu rouvres le salon.', true);
+          this.creerPartie(true);
+        },
+
+        // ---------- Hôte ----------
+        creerPartie: function(reprise) {
+          var nom = reprise ? this.roomCode : this.channelInput.trim();
+          this.reinitialiserPeer(!!reprise);
+          this.connexion = reprise ? 'perdue' : 'connexion';
+          var monPeer = peer = creerPeer(ACCES.idSalon(nom, JEU_RESEAU));
+          veillerOuverture(monPeer);
+          monPeer.on('open', () => {
+            if (peer !== monPeer) return;
+            if (monPeer._ouvert) { if (this.role === 'hote') this.connexion = 'ok'; return; }
+            monPeer._ouvert = true;
+            this.role = 'hote';
+            this.connexion = 'ok';
+            this.roomCode = nom;
+            this._echecsReprise = 0;
+            if (reprise) {
+              this._repriseParClient = false;
+              this.ajouterLog('Salon récupéré, les autres joueurs vont se reconnecter.', true);
+            } else {
+              this.onglet = 'play';
+              this.finEntree(true);
+              salle = { infos: {} };
+              pubHote = { ordre: [monPseudo], phase: 'attente', partieId: null, etat: null };
+              this.ajouterLog(monPseudo + ' a ouvert le salon.', true);
+            }
+            this.publier();
+          });
+          monPeer.on('connection', (conn) => this.brancherClient(conn));
+          monPeer.on('disconnected', () => {
+            if (peer === monPeer && !monPeer.destroyed) setTimeout(() => { try { if (monPeer.disconnected && !monPeer.destroyed) monPeer.reconnect(); } catch (e) {} }, 1000);
+          });
+          monPeer.on('error', (err) => {
+            if (peer !== monPeer) return;
+            if (reprise || this.role === 'hote') {
+              if (err.type === 'peer-unavailable') return;
+              this.connexion = 'perdue';
+              var seuil = this._repriseParClient ? 1 : 5;
+              if (err.type === 'unavailable-id' && (this._echecsReprise = (this._echecsReprise || 0) + 1) >= seuil) {
+                this._echecsReprise = 0;
+                this._repriseParClient = false;
+                this.role = 'client';
+                pubHote = null;
+                salle = { infos: {} };
+                this.ajouterLog('Le salon est tenu par un autre joueur : tu le rejoins.', true);
+                return this.rejoindrePartie(true);
+              }
+              this.planifierReconnexion(3000);
+              return;
+            }
+            if (this._entree && err.type === 'unavailable-id') return this.rejoindrePartie(false);
+            if (this._entree) return this.suiteEntree();
+            this.reinitialiserPeer(false);
+            alert('Erreur : ' + err.message);
+          });
+        },
+        brancherClient: function(conn) {
+          connections.push(conn);
+          conn.dernierMsg = Date.now();
+          conn.on('data', (data) => { conn.dernierMsg = Date.now(); this.recevoirDeClient(conn, data); });
+          conn.on('close', () => this.perteClient(conn));
+          conn.on('error', () => this.perteClient(conn));
+        },
+        majJoueurs: function() {
+          if (this.role !== 'hote' || !pubHote) return;
+          this.joueurs = pubHote.ordre.map(p => ({ pseudo: p, hote: p === monPseudo, connecte: this.estConnecte(p) }));
+        },
+        diffuser: function() {
+          this.majJoueurs();
+          connections.forEach(c => { try { if (c.open) c.send({ action: 'ETAT', pub: this.etatPour(), joueurs: this.joueurs }); } catch (e) {} });
+        },
+        recevoirDeClient: function(conn, data) {
+          var p = conn.joueurPseudo;
+          switch (data.action) {
+            case 'PING': break;
+            case 'REJOINDRE': {
+              var pseudo = String(data.pseudo || '').trim().slice(0, 20);
+              var existant = salle.infos[pseudo];
+              if (!pseudo || pseudo === monPseudo || (existant && existant.connecte && existant.clientId !== data.clientId && connParPseudo[pseudo] && connParPseudo[pseudo] !== conn)) {
+                try { conn.send({ action: 'REFUS', fatal: true, message: 'Ce pseudo est déjà utilisé dans ce salon.' }); } catch (e) {}
+                setTimeout(() => { try { conn.close(); } catch (e) {} }, 500);
+                return;
+              }
+              var ancienne = connParPseudo[pseudo];
+              if (ancienne && ancienne !== conn) { ancienne._remplacee = true; connections = connections.filter(c => c !== ancienne); try { ancienne.close(); } catch (e) {} }
+              conn.joueurPseudo = pseudo;
+              connParPseudo[pseudo] = conn;
+              salle.infos[pseudo] = { connecte: true, clientId: data.clientId };
+              if (pubHote.ordre.indexOf(pseudo) !== -1) this.ajouterLog(pseudo + ' est revenu.', true);
+              else {
+                pubHote.ordre.push(pseudo);
+                this.ajouterLog(pseudo + ' a rejoint le salon.', true);
+              }
+              this.publier();
+              break;
+            }
+            case 'DEPART':
+              if (!p) return;
+              delete connParPseudo[p];
+              delete salle.infos[p];
+              pubHote.ordre = pubHote.ordre.filter(x => x !== p);
+              this.ajouterLog(p + ' a quitté le salon.', true);
+              this.publier();
+              break;
+            case 'JEU':
+              if (!p) return;
+              this.traiterJeu(p, data.m || {});
+              break;
+          }
+        },
+        perteClient: function(conn) {
+          if (conn._perdue) return;
+          conn._perdue = true;
+          connections = connections.filter(c => c !== conn);
+          var p = conn.joueurPseudo;
+          if (!p || conn._remplacee || connParPseudo[p] !== conn) return;
+          delete connParPseudo[p];
+          if (salle.infos[p]) salle.infos[p].connecte = false;
+          this.ajouterLog(p + ' s\'est déconnecté (il peut revenir).', true);
+          this.publier();
+          this.sauvegarder();
+        },
+
+        // ---------- Client ----------
+        rejoindrePartie: function(reprise) {
+          var nom = reprise ? this.roomCode : this.channelInput.trim();
+          this.reinitialiserPeer(!!reprise);
+          this.connexion = reprise ? 'perdue' : 'connexion';
+          var monPeer = peer = creerPeer();
+          veillerOuverture(monPeer);
+          monPeer.on('open', () => {
+            if (peer !== monPeer) return;
+            if (monPeer._ouvert) { if (this.role === 'hote') this.connexion = 'ok'; return; }
+            monPeer._ouvert = true;
+            var conn = hostConn = monPeer.connect(ACCES.idSalon(nom, JEU_RESEAU), { reliable: true });
+            var delai = setTimeout(() => {
+              if (hostConn !== conn || this.connexion === 'ok') return;
+              if (this.role) this.planifierReconnexion();
+              else if (this._entree) this.suiteEntree();
+              else this.reinitialiserPeer(false);
+            }, 10000);
+            conn.on('open', () => {
+              if (hostConn !== conn) return;
+              clearTimeout(delai);
+              dernierMsgHote = Date.now();
+              this.connexion = 'ok';
+              this.role = 'client';
+              this.roomCode = nom;
+              this._echecsClient = 0;
+              if (!reprise) { this.onglet = 'play'; this.finEntree(true); }
+              conn.send({ action: 'REJOINDRE', pseudo: monPseudo, clientId: clientId });
+            });
+            conn.on('data', (data) => { if (hostConn !== conn) return; dernierMsgHote = Date.now(); this.recevoirDeHote(data); });
+            conn.on('close', () => { if (hostConn === conn) this.perteHote(); });
+            conn.on('error', () => { if (hostConn === conn) this.perteHote(); });
+          });
+          monPeer.on('disconnected', () => { if (peer === monPeer && !monPeer.destroyed) { try { monPeer.reconnect(); } catch (e) {} } });
+          monPeer.on('error', () => {
+            if (peer !== monPeer) return;
+            if (this.role) { this.connexion = 'perdue'; this.planifierReconnexion(); }
+            else if (this._entree) this.suiteEntree();
+            else { this.reinitialiserPeer(false); alert('Impossible de joindre ce salon.\n\nSur un même Wi-Fi (location, hôtel, Wi-Fi invité…), passe l\'un des téléphones en 4G/5G puis réessaie.'); }
+          });
+        },
+        perteHote: function() {
+          if (this.connexion === 'perdue' && this._timerReco) return;
+          if (this.connexion === 'ok') this.ajouterLog('Connexion à l\'hôte perdue, reconnexion…', true);
+          var c = hostConn;
+          hostConn = null;
+          if (c) { try { c.close(); } catch (e) {} }
+          this.connexion = 'perdue';
+          this.planifierReconnexion(1500);
+        },
+        envoyerHote: function(data) { if (hostConn && hostConn.open && this.connexion === 'ok') { try { hostConn.send(data); } catch (e) {} } },
+        recevoirDeHote: function(data) {
+          switch (data.action) {
+            case 'PING': break;
+            case 'ETAT':
+              this.joueurs = data.joueurs || [];
+              if (data.pub) this.appliquerPub(data.pub);
+              break;
+            case 'REFUS':
+              if (data.fatal) { alert(data.message); this.reinitialiserPeer(false); this.pub = null; this.sauvegarder(); }
+              break;
+          }
+        },
+
+        // ---------- Surveillance de la connexion ----------
+        battement: function() {
+          var maintenant = Date.now();
+          if (this.role === 'hote' && peer) {
+            connections.slice().forEach(c => {
+              try { if (c.open) c.send({ action: 'PING' }); } catch (e) {}
+              if (maintenant - (c.dernierMsg || maintenant) > DELAI_SILENCE) { try { c.close(); } catch (e) {} this.perteClient(c); }
+            });
+            if (peer.destroyed) this.planifierReconnexion(500);
+            else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+          } else if (this.role === 'client' && this.connexion === 'ok') {
+            this.envoyerHote({ action: 'PING' });
+            if (maintenant - dernierMsgHote > DELAI_SILENCE) this.perteHote();
+          }
+        },
+        auRetourPremierPlan: function() {
+          if (document.visibilityState === 'hidden' || !this.role) return;
+          if (this.role === 'hote') {
+            if (!peer || peer.destroyed) this.creerPartie(true);
+            else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+          } else if (this.connexion !== 'ok' || Date.now() - dernierMsgHote > 8000) {
+            this.connexion = 'perdue';
+            this.rejoindrePartie(true);
+          }
+        }
+      }
+    });
+  </script>
+  <script src="salon-global.js" data-jeu="harmonie"></script>
+</body>
+</html>
