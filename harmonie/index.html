@@ -23,58 +23,75 @@
     .regles ul { padding-left: 18px; margin: 8px 0 0; font-size: 0.88em; line-height: 1.45; color: #3b4b57; }
     .panneau-vide { text-align: center; padding: 36px 16px; color: #5b6b78; }
 
-    /* Les autres joueurs : plateaux miniatures */
-    .autres-hm { display: grid; gap: 4px; margin: 0 0 4px; }
-    .autres-hm .j { min-width: 0; background: #fff; border-radius: 10px; padding: 3px 4px 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
-    .autres-hm .j.attend { box-shadow: 0 0 0 2px #f0b429; }
+    /* La table : papier de riz, plateau en bois, jetons de porcelaine (4.58, demandé par l'utilisateur : « ça fait un peu cheap ») */
+    .table-hm { background: radial-gradient(120% 90% at 50% 0%, #fbf6ec 0%, #efe5d3 70%, #e6d9c2 100%); border-radius: 20px; padding: 8px 8px 10px;
+                box-shadow: inset 0 0 0 1px rgba(150,120,80,0.18), 0 2px 8px rgba(80,60,30,0.08); }
+    .serif-hm { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif; }
+
+    /* Les autres joueurs : petits plateaux */
+    .autres-hm { display: grid; gap: 6px; margin: 0 0 8px; }
+    .autres-hm .j { min-width: 0; border-radius: 12px; padding: 4px 5px 5px; background: rgba(255,255,255,0.55); box-shadow: inset 0 0 0 1px rgba(150,120,80,0.2); }
+    .autres-hm .j.attend { box-shadow: inset 0 0 0 1.5px #d4a72c, 0 0 8px rgba(212,167,44,0.35); }
     .autres-hm .j.absent { opacity: 0.5; }
-    .autres-hm .tete { display: flex; justify-content: space-between; gap: 4px; font-size: 0.72em; font-weight: 700; line-height: 1.3; }
+    .autres-hm .tete { display: flex; justify-content: space-between; gap: 4px; font-size: 0.74em; font-weight: 700; line-height: 1.3; color: #5a4632; }
     .autres-hm .nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mini-hm { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; margin-top: 2px; }
-    .mini-hm span { aspect-ratio: 1 / 1; border-radius: 50%; }
-    .autres-hm .mini-hm { max-width: 92px; margin: 2px auto 0; }
-    .mini-hm span.verrou { border-radius: 2px; }
+    .autres-hm .ok { color: #2f8a5b; }
+    .mini-hm { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.5px; margin-top: 3px; padding: 3px; border-radius: 6px;
+               background: linear-gradient(160deg, #9c6b40, #7a4f2c); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); }
+    .mini-hm span { aspect-ratio: 1 / 1; border-radius: 50%; background-image: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.75), rgba(255,255,255,0) 60%); }
+    .mini-hm span.verrou { box-shadow: 0 0 0 1px rgba(255,236,170,0.9); }
+    .autres-hm .mini-hm { max-width: 96px; margin: 3px auto 0; }
 
     /* La carte du tour */
-    .carte-hm { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 6px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 6px; }
-    .carte-hm .fam { width: 46px; height: 60px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex: none; }
-    .carte-hm .fam svg { width: 34px; height: 34px; }
+    .carte-hm { display: flex; align-items: center; gap: 12px; padding: 2px 4px 8px; }
+    .carte-hm .fam { position: relative; width: 50px; height: 68px; border-radius: 9px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+                     box-shadow: 0 4px 10px rgba(60,40,20,0.22), inset 0 0 0 1px rgba(255,255,255,0.7); animation: tire-hm 0.45s ease-out; }
+    .carte-hm .fam::after { content: ''; position: absolute; inset: 4px; border-radius: 6px; border: 1.2px solid currentColor; opacity: 0.45; }
+    .carte-hm .fam svg { width: 30px; height: 30px; filter: drop-shadow(0 1px 0 rgba(255,255,255,0.8)); }
+    @keyframes tire-hm { from { transform: translateY(-8px) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
     .carte-hm .txt { flex: 1; min-width: 0; }
-    .carte-hm .txt b { font-size: 1.02em; }
-    .carte-hm .txt small { display: block; color: #5b6b78; font-size: 0.8em; }
-    .statut-hm { font-size: 0.86em; font-weight: 700; color: #3b4b57; line-height: 1.25; margin-top: 2px; }
-    .statut-hm.moi { color: #2f8a5b; }
+    .carte-hm .nom-fam { font-size: 1.32em; font-weight: 700; color: #3d2c1c; letter-spacing: 0.01em; line-height: 1.1; }
+    .carte-hm .compte { font-size: 0.78em; color: #8a735a; margin-left: 6px; font-family: system-ui, sans-serif; font-weight: 600; }
+    .avance-hm { height: 4px; border-radius: 2px; background: rgba(120,90,60,0.15); margin: 5px 0 4px; overflow: hidden; }
+    .avance-hm i { display: block; height: 100%; border-radius: 2px; transition: width 0.4s; }
+    .statut-hm { font-size: 0.84em; font-weight: 600; color: #6b5640; line-height: 1.25; }
+    .statut-hm.moi { color: #2f7a52; }
 
-    /* Mon plateau : 8 colonnes, cubes au-dessus */
-    .plateau-hm { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; background: #efe6d6; border-radius: 14px; padding: 6px 5px 6px; box-shadow: inset 0 0 0 2px #d9c9ad; }
-    .tete-col { display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 14px; }
-    .tete-col i { width: 9px; height: 9px; border-radius: 2px; background: #868e96; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25); }
-    .tete-col i.dore { background: #fab005; border-radius: 50%; }
-    .col-hm { display: flex; flex-direction: column; gap: 3px; border-radius: 9px; padding: 2px 1px; }
-    .col-hm.verrou { background: rgba(255,255,255,0.55); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.12); }
-    .col-hm.rangee { background: rgba(250,176,5,0.22); box-shadow: inset 0 0 0 1.5px #f0b429; }
-    .jeton { position: relative; border: none; padding: 0; background: none; aspect-ratio: 1 / 1; border-radius: 50%; line-height: 0; cursor: default; transition: transform 0.15s; }
+    /* Le plateau en bois : 8 rainures, cubes au-dessus */
+    .plateau-hm { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; border-radius: 18px; padding: 6px 6px 8px;
+                  background: repeating-linear-gradient(92deg, rgba(255,255,255,0.035) 0 2px, rgba(0,0,0,0.035) 2px 5px), linear-gradient(165deg, #a8774a 0%, #8b5d35 55%, #744a28 100%);
+                  box-shadow: inset 0 1px 0 rgba(255,235,200,0.35), inset 0 -2px 0 rgba(0,0,0,0.2), 0 8px 18px rgba(70,45,20,0.35); }
+    .tete-col { display: flex; justify-content: center; align-items: flex-end; gap: 1px; height: 16px; margin-bottom: 2px; }
+    .tete-col svg { width: 11px; height: 12px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35)); animation: pose-hm 0.4s ease-out; }
+    @keyframes pose-hm { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .col-hm { display: flex; flex-direction: column; gap: 4px; border-radius: 22px; padding: 3px 2px;
+              background: linear-gradient(180deg, rgba(40,22,8,0.34), rgba(40,22,8,0.22)); box-shadow: inset 0 2px 4px rgba(0,0,0,0.45), 0 1px 0 rgba(255,235,200,0.18); transition: box-shadow 0.3s, background 0.3s; }
+    .col-hm.verrou { background: linear-gradient(180deg, rgba(255,250,235,0.32), rgba(255,250,235,0.18)); box-shadow: inset 0 2px 4px rgba(0,0,0,0.35), inset 0 0 0 1.5px rgba(255,245,220,0.75); }
+    .col-hm.rangee { background: linear-gradient(180deg, rgba(255,214,102,0.5), rgba(250,176,5,0.28)); box-shadow: inset 0 2px 4px rgba(0,0,0,0.25), inset 0 0 0 1.5px #ffd866, 0 0 10px rgba(255,212,59,0.55); }
+    .jeton { position: relative; border: none; padding: 0; background: none; aspect-ratio: 1 / 1; border-radius: 50%; line-height: 0; cursor: default;
+             transition: transform 0.18s, filter 0.18s, opacity 0.18s; filter: drop-shadow(0 2px 1.5px rgba(30,15,5,0.45)); }
     .jeton svg { width: 100%; height: 100%; display: block; }
-    .jeton.possible { cursor: pointer; box-shadow: 0 0 0 2.5px #2f8a5b; }
-    .jeton.choisi { transform: scale(1.12); box-shadow: 0 0 0 3px #f76707; z-index: 1; }
-    .jeton.cible { cursor: pointer; box-shadow: 0 0 0 1.5px rgba(247,103,7,0.45); }
-    .jeton.eteint { opacity: 0.45; }
-    .jeton.bouge { animation: bouge 0.5s ease-out; }
-    @keyframes bouge { from { transform: scale(0.6); } to { transform: scale(1); } }
-    .bas-hm { display: flex; justify-content: space-between; font-size: 0.8em; color: #5b6b78; margin: 6px 2px 0; }
-    .bas-hm b { color: #1d2b36; }
-    .actions-hm { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .jeton.possible { cursor: pointer; animation: appelle-hm 1.6s ease-in-out infinite; }
+    @keyframes appelle-hm { 0%, 100% { filter: drop-shadow(0 2px 1.5px rgba(30,15,5,0.45)) drop-shadow(0 0 0 rgba(255,236,170,0)); } 50% { filter: drop-shadow(0 2px 1.5px rgba(30,15,5,0.45)) drop-shadow(0 0 4px rgba(255,236,170,0.95)); } }
+    .jeton.choisi { transform: translateY(-3px) scale(1.12); z-index: 1; filter: drop-shadow(0 6px 4px rgba(30,15,5,0.45)) drop-shadow(0 0 5px #fff3bf); }
+    .jeton.cible { cursor: pointer; }
+    .jeton.eteint { opacity: 0.55; }
+    .jeton.bouge { animation: bouge-hm 0.5s ease-out; }
+    @keyframes bouge-hm { from { transform: scale(0.55) rotate(-25deg); } 70% { transform: scale(1.06); } to { transform: none; } }
+    .bas-hm { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.8em; color: #7a6450; margin: 8px 4px 0; }
+    .bas-hm b { color: #3d2c1c; font-size: 1.15em; }
+    .actions-hm { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .actions-hm .btn { flex: 1; min-width: 30%; }
 
     /* Fin de partie */
-    .fin-hm { background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .fin-hm .titre { font-weight: 900; font-size: 1.12em; text-align: center; margin-bottom: 8px; }
-    .bilan { display: flex; align-items: center; gap: 10px; border-top: 1px solid #eef1f3; padding: 6px 0; }
-    .bilan .mini-hm { width: 92px; flex: none; margin: 0; }
+    .fin-hm { padding: 8px 14px 14px; }
+    .fin-hm .titre { font-size: 1.35em; font-weight: 700; color: #3d2c1c; text-align: center; margin: 4px 0 10px; }
+    .bilan { display: flex; align-items: center; gap: 10px; border-top: 1px solid rgba(150,120,80,0.2); padding: 8px 0; }
+    .bilan .mini-hm { width: 96px; flex: none; margin: 0; }
     .bilan .texte { flex: 1; min-width: 0; }
-    .bilan .qui { font-weight: 800; font-size: 0.92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bilan .detail { font-size: 0.8em; color: #5b6b78; }
-    .bilan .total { font-weight: 900; font-size: 1.2em; }
+    .bilan .qui { font-weight: 800; font-size: 0.95em; color: #3d2c1c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bilan .detail { font-size: 0.8em; color: #7a6450; }
+    .bilan .total { font-weight: 700; font-size: 1.5em; color: #3d2c1c; }
 
     /* Salle d'attente */
     .attente-hm .presents { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
@@ -153,8 +170,8 @@
 
         <template v-else-if="e">
           <!-- Fin de partie -->
-          <div class="fin-hm" v-if="e.phase === 'fin'">
-            <div class="titre">{{ titreFin }}</div>
+          <div class="table-hm fin-hm" v-if="e.phase === 'fin'">
+            <div class="titre serif-hm">{{ titreFin }}</div>
             <div v-for="b in bilans" :key="b.j" class="bilan">
               <div class="mini-hm"><span v-for="(x, k) in e.plateaux[b.j]" :key="k" :class="{ verrou: colVerrou(b.j, k) }" :style="{ background: FAM[x.f].c }"></span></div>
               <div class="texte">
@@ -171,18 +188,19 @@
             </div>
           </div>
 
-          <template v-else>
+          <div v-else class="table-hm">
             <div v-if="autres.length" class="autres-hm" :style="{ gridTemplateColumns: 'repeat(' + Math.min(autres.length, 4) + ', minmax(0, 1fr))' }">
               <div v-for="a in autres" :key="a.nom" class="j" :class="{ attend: !a.joue, absent: a.absent }">
-                <div class="tete"><span class="nom">{{ a.joue ? '✓ ' : '' }}{{ a.nom }}</span><span>{{ a.points }}</span></div>
+                <div class="tete"><span class="nom"><span v-if="a.joue" class="ok">✓ </span>{{ a.nom }}</span><span>{{ a.points }}</span></div>
                 <div class="mini-hm"><span v-for="(x, k) in e.plateaux[a.nom]" :key="k" :class="{ verrou: colVerrou(a.nom, k) }" :style="{ background: FAM[x.f].c }"></span></div>
               </div>
             </div>
 
             <div class="carte-hm">
-              <div class="fam" :style="{ background: FAM[e.carte].c2, boxShadow: 'inset 0 0 0 2.5px ' + FAM[e.carte].c }" v-html="symbole(e.carte, FAM[e.carte].c)"></div>
+              <div class="fam" :key="'carte' + e.tour" :style="{ color: FAM[e.carte].c, background: 'linear-gradient(160deg, #fff 0%, ' + FAM[e.carte].c2 + ' 60%, ' + FAM[e.carte].c2 + ' 100%)' }" v-html="symbole(e.carte, FAM[e.carte].c)"></div>
               <div class="txt">
-                <b>{{ FAM[e.carte].nom }}</b><small>Carte {{ e.tour }} / {{ e.total }}<template v-if="!solo"> · {{ nbJoues }} / {{ e.joueurs.length }} ont joué</template></small>
+                <div><span class="nom-fam serif-hm">{{ FAM[e.carte].nom }}</span><span class="compte">{{ e.tour }} / {{ e.total }}<template v-if="!solo"> · {{ nbJoues }} / {{ e.joueurs.length }} ont joué</template></span></div>
+                <div class="avance-hm"><i :style="{ width: (100 * e.tour / e.total) + '%', background: FAM[e.carte].c }"></i></div>
                 <div class="statut-hm" :class="{ moi: aMoiDAgir }">{{ statut }}</div>
               </div>
             </div>
@@ -190,14 +208,14 @@
             <template v-if="estJoueur">
               <div class="plateau-hm">
                 <div v-for="c in 8" :key="'c' + c">
-                  <div class="tete-col"><i v-for="n in (mesCols[c - 1] ? mesCols[c - 1].n : 0)" :key="n"></i><i v-if="mesCols[c - 1] && aDore(moiJ, mesCols[c - 1].f)" class="dore"></i></div>
+                  <div class="tete-col"><span v-for="n in (mesCols[c - 1] ? mesCols[c - 1].n : 0)" :key="n" v-html="CUBE_GRIS"></span><span v-if="mesCols[c - 1] && aDore(moiJ, mesCols[c - 1].f)" v-html="CUBE_DORE"></span></div>
                   <div class="col-hm" :class="{ verrou: mesCols[c - 1], rangee: mesCols[c - 1] && mesCols[c - 1].n >= 2 }">
                     <button v-for="y in 4" :key="(y - 1) * 8 + c - 1 + '-' + jetonCle((y - 1) * 8 + c - 1)" class="jeton" :class="classeJeton((y - 1) * 8 + c - 1)"
                             @click="toucher((y - 1) * 8 + c - 1)" v-html="dessinJeton(monPlateau[(y - 1) * 8 + c - 1])" :aria-label="FAM[monPlateau[(y - 1) * 8 + c - 1].f].nom + ' ' + monPlateau[(y - 1) * 8 + c - 1].v"></button>
                   </div>
                 </div>
               </div>
-              <div class="bas-hm"><span>Points : <b>{{ mesPoints.total }}</b> ({{ mesPoints.gris }} cubes<span v-if="mesPoints.dores">, {{ mesPoints.dores }} dorés</span>)</span><span>Colonnes rangées : <b>{{ nbRangees }}</b> / 8</span></div>
+              <div class="bas-hm"><span><b class="serif-hm">{{ mesPoints.total }}</b> point{{ mesPoints.total > 1 ? 's' : '' }}<template v-if="mesPoints.total"> · {{ mesPoints.gris }} cube{{ mesPoints.gris > 1 ? 's' : '' }}<template v-if="mesPoints.dores">, {{ mesPoints.dores }} doré{{ mesPoints.dores > 1 ? 's' : '' }}</template></template></span><span>Rangées <b class="serif-hm">{{ nbRangees }}</b> / 8</span></div>
             </template>
             <div v-else class="aide" style="text-align:center">Tu regardes cette partie.</div>
 
@@ -207,7 +225,7 @@
               <button v-if="!solo && role === 'hote' && absents.length" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">Passer pour {{ absents.join(', ') }}</button>
               <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
             </div>
-          </template>
+          </div>
         </template>
       </template>
 
@@ -268,16 +286,32 @@
     };
     const FAM = HM.FAMILLES;
     function symbole(f, c) { return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' + SYMBOLES[FAM[f].id](c) + '</svg>'; }
+    // Éclaircir / foncer une couleur (#rrggbb) : k > 0 vers le blanc, k < 0 vers le noir
+    function nuance(h, k) {
+      var n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)));
+      return '#' + c.map(v => ('0' + Math.max(0, Math.min(255, v)).toString(16)).slice(-2)).join('');
+    }
     const CACHE_JETONS = {};
-    // Un jeton : disque clair cerclé de la couleur de sa famille, le symbole, et sa valeur (1 à 4) en points en bas
+    // Un jeton de porcelaine : bord de la couleur de sa famille, face bombée claire avec un reflet, symbole en relief,
+    // et sa valeur (1 à 4) en petites perles en bas
     function dessinJeton(x) {
       var k = x.f + '-' + x.v;
       if (CACHE_JETONS[k]) return CACHE_JETONS[k];
-      var F = FAM[x.f], pts = '';
-      for (var i = 0; i < x.v; i++) pts += '<circle cx="' + (20 - (x.v - 1) * 2.6 + i * 5.2) + '" cy="31.5" r="1.9" fill="' + F.c + '"/>';
-      return (CACHE_JETONS[k] = '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="18.6" fill="' + F.c2 + '" stroke="' + F.c + '" stroke-width="2.4"/>' +
-        '<g transform="translate(10.5 5) scale(0.8)">' + SYMBOLES[F.id](F.c) + '</g>' + pts + '</svg>');
+      var F = FAM[x.f], id = 'hmj' + x.f, pts = '';
+      for (var i = 0; i < x.v; i++) pts += '<circle cx="' + (20 - (x.v - 1) * 2.7 + i * 5.4) + '" cy="31" r="1.85" fill="' + nuance(F.c, -0.15) + '"/><circle cx="' + (19.6 - (x.v - 1) * 2.7 + i * 5.4) + '" cy="30.5" r="0.6" fill="#fff" opacity=".8"/>';
+      return (CACHE_JETONS[k] = '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><defs>' +
+        '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + nuance(F.c, 0.25) + '"/><stop offset="1" stop-color="' + nuance(F.c, -0.3) + '"/></linearGradient>' +
+        '<radialGradient id="' + id + 'f" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="' + nuance(F.c2, 0.2) + '"/><stop offset="1" stop-color="' + nuance(F.c2, -0.12) + '"/></radialGradient></defs>' +
+        '<circle cx="20" cy="20" r="19" fill="url(#' + id + 'b)"/><circle cx="20" cy="20" r="16" fill="url(#' + id + 'f)"/>' +
+        '<circle cx="20" cy="20" r="16" fill="none" stroke="rgba(0,0,0,0.12)" stroke-width="0.8"/>' +
+        '<g transform="translate(10.2 5.2) scale(0.82)"><g transform="translate(0 0.9)" opacity=".55">' + SYMBOLES[F.id]('#ffffff') + '</g>' + SYMBOLES[F.id](F.c) + '</g>' + pts +
+        '<ellipse cx="14" cy="10.5" rx="6.5" ry="3" fill="#fff" opacity=".55" transform="rotate(-28 14 10.5)"/></svg>');
     }
+    // Petits cubes posés au-dessus d'une colonne : pierre grise (colonne réunie, rangée) et or (première famille réunie)
+    function cube(haut, gauche, droite) {
+      return '<svg viewBox="0 0 22 24" xmlns="http://www.w3.org/2000/svg"><path d="M11 1 21 6.5 11 12 1 6.5z" fill="' + haut + '"/><path d="M1 6.5 11 12v11L1 17.5z" fill="' + gauche + '"/><path d="M21 6.5 11 12v11l10-5.5z" fill="' + droite + '"/></svg>';
+    }
+    const CUBE_GRIS = cube('#e9ecef', '#adb5bd', '#868e96'), CUBE_DORE = cube('#ffe98a', '#f0b429', '#c98a00');
 
     // ================== RÉSEAU ==================
     let peer = null;
@@ -295,6 +329,8 @@
       data: {
         version: VERSION,
         FAM: FAM,
+        CUBE_GRIS: CUBE_GRIS,
+        CUBE_DORE: CUBE_DORE,
         MAX_JOUEURS: MAX_JOUEURS,
         onglet: 'config',
         pub: null,

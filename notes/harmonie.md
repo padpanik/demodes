@@ -18,6 +18,7 @@
 - **Fichiers** : `harmonie/harmonie-regles.js` (`HM`, moteur testable avec Node : `nouvellePartie(joueurs, { graine, solo })`, `contrainte` → `normal` / `ranger` / `joker`,
   `premiers` / `seconds` (cases touchables), `appliquer(e, j, { type: 'echanger', a, b } | { type: 'passer' })`, `points`, `vuePour` sans l'ordre de la pioche) ;
   `harmonie/index.html` (copie de la mécanique de Cieljo sans ordinateurs : salon en étoile, hôte arbitre, préfixe réseau `hm`, solo `harmonie-solo`).
+- **Look (4.58, demandé par l'utilisateur : « ça fait un peu cheap »)** : table en papier de riz (`.table-hm`), plateau en bois veiné avec 8 rainures creusées, jetons de porcelaine (bord dégradé, face bombée, reflet, symbole en relief, valeur en perles ; `dessinJeton`, `nuance`), cubes isométriques gris et or (`CUBE_GRIS`, `CUBE_DORE`), carte du tour façon carte à jouer (titre en police à empattements, barre d'avancement), jetons jouables qui luisent doucement, jeton choisi soulevé.
 - **Écran** : carte du tour (famille, n / total, qui a joué), plateaux miniatures des autres (✓ quand ils ont joué), mon plateau : toucher un jeton possible (anneau vert)
   puis sa cible ; colonnes verrouillées encadrées, rangées en doré, cubes gris et doré au-dessus ; jetons qui viennent de bouger animés.
 - **Tests** : moteur (300 parties seul et à 3, verrous respectés, erreurs) ; navigateur 360 × 800 : solo complet (score 20, étoiles), deux téléphones en salon avec un serveur PeerJS local (3 cartes jouées).
