@@ -617,9 +617,22 @@ var DJ = (function () {
       p.menus.push({ type: 'evenement', salle: S.id, id: S.evenement || 'fontaine' });
     } else if (t === 'E') {
       if (Object.keys(e.combats).length) { aide(e, p, '🪜 Attendez que tout le monde ait fini son combat.'); return; }
+      // Le carrefour (4.56) : deux chemins vers l'étage suivant, celui prévu et un autre lieu de cet étage ; qui prend l'escalier choisit pour le groupe
+      var cr = carrefour(e);
+      if (cr) { if (!p.menus.some(m => m.type === 'carrefour')) p.menus.push({ type: 'carrefour', l: cr }); return; }
       annonce(e, '🪜 ' + nomCp(p) + ' descend l\'escalier : tout le groupe le suit !');
       etageSuivant(e);
     }
+  }
+  // Le carrefour (4.56, demandé par l'utilisateur) : à l'escalier, le lieu prévu pour l'étage suivant et un autre de cet étage (tirage fixe par donjon)
+  function carrefour(e) {
+    if (!Array.isArray(e.lieux) || e.faille || e.etage >= NB_ETAGES) return null;
+    var E = D.ETAGES[e.etage], prevu = e.lieux[e.etage];
+    if (!E || !D.LIEUX[prevu]) return null;
+    var autres = E.lieux.filter(id => id !== prevu && D.LIEUX[id]);
+    if (!autres.length) return null;
+    var h = hasard(((e.graine | 0) ^ 0x2c1b3c6d) + e.etage * 613);
+    return [prevu, auHasard(autres, h)];
   }
   function remise(p) { return a(p, 'bon') ? 0.8 : 1; }
   function creerBoutique(e, p, h) {
@@ -648,6 +661,16 @@ var DJ = (function () {
     if (m.type === 'rejoindre') {
       fermer();
       return action === 'oui' ? rejoindre(e, p, m, h) : null;
+    }
+    if (m.type === 'carrefour') {
+      if (action === 'rester') { fermer(); return null; }
+      if (action !== 'lieu' || !m.l[arg] || !D.LIEUX[m.l[arg]]) return 'Choix inconnu';
+      if (Object.keys(e.combats).length) return 'Attendez que tout le monde ait fini son combat';
+      var Lc = D.LIEUX[m.l[arg]];
+      e.lieux[e.etage] = m.l[arg]; fermer();
+      annonce(e, '🪜 ' + nomCp(p) + ' choisit ' + Lc.ico + ' ' + Lc.nom + ' : tout le groupe le suit !');
+      etageSuivant(e);
+      return null;
     }
     if (m.type === 'reliqueBoss') {
       if (action === 'prendre' && m.choix[arg]) { donnerRelique(e, p, m.choix[arg], h); fermer(); return null; }
@@ -1733,7 +1756,7 @@ var DJ = (function () {
 
   return { W: W, H: H, GX: GX, GY: GY, PAS: PAS, DX: DX, PORTE: PORTE, MARCHABLE: MARCHABLE, POUVOIRS: POUVOIRS, ESPECES: ESPECES, MONSTRES: MONSTRES,
            D: D, NB_ETAGES: NB_ETAGES, nettoyerAvantages: nettoyerAvantages, heroSemaine: heroSemaine, reliquesParDefaut: reliquesParDefaut, paquetDepart: paquetDepart, carte: carte, ameliorable: ameliorable, prixRetrait: prixRetrait, soinFeu: soinFeu,
-           pouvoirDe: pouvoirDe, cout: coutCarte, hasard: hasard, generer: generer, lieu: lieuDe, regleLieu: regleLieu, tirerLieux: tirerLieux, nouvelle: nouvelle, ajouterJoueur: ajouterJoueur, entree: entree,
+           pouvoirDe: pouvoirDe, carrefour: carrefour, cout: coutCarte, hasard: hasard, generer: generer, lieu: lieuDe, regleLieu: regleLieu, tirerLieux: tirerLieux, nouvelle: nouvelle, ajouterJoueur: ajouterJoueur, entree: entree,
            jouerCarte: jouerCarte, finTour: finTour, marquer: marquer, utiliserFiole: utiliserFiole, jeterFiole: jeterFiole, choisir: choisir, demarrerCombat: demarrerCombat,
            interagir: interagir, ouvrirCoffre: ouvrirCoffre, ouvrirTresor: ouvrirTresor, decouvrir: decouvrir, tourMonstres: tourMonstres, etageSuivant: etageSuivant, tirerCartes: tirerCartes, donnerRelique: donnerRelique,
            degatsIntention: degatsIntention, degatsCarte: degatsCarte, calculer: calculer, tirerRares: tirerRares, fxMuri: fxMuri, genererSanctuaire: genererSanctuaire,

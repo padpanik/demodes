@@ -737,6 +737,12 @@
     .fen-dep .champ input { width: 100%; }
     .fen-dep .pseudo-portail { margin: 8px 0; }
     /* Boss en deux phases (3.79) */
+    .carrefour-dj { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; margin: 6px 0; padding: 10px; border-radius: 12px; border: 2px solid #c9a66b; background: #fff8e7; color: #3b2a1a; font: inherit; cursor: pointer; }
+    .carrefour-dj .ico { font-size: 1.9em; line-height: 1; }
+    .carrefour-dj .txt { display: flex; flex-direction: column; gap: 3px; }
+    .carrefour-dj small { color: #8d6e3a; font-weight: 400; }
+    .carrefour-dj .regle-cr { font-size: 0.86em; color: #5f3dc4; }
+    .carrefour-dj .boss-cr { font-size: 0.86em; color: #6d4a26; }
     .mc-nom .trait-m { display: inline-block; margin-left: 4px; background: #3b2a55; color: #fff; border-radius: 6px; padding: 0 3px; font-size: 0.85em; box-shadow: 0 0 5px #9775fa; cursor: pointer; }
     .mc-nom .phase-m { display: inline-block; margin-left: 4px; background: #e8590c; color: #fff; border-radius: 6px; padding: 0 4px; font-size: 0.85em; box-shadow: 0 0 6px #ff922b; }
     /* Choix des reliques en fin de donjon (3.79) */
@@ -1285,6 +1291,19 @@
               <button class="btn" @click="menuAction('non')">Rester ici</button>
               <div class="aide" style="font-size:0.85em">Sinon, tu pourras toujours y entrer à pied : tu regarderas un tour avant de jouer.</div>
             </template>
+            <template v-else-if="menu.type === 'carrefour'">
+              <div class="grand">🪜</div>
+              <div class="titre">Le carrefour</div>
+              <div class="aide">L'escalier se sépare : choisis le lieu de l'étage suivant{{ solo ? '' : ', pour tout le groupe' }}.</div>
+              <button v-for="(id, i) in menu.l" :key="id" class="carrefour-dj" @click="menuAction('lieu', i)">
+                <span class="ico">{{ D.LIEUX[id].ico }}</span>
+                <span class="txt"><b>{{ D.LIEUX[id].nom }}</b><small v-if="i === 0"> · prévu</small>
+                  <span v-if="D.LIEUX[id].regle && D.REGLES_LIEU[D.LIEUX[id].regle]" class="regle-cr">{{ D.REGLES_LIEU[D.LIEUX[id].regle].ico }} {{ D.REGLES_LIEU[D.LIEUX[id].regle].nom }} : {{ D.REGLES_LIEU[D.LIEUX[id].regle].court || D.REGLES_LIEU[D.LIEUX[id].regle].texte.split('. ')[0] }}.</span>
+                  <span v-else class="regle-cr">Pas de règle particulière.</span>
+                  <span class="boss-cr">👑 {{ MONSTRES[D.LIEUX[id].boss].nom }}<template v-if="salleDuLieu(id)"> · {{ salleDuLieu(id).ico }} {{ salleDuLieu(id).titre }}</template></span></span>
+              </button>
+              <button class="btn" @click="menuAction('rester')">↩ Pas encore</button>
+            </template>
             <template v-else-if="menu.type === 'reliqueBoss'">
               <div class="grand">👑</div>
               <div class="titre">Le trésor du boss</div>
@@ -1452,7 +1471,7 @@
             <li><strong>Traits des monstres</strong> : chaque élite a un trait, et parfois un monstre d'une rencontre ordinaire (en échange, il a un peu moins de PV). Son icône suit son nom (touche-la pour le détail) : 🔩 <strong>Blindé</strong> (de l'armure à chacun de ses tours), 🩸 <strong>Vampire</strong> (se soigne de la moitié des dégâts qu'il t'inflige), 😡 <strong>Enragé</strong> (plus fort sous la moitié de ses PV), ⚔️ <strong>Riposte</strong> (à chaque tour, rend des dégâts à la première attaque qui le frappe), 🛡️ <strong>Protecteur</strong> (ses alliés gagnent de l'armure à chaque tour : abats-le d'abord). <strong>Tous les boss ont deux phases</strong> : à la moitié de leurs PV, ils se libèrent de leurs maux et changent de façon de combattre (II à côté du nom).</li>
             <li>Après chaque combat : de l'or 🪙, parfois une fiole, et <strong>une carte au choix parmi 3</strong> (ou passer : un paquet léger pioche plus souvent tes meilleures cartes). Les élites donnent une <strong>relique</strong> (effet permanent), les boss une relique puissante au choix.</li>
             <li><strong>Lire une carte</strong> : sa <strong>couleur</strong> dit sa nature (rouge attaque, bleu défense, vert compétence, violet pouvoir, gris malédiction) ; la <strong>gemme</strong> dans le coin en bas à gauche dit son niveau : pas de gemme = carte de départ, rond bronze = commune, losange bleu = peu commune, hexagone doré = rare, étoile violette = rare des Terres (Grimoire).</li>
-            <li><strong>Salles</strong> : 🔥 feu de camp (se reposer ou améliorer une carte), 🛒 marchand (cartes, fioles, relique, retrait d'une carte), ❓ autel (un choix, parfois risqué), ✴️ <strong>salle du lieu</strong> (un choix propre à chaque lieu : garde-manger des gobelins, sarcophage, armurerie, champignon doré, radeau, lac gelé, pupitre de l'Archiviste, grande enclume, mécanisme de l'horloge). <strong>Caches des compagnons</strong> : dans un coin de certaines pièces, un coffre muré par des ronces, un rocher, un trou ou un passage secret ; seul le compagnon qui a ce pouvoir l'ouvre (une relique, ou de l'or et parfois une fiole). Les coffres sont gardés tant que les monstres de la pièce sont là.</li>
+            <li><strong>Salles</strong> : 🔥 feu de camp (se reposer ou améliorer une carte), 🛒 marchand (cartes, fioles, relique, retrait d'une carte), ❓ autel (un choix, parfois risqué), 🪜 <strong>carrefour</strong> : à l'escalier, choisis le lieu de l'étage suivant entre celui prévu et un autre (sa règle, son boss et sa salle sont indiqués) ; ✴️ <strong>salle du lieu</strong> (un choix propre à chaque lieu : garde-manger des gobelins, sarcophage, armurerie, champignon doré, radeau, lac gelé, pupitre de l'Archiviste, grande enclume, mécanisme de l'horloge). <strong>Caches des compagnons</strong> : dans un coin de certaines pièces, un coffre muré par des ronces, un rocher, un trou ou un passage secret ; seul le compagnon qui a ce pouvoir l'ouvre (une relique, ou de l'or et parfois une fiole). Les coffres sont gardés tant que les monstres de la pièce sont là.</li>
             <li><strong>Choisis ton chemin</strong> : le plan montre déjà ce qu'il y a dans les pièces voisines (⚔️ monstres, ⭐ élite, 🔥, 🛒, ❓, 👑 boss). Seuls l'élite et le boss sont obligatoires. Chaque étage cache aussi une <strong>pièce à risque</strong>, jamais obligatoire : 💀 <strong>salle du défi</strong> (un second élite : une relique de plus), 💰 <strong>trésor piégé</strong> (ouvrir le grand coffre déclenche une embuscade où tu commences Vulnérable ; ensuite, beaucoup d'or, une fiole et des poussières), 🔮 <strong>coffre maudit</strong> (une relique, contre une malédiction dans le paquet : 🏋️ Fardeau ou 🌀 Doute, qu'on peut jouer pour 1 ⚡ pour s'en débarrasser le temps du combat).</li>
             <li><strong>Fioles</strong> (2 emplacements) : à boire pendant ton tour ; la fiole de soin se boit aussi hors combat.</li>
             <li>Difficulté, choisie avant d'entrer (par l'hôte dans un salon) : 🛡️ Normal (monstres un peu plus doux ; poussières ×0,7), ⚔️ Héroïque (le défi prévu ; ×1), 💀 Mythique (monstres plus coriaces ; ×1,5). En Mythique, on choisit aussi sa clé.</li>
@@ -2191,6 +2210,8 @@
         },
         toucheC: function(qui) { return this.fxSur(qui).some(k => k.cl === 'mal'); },   // vient de prendre un coup : il tremble
         info: function(t) { this.infoTxt = t; this.infoFiole = null; clearTimeout(this._info); this._info = setTimeout(() => { this.infoTxt = ''; this.infoFiole = null; }, 5000); },
+        // La salle propre à un lieu (4.55), montrée au carrefour (4.56)
+        salleDuLieu: function(id) { var E = DJ.D.EVENEMENTS, k = Object.keys(E).find(x => E[x].lieu === id); return k ? E[k] : null; },
         // Trait d'un monstre (4.54) : son nom et ce qu'il fait, à la valeur de l'étage
         infoTrait: function(m) {
           var T = DJ.D.TRAITS[m.trait], n = T ? T.n[Math.min(2, Math.max(0, (this.partie.etage || 1) - 1))] : 0;
@@ -2302,7 +2323,7 @@
         // ou un écran de son téléphone (sac, paquet, menu, règles, discussion : p.occ, envoyé à l'hôte par OCC)
         occupation: function(p) {
           var m = p.menus && p.menus[0];
-          if (m) return { butin: { ico: '🎁', txt: 'choisit son butin' }, choix: { ico: '📚', txt: 'choisit une carte' }, reliqueBoss: { ico: '👑', txt: 'choisit une relique' },
+          if (m) return { butin: { ico: '🎁', txt: 'choisit son butin' }, choix: { ico: '📚', txt: 'choisit une carte' }, reliqueBoss: { ico: '👑', txt: 'choisit une relique' }, carrefour: { ico: '🪜', txt: 'choisit le chemin' },
             feu: { ico: '🔥', txt: 'au feu de camp' }, marchand: { ico: '🛒', txt: 'chez le marchand' }, autel: { ico: '⛩️', txt: 'à l\'autel' }, paquet: { ico: '🃏', txt: 'trie son paquet' }, rejoindre: { ico: '⚔️', txt: 'hésite à venir en renfort' } }[m.type] || { ico: '💭', txt: 'fait un choix' };
           if (p.occ) return { ico: '💭', txt: 'regarde ailleurs' };
           return null;
