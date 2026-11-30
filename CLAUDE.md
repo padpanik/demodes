@@ -48,7 +48,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
    en tête de `NOUVEAUTES` (`commun.js` : `[version, partie de l'appli, ce qui change]`), montrée une fois dans « Quoi de neuf ? ».
 2. Nouveau fichier servi : l'ajouter à `FICHIERS` dans `sw.js` (avec son dossier).
 3. Nouveau jeu : copier `lettres/index.html`, l'ajouter à la liste `jeux` d'`index.html` (clé de sauvegarde, `nouveau: true` pour le badge
-   « Nouveau », à retirer quand il n'est plus récent ; porteurs actuels : Poker, Cieljo, Chinchón, Combien sur 10 ?, Harmonie).
+   « Nouveau », à retirer quand il n'est plus récent ; porteurs actuels : Poker, Cieljo, Chinchón, Combien sur 10 ?, Harmonie, Tarot).
 4. `node --check` sur les scripts modifiés ; pas d'échappements doublés (`\\'`) après une modification par script.
 5. Tester (capture à 360 × 800), commit + push sur `main`, puis vérifier la construction Cloudflare (1 à 2 minutes).
 
@@ -57,7 +57,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
 - `ACCES` (dans `commun.js` **et** `brilliant/index.html`) : PBKDF2-SHA256, sel `demodes-acces-v1`, 150 000 itérations, 48 octets.
   Octets 0–31 : `EMPREINTE` publiée ; 32–39 : « clé de salon », jamais publiée, gardée dans `localStorage['brillant-acces']`.
 - Identifiant réseau d'un salon : `'dm-' + cléSalon + '-' + [jeu + '-'] + nomSimplifié`. Préfixes : aucun pour Brilliant, `yams`, `bg`, `as`, `bn`,
-  `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`, `hm`.
+  `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`, `hm`, `ta`.
 - Changer le code = recalculer l'empreinte dans les deux fichiers ; tous les salons changent d'identifiant.
 
 ## Réseau et salons (détail et historique : `notes/commun.md`)
@@ -100,11 +100,12 @@ mode invisible 👻, chat « Tous » et « Ce salon », état de la connexion su
 ## Les jeux (règles = choix de l'utilisateur, à ne pas changer sans lui)
 
 **Une note par jeu, `notes/<jeu>.md`** (règles complètes, détail du code, historique) : la lire avant de toucher au jeu. Notes : `brilliant`, `yams`,
-`backgammon`, `assaut`, `bataille`, `gribouille`, `petitbac`, `agents`, `quatre`, `dominos`, `chinchon`, `cieljo`, `harmonie`, et les grands chantiers ci-dessous.
+`backgammon`, `assaut`, `bataille`, `gribouille`, `petitbac`, `agents`, `quatre`, `dominos`, `chinchon`, `cieljo`, `harmonie`, `tarot`, et les grands chantiers ci-dessous.
 Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - Brilliant (règles du livret, 4 niveaux), Yams (**barème maison**), Backgammon (à deux), Assaut (pièces cachées, armée jamais envoyée en clair),
   Bataille navale (flotte gardée sur son téléphone, sons libres de droits), Gribouille, Petit bac, Agents secrets, Quatre en ligne,
-  Dominos et Triominos, Chinchón, Cieljo, Combien sur 10 ? (questions maison), Harmonie (version maison de Serenity, tout le monde joue en même temps).
+  Dominos et Triominos, Chinchón, Cieljo, Combien sur 10 ? (questions maison), Harmonie (version maison de Serenity, tout le monde joue en même temps),
+  Tarot (règles officielles à 3, 4 et 5, primes désactivables, ordinateurs à 4 niveaux : `node tarot/tarot-simulation.js` après retouche).
 - Sons fabriqués par le code (sauf la Bataille navale) ; annonce vocale du tour seulement sur le téléphone du joueur concerné.
 
 **Les grands chantiers** (note plus longue, qui fait foi pour les règles comme pour le code) :

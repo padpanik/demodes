@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- La page est rangée dans son dossier : les adresses relatives partent de la racine du site (fichiers communs) -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Tarot · Désdale</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f3f5f7">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Désdale">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="reseau.js"></script>
+  <link rel="stylesheet" href="commun.css">
+  <style>
+    .segment { display: flex; background: #e3e8ec; border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 8px; }
+    .segment button { flex: 1; border: none; background: transparent; border-radius: 8px; padding: 8px 4px; font: inherit; font-weight: 600; color: #5b6b78; cursor: pointer; }
+    .segment button.actif { background: #fff; color: #1d2b36; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    .segment button:disabled { cursor: default; }
+    .petit-titre { font-size: 0.85em; font-weight: 700; color: #5b6b78; margin: 6px 0 4px; }
+    .cases-ta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.9em; margin: 4px 0 2px; }
+    .cases-ta label { display: flex; align-items: center; gap: 5px; }
+    .regles ul { padding-left: 18px; margin: 8px 0 0; font-size: 0.88em; line-height: 1.45; color: #3b4b57; }
+    .regles h4 { margin: 12px 0 0; font-size: 0.95em; }
+    .panneau-vide { text-align: center; padding: 36px 16px; color: #5b6b78; }
+    .serif-ta { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif; }
+
+    /* Joueurs */
+    .joueurs-ta { display: flex; gap: 4px; margin: 6px 0 5px; }
+    .joueurs-ta .j.moi { background: #fff3d6; }
+    .joueurs-ta .j { flex: 1; min-width: 0; background: #fffaf0; border-radius: 10px; padding: 7px 4px 3px; text-align: center; box-shadow: inset 0 0 0 1px #e2d3b0; position: relative; }
+    .joueurs-ta .j.actif { box-shadow: inset 0 0 0 2px #b08a2e, 0 0 8px rgba(176,138,46,0.45); }
+    .joueurs-ta .j.absent { opacity: 0.5; }
+    .joueurs-ta .nom { font-weight: 700; font-size: 0.76em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #3d2c1c; }
+    .joueurs-ta .score { font-size: 0.78em; color: #7a6450; font-weight: 600; }
+    .joueurs-ta .role { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.62em; font-weight: 800; color: #fff; background: #8c1d2f; border-radius: 6px; padding: 0 4px; line-height: 1.5; }
+    .joueurs-ta .role.part { background: #2f6b4f; }
+    .joueurs-ta .donneur { position: absolute; top: -6px; left: -3px; font-size: 0.62em; background: #fff; border-radius: 6px; padding: 0 3px; box-shadow: 0 0 0 1px #e2d3b0; line-height: 1.5; }
+    .statut-ta { text-align: center; font-weight: 700; color: #3b4b57; min-height: 21px; margin-bottom: 4px; font-size: 0.92em; line-height: 1.2; }
+    .statut-ta.moi { color: #2f7a52; }
+    .contrat-ta { text-align: center; font-size: 0.78em; color: #7a6450; margin: -2px 0 4px; min-height: 1.1em; }
+
+    /* Le tapis : velours bordeaux et filet doré */
+    .tapis-ta { position: relative; height: 232px; border-radius: 18px; overflow: hidden;
+                background: radial-gradient(ellipse at 50% 35%, #7b2a3a 0%, #5e1d2b 60%, #4a1622 100%);
+                box-shadow: inset 0 0 0 2px #3a0f19, inset 0 0 0 5px rgba(199,154,58,0.55), 0 4px 14px rgba(40,10,20,0.35); }
+    .tapis-ta::before { content: ''; position: absolute; inset: 10px; border-radius: 12px; border: 1px dashed rgba(199,154,58,0.35); pointer-events: none; }
+    .tapis-ta .pose { position: absolute; width: 56px; line-height: 0; transform: translate(-50%, -50%); transition: opacity 0.3s; }
+    .tapis-ta .pose svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.4)); }
+    .tapis-ta .pose.arrive { animation: pose-ta 0.25s ease-out; }
+    @keyframes pose-ta { from { transform: translate(-50%, -50%) scale(1.25); opacity: 0.4; } to { transform: translate(-50%, -50%); opacity: 1; } }
+    .tapis-ta .pose.gagne svg { filter: drop-shadow(0 0 6px #ffd866) drop-shadow(0 3px 4px rgba(0,0,0,0.4)); }
+    .tapis-ta .pose.fini { opacity: 0.85; }
+    .tapis-ta .qui { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font-size: 10px; line-height: 1.35; color: #fffaf0; background: rgba(40,10,18,0.82); border-radius: 7px; padding: 0 6px; white-space: nowrap; font-weight: 700; }
+    .tapis-ta .bulle { position: absolute; transform: translate(-50%, -50%); background: #fffaf0; color: #3d2c1c; border-radius: 12px; padding: 4px 9px; font-size: 0.78em; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.35); white-space: nowrap; text-align: center; line-height: 1.25; }
+    .tapis-ta .bulle small { display: block; font-weight: 600; color: #8a735a; font-size: 0.85em; }
+    .tapis-ta .bulle.passe { background: rgba(255,250,240,0.55); color: #6b5640; }
+    .tapis-ta .bulle.forte { background: #c79a3a; color: #fff; }
+    .tapis-ta .bulle.attend { box-shadow: 0 0 0 2px #ffd866, 0 2px 6px rgba(0,0,0,0.35); }
+    .tapis-ta .chien { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: 4px; flex-direction: column; align-items: center; }
+    .tapis-ta .chien .rang { display: flex; gap: 3px; }
+    .tapis-ta .chien .rang span { width: 40px; line-height: 0; }
+    .tapis-ta .chien .rang svg { width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
+    .tapis-ta .chien b { color: #f6e7c1; font-size: 0.8em; line-height: 1.2; text-shadow: 0 1px 2px #000; }
+    .tapis-ta .info { position: absolute; left: 8px; bottom: 6px; font-size: 10px; color: #e9d5a6; line-height: 1.3; }
+    .tapis-ta .info.droite { left: auto; right: 8px; text-align: right; }
+    .bandeau-ta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 0.76em; color: #6b5640; background: #fff6df; border-radius: 10px; padding: 4px 8px; margin-top: 5px; }
+    .bandeau-ta .mini { display: flex; gap: 1px; line-height: 0; }
+    .bandeau-ta .mini span { width: 17px; }
+    .bandeau-ta .mini svg { width: 100%; height: auto; }
+
+    /* Ma main : cartes en éventail sur une à trois rangées */
+    .main-ta { position: relative; margin-top: 8px; }
+    .carte-ta { position: absolute; border: none; background: none; padding: 0; line-height: 0; cursor: pointer; transition: transform 0.12s, filter 0.12s; }
+    .carte-ta svg { width: 100%; height: auto; display: block; filter: drop-shadow(-1px 1px 2px rgba(40,20,10,0.35)); }
+    .carte-ta.terne svg { filter: brightness(0.72) saturate(0.6) drop-shadow(-1px 1px 2px rgba(40,20,10,0.35)); }
+    .carte-ta.choisie { transform: translateY(-12px); }
+    .carte-ta.choisie svg { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 5px #ffb300); }
+    .carte-ta.ecartee { transform: translateY(-12px); }
+    .carte-ta.ecartee svg { filter: drop-shadow(0 0 4px #e03131); }
+    .carte-ta.du-chien::after { content: ''; position: absolute; left: 2px; right: 2px; bottom: -4px; height: 3px; border-radius: 2px; background: #c79a3a; }
+    .aide-ta { text-align: center; font-size: 0.8em; color: #6b5640; margin: 2px 0; min-height: 1.2em; }
+    .actions-ta { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+    .actions-ta .btn { flex: 1; min-width: 28%; padding-left: 6px; padding-right: 6px; }
+    .btn.or { background: #b08a2e !important; border-color: #b08a2e !important; color: #fff !important; }
+    .btn.bordeaux { background: #8c1d2f !important; border-color: #8c1d2f !important; color: #fff !important; }
+    .poignee-ta { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.8em; margin-top: 4px; }
+    .poignee-ta button { border: 1px solid #d9c79c; background: #fffaf0; border-radius: 12px; padding: 3px 10px; font: inherit; color: #6b5640; cursor: pointer; }
+    .poignee-ta button.actif { background: #b08a2e; border-color: #b08a2e; color: #fff; }
+
+    /* Fin de donne */
+    .fin-ta { background: #fffaf0; border-radius: 16px; padding: 10px 12px; margin-top: 8px; box-shadow: inset 0 0 0 1px #e2d3b0; }
+    .fin-ta .titre { font-weight: 700; font-size: 1.15em; text-align: center; color: #3d2c1c; margin-bottom: 4px; }
+    .fin-ta .titre.reussi { color: #2f6b4f; }
+    .fin-ta .titre.chute { color: #8c1d2f; }
+    .fin-ta .detail { font-size: 0.8em; color: #6b5640; text-align: center; line-height: 1.4; }
+    .gains-ta { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; font-size: 0.88em; margin: 8px 0 2px; align-items: baseline; }
+    .gains-ta .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #3d2c1c; }
+    .gains-ta .g { font-weight: 800; text-align: right; }
+    .gains-ta .g.plus { color: #2f6b4f; }
+    .gains-ta .g.moins { color: #8c1d2f; }
+    .gains-ta .t { color: #7a6450; text-align: right; font-size: 0.92em; }
+    .feuille-ta { width: 100%; border-collapse: collapse; font-size: 0.74em; margin-top: 6px; }
+    .feuille-ta th, .feuille-ta td { padding: 2px 3px; text-align: right; border-bottom: 1px solid #eee2c6; }
+    .feuille-ta th:first-child, .feuille-ta td:first-child { text-align: left; }
+    .feuille-ta th { color: #7a6450; font-weight: 700; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .feuille-ta tr.total td { font-weight: 800; color: #3d2c1c; border-bottom: none; }
+    .lien-ta { border: none; background: none; color: #7a6450; font: inherit; font-size: 0.8em; text-decoration: underline; cursor: pointer; display: block; margin: 4px auto 0; }
+
+    /* Salle d'attente */
+    .attente-ta .presents { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+    .attente-ta .presents span { background: #eef4ff; border-radius: 12px; padding: 4px 10px; font-weight: 700; font-size: 0.9em; }
+    .attente-ta .presents span.absent { opacity: 0.45; }
+    .attente-ta .presents button { border: none; background: none; cursor: pointer; font: inherit; padding: 0 0 0 4px; color: #5b6b78; }
+    .vitrine-ta { display: flex; justify-content: center; gap: 4px; margin: 2px 0 8px; }
+    .vitrine-ta span { width: 46px; line-height: 0; }
+    .vitrine-ta span:nth-child(1) { transform: rotate(-10deg) translateY(4px); }
+    .vitrine-ta span:nth-child(2) { transform: rotate(-4deg); }
+    .vitrine-ta span:nth-child(4) { transform: rotate(4deg); }
+    .vitrine-ta span:nth-child(5) { transform: rotate(10deg) translateY(4px); }
+    .vitrine-ta svg { width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25)); }
+  </style>
+</head>
+<body>
+  <div id="app" v-cloak class="app">
+
+    <fiche-jeu jeu="tarot" nom="Tarot" resume="Désdale · le tarot à 3, 4 ou 5, contre l'ordinateur ou entre amis" :onglet.sync="onglet" :son.sync="sonActif" :connexion="role ? connexion : ''">
+
+      <!-- PARTIE : salon, jouer seul -->
+      <template v-slot:partie>
+        <section class="carte salon-actif" v-if="role">
+          <div class="salon-tete">
+            <span class="pastille" :class="{ attente: connexion !== 'ok' }"></span>
+            <div>
+              <div class="salon-nom">Salon « {{ roomCode }} »</div>
+              <div class="salon-role">Tu joues en tant que {{ moi }} · {{ connexionTexte }}</div>
+            </div>
+          </div>
+          <div class="actions-accueil">
+            <button class="btn principal" @click="onglet = 'play'">Jouer →</button>
+            <button class="btn" @click="quitterSalon">Quitter</button>
+          </div>
+        </section>
+
+        <template v-if="!role">
+          <div class="vitrine-ta"><span v-for="c in VITRINE" :key="c" v-html="svgCarte(c)"></span></div>
+          <section class="carte">
+            <div class="titre-carte">Partie <small>seul, ou dans le salon que tu ouvres</small></div>
+            <div class="petit-titre">Nombre de donnes</div>
+            <div class="segment">
+              <button v-for="n in NB_DONNES" :key="n" :class="{ actif: options.donnes === n }" @click="options.donnes = n">{{ n }}</button>
+            </div>
+            <div class="petit-titre">Niveau des ordinateurs</div>
+            <div class="segment">
+              <button v-for="n in [1, 2, 3, 4]" :key="n" :class="{ actif: options.niveau === n }" @click="options.niveau = n">{{ NOMS_NIVEAUX[n] }}</button>
+            </div>
+          </section>
+          <section class="carte">
+            <div class="titre-carte">À plusieurs (3 à 5), chacun sur son téléphone</div>
+            <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
+            <label class="champ">Nom du salon
+              <input type="text" v-model="channelInput" placeholder="ex : tarot-du-vendredi" autocomplete="off">
+            </label>
+            <div class="salons-connus" v-if="salonsConnus.length">
+              <span v-for="nom in salonsConnus" :key="nom" class="salon-puce" :class="{ actif: estSalonSaisi(nom) }">
+                <button class="nom" @click="channelInput = nom">{{ nom }}</button>
+                <button class="oter" @click="oublierSalon(nom)" aria-label="Retirer de la liste">✕</button>
+              </span>
+            </div>
+            <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
+            <div class="aide">Il manque du monde ? L'hôte complète la table avec des ordinateurs.</div>
+          </section>
+          <section class="carte">
+            <div class="titre-carte">Seul contre l'ordinateur</div>
+            <div class="petit-titre">Nombre de joueurs à la table</div>
+            <div class="segment">
+              <button v-for="n in [3, 4, 5]" :key="n" :class="{ actif: nbJoueursSolo === n }" @click="nbJoueursSolo = n">{{ n }} joueurs</button>
+            </div>
+            <button class="btn principal" style="width:100%" @click="demarrerSolo">🤖 {{ soloEnCours ? 'Reprendre la partie' : 'Jouer seul' }}</button>
+            <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
+            <button v-if="soloEnCours" class="btn" style="width:100%;margin-top:6px" @click="nouveauSolo">Nouvelle partie</button>
+            <div class="aide" v-if="serieRecord > 1">Record : {{ serieRecord }} parties gagnées d'affilée contre l'ordinateur.</div>
+          </section>
+        </template>
+
+        <p class="version">Désdale · Tarot · version {{ version }}</p>
+      </template>
+
+      <!-- JOUER -->
+      <template v-slot:jouer>
+        <div v-if="!pub" class="panneau-vide">
+          <p>Joue seul ou entre dans un salon depuis l'onglet « Partie ».</p>
+          <button class="btn principal" @click="onglet = 'config'">Aller à l'onglet « Partie »</button>
+        </div>
+
+        <!-- Salle d'attente du salon -->
+        <section v-else-if="pub.phase === 'attente'" class="carte attente-ta">
+          <div class="titre-carte">Salle d'attente</div>
+          <div class="petit-titre">À la table ({{ nbPartants }} / 5)</div>
+          <div class="presents">
+            <span v-for="p in pub.ordre" :key="p" :class="{ absent: !estPresent(p) }">{{ p }}{{ p === moi ? ' (moi)' : '' }}</span>
+            <span v-for="r in robots" :key="r">{{ r }}<button v-if="role === 'hote'" @click="envoyerJeu({ type: 'ROBOT', ajouter: false, nom: r })" aria-label="Retirer">✕</button></span>
+          </div>
+          <button v-if="role === 'hote' && nbPartants < 5" class="btn" style="width:100%;margin-bottom:8px" @click="envoyerJeu({ type: 'ROBOT', ajouter: true })">🤖 Ajouter un ordinateur</button>
+          <div class="petit-titre">Nombre de donnes {{ role === 'hote' ? '' : '(choisi par l\'hôte)' }}</div>
+          <div class="segment">
+            <button v-for="n in NB_DONNES" :key="n" :disabled="role !== 'hote'" :class="{ actif: pub.opts.donnes === n }" @click="reglerSalon({ donnes: n })">{{ n }}</button>
+          </div>
+          <template v-if="robots.length">
+            <div class="petit-titre">Niveau des ordinateurs</div>
+            <div class="segment">
+              <button v-for="n in [1, 2, 3, 4]" :key="n" :disabled="role !== 'hote'" :class="{ actif: pub.opts.niveau === n }" @click="reglerSalon({ niveau: n })">{{ NOMS_NIVEAUX[n] }}</button>
+            </div>
+          </template>
+          <div class="petit-titre">Primes</div>
+          <div class="cases-ta">
+            <label><input type="checkbox" :disabled="role !== 'hote'" :checked="pub.opts.poignees" @change="reglerSalon({ poignees: $event.target.checked })"> Poignées</label>
+            <label><input type="checkbox" :disabled="role !== 'hote'" :checked="pub.opts.petitBout" @change="reglerSalon({ petitBout: $event.target.checked })"> Petit au bout</label>
+            <label><input type="checkbox" :disabled="role !== 'hote'" :checked="pub.opts.chelem" @change="reglerSalon({ chelem: $event.target.checked })"> Chelem</label>
+          </div>
+          <button v-if="role === 'hote'" class="btn principal" style="width:100%;margin-top:8px" :disabled="nbPartants < 3" @click="envoyerJeu({ type: 'COMMENCER' })">
+            {{ nbPartants < 3 ? 'Il faut être au moins 3 (ajoute des ordinateurs)' : 'Commencer (' + nbPartants + ' joueurs)' }}</button>
+          <div v-else class="aide">L'hôte lance la partie quand tout le monde est là.</div>
+          <div class="aide" v-if="presents.length + robots.length > 5">On joue à 5 au plus : les joueurs passent avant les ordinateurs, les suivants regardent.</div>
+        </section>
+
+        <template v-else-if="e">
+          <div class="joueurs-ta">
+            <div v-for="j in joueursAff" :key="j.nom" class="j" :class="{ actif: j.actif, absent: j.absent, moi: j.moi }">
+              <span v-if="j.donneur" class="donneur" title="Donneur">🂠</span>
+              <span v-if="j.role" class="role" :class="{ part: j.role === 'Appelé' }">{{ j.role }}</span>
+              <div class="nom">{{ j.nom }}</div>
+              <div class="score">{{ j.score > 0 ? '+' + j.score : j.score }}</div>
+            </div>
+          </div>
+          <div class="statut-ta" :class="{ moi: monTour }">{{ statut }}</div>
+          <div class="contrat-ta">{{ contratTexte }}</div>
+
+          <template v-if="enDonne">
+            <div class="tapis-ta">
+              <!-- Enchères : la parole de chacun -->
+              <template v-if="e.phase === 'encheres' || e.phase === 'appel'">
+                <div v-for="s in sieges" :key="'b' + s.j" class="bulle" :class="bulle(s.j).classe" :style="{ left: s.x + '%', top: s.y + '%' }">
+                  {{ bulle(s.j).texte }}<small>{{ s.j === moiJ ? 'moi' : court(s.j) }}</small>
+                </div>
+              </template>
+              <!-- Le chien montré à tous -->
+              <div v-else-if="e.phase === 'ecart' && e.chien.length" class="chien">
+                <b class="serif-ta">Le chien</b>
+                <div class="rang"><span v-for="c in e.chien" :key="c" v-html="svgCarte(c)"></span></div>
+              </div>
+              <!-- Le pli en cours (ou le dernier, le temps de le voir) -->
+              <template v-else>
+                <div v-for="p in pliAff" :key="p.j + p.c" class="pose" :class="{ arrive: !p.fini, gagne: p.gagne, fini: p.fini }" :style="{ left: siege(p.j).x + '%', top: siege(p.j).y + '%' }">
+                  <span v-html="svgCarte(p.c)"></span><span v-if="p.j !== moiJ" class="qui">{{ court(p.j) }}</span>
+                </div>
+              </template>
+              <div class="info" v-if="e.phase === 'jeu'">Donne {{ e.donne }} / {{ e.opts.donnes }}<br>Pli {{ Math.min(e.plis.length + 1, nbPlis) }} / {{ nbPlis }}</div>
+              <div class="info droite" v-if="e.phase === 'jeu' && preneurAff" v-html="preneurAff"></div>
+            </div>
+            <div class="bandeau-ta" v-for="p in poigneesAff" :key="'pg' + p.j">
+              <span>{{ p.texte }}</span><span class="mini"><span v-for="c in p.cartes" :key="c" v-html="svgCarte(c)"></span></span>
+            </div>
+            <div class="bandeau-ta" v-if="e.ecartAtouts && e.ecartAtouts.length && e.phase === 'jeu' && e.plis.length < 2">
+              <span>Atouts mis à l'écart :</span><span class="mini"><span v-for="c in e.ecartAtouts" :key="c" v-html="svgCarte(c)"></span></span>
+            </div>
+            <div class="bandeau-ta" v-if="e.chelem && e.phase === 'jeu'">{{ e.chelem === moiJ ? 'Tu as annoncé' : e.chelem + ' a annoncé' }} le chelem !</div>
+          </template>
+
+          <!-- Ma main -->
+          <template v-if="estJoueur && enDonne && maMain.length">
+            <div class="main-ta" ref="main" :style="{ height: hauteurMain + 'px' }">
+              <button v-for="m in mainAff" :key="m.c" class="carte-ta" :style="m.style"
+                      :class="{ terne: m.terne, choisie: selection === m.c, ecartee: ecartSel.indexOf(m.c) >= 0, 'du-chien': m.chien }"
+                      @click="toucher(m.c)" :aria-label="nomCarte(m.c)" v-html="svgCarte(m.c)"></button>
+            </div>
+            <div class="aide-ta">{{ aideMain }}</div>
+            <div class="poignee-ta" v-if="poigneeMax >= 0">
+              <span>Montrer :</span>
+              <button v-for="k in poigneeMax + 1" :key="k" :class="{ actif: poigneeNiv === k - 1 }" @click="poigneeNiv = poigneeNiv === k - 1 ? -1 : k - 1">{{ NOMS_POIGNEE[k - 1] }}</button>
+            </div>
+          </template>
+
+          <!-- Ce que je peux faire -->
+          <div class="actions-ta" v-if="monTour && e.phase === 'encheres'">
+            <button v-for="x in ENCHERES" :key="x" class="btn" :class="{ or: x !== 'passe' && x !== 'prise', bordeaux: x === 'contre' }" :disabled="encheresPossibles.indexOf(x) < 0" @click="agir({ type: 'encherir', e: x })">{{ NOMS_ENCHERES[x] }}</button>
+          </div>
+          <div class="actions-ta" v-if="monTour && e.phase === 'appel'">
+            <button v-for="c in appelsPossibles" :key="c" class="btn" @click="agir({ type: 'appeler', carte: c })"><span v-html="petitSymbole(c)"></span> {{ nomFigure(c) }}</button>
+          </div>
+          <div class="actions-ta" v-if="monTour && e.phase === 'ecart'">
+            <button class="btn principal" :disabled="ecartSel.length !== tailleChien" @click="agir({ type: 'ecarter', cartes: ecartSel.slice(), chelem: false })">Écarter ces {{ tailleChien }} cartes</button>
+            <button v-if="e.opts.chelem" class="btn" style="flex:0 0 auto" :disabled="ecartSel.length !== tailleChien" @click="annoncerChelem('ecarter')">+ chelem</button>
+          </div>
+          <div class="actions-ta" v-if="monTour && e.phase === 'annonce'">
+            <button class="btn principal" @click="agir({ type: 'annoncer', chelem: false })">Jouer</button>
+            <button class="btn" @click="annoncerChelem('annoncer')">Annoncer le chelem</button>
+          </div>
+          <div class="actions-ta" v-if="monTour && e.phase === 'jeu' && selection">
+            <button class="btn principal" @click="jouer(selection)">Jouer {{ nomCarte(selection) }}</button>
+          </div>
+          <div class="actions-ta" v-if="enDonne">
+            <button v-if="!solo && role === 'hote' && joueurDuTourAbsent" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">Jouer à la place de {{ joueurDuTour }}</button>
+            <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
+          </div>
+
+          <!-- Fin de donne / de partie -->
+          <div class="fin-ta" v-if="!enDonne">
+            <template v-if="e.resultat && e.resultat.passe">
+              <div class="titre serif-ta">Tout le monde passe</div>
+              <div class="detail">La donne est rejouée par le donneur suivant.</div>
+            </template>
+            <template v-else-if="e.resultat">
+              <div class="titre serif-ta" :class="e.resultat.reussi ? 'reussi' : 'chute'">{{ titreDonne }}</div>
+              <div class="detail" v-html="detailDonne"></div>
+            </template>
+            <div class="titre serif-ta" v-if="e.phase === 'finPartie'" style="margin-top:8px">{{ titreFin }}</div>
+            <div class="gains-ta">
+              <template v-for="g in gainsAff">
+                <span class="n" :key="'n' + g.j">{{ g.rang ? g.rang + '. ' : '' }}{{ g.j }}{{ g.j === moiJ && g.j !== 'Moi' ? ' (moi)' : '' }}</span>
+                <span class="g" :class="g.gain > 0 ? 'plus' : g.gain < 0 ? 'moins' : ''" :key="'g' + g.j">{{ g.gain > 0 ? '+' + g.gain : g.gain }}</span>
+                <span class="t" :key="'t' + g.j">{{ g.total }}</span>
+              </template>
+            </div>
+            <button class="lien-ta" @click="voirFeuille = !voirFeuille">{{ voirFeuille ? 'Cacher' : 'Voir' }} la feuille de marque</button>
+            <table class="feuille-ta" v-if="voirFeuille">
+              <tr><th>Donne</th><th v-for="j in e.joueurs" :key="'h' + j">{{ court(j) }}</th></tr>
+              <tr v-for="h in e.historique" :key="'d' + h.donne"><td>{{ h.donne }}. {{ h.passe ? 'passe' : court(h.preneur) + ' ' + NOMS_ENCHERES[h.contrat].toLowerCase() + (h.reussi ? ' ✓' : ' ✗') }}</td><td v-for="j in e.joueurs" :key="'c' + j">{{ h.gains[j] }}</td></tr>
+              <tr class="total"><td>Total</td><td v-for="j in e.joueurs" :key="'s' + j">{{ e.scores[j] }}</td></tr>
+            </table>
+            <div class="actions-ta">
+              <button v-if="e.phase === 'finDonne' && (solo || estJoueur)" class="btn principal" @click="donneSuivante">Donne suivante</button>
+              <button v-if="e.phase === 'finPartie' && (solo || estJoueur)" class="btn principal" @click="nouvellePartie">Nouvelle partie</button>
+              <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
+              <button v-if="!solo && role === 'hote'" class="btn" @click="envoyerJeu({ type: 'ARRETER' })">Salle d'attente</button>
+            </div>
+          </div>
+        </template>
+      </template>
+
+      <!-- RÉGLAGES -->
+      <template v-slot:reglages>
+        <section class="carte reglages">
+          <div class="titre-carte">Réglages</div>
+          <reglages-base :son.sync="sonActif" :vibration.sync="vibrationActive"></reglages-base>
+          <div class="petit-titre">Primes (seul, ou dans le salon que tu ouvres)</div>
+          <div class="cases-ta">
+            <label><input type="checkbox" v-model="options.poignees"> Poignées</label>
+            <label><input type="checkbox" v-model="options.petitBout"> Petit au bout</label>
+            <label><input type="checkbox" v-model="options.chelem"> Chelem</label>
+          </div>
+        </section>
+      </template>
+
+      <!-- RÈGLES -->
+      <template v-slot:regles>
+        <section class="carte regles">
+          <div class="titre-carte">Primes de la partie</div>
+          <div class="cases-ta">
+            <label><input type="checkbox" v-model="options.poignees"> Poignées</label>
+            <label><input type="checkbox" v-model="options.petitBout"> Petit au bout</label>
+            <label><input type="checkbox" v-model="options.chelem"> Chelem</label>
+          </div>
+          <div class="aide">Seul, ou dans le salon que tu ouvres ; dans un salon, c'est l'hôte qui choisit.</div>
+        </section>
+        <section class="carte regles">
+          <div class="titre-carte">Règles du tarot</div>
+          <ul>
+            <li><strong>Les cartes :</strong> 78 cartes. Quatre couleurs de 14 cartes (de l'as au 10, valet, cavalier, dame, roi), 21 atouts et l'Excuse. Les <strong>bouts</strong> sont le 1 d'atout (le Petit), le 21 et l'Excuse.</li>
+            <li><strong>La donne :</strong> à 3, 24 cartes chacun et 6 au chien ; à 4, 18 cartes et 6 au chien ; à 5, 15 cartes et 3 au chien. Qui a le Petit sec (sans autre atout ni l'Excuse) fait redonner.</li>
+            <li><strong>Les enchères</strong>, une fois chacun, en montant : prise, garde, garde sans le chien, garde contre le chien. Le plus fort devient le preneur ; si tout le monde passe, on redonne.</li>
+            <li><strong>À 5 :</strong> le preneur appelle un roi (une dame s'il a les quatre rois…). Qui l'a est son partenaire, en secret jusqu'à ce que la carte tombe. Au premier pli, on n'entame pas dans la couleur appelée, sauf avec le roi lui-même.</li>
+            <li><strong>Le chien :</strong> en prise et en garde, il est montré à tous ; le preneur le prend et écarte autant de cartes, ni roi ni bout, et un atout seulement s'il ne peut faire autrement (il est alors montré). L'écart compte pour lui. En garde sans, le chien compte pour le preneur sans être vu ; en garde contre, pour la défense.</li>
+            <li><strong>Le jeu :</strong> on fournit la couleur demandée ; sinon on coupe avec un atout, et l'on monte sur l'atout le plus fort du pli si on le peut ; sinon on joue ce qu'on veut. L'atout le plus fort, ou la plus forte carte de la couleur, remporte le pli.</li>
+            <li><strong>L'Excuse</strong> se joue à tout moment et ne remporte pas le pli : elle revient à son camp, qui donne une petite carte en échange. Jouée au dernier pli, elle est perdue (sauf chelem).</li>
+            <li><strong>Le contrat :</strong> le preneur doit faire 56 points sans bout, 51 avec un, 41 avec deux, 36 avec trois. Bouts et rois valent 4,5 ; dames 3,5 ; cavaliers 2,5 ; valets 1,5 ; les autres cartes 0,5.</li>
+            <li><strong>La marque :</strong> (25 + l'écart avec le contrat + petit au bout) × 1 en prise, × 2 en garde, × 4 en garde sans, × 6 en garde contre, puis poignées et chelem. Chaque défenseur paie ou reçoit cette somme ; le preneur reçoit ou paie le tout. À 5, le partenaire en prend une part et le preneur deux ; le preneur seul en prend quatre.</li>
+          </ul>
+          <h4>Les primes</h4>
+          <ul>
+            <li><strong>Petit au bout :</strong> le Petit dans le dernier pli rapporte 10 (multipliés par le contrat) au camp qui remporte ce pli.</li>
+            <li><strong>Poignée :</strong> montrer ses atouts en jouant sa première carte. À 4 : 10, 13 ou 15 atouts ; à 3 : 13, 15 ou 18 ; à 5 : 8, 10 ou 13. L'Excuse compte s'il manque un atout. Prime de 20, 30 ou 40 pour le camp qui gagne la donne.</li>
+            <li><strong>Chelem :</strong> faire tous les plis. Annoncé et réussi : +400 ; annoncé et chuté : −200 ; réussi sans l'annoncer : +200. Le preneur qui l'annonce entame ; l'Excuse jouée en dernier remporte alors le pli.</li>
+          </ul>
+          <h4>Les ordinateurs</h4>
+          <ul>
+            <li><strong>Débutant :</strong> joue une carte permise au hasard. <strong>Habitué :</strong> règles simples, quelques étourderies. <strong>Confirmé :</strong> compte les atouts, sait qui coupe, protège le Petit. <strong>Expert :</strong> imagine les mains cachées et essaie chaque carte jusqu'au bout de la donne.</li>
+            <li>Ils ne voient que ce que verrait un joueur : leur main, les cartes tombées, le chien quand il est montré.</li>
+          </ul>
+        </section>
+      </template>
+    </fiche-jeu>
+  </div>
+
+  <script src="icones-jeux.js"></script>
+  <script src="fiche-jeu.js"></script>
+  <script src="joueur.js"></script>
+  <script src="commun.js"></script>
+  <script src="etoiles.js"></script>
+  <script src="tarot/tarot-regles.js"></script>
+  <script src="tarot/tarot-robot.js"></script>
+  <script src="tarot/tarot-cartes.js"></script>
+  <script>
+    if (!ACCES.memorise()) location.replace('index.html');
+
+    const CLE_SAUVEGARDE = 'tarot-sauvegarde';
+    const JEU_RESEAU = 'ta';
+    const DELAI_SILENCE = 15000;
+    const MAX_SALONS = 8;
+    const NOM_JEU = 'Tarot';
+    function copie(o) { return JSON.parse(JSON.stringify(o)); }
+    function estOrdi(n) { return estNomOrdi(n); }
+    // Où s'asseoit chacun autour du tapis, moi en bas ; le jeu tourne vers la droite
+    const PLACES = {
+      3: [[50, 72], [76, 27], [24, 27]],
+      4: [[50, 72], [83, 46], [50, 24], [17, 46]],
+      5: [[50, 72], [85, 52], [67, 23], [33, 23], [15, 52]]
+    };
+
+    // ================== RÉSEAU ==================
+    let peer = null;
+    let connections = [];
+    let connParPseudo = {};
+    let hostConn = null;
+    let dernierMsgHote = 0;
+    let monPseudo = '';
+    let pubHote = null;       // chez l'hôte : { ordre, robots, opts, phase, partieId, etat (complet, avec toutes les mains) }
+    let salle = { infos: {} };
+    let etatSolo = null;      // en solo : l'état complet (mains des ordinateurs comprises)
+
+    new Vue({
+      el: '#app',
+      data: {
+        version: VERSION,
+        NB_DONNES: TA.NB_DONNES,
+        NOMS_NIVEAUX: TR.NOMS_NIVEAUX,
+        ENCHERES: TA.ENCHERES,
+        NOMS_ENCHERES: TA.NOMS_ENCHERES,
+        NOMS_POIGNEE: TA.NOMS_POIGNEE,
+        VITRINE: ['A21', 'C14', 'E', 'P13', 'A1'],
+        onglet: 'config',
+        pub: null,
+        joueurs: [],
+        solo: false,
+        options: TA.normaliserOptions(lireStockage('tarot-options')),
+        nbJoueursSolo: lireStockage('tarot-joueurs') || 4,
+        selection: null,
+        ecartSel: [],
+        poigneeNiv: -1,
+        voirFeuille: false,
+        largeur: 340,
+        historique: [],
+        pseudoInput: pseudoPour('tarot-sauvegarde'),
+        channelInput: lireStockage('tarot-dernier-salon') || lireStockage('brillant-dernier-salon') || '',
+        salonsConnus: lireStockage('brillant-salons') || [],
+        role: null,
+        connexion: 'aucune',
+        roomCode: '',
+        entreeEnCours: false,
+        sonActif: lireStockage('brillant-son') !== false,
+        vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false,
+        veilleSupportee: false,
+        soloEnCours: false
+      },
+      computed: {
+        moi: function() { return this.pseudoInput.trim() || 'Moi'; },
+        moiJ: function() { return this.solo && this.e ? this.e.joueurs[0] : this.moi; },
+        serieRecord: function() { this.soloEnCours; return Etoiles.meilleureSerie('tarot'); },
+        connexionTexte: function() { return { ok: 'en ligne', connexion: 'connexion…', perdue: 'reconnexion…', aucune: 'hors ligne' }[this.connexion]; },
+        e: function() { return this.pub && this.pub.e; },
+        robots: function() { return (this.pub && this.pub.robots) || []; },
+        presents: function() { return this.pub ? this.pub.ordre.filter(p => this.estPresent(p)) : []; },
+        nbPartants: function() { var h = Math.min(5, this.presents.length); return h + Math.min(this.robots.length, 5 - h); },
+        estJoueur: function() { return !!this.e && this.e.joueurs.indexOf(this.moiJ) !== -1; },
+        enDonne: function() { return !!this.e && ['encheres', 'appel', 'ecart', 'annonce', 'jeu'].indexOf(this.e.phase) >= 0; },
+        maMain: function() { return (this.e && this.e.mains[this.moiJ]) || []; },
+        joueurDuTour: function() { return this.e ? this.e.joueurs[this.e.tour] : ''; },
+        monTour: function() { return this.enDonne && this.joueurDuTour === this.moiJ && (this.solo || this.connexion === 'ok'); },
+        nbPlis: function() { return this.e ? TA.DONNE[this.e.n].main : 0; },
+        tailleChien: function() { return this.e ? TA.DONNE[this.e.n].chien : 0; },
+        encheresPossibles: function() { return this.e && this.e.phase === 'encheres' ? TA.encheresPossibles(this.e) : []; },
+        appelsPossibles: function() { return this.monTour && this.e.phase === 'appel' ? TA.appelsPossibles(this.e) : []; },
+        legaux: function() { return this.monTour && this.e.phase === 'jeu' ? TA.coupsLegaux(this.e, this.moiJ) : []; },
+        ecartables: function() { return this.monTour && this.e.phase === 'ecart' ? TA.ecartables(this.e) : []; },
+        poigneeMax: function() { return this.monTour && this.e.phase === 'jeu' ? TA.niveauPoignee(this.e, this.moiJ) : -1; },
+        // Les sièges autour du tapis, moi en bas
+        sieges: function() {
+          var e = this.e, k = Math.max(0, e.joueurs.indexOf(this.moiJ)), P = PLACES[e.n];
+          return e.joueurs.map((j, i) => { var p = P[(i - k + e.n) % e.n]; return { j: j, x: p[0], y: p[1] }; });
+        },
+        pliAff: function() {
+          var e = this.e;
+          if (e.pli.length) return e.pli.map(x => ({ j: x.j, c: x.c }));
+          var d = e.plis[e.plis.length - 1];
+          return d ? d.cartes.map(x => ({ j: x.j, c: x.c, fini: true, gagne: x.j === d.gagnant })) : [];
+        },
+        mainAff: function() {
+          var l = TA.trier(this.maMain), n = l.length, rangs = Math.ceil(n / 12), parRang = Math.ceil(n / rangs);
+          var W = Math.min(56, Math.floor(this.largeur * 0.15)), H = W * 100 / 54, pas = Math.min(W + 3, (this.largeur - W) / Math.max(1, parRang - 1));
+          var e = this.e, jeu = this.monTour && e.phase === 'jeu', ecart = this.monTour && e.phase === 'ecart';
+          var chien = e.phase === 'ecart' && e.preneur === this.moiJ ? e.chien : [];
+          return l.map((c, i) => {
+            var r = Math.floor(i / parRang), q = i % parRang, nr = Math.min(parRang, n - r * parRang);
+            var gauche = (this.largeur - (W + pas * (nr - 1))) / 2 + q * pas;
+            return { c: c, chien: chien.indexOf(c) >= 0, terne: (jeu && this.legaux.indexOf(c) < 0) || (ecart && this.ecartables.indexOf(c) < 0),
+                     style: { left: gauche + 'px', top: (12 + r * Math.round(H * 0.56)) + 'px', width: W + 'px', zIndex: i + 1 } };
+          });
+        },
+        hauteurMain: function() {
+          var n = this.maMain.length, rangs = Math.ceil(n / 12), W = Math.min(56, Math.floor(this.largeur * 0.15)), H = W * 100 / 54;
+          return 14 + (rangs - 1) * Math.round(H * 0.56) + H;
+        },
+        aideMain: function() {
+          var e = this.e;
+          if (!this.monTour) return '';
+          if (e.phase === 'encheres') return 'Ta parole : regarde ta main avant d\'annoncer.';
+          if (e.phase === 'ecart') return 'Touche ' + this.tailleChien + ' cartes à écarter (' + this.ecartSel.length + ' / ' + this.tailleChien + ') : ni roi ni bout.';
+          if (e.phase === 'jeu') return this.selection ? 'Touche-la encore pour la jouer.' : 'Touche une carte claire pour la choisir.';
+          return '';
+        },
+        joueurDuTourAbsent: function() { return this.enDonne && !this.estPresent(this.joueurDuTour); },
+        joueursAff: function() {
+          var e = this.e;
+          return e.joueurs.map((j, k) => ({
+            nom: j, moi: j === this.moiJ, score: e.scores[j], donneur: k === e.donneur && this.enDonne,
+            role: j === e.preneur ? 'Preneur' : e.partenaire && j === e.partenaire && (e.partenaireRevele || !this.enDonne) ? 'Appelé' : '',
+            actif: this.enDonne && e.tour === k, absent: !this.solo && !this.estPresent(j)
+          }));
+        },
+        statut: function() {
+          var e = this.e;
+          if (!e) return '';
+          if (e.phase === 'finDonne') return 'Donne ' + e.donne + ' / ' + e.opts.donnes + ' terminée';
+          if (e.phase === 'finPartie') return 'Partie terminée';
+          var j = this.joueurDuTour, moi = this.monTour;
+          var qui = estOrdi(j) ? j + ' réfléchit…' : this.estPresent(j) ? 'Au tour de ' + j + '…' : 'Au tour de ' + j + ' (absent)…';
+          if (e.phase === 'encheres') return moi ? 'À toi de parler.' : qui;
+          if (e.phase === 'appel') return moi ? 'Appelle un roi.' : j + ' appelle un roi…';
+          if (e.phase === 'ecart') return moi ? 'Fais ton écart.' : j + ' fait son écart…';
+          if (e.phase === 'annonce') return moi ? 'Annonces-tu le chelem ?' : j + ' réfléchit à un chelem…';
+          return moi ? (this.e.pli.length ? 'À toi de jouer.' : 'À toi d\'entamer.') : qui;
+        },
+        contratTexte: function() {
+          var e = this.e;
+          if (!e || !e.preneur || !this.enDonne) return this.enDonne ? 'Donne ' + e.donne + ' / ' + e.opts.donnes + (e.petitSecRedonne ? ' · petit sec : on a redonné' : '') : '';
+          var t = NOMS_ENCHERE(e.contrat) + ' ' + (e.preneur === this.moiJ ? 'de toi' : de(e.preneur));
+          if (e.appel) t += ' · appelle ' + TA.nomCarte(e.appel);
+          return t;
+        },
+        preneurAff: function() {
+          var e = this.e;
+          if (!e.preneur) return '';
+          return NOMS_ENCHERE(e.contrat) + '<br>' + court(e.preneur);
+        },
+        poigneesAff: function() {
+          var e = this.e;
+          if (!e.poignees.length || e.phase !== 'jeu' || e.plis.length > 1) return [];
+          return e.poignees.map(p => ({ j: p.j, cartes: p.cartes, texte: TA.NOMS_POIGNEE[p.niveau] + ' ' + (p.j === this.moiJ ? 'de toi' : de(court(p.j))) + ' :' }));
+        },
+        titreDonne: function() {
+          var r = this.e.resultat, qui = r.preneur === this.moiJ ? 'Ta ' : '', c = NOMS_ENCHERE(r.contrat).toLowerCase();
+          return (qui ? qui + c : NOMS_ENCHERE(r.contrat) + ' ' + de(r.preneur)) + (r.reussi ? (r.ecart ? ' réussie de ' + r.ecart : ' réussie tout juste') : ' chutée de ' + r.ecart);
+        },
+        detailDonne: function() {
+          var r = this.e.resultat, l = [];
+          var p = String(r.points).replace('.', ',');
+          l.push((r.bouts ? r.bouts + ' bout' + (r.bouts > 1 ? 's' : '') : 'Aucun bout') + ', ' + p + ' points pour ' + r.objectif + ' demandés');
+          if (r.partenaire) l.push('Appelé : ' + r.partenaire);
+          else if (this.e.n === 5) l.push('Le preneur jouait seul');
+          if (r.petitBout) l.push('Petit au bout pour ' + (r.petitBout === 'attaque' ? 'l\'attaque' : 'la défense') + ' (' + (r.pab > 0 ? '+' : '') + r.pab + ')');
+          r.poignees.forEach(x => l.push(TA.NOMS_POIGNEE[x.niveau] + ' ' + de(x.j) + ' (' + (r.poignee > 0 ? '+' : '−') + TA.PRIMES_POIGNEE[x.niveau] + ')'));
+          if (r.chelem) l.push({ annonceReussi: 'Chelem annoncé et réussi (+400)', annonceChute: 'Chelem annoncé et chuté (−200)', reussi: 'Chelem réussi (+200)', defense: 'Chelem de la défense (−200)' }[r.chelem]);
+          l.push('Marque : ' + (r.total > 0 ? '+' : '') + r.total + ' par défenseur');
+          return l.join('<br>');
+        },
+        gainsAff: function() {
+          var e = this.e, g = e.resultat ? e.resultat.gains : {}, fin = e.phase === 'finPartie';
+          var l = e.joueurs.map(j => ({ j: j, gain: g[j] || 0, total: e.scores[j] }));
+          if (fin) { l.sort((a, b) => b.total - a.total); l.forEach((x, k) => { x.rang = k && l[k - 1].total === x.total ? l[k - 1].rang : k + 1; }); }
+          return l;
+        },
+        titreFin: function() {
+          var v = TA.vainqueurs(this.e);
+          if (v.indexOf(this.moiJ) >= 0) return v.length > 1 ? '🏆 Victoire partagée !' : '🏆 Tu gagnes la partie !';
+          return '🏆 ' + v.join(' et ') + (v.length > 1 ? ' gagnent' : ' gagne') + ' la partie';
+        }
+      },
+      watch: {
+        sonActif: function(v) { ecrireStockage('brillant-son', v); },
+        vibrationActive: function(v) { ecrireStockage('brillant-vibration', v); if (v) vibrer(40); },
+        options: { deep: true, handler: function(v) { ecrireStockage('tarot-options', v); } },
+        nbJoueursSolo: function(v) { ecrireStockage('tarot-joueurs', v); },
+        pseudoInput: function() { this.sauvegarder(); },
+        onglet: function() { this.$nextTick(() => this.mesurer()); }
+      },
+      created: function() {
+        // Le pseudo se choisit sur le portail (profil du salon global) ; on le suit tant qu'on n'est pas dans un salon
+        window.addEventListener('desdale-profil', () => { if (!this.role) this.pseudoInput = pseudoPortail(); });
+        window.addEventListener('resize', () => this.mesurer());
+        if (!ACCES.cleSalon) return;
+        this.majSoloEnCours();
+        this.restaurer();
+        setInterval(() => this.battement(), 4000);
+        document.addEventListener('visibilitychange', () => this.auRetourPremierPlan());
+        window.addEventListener('online', () => this.auRetourPremierPlan());
+        window.addEventListener('pageshow', () => this.auRetourPremierPlan());
+      },
+      mounted: function() { this.mesurer(); },
+      updated: function() { if (this.$refs.main && Math.abs(this.$refs.main.clientWidth - this.largeur) > 2) this.mesurer(); },
+      methods: {
+        svgCarte: function(c) { return TC.svg(c); },
+        nomCarte: TA.nomCarte,
+        court: court,
+        ouvrirProfil: function() { ouvrirProfilPortail(false); },
+        mesurer: function() {
+          var el = this.$refs.main;
+          var l = el ? el.clientWidth : Math.min(window.innerWidth, 600) - 20;
+          if (l > 0) this.largeur = l;
+        },
+        petitSymbole: function(c) { var s = TA.couleur(c); return '<svg viewBox="-9 -9 18 18" width="14" height="14" style="vertical-align:-2px">' + TC.symbole(s, 0, 0, 1) + '</svg>'; },
+        nomFigure: function(c) { var r = TA.rang(c); return { 14: 'Roi', 13: 'Dame', 12: 'Cavalier', 11: 'Valet' }[r]; },
+        bulle: function(j) {
+          var e = this.e, l = e.encheres.filter(x => x.j === j), d = l[l.length - 1];
+          if (e.phase === 'appel' && j === e.preneur) return { texte: NOMS_ENCHERE(e.contrat), classe: 'forte attend' };
+          if (!d) return { texte: e.joueurs[e.tour] === j ? '…' : ' ', classe: e.joueurs[e.tour] === j ? 'attend' : 'passe' };
+          return { texte: TA.NOMS_ENCHERES[d.e], classe: d.e === 'passe' ? 'passe' : e.meilleure && e.meilleure.j === j ? 'forte' : '' };
+        },
+        siege: function(j) { return this.sieges.find(s => s.j === j) || { x: 50, y: 50 }; },
+        ajouterLog: function(m, systeme) {
+          this.historique.push({ m: m, s: !!systeme });
+          if (this.historique.length > 100) this.historique.splice(0, this.historique.length - 100);
+        },
+        vibre: function(motif) { if (this.vibrationActive) vibrer(motif); },
+        son: function(nom, arg) { if (this.sonActif) Sons.jouer(nom, arg); },
+        estPresent: function(p) {
+          if (this.solo || p === this.moi || estOrdi(p)) return true;
+          if (this.role === 'hote') return !!(salle.infos[p] && salle.infos[p].connecte);
+          var j = this.joueurs.find(x => x.pseudo === p);
+          return !j || j.connecte !== false;
+        },
+
+        // ================== SOLO ==================
+        majSoloEnCours: function() { var s = lireStockage('tarot-solo'); this.soloEnCours = !!(s && s.phase !== 'finPartie'); },
+        demarrerSolo: function() {
+          var s = lireStockage('tarot-solo');
+          if (s && s.phase !== 'finPartie' && s.v === 1) etatSolo = s;
+          else return this.nouveauSolo();
+          this.lancerSolo();
+        },
+        nouveauSolo: function() {
+          etatSolo = TA.nouvellePartie([this.moi].concat(nomsOrdis(this.nbJoueursSolo - 1, [this.moi])), this.options);
+          etatSolo.partieId = nouvelId();
+          this.lancerSolo();
+        },
+        lancerSolo: function() {
+          this.solo = true;
+          this.majSolo(true);
+          this.onglet = 'play';
+          this.tourOrdi();
+        },
+        majSolo: function(debut) {
+          var ancien = this.pub;
+          this.pub = { phase: 'jeu', ordre: etatSolo.joueurs, robots: [], opts: etatSolo.opts, partieId: etatSolo.partieId, e: TA.vuePour(etatSolo, etatSolo.joueurs[0]) };
+          if (!debut && ancien) this.reagir(ancien, this.pub);
+          ecrireStockage('tarot-solo', etatSolo);
+          this.majSoloEnCours();
+        },
+        abandonnerSolo: function() { localStorage.removeItem('tarot-solo'); if (this.solo) this.quitterSolo(); else { etatSolo = null; this.majSoloEnCours(); } },
+        quitterSolo: function() { clearTimeout(this._timerOrdi); this.solo = false; this.pub = null; etatSolo = null; this.selection = null; this.ecartSel = []; this.onglet = 'config'; this.majSoloEnCours(); },
+        // Le temps de voir : un pli qui vient de se finir reste un moment sur le tapis
+        delaiOrdi: function(e) {
+          if (e.phase === 'jeu' && !e.pli.length && e.plis.length) return 1500;
+          return e.phase === 'jeu' ? 650 + Math.random() * 350 : 900;
+        },
+        tourOrdi: function() {
+          clearTimeout(this._timerOrdi);
+          var e = etatSolo;
+          if (!this.solo || !e || !this.enDonneEtat(e) || !estOrdi(TA.joueurDuTour(e))) return;
+          this._timerOrdi = setTimeout(() => {
+            if (!this.solo || etatSolo !== e || !this.enDonneEtat(e)) return;
+            var j = TA.joueurDuTour(e);
+            if (!estOrdi(j)) return;
+            TA.appliquer(e, j, TR.action(TA.vuePour(e, j), j, e.opts.niveau));
+            this.majSolo();
+            this.tourOrdi();
+          }, this.delaiOrdi(e));
+        },
+        enDonneEtat: function(e) { return ['encheres', 'appel', 'ecart', 'annonce', 'jeu'].indexOf(e.phase) >= 0; },
+
+        // ================== ACTIONS DU JOUEUR ==================
+        toucher: function(c) {
+          var e = this.e;
+          if (!this.monTour) return this.vibre(30);
+          if (e.phase === 'ecart') {
+            var k = this.ecartSel.indexOf(c);
+            if (k >= 0) return this.ecartSel.splice(k, 1);
+            if (this.ecartables.indexOf(c) < 0 || this.ecartSel.length >= this.tailleChien) return this.vibre(60);
+            return this.ecartSel.push(c);
+          }
+          if (e.phase !== 'jeu') return;
+          if (this.legaux.indexOf(c) < 0) return this.vibre(60);
+          if (this.selection === c) return this.jouer(c);
+          this.selection = c;
+        },
+        jouer: function(c) {
+          this.agir({ type: 'jouer', carte: c, poignee: this.poigneeMax >= 0 ? this.poigneeNiv : -1 });
+        },
+        annoncerChelem: function(type) {
+          if (!confirm('Annoncer le chelem ? Il faudra faire tous les plis (+400, sinon −200).')) return;
+          this.agir(type === 'ecarter' ? { type: 'ecarter', cartes: this.ecartSel.slice(), chelem: true } : { type: 'annoncer', chelem: true });
+        },
+        agir: function(action) {
+          this.selection = null;
+          if (action.type === 'ecarter') this.ecartSel = [];
+          if (action.type === 'jouer') this.poigneeNiv = -1;
+          if (this.solo) {
+            if (TA.appliquer(etatSolo, etatSolo.joueurs[0], action)) return this.vibre(60);
+            this.majSolo();
+            return this.tourOrdi();
+          }
+          this.envoyerJeu({ type: 'ACTION', partieId: this.pub.partieId, action: action });
+        },
+        donneSuivante: function() {
+          this.voirFeuille = false;
+          if (this.solo) { TA.donneSuivante(etatSolo); this.majSolo(); return this.tourOrdi(); }
+          this.envoyerJeu({ type: 'DONNE' });
+        },
+        nouvellePartie: function() {
+          this.voirFeuille = false;
+          if (this.solo) {
+            etatSolo = TA.nouvellePartie(etatSolo.joueurs.slice(), Object.assign({}, this.options));
+            etatSolo.partieId = nouvelId();
+            this.majSolo(true);
+            return this.tourOrdi();
+          }
+          this.envoyerJeu({ type: 'NOUVELLE' });
+        },
+        reglerSalon: function(o) { if (this.role === 'hote') this.envoyerJeu({ type: 'REGLAGES', opts: o }); },
+        envoyerJeu: function(m) {
+          if (this.role === 'hote') return this.traiterJeu(monPseudo, m);
+          if (this.connexion !== 'ok') return;
+          this.envoyerHote({ action: 'JEU', m: m });
+        },
+
+        // ================== HÔTE : il arbitre et garde toutes les mains ==================
+        estConnecte: function(p) { return p === monPseudo || !!(salle.infos[p] && salle.infos[p].connecte); },
+        traiterJeu: function(p, m) {
+          if (!pubHote) return;
+          var e = pubHote.etat, hote = p === monPseudo;
+          if (m.type === 'REGLAGES') {
+            if (!hote || pubHote.phase !== 'attente') return;
+            pubHote.opts = TA.normaliserOptions(Object.assign({}, pubHote.opts, m.opts));
+          } else if (m.type === 'ROBOT') {
+            if (!hote || pubHote.phase !== 'attente') return;
+            var rs = pubHote.robots = pubHote.robots || [];
+            if (!m.ajouter) pubHote.robots = rs.filter(r => r !== m.nom);
+            else if (rs.length < 4) rs.push(nomsOrdis(1, rs.concat(pubHote.ordre))[0]);
+          } else if (m.type === 'COMMENCER') {
+            if (!hote || pubHote.phase !== 'attente') return;
+            var joueurs = pubHote.ordre.filter(x => this.estConnecte(x)).slice(0, 5);
+            joueurs = joueurs.concat((pubHote.robots || []).slice(0, 5 - joueurs.length));
+            if (joueurs.length < 3) return;
+            pubHote.etat = TA.nouvellePartie(joueurs, pubHote.opts);
+            pubHote.partieId = pubHote.etat.partieId = nouvelId();
+            pubHote.phase = 'jeu';
+          } else if (m.type === 'ACTION') {
+            if (!e || m.partieId !== pubHote.partieId || !m.action) return;
+            if (TA.appliquer(e, p, m.action)) return;
+          } else if (m.type === 'REMPLACER') {
+            // Le joueur du tour est absent : l'hôte fait jouer un ordinateur confirmé à sa place (une action)
+            if (!hote || !e || !this.enDonneEtat(e)) return;
+            var j = TA.joueurDuTour(e);
+            if (this.estConnecte(j) || estOrdi(j)) return;
+            TA.appliquer(e, j, TR.action(TA.vuePour(e, j), j, 3));
+          } else if (m.type === 'DONNE') {
+            if (!e || e.phase !== 'finDonne' || e.joueurs.indexOf(p) === -1) return;
+            TA.donneSuivante(e);
+          } else if (m.type === 'NOUVELLE') {
+            if (!e || e.phase !== 'finPartie' || e.joueurs.indexOf(p) === -1) return;
+            pubHote.phase = 'attente'; pubHote.etat = null; pubHote.partieId = null;
+          } else if (m.type === 'ARRETER') {
+            if (!hote) return;
+            pubHote.phase = 'attente'; pubHote.etat = null; pubHote.partieId = null;
+          } else return;
+          this.publier();
+        },
+        // Ce que voit chaque joueur : sa main seulement
+        etatPour: function(pseudo) {
+          return { ordre: pubHote.ordre.slice(), robots: (pubHote.robots || []).slice(), opts: pubHote.opts, phase: pubHote.phase, partieId: pubHote.partieId,
+                   e: pubHote.etat ? TA.vuePour(pubHote.etat, pseudo) : null };
+        },
+        // C'est le téléphone de l'hôte qui fait jouer les ordinateurs du salon
+        tourRobot: function() {
+          clearTimeout(this._timerRobot);
+          var e = pubHote && pubHote.etat;
+          if (this.role !== 'hote' || !e || !this.enDonneEtat(e) || !estOrdi(TA.joueurDuTour(e))) return;
+          this._timerRobot = setTimeout(() => {
+            var f = pubHote && pubHote.etat;
+            if (this.role !== 'hote' || f !== e || !this.enDonneEtat(e) || !estOrdi(TA.joueurDuTour(e))) return;
+            var j = TA.joueurDuTour(e);
+            TA.appliquer(e, j, TR.action(TA.vuePour(e, j), j, pubHote.opts.niveau));
+            this.publier();
+          }, this.delaiOrdi(e));
+        },
+
+        // ================== RÉCEPTION DE L'ÉTAT ==================
+        appliquerPub: function(pub) {
+          var ancien = this.pub;
+          this.pub = pub;
+          if (ancien && !this._restauration && !this.solo) this.reagir(ancien, pub);
+          this.sauvegarder();
+        },
+        reagir: function(a, p) {
+          var ea = a && a.e, e = p.e, moi = this.moiJ;
+          if (!e) return;
+          if (!ea || ea.donne !== e.donne || ea.phase !== e.phase) { this.selection = null; if (e.phase !== 'ecart') this.ecartSel = []; this.poigneeNiv = -1; }
+          // Une carte posée sur le tapis
+          var nA = ea && ea.donne === e.donne ? ea.plis.length * e.n + ea.pli.length : 0, nB = e.plis.length * e.n + e.pli.length;
+          if (nB > nA) { this.son('toc'); this.vibre(12); }
+          // À moi de jouer
+          if (this.enDonne && e.joueurs[e.tour] === moi && (!ea || ea.tour !== e.tour || ea.phase !== e.phase || ea.donne !== e.donne)) this.vibre([30, 40, 30]);
+          // Fin de donne : mon camp gagne ?
+          if ((e.phase === 'finDonne' || e.phase === 'finPartie') && ea && ea.phase !== e.phase && e.resultat && !e.resultat.passe) {
+            if ((e.resultat.gains[moi] || 0) > 0) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100]); }
+          }
+          // Fin de partie : les étoiles du compagnon (une seule fois par partie)
+          if (e.phase === 'finPartie' && (!ea || ea.phase !== 'finPartie') && e.joueurs.indexOf(moi) !== -1) {
+            var gagne = TA.vainqueurs(e).indexOf(moi) !== -1;
+            Etoiles.finDePartie(NOM_JEU, gagne, !this.solo && e.joueurs.filter(x => !estOrdi(x)).length > 1, p.partieId, { joueurs: e.joueurs.length });
+            if (this.solo) Etoiles.serie('tarot', gagne, NOM_JEU);
+          }
+        },
+        publier: function() {
+          this.diffuser();
+          this.appliquerPub(this.etatPour(monPseudo));
+          this.tourRobot();
+        },
+        // ---------- Liste des salons ----------
+        estSalonSaisi: function(nom) { return ACCES.simplifier(nom) === ACCES.simplifier(this.channelInput); },
+        retenirSalon: function(nom) {
+          var cle = ACCES.simplifier(nom);
+          this.salonsConnus = [nom].concat((lireStockage('brillant-salons') || this.salonsConnus).filter(n => ACCES.simplifier(n) !== cle)).slice(0, MAX_SALONS);
+          ecrireStockage('brillant-salons', this.salonsConnus);
+          ecrireStockage('tarot-dernier-salon', nom);
+        },
+        oublierSalon: function(nom) {
+          var cle = ACCES.simplifier(nom);
+          this.salonsConnus = this.salonsConnus.filter(n => ACCES.simplifier(n) !== cle);
+          ecrireStockage('brillant-salons', this.salonsConnus);
+          if (ACCES.simplifier(this.channelInput) === cle) this.channelInput = this.salonsConnus[0] || '';
+        },
+
+        // ---------- Sauvegarde ----------
+        sauvegarder: function() {
+          if (this._restauration) return;
+          ecrireStockage(CLE_SAUVEGARDE, {
+            t: Date.now(), fini: !!(this.pub && this.pub.e && this.pub.e.phase === 'finPartie'),   // salon oublié au retour s'il est fini (30 min) ou laissé 6 h (salonPerime)
+            pseudo: this.pseudoInput, role: this.role, salon: this.roomCode, pub: this.role ? this.pub : null,
+            pubHote: this.role === 'hote' ? pubHote : null, salle: this.role === 'hote' ? salle : null
+          });
+        },
+        restaurer: function() {
+          var sv = lireStockage(CLE_SAUVEGARDE);
+          monPseudo = this.moi;
+          if (!sv) return;
+          if (sv.role && sv.salon && sv.pub) {
+            this.role = sv.role;
+            this.roomCode = sv.salon;
+            this.onglet = 'play';
+            this.connexion = 'perdue';
+            this._restauration = true;
+            this.appliquerPub(sv.pub);
+            this._restauration = false;
+            if (sv.role === 'hote') {
+              pubHote = sv.pubHote || copie(sv.pub);
+              salle = sv.salle || { infos: {} };
+              Object.values(salle.infos).forEach(i => { i.connecte = false; });
+              this.creerPartie(true);
+            } else this.rejoindrePartie(true);
+          }
+        },
+
+        // ---------- Entrée dans un salon ----------
+        validerPseudo: function() {
+          monPseudo = this.pseudoInput.trim();
+          if (!monPseudo) { ouvrirProfilPortail(true); return false; }
+          return true;
+        },
+        entrerSalon: function() {
+          if (this.role || this._entree) return;
+          if (this.solo) this.quitterSolo();
+          if (!this.validerPseudo()) return;
+          if (!this.channelInput.trim()) { alert('Saisis un nom de salon.'); return; }
+          fermerAutresSalons('tarot');   // un seul salon à la fois sur ce téléphone
+          this._entree = { essais: 0 };
+          this.entreeEnCours = true;
+          this.creerPartie(false);
+        },
+        finEntree: function(reussie, message) {
+          var e = this._entree;
+          this._entree = null;
+          this.entreeEnCours = false;
+          if (reussie) this.retenirSalon(this.roomCode);
+          else if (e && message) alert(message);
+        },
+        suiteEntree: function() {
+          var e = this._entree;
+          if (!e) return;
+          this.reinitialiserPeer(false);
+          if (++e.essais >= 4) return this.finEntree(false, 'Impossible d\'entrer dans le salon pour le moment.\n\nSi vous êtes sur le même Wi-Fi (location, hôtel, Wi-Fi invité…), il empêche souvent les téléphones de se parler : passe l\'un des deux en 4G/5G (Wi-Fi coupé), puis réessaie.');
+          this.entreeEnCours = e.essais + 1;   // « essai 2/4 » sur le bouton
+          setTimeout(() => { if (this._entree === e && !this.role) this.creerPartie(false); }, 1200);
+        },
+        quitterSalon: function() {
+          if (!confirm('Quitter le salon ?')) return;
+          if (this.role === 'client' && peer) {
+            this.envoyerHote({ action: 'DEPART' });
+            var ancienPeer = peer;
+            peer = null;
+            setTimeout(() => { try { ancienPeer.destroy(); } catch (e) {} }, 400);
+          }
+          this.reinitialiserPeer(false);
+          pubHote = null;
+          salle = { infos: {} };
+          this.pub = null;
+          this.ajouterLog('Tu as quitté le salon.', true);
+          this.sauvegarder();
+        },
+        reinitialiserPeer: function(garder) {
+          clearTimeout(this._timerReco);
+          var ancien = peer;
+          peer = null;
+          connections = [];
+          connParPseudo = {};
+          hostConn = null;
+          if (ancien) { try { ancien.destroy(); } catch (e) {} }
+          if (!garder) { this.role = null; this.joueurs = []; this.roomCode = ''; this.connexion = 'aucune'; }
+        },
+        planifierReconnexion: function(delai) {
+          clearTimeout(this._timerReco);
+          this._timerReco = setTimeout(() => {
+            if (!this.role || this.connexion === 'ok') return;
+            if (this.role === 'hote') return this.creerPartie(true);
+            this._echecsClient = (this._echecsClient || 0) + 1;
+            if (this._echecsClient >= 4 && this.pub) { this._echecsClient = 0; return this.reprendreLeSalon(); }
+            this.rejoindrePartie(true);
+          }, delai || 3000);
+        },
+        // L'hôte ne répond plus : on rouvre le salon. Les mains des autres étaient chez lui : la partie en cours s'arrête
+        // (retour à la salle d'attente, on relance une partie).
+        reprendreLeSalon: function() {
+          pubHote = { ordre: this.pub.ordre.slice(), robots: (this.pub.robots || []).slice(), opts: this.pub.opts || TA.normaliserOptions(), phase: 'attente', partieId: null, etat: null };
+          salle = { infos: {} };
+          pubHote.ordre.forEach(p => { if (p !== monPseudo) salle.infos[p] = { connecte: false, clientId: null }; });
+          this._repriseParClient = true;
+          this.role = 'hote';
+          this.ajouterLog('L\'hôte ne répond plus : tu rouvres le salon.', true);
+          this.creerPartie(true);
+        },
+
+        // ---------- Hôte ----------
+        creerPartie: function(reprise) {
+          var nom = reprise ? this.roomCode : this.channelInput.trim();
+          this.reinitialiserPeer(!!reprise);
+          this.connexion = reprise ? 'perdue' : 'connexion';
+          var monPeer = peer = creerPeer(ACCES.idSalon(nom, JEU_RESEAU));
+          veillerOuverture(monPeer);
+          monPeer.on('open', () => {
+            if (peer !== monPeer) return;
+            // PeerJS redit « open » après une coupure du serveur (reconnect) : le salon continue tel quel
+            if (monPeer._ouvert) { if (this.role === 'hote') this.connexion = 'ok'; return; }
+            monPeer._ouvert = true;
+            this.role = 'hote';
+            this.connexion = 'ok';
+            this.roomCode = nom;
+            this._echecsReprise = 0;
+            if (reprise) {
+              this._repriseParClient = false;
+              this.ajouterLog('Salon récupéré, les autres joueurs vont se reconnecter.', true);
+            } else {
+              this.onglet = 'play';
+              this.finEntree(true);
+              salle = { infos: {} };
+              pubHote = { ordre: [monPseudo], robots: [], opts: TA.normaliserOptions(this.options), phase: 'attente', partieId: null, etat: null };
+              this.ajouterLog(monPseudo + ' a ouvert le salon.', true);
+            }
+            this.publier();
+          });
+          monPeer.on('connection', (conn) => this.brancherClient(conn));
+          monPeer.on('disconnected', () => {
+            if (peer === monPeer && !monPeer.destroyed) setTimeout(() => { try { if (monPeer.disconnected && !monPeer.destroyed) monPeer.reconnect(); } catch (e) {} }, 1000);
+          });
+          monPeer.on('error', (err) => {
+            if (peer !== monPeer) return;
+            if (reprise || this.role === 'hote') {
+              if (err.type === 'peer-unavailable') return;
+              this.connexion = 'perdue';
+              var seuil = this._repriseParClient ? 1 : 5;
+              if (err.type === 'unavailable-id' && (this._echecsReprise = (this._echecsReprise || 0) + 1) >= seuil) {
+                this._echecsReprise = 0;
+                this._repriseParClient = false;
+                this.role = 'client';
+                pubHote = null;
+                salle = { infos: {} };
+                this.ajouterLog('Le salon est tenu par un autre joueur : tu le rejoins.', true);
+                return this.rejoindrePartie(true);
+              }
+              this.planifierReconnexion(3000);
+              return;
+            }
+            if (this._entree && err.type === 'unavailable-id') return this.rejoindrePartie(false);
+            if (this._entree) return this.suiteEntree();
+            this.reinitialiserPeer(false);
+            alert('Erreur : ' + err.message);
+          });
+        },
+        brancherClient: function(conn) {
+          connections.push(conn);
+          conn.dernierMsg = Date.now();
+          conn.on('data', (data) => { conn.dernierMsg = Date.now(); this.recevoirDeClient(conn, data); });
+          conn.on('close', () => this.perteClient(conn));
+          conn.on('error', () => this.perteClient(conn));
+        },
+        majJoueurs: function() {
+          if (this.role !== 'hote' || !pubHote) return;
+          this.joueurs = pubHote.ordre.map(p => ({ pseudo: p, hote: p === monPseudo, connecte: this.estConnecte(p) }));
+        },
+        // Chaque téléphone reçoit l'état avec sa propre main seulement
+        diffuser: function() {
+          this.majJoueurs();
+          connections.forEach(c => { try { if (c.open) c.send({ action: 'ETAT', pub: this.etatPour(c.joueurPseudo), joueurs: this.joueurs }); } catch (e) {} });
+        },
+        recevoirDeClient: function(conn, data) {
+          var p = conn.joueurPseudo;
+          switch (data.action) {
+            case 'PING': break;
+            case 'REJOINDRE': {
+              var pseudo = String(data.pseudo || '').trim().slice(0, 20);
+              var existant = salle.infos[pseudo];
+              if (!pseudo || pseudo === monPseudo || (existant && existant.connecte && existant.clientId !== data.clientId && connParPseudo[pseudo] && connParPseudo[pseudo] !== conn)) {
+                try { conn.send({ action: 'REFUS', fatal: true, message: 'Ce pseudo est déjà utilisé dans ce salon.' }); } catch (e) {}
+                setTimeout(() => { try { conn.close(); } catch (e) {} }, 500);
+                return;
+              }
+              var ancienne = connParPseudo[pseudo];
+              if (ancienne && ancienne !== conn) { ancienne._remplacee = true; connections = connections.filter(c => c !== ancienne); try { ancienne.close(); } catch (e) {} }
+              conn.joueurPseudo = pseudo;
+              connParPseudo[pseudo] = conn;
+              salle.infos[pseudo] = { connecte: true, clientId: data.clientId };
+              if (pubHote.ordre.indexOf(pseudo) !== -1) this.ajouterLog(pseudo + ' est revenu.', true);
+              else {
+                pubHote.ordre.push(pseudo);
+                this.ajouterLog(pseudo + ' a rejoint le salon.', true);
+              }
+              this.publier();
+              break;
+            }
+            case 'DEPART':
+              if (!p) return;
+              delete connParPseudo[p];
+              delete salle.infos[p];
+              pubHote.ordre = pubHote.ordre.filter(x => x !== p);
+              this.ajouterLog(p + ' a quitté le salon.', true);
+              // S'il était dans la partie, elle continue : l'hôte peut jouer à sa place
+              this.publier();
+              break;
+            case 'JEU':
+              if (!p) return;
+              this.traiterJeu(p, data.m || {});
+              break;
+          }
+        },
+        perteClient: function(conn) {
+          if (conn._perdue) return;
+          conn._perdue = true;
+          connections = connections.filter(c => c !== conn);
+          var p = conn.joueurPseudo;
+          if (!p || conn._remplacee || connParPseudo[p] !== conn) return;
+          delete connParPseudo[p];
+          if (salle.infos[p]) salle.infos[p].connecte = false;
+          this.ajouterLog(p + ' s\'est déconnecté (il peut revenir).', true);
+          this.publier();
+          this.sauvegarder();
+        },
+
+        // ---------- Client ----------
+        rejoindrePartie: function(reprise) {
+          var nom = reprise ? this.roomCode : this.channelInput.trim();
+          this.reinitialiserPeer(!!reprise);
+          this.connexion = reprise ? 'perdue' : 'connexion';
+          var monPeer = peer = creerPeer();
+          veillerOuverture(monPeer);
+          monPeer.on('open', () => {
+            if (peer !== monPeer) return;
+            if (monPeer._ouvert) { if (this.role === 'hote') this.connexion = 'ok'; return; }
+            monPeer._ouvert = true;
+            var conn = hostConn = monPeer.connect(ACCES.idSalon(nom, JEU_RESEAU), { reliable: true });
+            var delai = setTimeout(() => {
+              if (hostConn !== conn || this.connexion === 'ok') return;
+              if (this.role) this.planifierReconnexion();
+              else if (this._entree) this.suiteEntree();
+              else this.reinitialiserPeer(false);
+            }, 10000);
+            conn.on('open', () => {
+              if (hostConn !== conn) return;
+              clearTimeout(delai);
+              dernierMsgHote = Date.now();
+              this.connexion = 'ok';
+              this.role = 'client';
+              this.roomCode = nom;
+              this._echecsClient = 0;
+              if (!reprise) { this.onglet = 'play'; this.finEntree(true); }
+              conn.send({ action: 'REJOINDRE', pseudo: monPseudo, clientId: clientId });
+            });
+            conn.on('data', (data) => { if (hostConn !== conn) return; dernierMsgHote = Date.now(); this.recevoirDeHote(data); });
+            conn.on('close', () => { if (hostConn === conn) this.perteHote(); });
+            conn.on('error', () => { if (hostConn === conn) this.perteHote(); });
+          });
+          monPeer.on('disconnected', () => { if (peer === monPeer && !monPeer.destroyed) { try { monPeer.reconnect(); } catch (e) {} } });
+          monPeer.on('error', () => {
+            if (peer !== monPeer) return;
+            if (this.role) { this.connexion = 'perdue'; this.planifierReconnexion(); }
+            else if (this._entree) this.suiteEntree();
+            else { this.reinitialiserPeer(false); alert('Impossible de joindre ce salon.\n\nSur un même Wi-Fi (location, hôtel, Wi-Fi invité…), passe l\'un des téléphones en 4G/5G puis réessaie.'); }
+          });
+        },
+        perteHote: function() {
+          if (this.connexion === 'perdue' && this._timerReco) return;
+          if (this.connexion === 'ok') this.ajouterLog('Connexion à l\'hôte perdue, reconnexion…', true);
+          var c = hostConn;
+          hostConn = null;
+          if (c) { try { c.close(); } catch (e) {} }
+          this.connexion = 'perdue';
+          this.planifierReconnexion(1500);
+        },
+        envoyerHote: function(data) { if (hostConn && hostConn.open && this.connexion === 'ok') { try { hostConn.send(data); } catch (e) {} } },
+        recevoirDeHote: function(data) {
+          switch (data.action) {
+            case 'PING': break;
+            case 'ETAT':
+              this.joueurs = data.joueurs || [];
+              if (data.pub) this.appliquerPub(data.pub);
+              break;
+            case 'REFUS':
+              if (data.fatal) { alert(data.message); this.reinitialiserPeer(false); this.pub = null; this.sauvegarder(); }
+              break;
+          }
+        },
+
+        // ---------- Surveillance de la connexion ----------
+        battement: function() {
+          var maintenant = Date.now();
+          if (this.role === 'hote' && peer) {
+            connections.slice().forEach(c => {
+              try { if (c.open) c.send({ action: 'PING' }); } catch (e) {}
+              if (maintenant - (c.dernierMsg || maintenant) > DELAI_SILENCE) { try { c.close(); } catch (e) {} this.perteClient(c); }
+            });
+            if (peer.destroyed) this.planifierReconnexion(500);
+            else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+          } else if (this.role === 'client' && this.connexion === 'ok') {
+            this.envoyerHote({ action: 'PING' });
+            if (maintenant - dernierMsgHote > DELAI_SILENCE) this.perteHote();
+          }
+        },
+        auRetourPremierPlan: function() {
+          if (document.visibilityState === 'hidden' || !this.role) return;
+          if (this.role === 'hote') {
+            if (!peer || peer.destroyed) this.creerPartie(true);
+            else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+          } else if (this.connexion !== 'ok' || Date.now() - dernierMsgHote > 8000) {
+            this.connexion = 'perdue';
+            this.rejoindrePartie(true);
+          }
+        }
+      }
+    });
+    function NOMS_ENCHERE(x) { return TA.NOMS_ENCHERES[x] || ''; }
+    // « de Bruno », « d'Alice »
+    function de(nom) { var n = court(nom); return (/^[aeiouyéèêàâîôûh]/i.test(n) ? 'd\'' : 'de ') + n; }
+    // Un nom court pour le tapis (sans le petit robot)
+    function court(j) { return String(j || '').replace(/^🤖\s*/, '').slice(0, 10); }
+  </script>
+  <script src="salon-global.js" data-jeu="tarot"></script>
+</body>
+</html>

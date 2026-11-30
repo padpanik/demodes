@@ -1,0 +1,33 @@
+# Désdale, Tarot
+
+> Version maison du tarot français. Règles choisies par l'utilisateur, à ne pas changer sans lui. Lire cette note avant de toucher au jeu.
+
+- **Origine** (4.62, 30 novembre 2026) : demandé par l'utilisateur, « un jeu de carte de tarot, prévoir les différentes règles, des robots au besoin avec 4 niveaux,
+  soigner les visuels dans le style tarot ». Ses choix : **3, 4 et 5 joueurs** ; **règles officielles complètes** (prise, garde, garde sans, garde contre,
+  poignées, petit au bout, chelem), **chaque prime désactivable** ; partie en **nombre de donnes au choix** (5, 10, 15, 20) avec feuille de marque ;
+  **atouts illustrés de scènes maison** de Désdale.
+- **Règles** (barème de la fédération) : donne 24/6 à 3, 18/6 à 4, 15/3 à 5 ; petit sec = on redonne (automatique) ; enchères une fois chacun en montant,
+  la garde contre clôt les enchères ; tout le monde passe = la donne compte, on passe à la suivante (choix de Claude, pour finir la partie) ;
+  à 5 appel d'un roi (une dame si l'on a les 4 rois…), le preneur peut appeler son propre roi et joue alors seul (4 parts), pas d'entame dans la couleur
+  appelée au premier pli sauf le roi ; écart sans roi ni bout, atout seulement si obligé (montré) ; fournir, couper, monter ; Excuse rendue contre un
+  demi-point, perdue au dernier pli sauf chelem ; contrat 56/51/41/36 ; marque (25 + écart + petit au bout) × 1/2/4/6 + poignées (20/30/40 au camp gagnant)
+  + chelem (+400 annoncé réussi, −200 annoncé chuté, +200 non annoncé, −200 pour un chelem de la défense) ; l'écart au demi-point s'arrondit au point supérieur.
+  Poignées : 13/15/18 à 3, 10/13/15 à 4, 8/10/13 à 5, l'Excuse compte s'il manque un atout ; on montre les plus petits atouts.
+- **Fichiers** : `tarot/tarot-regles.js` (`TA`, moteur testable avec Node : `nouvellePartie(joueurs, opts, graine)`, `appliquer(e, j, action)` avec
+  `encherir` / `appeler` / `ecarter` (+ `chelem`) / `annoncer` / `jouer` (+ `poignee` = niveau), `coupsLegaux`, `vuePour` qui cache les mains, le chien non montré,
+  l'écart et le partenaire pas encore révélé) ; `tarot/tarot-robot.js` (`TR.action(vue, j, niveau)`) ; `tarot/tarot-cartes.js` (`TC.svg`, `TC.DOS`) ;
+  `tarot/tarot-simulation.js` (`node tarot/tarot-simulation.js <donnes> <niveauA> <niveauB> [joueurs]`) ; `tarot/index.html` (mécanique de salon de Chinchón :
+  hôte arbitre qui garde les mains et fait jouer les ordinateurs, préfixe réseau `ta`, solo `tarot-solo`, options `tarot-options`).
+- **Ordinateurs** (4 niveaux, ne voient que `vuePour`) : 1 Débutant (carte permise au hasard, enchère à l'instinct) ; 2 Habitué (règles simples, 20 % d'étourderies) ;
+  3 Confirmé (atouts tombés, couleurs coupées, Petit protégé, fait couper le preneur, Excuse jamais au dernier pli) ; 4 Expert (Monte-Carlo : 8 à 40 donnes
+  imaginées en respectant les coupes connues, chaque carte jouée jusqu'au bout par le niveau 3). Mesures (4 joueurs) : 2 bat 1 de ~12 points par donne,
+  3 bat 2 de ~3,6, 4 bat 3 de ~6 ; le coup de l'expert prend 0,2 s sur un ordinateur (plus sur un téléphone).
+- **Écran** : joueurs en haut (Preneur, Appelé une fois révélé, donneur), tapis de velours bordeaux à filet doré (bulles des enchères, chien montré, pli en cours
+  à la place de chacun, moi en bas, le jeu tourne vers la droite ; le dernier pli reste visible, le gagnant doré), main en éventail sur 1 à 3 rangées
+  (cartes non jouables ternies, une touche choisit, une seconde joue), boutons d'enchères, d'appel, d'écart (+ chelem), poignée proposée à la première carte,
+  fin de donne détaillée et feuille de marque.
+- **Cartes** : couleurs au dessin classique, honneurs en médaillon (couronne, diadème, cheval, toque à plume) avec ruban, atouts dans une arche :
+  1 le Petit (renardeau), 2 la Plume, 3 le Dé, 4 la Lanterne, 5 la Clé, 6 la Boussole, 7 le Pont, 8 la Maison, 9 l'Arbre, 10 la Faille, 11 le Coffre,
+  12 l'Épée, 13 la Lune, 14 le Moulin, 15 le Dragon, 16 la Tour, 17 l'Étoile, 18 le Navire, 19 le Soleil, 20 la Couronne, 21 le Monde, Excuse le Vagabond.
+- **Tests** : moteur (900 parties au hasard à 3, 4 et 5, aucune erreur, scores à somme nulle, 182 demi-points) ; navigateur 360 × 800 : solo à 3, 4 et 5
+  jusqu'à la fin d'une donne (enchères, appel, écart, jeu) ; salon à deux téléphones + un ordinateur jusqu'à la fin d'une donne.
