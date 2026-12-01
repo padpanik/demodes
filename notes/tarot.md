@@ -22,10 +22,13 @@
   3 Confirmé (atouts tombés, couleurs coupées, Petit protégé, fait couper le preneur, Excuse jamais au dernier pli) ; 4 Expert (Monte-Carlo : 8 à 40 donnes
   imaginées en respectant les coupes connues, chaque carte jouée jusqu'au bout par le niveau 3). Mesures (4 joueurs) : 2 bat 1 de ~12 points par donne,
   3 bat 2 de ~3,6, 4 bat 3 de ~6 ; le coup de l'expert prend 0,2 s sur un ordinateur (plus sur un téléphone).
-- **Écran** : joueurs en haut (Preneur, Appelé une fois révélé, donneur), tapis de velours bordeaux à filet doré (bulles des enchères, chien montré, pli en cours
-  à la place de chacun, moi en bas, le jeu tourne vers la droite ; le dernier pli reste visible, le gagnant doré), main en éventail sur 1 à 3 rangées
-  (cartes non jouables ternies, une touche choisit, une seconde joue), boutons d'enchères, d'appel, d'écart (+ chelem), poignée proposée à la première carte,
-  fin de donne détaillée et feuille de marque.
+- **Écran** (4.64, demandé par l'utilisateur : « le nom des joueurs sur le tapis en permanence, inspire-toi du Poker, même pour le look global, sauf les cartes ») :
+  la partie se joue en plein écran (`.ta-ecran`, `tableVisible`, comme `.pk-ecran` du Poker) : barre du haut (retour, donne, contrat, feuille de marque, son, discussion
+  en salon), table ovale à rebord de bois et feutre bordeaux, **sièges autour de la table** dans l'ordre du jeu (moi en bas, le jeu tourne vers la droite) avec
+  l'avatar (compagnon du joueur envoyé à l'hôte comme au Poker, `pub.cp` ; petit robot pour l'ordinateur ; initiale sinon), plaque nom + score, pastille
+  d'enchère / « Prêt ✓ », ruban du contrat du preneur ou « Appelé », bouton D du donneur, tour en lumière dorée ; chaque carte posée devant son joueur ;
+  au centre l'annonce du moment (enchères, chien, pli gagné, poignée). En bas : ma main en éventail, boutons du Poker (`.ta-b`). Bilan de donne sur la table,
+  feuille de marque en volet (avec « Arrêter la partie »). Salle d'attente et onglets restent dans la fiche.
 - **Pause « Prêt » (4.63, demandé par l'utilisateur : « que chacun prenne le temps de lire »)** : après chaque pli (sauf le dernier), `e.pause` ; le pli reste
   sur le tapis, gagnant doré, et chaque humain (`e.humains`, donné à `nouvellePartie`) touche « Prêt ✓ » (`{ type: 'pret' }`). Dans un salon, l'hôte reprend
   dès que tous les joueurs **connectés** sont prêts (`{ type: 'pret', tous: true }`, les absents ne bloquent pas). Sans humain (simulations), pas de pause.
