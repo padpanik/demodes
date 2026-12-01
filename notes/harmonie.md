@@ -25,3 +25,4 @@
 - **Écran** : carte du tour (famille, n / total, qui a joué), plateaux miniatures des autres (✓ quand ils ont joué), mon plateau : toucher un jeton possible (anneau vert)
   puis sa cible ; colonnes verrouillées encadrées, rangées en doré, cubes gris et doré au-dessus ; jetons qui viennent de bouger animés.
 - **Tests** : moteur (300 parties seul et à 3, verrous respectés, erreurs) ; navigateur 360 × 800 : solo complet (score 20, étoiles), deux téléphones en salon avec un serveur PeerJS local (3 cartes jouées).
+- **Rien de jouable (4.74, demandé par l'utilisateur)** : carte d'une famille déjà rangée alors que toutes les colonnes sont réunies : joker sans jeton libre, message « Rien de jouable : toutes tes colonnes sont réunies. Garde ton plateau. » C'est la règle (une colonne ne se range qu'avec une carte de sa famille). Pas d'indication des cartes restantes par famille (choix de l'utilisateur).
