@@ -381,7 +381,7 @@
           }
           if (!this.enLigne) return 'Reconnexion…';
           if (C.mode === 'ranger') return 'Ta colonne ' + F + ' est réunie : range-la (échange dans la colonne, 1 en haut).';
-          if (C.mode === 'joker') return 'Joker ! Échange deux jetons au choix, ou garde ton plateau.';
+          if (C.mode === 'joker') return this.possibles.length ? 'Joker ! Échange deux jetons au choix, ou garde ton plateau.' : 'Rien de jouable : toutes tes colonnes sont réunies. Garde ton plateau.';
           if (!this.possibles.length) return 'Rien à échanger : passe.';
           return this.choisi === null ? 'Touche un jeton ' + F + ', puis celui avec lequel l\'échanger.' : 'Touche le jeton avec lequel l\'échanger.';
         },
