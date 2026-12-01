@@ -99,13 +99,14 @@
     .ta-chien { display: flex; gap: 3px; }
     .ta-chien span { width: 38px; line-height: 0; }
     .ta-chien svg { width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
-    .ta-montres { position: absolute; left: 8px; right: 8px; bottom: 4px; z-index: 12; pointer-events: none; }
+    .ta-montres { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 360px); z-index: 30; }
+    .ta-montre .ok { width: 100%; height: 44px; margin-top: 8px; }
     .ta-actions { min-height: 55px; display: flow-root; }
     .ta-actions .ta-b { height: 48px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ta-statut, .aide-ta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 20px; line-height: 20px; }
     .ta-actions .poignee-ta { min-height: 48px; margin-top: 7px; }
-    .ta-montre { background: rgba(20,8,12,0.9); border: 1px solid rgba(255,215,120,0.45); border-radius: 12px; padding: 4px 6px 6px; margin: 0 0 5px; text-align: center; }
-    .ta-montre b { display: block; color: #ffe39a; font-size: 0.82em; margin-bottom: 3px; }
+    .ta-montre { background: rgba(20,8,12,0.96); border: 1px solid rgba(255,215,120,0.55); border-radius: 16px; padding: 10px 10px 10px; text-align: center; box-shadow: 0 14px 36px rgba(0,0,0,0.6); animation: ta-monte 0.25s ease-out; }
+    .ta-montre b { display: block; color: #ffe39a; font-size: 1.05em; margin-bottom: 8px; }
     .ta-montre .cartes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; line-height: 0; }
     /* Les atouts montrés : leur valeur en grand sur une tuile bleu nuit (4.68, demandé par l'utilisateur) */
     .ta-montre .cartes { gap: 3px; }
@@ -383,7 +384,8 @@
 
         <!-- Poignées et atouts écartés : par-dessus le bas de la table, sans la redimensionner -->
         <div class="ta-montres" v-if="montres.length">
-  <div class="ta-montre" v-for="m in montres" :key="m.cle"><b>{{ m.titre }}</b><div class="cartes"><span v-for="c in m.cartes" :key="c" class="at serif-ta" :title="nomCarte(c)">{{ c === 'E' ? '★' : c.slice(1) }}</span></div></div>
+  <div class="ta-montre" v-for="m in montres.slice(0, 1)" :key="m.cle"><b>{{ m.titre }}</b><div class="cartes"><span v-for="c in m.cartes" :key="c" class="at serif-ta" :title="nomCarte(c)">{{ c === 'E' ? '★' : c.slice(1) }}</span></div>
+            <button class="ta-b clair ok" @click="voirMontre(m.cle)">OK</button></div>
         </div>
 
         <!-- Bilan de la donne / de la partie -->
@@ -528,6 +530,7 @@
         ecartSel: [],
         poigneeNiv: -1,
         voirFeuille: false,
+        montresVues: {},
         largeur: 340,
         historique: [],
         pseudoInput: pseudoPour('tarot-sauvegarde'),
@@ -617,10 +620,11 @@
         // Poignées montrées et atouts écartés : visibles pendant les deux premiers plis, en grand au-dessus de ma main
         montres: function() {
           var e = this.e, l = [];
-          if (!e || e.phase !== 'jeu' || e.plis.length >= 2) return l;
+          // Chacun la ferme avec « OK » quand il l'a vue (4.73, demandé par l'utilisateur), au plus tard à la fin de la donne
+          if (!e || e.phase !== 'jeu') return l;
           e.poignees.forEach(p => l.push({ cle: 'pg' + p.j, titre: TA.NOMS_POIGNEE[p.niveau] + ' ' + (p.j === this.moiJ ? 'de toi' : de(p.j)), cartes: p.cartes }));
           if (e.ecartAtouts && e.ecartAtouts.length) l.push({ cle: 'ea', titre: 'Atouts mis à l\'écart', cartes: e.ecartAtouts });
-          return l;
+          return l.filter(m => !this.montresVues[e.partieId + ':' + e.donne + ':' + m.cle]);
         },
         pliAff: function() {
           var e = this.e;
@@ -738,6 +742,7 @@
         },
         petitSymbole: function(c) { var s = TA.couleur(c); return '<svg viewBox="-9 -9 18 18" width="14" height="14" style="vertical-align:-2px">' + TC.symbole(s, 0, 0, 1) + '</svg>'; },
         nomFigure: function(c) { var r = TA.rang(c); return { 14: 'Roi', 13: 'Dame', 12: 'Cavalier', 11: 'Valet' }[r]; },
+        voirMontre: function(cle) { this.$set(this.montresVues, this.e.partieId + ':' + this.e.donne + ':' + cle, true); },
         placeCarte: function(j) { var p = this.places[j]; return p ? { x: p.cx, y: p.cy, dy: j === this.moiJ ? -2 : 0 } : CENTRE; },
         ouvrirChat: function() { if (window.SalonGlobal && SalonGlobal.ouvrir) SalonGlobal.ouvrir(); },
         monCompagnon: function() { var a = lireStockage('compagnon-animal'); return a && a.espece ? { e: a.espece, c: a.couleur, p: a.porte || {} } : null; },
