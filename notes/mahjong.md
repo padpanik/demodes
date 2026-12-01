@@ -26,4 +26,6 @@ tuiles libres mises en valeur, styles de tuiles, tapis, chrono et records, parti
   Caractères chinois en texte (polices CJK du téléphone).
 - `index.html` : tuiles en `div` absolues (épaisseur en bas à gauche par `box-shadow`, couches décalées vers le haut à droite),
   taille calculée pour que la pyramide tienne dans la zone (`geo`), `transition-group` pour la disparition des paires.
+  Tapis à la taille de la pyramide (`hauteurPlateau`), boutons juste dessous ; hauteur d'écran mesurée en `100svh` (barres de Chrome
+  affichées) : rien à faire défiler dans Chrome (4.76, signalé à l'écran du S21). Pas de plein écran, comme les autres jeux classiques.
   La bulle 💬 garde la bande des boutons libre (`SalonGlobal.reserverBas(70)` pendant le jeu).

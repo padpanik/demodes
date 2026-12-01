@@ -179,7 +179,7 @@
             <span v-else-if="avecChrono">⏱️ <b>{{ duree(tempsTotal) }}</b></span>
             <span v-else>{{ nomDispo(jeu.dispo) }}</span>
           </div>
-          <div class="zone-mj" ref="zone" :class="'tapis-' + reglages.tapis" :style="{ height: hauteurZone + 'px' }">
+          <div class="zone-mj" ref="zone" :class="'tapis-' + reglages.tapis" :style="{ height: hauteurPlateau + 'px' }">
             <transition-group tag="div" name="part" class="plateau-mj" :class="{ 'libres-en-valeur': reglages.libres }"
                               :style="{ width: geo.L + 'px', height: geo.H + 'px', '--w': geo.w + 'px', '--e': geo.e + 'px' }">
               <div v-for="t in tuilesAffichees" :key="t.i" class="tuile" :class="t.cls" :style="t.st" @click="toucher(t.i)">
@@ -365,6 +365,8 @@
           var h = Math.round(w * R), dz = Math.max(2, Math.round(w * 0.12)), e = Math.max(2, Math.round(w * 0.11));
           return { w: w, h: h, e: e, dz: dz, L: W * w + (Z - 1) * dz + e, H: Hh * h + (Z - 1) * dz + e };
         },
+        // Le tapis épouse la pyramide (comme le plateau des autres jeux) : les boutons restent juste en dessous
+        hauteurPlateau: function() { return Math.min(this.hauteurZone, Math.max(this.geo.H + 24, 240)); },
         tuilesAffichees: function() {
           var j = this.jeu, g = this.geo, l = [];
           if (!j) return l;
@@ -408,7 +410,10 @@
         window.addEventListener('online', () => this.auRetourPremierPlan());
         window.addEventListener('pageshow', () => this.auRetourPremierPlan());
       },
-      mounted: function() { this.mesurer(); },
+      mounted: function() {
+        this.mesurer();
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this.mesurer());
+      },
       methods: {
         ouvrirProfil: function() { ouvrirProfilPortail(false); },
         vibre: function(motif) { if (this.vibrationActive) vibrer(motif); },
@@ -428,8 +433,11 @@
           var z = this.$refs.zone;
           this.largeur = Math.min(window.innerWidth, 600) - 20;
           if (!z) return;
-          var haut = z.getBoundingClientRect().top;
-          this.hauteurZone = Math.max(260, Math.floor(window.innerHeight - haut - 64));
+          // Hauteur de l'écran avec les barres de Chrome affichées (100svh) : la page tient sans défiler même quand elles reviennent
+          if (!this._sonde) { this._sonde = document.createElement('div'); this._sonde.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(this._sonde); }
+          var ecran = Math.min(window.innerHeight, this._sonde.offsetHeight || window.innerHeight);
+          var haut = z.getBoundingClientRect().top + (window.scrollY || 0);
+          this.hauteurZone = Math.max(260, Math.floor(ecran - haut - 66));
         },
         // La bulle 💬 du salon global reste au-dessus des boutons du jeu
         reserverBas: function() { try { if (window.SalonGlobal && SalonGlobal.reserverBas) SalonGlobal.reserverBas(this.onglet === 'play' && this.jeu ? 70 : 0); } catch (e) {} },
