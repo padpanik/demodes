@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.80';
+const VERSION = '4.81';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.81', 'Mon compagnon', 'Sapin et bonhomme de neige bien visibles : posés là où on les voit, la maison montre leur pièce.'],
   ['4.80', 'Vallée', 'Le quartier : les émotions de la bulle marchent toujours, même seul.'],
   ['4.79', 'Tous les jeux', 'La bulle 💬 lance des émotions sur l\'écran des joueurs de ta partie ; le chat est dans son menu.'],
   ['4.78', 'Accueil', 'Mes amis → Parties : le nombre de parties jouées à chaque jeu, tous joueurs réunis.'],

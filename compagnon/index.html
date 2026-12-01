@@ -1269,7 +1269,7 @@
     }
     function lireIso() {
       var sv = lireStockage(CLE_ISO) || {};
-      return { v: 1, pieces: sv.pieces && typeof sv.pieces === 'object' ? sv.pieces : {}, stock: sv.stock || {}, habOk: sv.habOk || {}, conv: sv.conv || {} };
+      return { v: 1, pieces: sv.pieces && typeof sv.pieces === 'object' ? sv.pieces : {}, stock: sv.stock || {}, habOk: sv.habOk || {}, conv: sv.conv || {}, noel481: !!sv.noel481 };   // noel481 : décos de Noël déjà ressorties (une seule fois)
     }
 
     new Vue({
@@ -1485,7 +1485,10 @@
         fete: function(f) { if (!f && this.rayon === 'saison') this.rayon = 'tete'; this.cadeauAnniversaire(); },
         // Nouvelle pièce construite : elle arrive meublée ; nouvelle déco (achat de fête, souvenir) : dans la maison
         'maison.blocs': function() { if (!this.visite && this.completerPieces()) this.sauverIso(); },
-        'animal.possede': { deep: true, handler: function() { if (this.visite || !this.animal) return; var n = this.convertirDecos(); if (n.length) this.dire(n[0].piece ? n[0].nom + ' : installé' : n[0].nom + ' : dans ta malle'); } }
+        'animal.possede': { deep: true, handler: function() { if (this.visite || !this.animal) return; var n = this.convertirDecos(); if (!n.length) return;
+          // on montre la pièce où il vient d'être posé, et on la nomme (sinon on le cherchait dans la mauvaise pièce)
+          var P = n[0].piece && CPM.PIECES.find(x => x.id === n[0].piece);
+          if (P) { this.voirPiece(P.id); this.dire(n[0].nom + ' : installé ' + ({ salon: 'au salon', cuisine: 'à la cuisine', chambre: 'dans la chambre', jeux: 'dans la salle de jeux', trophees: 'dans la salle des trophées', jardin: 'au jardin' }[P.id] || '')); } else this.dire(n[0].nom + ' : dans ta malle'); } }
       },
       created: function() {
         if (this.fete) this.rayon = 'saison';
@@ -1504,6 +1507,7 @@
           if (this.animal) {
             if (this.completerPieces()) this.sauverIso();
             this.convertirDecos();
+            this.ressortirNoel();
             this.pieceVueId = this.iso.pieces[this.ouEst] ? this.ouEst : 'salon';
             this.accueil(); this.$nextTick(() => this.cadeauAnniversaire()); setTimeout(() => { CP.surveiller(); this.etoiles = Etoiles.solde(); this.majJournal(); }, 1500); }
           // Il rentre d'expédition : on le retrouve au salon, il raconte
@@ -2002,11 +2006,37 @@
             for (var i = 0; i < p.l; i++) for (var j = 0; j < p.p; j++) places.push(Object.assign({}, o, { o: 0, i: i, j: j }));
             var mur = x => Math.min(x.i, x.j, p.l - 1 - x.i, p.p - 1 - x.j), milieu = x => Math.hypot(x.i - p.l / 2 + 0.5, x.j - p.p / 2 + 0.5);
             places.sort(m.plat ? (a, b) => milieu(a) - milieu(b) : (a, b) => mur(a) - mur(b) || milieu(a) - milieu(b));
+            // 4.81 (signalé par l'utilisateur : sapin et bonhomme « installés » mais introuvables) : un petit objet posé tout seul
+            // ne va pas derrière un meuble (case devant lui, vers nous, déjà prise) : on le cherche d'abord là où on le voit
+            if (!m.plat && m.w === 1 && m.d === 1) {
+              var cache = x => [[1, 0], [0, 1], [1, 1]].some(v => CPM.caseOccupee(p, x.i + v[0], x.j + v[1]));
+              places.sort((a, b) => cache(a) - cache(b));   // tri stable : l'ordre d'avant est gardé à égalité
+            }
           }
           var bonne = places.find(x => CPM.placeLibre(p, x) && (o.m !== 'couchage' || CPM.placeLibre(p, Object.assign({}, x, { m: 'bibelot' }))) && !(m.plan === 'sol' && !m.plat && x.i === this.vie.i && x.j === this.vie.j && p === this.pieceIci));
           if (!bonne) return false;
           p.objets.push(bonne);
           return true;
+        },
+        // 4.81, une seule fois (signalé par l'utilisateur : sapin et bonhomme « installés » mais introuvables) : un sapin ou un bonhomme
+        // de neige posé tout seul derrière un meuble est remis là où on le voit ; le bonhomme va au jardin s'il est ouvert
+        ressortirNoel: function() {
+          var iso = this.iso;
+          if (iso.noel481) return;
+          this.$set(iso, 'noel481', true);
+          Object.keys(iso.pieces).forEach(id => {
+            var p = iso.pieces[id];
+            p.objets.slice().forEach(ob => {
+              if (ob.m !== 'bibelot' || (ob.a !== 'sapin' && ob.a !== 'bonhomme')) return;
+              var cache = [[1, 0], [0, 1], [1, 1]].some(v => CPM.caseOccupee(p, ob.i + v[0], ob.j + v[1]));
+              var versJardin = ob.a === 'bonhomme' && id !== 'jardin' && this.aBloc('jardin') && iso.pieces.jardin;
+              if (!cache && !versJardin) return;
+              p.objets.splice(p.objets.indexOf(ob), 1);
+              var o = { m: 'bibelot', a: ob.a }; if (ob.t) o.t = ob.t;
+              if (!(versJardin && this.poserAuMieux(iso.pieces.jardin, o)) && !this.poserAuMieux(p, o)) p.objets.push(ob);   // pas de meilleure place : il reste où il était
+            });
+          });
+          this.sauverIso();
         },
         // Les décos d'avant (boutique, souvenirs, fêtes, Vallée) : chacune devient un objet de la maison, une seule fois.
         // Installée : posée dans sa pièce (ou au salon) ; rangée, ou sans place : dans la malle.
@@ -2021,7 +2051,8 @@
             var o = CPM.objetDeco(art.id); if (!o) return;
             for (var k = deja; k < n; k++) {
               var installe = k === deja && porte[art.slot] === art.id, d = deco[art.slot];
-              var id = installe ? (d && this.aBloc(d.piece) ? d.piece : 'salon') : null;
+              // sa pièce choisie, sinon la pièce prévue pour lui s'il y en a une (le bonhomme de neige : le jardin), sinon le salon
+              var id = installe ? (d && this.aBloc(d.piece) ? d.piece : art.piece && this.aBloc(art.piece) && iso.pieces[art.piece] ? art.piece : 'salon') : null;
               if (id && iso.pieces[id] && this.poserAuMieux(iso.pieces[id], o)) { nouveaux.push({ nom: CPM.nomObjet(o), piece: id }); continue; }
               var c = this.cleStock(o);
               this.$set(iso.stock, c, (iso.stock[c] || 0) + 1);

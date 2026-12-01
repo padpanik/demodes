@@ -1173,11 +1173,42 @@ var CPM = (function () {
     s += '<ellipse cx="' + n1(x) + '" cy="' + n1(y - 62) + '" rx="5.2" ry="1.7" fill="#4b5157" stroke="' + O + '" stroke-width="1"/>';
     return s;
   }
+  // 4.81 : le sapin de Noël aussi tient debout au sol (le petit sapin sur socle passait inaperçu) ; ses boules prennent la teinte choisie
+  function sapinNoel(k, boule) {
+    var c = k.P(0.5, 0.5, 0), x = c[0], y = c[1], V = '#2f7d4f', Vf = '#22603b', Vc = '#3f9a62';
+    var s = '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="17" ry="8.5" fill="#000" opacity="0.16"/>';
+    // le pot (seau rouge cerclé d'or)
+    s += '<path d="M' + n1(x - 9) + ' ' + n1(y - 12) + ' L' + n1(x - 7) + ' ' + n1(y - 1) + ' Q' + n1(x) + ' ' + n1(y + 2.5) + ' ' + n1(x + 7) + ' ' + n1(y - 1) + ' L' + n1(x + 9) + ' ' + n1(y - 12) + 'Z" fill="#c0392b" stroke="' + O + '" stroke-width="' + EP + '" stroke-linejoin="round"/>';
+    s += '<ellipse cx="' + n1(x) + '" cy="' + n1(y - 12) + '" rx="9" ry="3" fill="#d4a017" stroke="' + O + '" stroke-width="1.2"/>';
+    s += '<rect x="' + n1(x - 2) + '" y="' + n1(y - 17) + '" width="4" height="5" fill="#7a4a2a" stroke="' + O + '" stroke-width="1"/>';
+    // trois étages de branches, du bas vers le haut
+    [[-15, 17, 13], [-27, 13.5, 12], [-38, 10, 11]].forEach(function (e, n) {
+      var b = y + e[0], l = e[1], h = e[2];
+      s += '<path d="M' + n1(x - l) + ' ' + n1(b) + ' Q' + n1(x) + ' ' + n1(b + 4) + ' ' + n1(x + l) + ' ' + n1(b) + ' L' + n1(x) + ' ' + n1(b - h - 6) + 'Z" fill="' + V + '" stroke="' + O + '" stroke-width="' + EP + '" stroke-linejoin="round"/>';
+      s += '<path d="M' + n1(x + 1) + ' ' + n1(b - h - 5) + ' L' + n1(x + l) + ' ' + n1(b) + ' Q' + n1(x + l * 0.5) + ' ' + n1(b + 2.6) + ' ' + n1(x + 1) + ' ' + n1(b + 3) + 'Z" fill="' + Vf + '"/>';
+      s += '<path d="M' + n1(x - l * 0.55) + ' ' + n1(b - 3) + ' L' + n1(x - 2) + ' ' + n1(b - h - 2) + '" stroke="' + Vc + '" stroke-width="1.6" stroke-linecap="round"/>';
+      // la guirlande
+      s += '<path d="M' + n1(x - l * 0.78) + ' ' + n1(b - 2) + ' Q' + n1(x) + ' ' + n1(b - h * 0.28) + ' ' + n1(x + l * 0.75) + ' ' + n1(b - h * 0.55) + '" stroke="#f1c40f" stroke-width="1.4" fill="none" stroke-dasharray="1.6 1.4"/>';
+      // les boules
+      var bs = [[-0.55, -1.2], [0.15, -2], [0.6, -0.8]];
+      bs.forEach(function (q, i) {
+        if (n === 2 && i === 2) return;
+        var bx = x + l * q[0], by = b + q[1], col = i === 1 ? '#f1c40f' : boule;
+        s += '<circle cx="' + n1(bx) + '" cy="' + n1(by) + '" r="2.3" fill="' + col + '" stroke="' + O + '" stroke-width="0.9"/><circle cx="' + n1(bx - 0.7) + '" cy="' + n1(by - 0.7) + '" r="0.7" fill="#fff" opacity="0.8"/>';
+      });
+    });
+    // l'étoile au sommet
+    var sx = x, sy = y - 57, pts = [];
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; pts.push(n1(sx + r * Math.cos(a)) + ' ' + n1(sy + r * Math.sin(a))); }
+    s += '<path d="M' + pts.join(' L') + 'Z" fill="#ffd43b" stroke="' + O + '" stroke-width="1.1" stroke-linejoin="round"/>';
+    return s;
+  }
   Object.assign(MEUBLES, {
     bibelot: { nom: 'Bibelot', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 1.1, t: 'sable', lieu: 'partout', usage: 'bibelot', deco: true,
       dessin: function (k, t, ob) {
         if (ob && PLANTES_POT[ob.a]) return plantePot(k, PLANTES_POT[ob.a], ob.t ? t : '#c9733f');   // le pot prend la teinte choisie
         if (ob && ob.a === 'bonhomme') return bonhommeNeige(k, ob.t ? t : '#a8483a');
+        if (ob && ob.a === 'sapin') return sapinNoel(k, ob.t ? t : '#c43a31');
         var s = ombreSol(k, 0.26, 0.26, 0.48, 0.48), P = k.P;
         s += boite(k, 0.24, 0.24, 0, 0.52, 0.52, 0.08, nuance(t, -0.15), 1.5) + boite(k, 0.3, 0.3, 0.08, 0.4, 0.4, 0.34, t, 1.2) + boite(k, 0.26, 0.26, 0.42, 0.48, 0.48, 0.06, nuance(t, 0.1), 1.2);
         var h = P(0.5, 0.5, 0.48);
@@ -1562,7 +1593,7 @@ var CPM = (function () {
     TW: TW, TH: TH, ZU: ZU, HAUTEUR: HAUTEUR, MEUBLES: MEUBLES, NUANCIER: NUANCIER, MOTIFS_MUR: MOTIFS_MUR, SOLS: SOLS,
     PIECES: PIECES, pieceDepart: pieceDepart, vaDans: vaDans, HABILLAGES: HABILLAGES, habGratuit: habGratuit, semaine: semaine, vitrine: vitrine, TOUJOURS: TOUJOURS, enPot: function (aid) { return !!PLANTES_POT[aid]; },
     // Bibelots qu'on peut teindre et leur teinte de départ : le pot des plantes, l'écharpe du bonhomme de neige
-    teinteDeco: function (aid) { return PLANTES_POT[aid] ? 'terracotta' : aid === 'bonhomme' ? 'brique' : null; },
+    teinteDeco: function (aid) { return PLANTES_POT[aid] ? 'terracotta' : aid === 'bonhomme' || aid === 'sapin' ? 'brique' : null; },
     PLINTHES: PLINTHES, AMBIANCES: AMBIANCES, VUES: VUES, vueOuverte: vueOuverte, vueFenetre: vueFenetre, habillage: habillage, saisonDe: saisonDe, tuileFinition: tuileFinition, tuileVue: tuileVue,
     proj: proj, versSol: versSol, versMur: versMur, nuance: nuance, teinte: teinte,
     emprise: emprise, sens: sens, tourner: tourner, placeLibre: placeLibre, caseOccupee: caseOccupee,
