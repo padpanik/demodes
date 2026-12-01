@@ -89,6 +89,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
 ## Salon global (`salon-global.js`)
 
 Salon fixe `'dm-' + cléSalon + '-global'` ouvert par chaque page à côté de celui du jeu : présence (où est chacun, bouton Rejoindre), résumé du compagnon,
+**la bulle ouvre un menu : émotions lancées sur l'écran des joueurs de ma partie (dans tous les jeux, `SalonGlobal.EMOTES`) et bouton du chat**,
 mode invisible 👻, chat « Tous » et « Ce salon », état de la connexion sur la bulle 💬. Une page peut réserver une bande en bas : `SalonGlobal.reserverBas(px)`.
 
 ## Stockage local (préfixe historique `brillant-` conservé volontairement ; détail et liste des clés : `notes/stockage.md`)

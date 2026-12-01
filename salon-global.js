@@ -35,6 +35,14 @@ var SalonGlobal = (function () {
   };
   var COULEURS = ['#e74c3c', '#e67e22', '#f1c40f', '#2ecc71', '#16a085', '#3498db', '#2c3e50', '#9b59b6', '#e84393', '#8d6e63'];
   var EMOJIS = ['😀', '😎', '🤓', '🥳', '😺', '🐶', '🦊', '🐼', '🐸', '🐧', '🦁', '🐙', '🦄', '🐲', '👻', '🤖', '👽', '🎃', '⭐', '🔥', '🌈', '🍕', '🎲', '⚓'];
+  // Émotions lancées sur l'écran des autres joueurs (4.79) : même liste et même ordre que compagnons-jeu.js et la Vallée,
+  // c'est le numéro qui voyage sur le réseau ; ORDRE_EMOTES = ordre d'affichage (les sourires en tête)
+  var EMOTES = [
+    { ico: '👍', txt: 'Bien joué !' }, { ico: '😂', txt: 'Ha ha !' }, { ico: '😮', txt: 'Oh !' }, { ico: '😅', txt: 'Oups…' },
+    { ico: '🤔', txt: 'Hmm…' }, { ico: '😤', txt: 'Grrr !' }, { ico: '🎉', txt: 'Bravo !' }, { ico: '❤️', txt: 'Merci !' },
+    { ico: '⏳', txt: 'À toi !' }, { ico: '😴', txt: 'Zzz…' }, { ico: '😊', txt: 'Content !' }, { ico: '😉', txt: 'Hé hé !' }
+  ];
+  var ORDRE_EMOTES = [10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9], ATTENTE_EMOTE = 1500, dernierEmote = 0;
   var EMOTIONS = ['👍', '😂', '😮', '😢', '😡', '❤️', '🎉', '🎲', '👋', '🤔'];
   var MAX_MESSAGES = 60, SILENCE = 15000;
   var CLE_PROFIL = 'desdale-profil', CLE_MESSAGES = 'desdale-chat', CLE_LUS = 'desdale-chat-lus', CLE_BULLE = 'desdale-bulle-y';
@@ -525,6 +533,24 @@ var SalonGlobal = (function () {
       '#sg-bulle.hors{background:#7d8a94}',
       '#sg-bulle .sg-cnx{position:absolute;top:1px;left:1px;width:11px;height:11px;border-radius:50%;background:#2ecc71;border:2px solid #fff;box-sizing:border-box}',
       '#sg-bulle .sg-cnx.ko{top:-4px;left:-4px;width:20px;height:20px;background:#e8590c;color:#fff;font:900 13px/16px system-ui,sans-serif;text-align:center;animation:sg-alerte 1.2s ease-in-out infinite}',
+      // 4.79 : menu de la bulle (émotions + chat) et émotions qui s'envolent sur l'écran
+      '#sg-menu-fond{position:fixed;inset:0;z-index:4001}',
+      '#sg-menu{position:fixed;right:62px;z-index:4002;width:252px;max-width:calc(100vw - 76px);background:#fff;border-radius:18px;padding:10px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-family:system-ui,sans-serif;box-sizing:border-box;animation:sg-menu .16s ease-out}',
+      '@keyframes sg-menu{from{opacity:0;transform:translateX(10px) scale(.96)}to{opacity:1;transform:none}}',
+      '#sg-menu .sg-m-titre{font-weight:800;font-size:13px;color:#5b6b78;margin:0 2px 6px}',
+      '#sg-menu .sg-m-pour{font-size:12px;color:#7d8a94;margin:-3px 2px 7px;line-height:1.3}',
+      '#sg-menu .sg-m-emos{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}',
+      '#sg-menu .sg-m-emos button{border:none;background:#f3f0ff;border-radius:12px;padding:5px 0 3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit}',
+      '#sg-menu .sg-m-emos button span{font-size:25px;line-height:1.1}',
+      '#sg-menu .sg-m-emos button small{font-size:9.5px;font-weight:800;color:#5f3dc4;white-space:nowrap}',
+      '#sg-menu .sg-m-emos button:disabled{opacity:.38;cursor:default}',
+      '#sg-menu .sg-m-chat{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:9px;border:none;border-radius:12px;background:#2c3e50;color:#fff;font:700 15px system-ui,sans-serif;padding:10px;cursor:pointer}',
+      '#sg-menu .sg-m-chat i{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:#e74c3c;font-size:11px;line-height:18px;padding:0 4px;box-sizing:border-box}',
+      '.sg-vol{position:fixed;left:50%;bottom:22%;z-index:3990;pointer-events:none;display:flex;flex-direction:column;align-items:center;animation:sg-vol 2.8s cubic-bezier(.2,.7,.3,1) forwards}',
+      '.sg-vol b{font-size:56px;line-height:1}',
+      '.sg-vol small{margin-top:4px;background:rgba(255,255,255,.94);color:#2c3e50;border-radius:10px;padding:2px 9px;font:800 13px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap}',
+      '@keyframes sg-vol{0%{opacity:0;transform:translate(calc(-50% + var(--x)),0) scale(.5)}12%{opacity:1;transform:translate(calc(-50% + var(--x)),-30px) scale(1.15)}72%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x) + var(--dx)),-38vh) scale(1.7)}}',
+      '@media (prefers-reduced-motion: reduce){.sg-vol{animation-duration:.01s}}',
       '#sg-bulle.alerte{background:#7d8a94;box-shadow:0 0 0 3px #ffa94d,0 3px 10px rgba(0,0,0,.3)}',
       '@keyframes sg-alerte{50%{transform:scale(1.2)}}',
       '.sg-etat.ko{color:#c2410c;font-weight:700}',
@@ -572,7 +598,7 @@ var SalonGlobal = (function () {
     document.head.appendChild(css);
 
     var b = el.bulle = document.createElement('button');
-    b.id = 'sg-bulle'; b.setAttribute('aria-label', 'Salon global : présents et chat');
+    b.id = 'sg-bulle'; b.setAttribute('aria-label', 'Émotions et chat');
     document.body.appendChild(b);
     // Bulle déplaçable le long du bord droit (pour ne rien cacher du jeu) ; un simple toucher l'ouvre
     var y = lire(CLE_BULLE);
@@ -596,7 +622,7 @@ var SalonGlobal = (function () {
     b.addEventListener('pointercancel', () => { depart = null; });
     b.addEventListener('click', () => {
       if (aGlisse) { aGlisse = false; return; }
-      ouvrir_panneau(ongletChat());
+      if (el.menu) fermerMenu(); else ouvrirMenu();
     });
     window.addEventListener('resize', () => placerBulle(topVoulu != null ? topVoulu : b.offsetTop));
     if (window.visualViewport) window.visualViewport.addEventListener('resize', ajusterPanneau);
@@ -655,10 +681,62 @@ var SalonGlobal = (function () {
     if (!l.some(m => m.moi)) { var p = publicProfil(); l.unshift({ id: moi, pseudo: p.pseudo, cp: p.cp, moi: true }); }
     return l;
   }
-  // Une émotion : envoyée à chacun du salon (par l'hôte du salon global), et montrée ici aussi
+  // Une émotion : envoyée à chacun du salon (par l'hôte du salon global), et montrée ici aussi (pas plus d'une toutes les 1,5 s)
   function emote(e) {
+    var t = Date.now();
+    if (t - dernierEmote < ATTENTE_EMOTE) return false;
+    dernierEmote = t;
     membresDuSalon().forEach(m => { if (!m.moi) envoyerA(m.id, { type: 'EMOTE', e: e }); });
     signalerEmote(monId(), e);
+    return true;
+  }
+
+  // ================== LE MENU DE LA BULLE (4.79) ==================
+  // Toucher la bulle : les émotions à lancer sur l'écran des joueurs de ma partie, et le bouton du chat.
+  function ouvrirMenu() {
+    if (el.menu || !el.bulle) return;
+    var fond = el.menuFond = document.createElement('div');
+    fond.id = 'sg-menu-fond';
+    var ouvertA = Date.now();
+    fond.addEventListener('click', () => { if (Date.now() - ouvertA > 300) fermerMenu(); });
+    var m = el.menu = document.createElement('div');
+    m.id = 'sg-menu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Émotions et chat');
+    var autres = membresDuSalon().filter(x => !x.moi), nl = nonLus();
+    var noms = autres.map(x => esc(x.pseudo));
+    var pour = !ou().salon ? 'Elles partent aux joueurs de ta partie : entre dans un salon de jeu.'
+      : !autres.length ? 'Personne d\'autre dans ton salon pour l\'instant.'
+      : 'Pour ' + (noms.length > 3 ? noms.slice(0, 3).join(', ') + ' et ' + (noms.length - 3) + ' autre' + (noms.length > 4 ? 's' : '') : noms.length > 1 ? noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1] : noms[0]);
+    m.innerHTML = '<div class="sg-m-titre">Lancer une émotion</div><div class="sg-m-pour">' + pour + '</div>' +
+      '<div class="sg-m-emos">' + ORDRE_EMOTES.map(k => '<button data-k="' + k + '"' + (autres.length ? '' : ' disabled') + '><span>' + EMOTES[k].ico + '</span><small>' + esc(EMOTES[k].txt) + '</small></button>').join('') + '</div>' +
+      '<button class="sg-m-chat">💬 Ouvrir le chat' + (nl ? '<i>' + (nl > 9 ? '9+' : nl) + '</i>' : '') + '</button>';
+    m.querySelectorAll('.sg-m-emos button').forEach(b => b.addEventListener('click', () => { fermerMenu(); emote(+b.dataset.k); }));
+    m.querySelector('.sg-m-chat').addEventListener('click', () => { fermerMenu(); ouvrir_panneau(ongletChat()); });
+    document.body.appendChild(fond); document.body.appendChild(m);
+    // à gauche de la bulle, à sa hauteur, sans sortir de l'écran
+    var h = m.offsetHeight, haut = el.bulle.offsetTop + 23 - h / 2;
+    m.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, haut)) + 'px';
+  }
+  function fermerMenu() {
+    if (el.menuFond) el.menuFond.remove();
+    if (el.menu) el.menu.remove();
+    el.menu = el.menuFond = null;
+  }
+  // Une émotion arrive (la mienne ou celle d'un ami) : elle s'envole sur l'écran, avec le nom de qui l'envoie.
+  // Pas sur les pages qui la montrent elles-mêmes : la Vallée (au-dessus des personnages) et les jeux avec <compagnons-jeu> (au-dessus du compagnon).
+  var volsEnCours = 0;
+  function montrerEmote(id, k) {
+    var e = EMOTES[k];
+    if (!e || !document.body || jeu === 'vallee' || document.querySelector('.cpj')) return;
+    if (volsEnCours >= 6) return;
+    var moi = id === monId(), qui = moi ? 'Toi' : ((membres[id] && membres[id].pseudo) || 'Un ami');
+    var v = document.createElement('div');
+    v.className = 'sg-vol';
+    v.style.setProperty('--x', Math.round(Math.random() * 120 - 60) + 'px');
+    v.style.setProperty('--dx', Math.round(Math.random() * 50 - 25) + 'px');
+    v.innerHTML = '<b>' + e.ico + '</b><small>' + esc(qui) + ' : ' + esc(e.txt) + '</small>';
+    document.body.appendChild(v); volsEnCours++;
+    setTimeout(() => { v.remove(); volsEnCours--; }, 2900);
+    if (!moi) { try { if (navigator.vibrate && lire('brillant-vibration') !== false) navigator.vibrate(15); } catch (x) {} }
   }
   // Une émotion pour quelques amis choisis (la Vallée : ceux qui sont sur le même écran que moi)
   function emoteA(ids, e) {
@@ -700,7 +778,10 @@ var SalonGlobal = (function () {
   function saluer(id) { envoyerA(id, { type: 'SALUT' }); }
   function inviter(id, salon) { envoyerA(id, { type: 'INVITE', salon: salon }); }
 
-  function signalerEmote(id, e) { try { window.dispatchEvent(new CustomEvent('desdale-emote', { detail: { id: id, e: +e || 0 } })); } catch (x) {} }
+  function signalerEmote(id, e) {
+    try { window.dispatchEvent(new CustomEvent('desdale-emote', { detail: { id: id, e: +e || 0 } })); } catch (x) {}
+    montrerEmote(id, +e || 0);
+  }
 
   function rendre(defiler) {
     try { window.dispatchEvent(new CustomEvent('desdale-membres')); } catch (x) {}
@@ -856,5 +937,5 @@ var SalonGlobal = (function () {
   if (script && script.dataset.jeu) demarrer(script.dataset.jeu);
 
   return { demarrer: demarrer, ouvrir: ouvrir_panneau, nonLus: () => { try { return nonLus(); } catch (e) { return 0; } }, estOuvert: () => ouvert, pret: () => !!role, membre: id => membres[id] || null, demander: demander, envoyerA: envoyerA,
-           membresDuSalon: membresDuSalon, emote: emote, emoteA: emoteA, position: position, positions: positions, presents: presents, saluer: saluer, inviter: inviter, monId: monId, reserverBas: reserverBas, dessinCompagnon: dessinCompagnon, _etat: () => ({ role: role, membres: membres, messages: messages, ou: ou() }) };
+           membresDuSalon: membresDuSalon, emote: emote, EMOTES: EMOTES, ORDRE_EMOTES: ORDRE_EMOTES, ouvrirMenu: ouvrirMenu, emoteA: emoteA, position: position, positions: positions, presents: presents, saluer: saluer, inviter: inviter, monId: monId, reserverBas: reserverBas, dessinCompagnon: dessinCompagnon, _etat: () => ({ role: role, membres: membres, messages: messages, ou: ou() }) };
 })();

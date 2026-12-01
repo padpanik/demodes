@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.78';
+const VERSION = '4.79';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.79', 'Tous les jeux', 'La bulle 💬 lance des émotions sur l\'écran des joueurs de ta partie ; le chat est dans son menu.'],
   ['4.78', 'Accueil', 'Mes amis → Parties : le nombre de parties jouées à chaque jeu, tous joueurs réunis.'],
   ['4.78', 'Mon compagnon', 'Noël : un bonhomme de neige pour le jardin, à l\'écharpe teintable.'],
   ['4.77', 'Donjon', 'Nouvelle carte : le Pacte de sang (0 ⚡, perds 3 PV, +2 ⚡).'],
