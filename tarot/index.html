@@ -575,7 +575,9 @@
           e.joueurs.forEach((j, i) => {
             var rel = (i - k0 + n) % n, a = (90 - rel * 360 / n) * Math.PI / 180;
             var x = 50 + 41 * Math.cos(a), y = 49 + 41 * Math.sin(a);
-            P[j] = { x: Math.max(12, Math.min(88, x)), y: Math.max(12, Math.min(89, y)), cx: CENTRE.x + 0.47 * (x - CENTRE.x), cy: CENTRE.y + 0.45 * (y - CENTRE.y) };
+            // Les cartes des autres descendent un peu (4.70, demandé par l'utilisateur) : elles ne se chevauchent plus et laissent les plaques visibles
+            var bas = rel === 0 ? 0 : y > 40 ? 6 : 4;
+            P[j] = { x: Math.max(12, Math.min(88, x)), y: Math.max(12, Math.min(89, y)), cx: CENTRE.x + 0.47 * (x - CENTRE.x), cy: CENTRE.y + 0.45 * (y - CENTRE.y) + bas };
           });
           return P;
         },
@@ -596,7 +598,8 @@
         donneurPos: function() {
           var e = this.e, p = this.places[e.joueurs[e.donneur]];
           if (!p || !this.enDonne) return null;
-          return { x: p.x + (p.x > 50 ? -11 : 11), y: p.y + (p.y > 50 ? -9 : 9) };
+          // Le bouton du donneur à côté de sa plaque, du côté du bord (il ne cache plus de carte)
+          return { x: Math.max(4, Math.min(96, p.x + (p.x >= 50 ? 13 : -13))), y: p.y + 4 };
         },
         // Ce qu'on annonce au centre de la table
         annonceCentre: function() {

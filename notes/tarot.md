@@ -38,6 +38,8 @@
 - **Taille fixe (4.69, demandé par l'utilisateur)** : la table ne change plus de taille pendant la partie : la place de la main est celle de la donne entière
   (`hauteurMain` sur `nbPlis`), une rangée de boutons est toujours réservée (`.ta-actions`, 55 px, `flow-root`), statut et aide sur une ligne ;
   seules les enchères (2 rangées de boutons) et l'écart à 3 (3 rangées de cartes) l'agrandissent. Poignées en surimpression au bas de la table (`.ta-montres`).
+- **4.70 (demandé par l'utilisateur, capture à 5)** : les cartes des autres joueurs descendent un peu (+6 % sur les côtés, +4 % en haut) pour ne plus se chevaucher
+  ni cacher les plaques ; bouton D à côté de la plaque, côté bord.
 - **Cartes** : atouts sur fond bleu nuit à filet et chiffres dorés (4.66, demandé par l'utilisateur pour les distinguer ; pas de dégradé à identifiant dans les SVG, ils disparaissaient), couleurs au dessin classique, honneurs en médaillon (couronne, diadème, cheval, toque à plume) avec ruban, atouts dans une arche :
   1 le Petit (renardeau), 2 la Plume, 3 le Dé, 4 la Lanterne, 5 la Clé, 6 la Boussole, 7 le Pont, 8 la Maison, 9 l'Arbre, 10 la Faille, 11 le Coffre,
   12 l'Épée, 13 la Lune, 14 le Moulin, 15 le Dragon, 16 la Tour, 17 l'Étoile, 18 le Navire, 19 le Soleil, 20 la Couronne, 21 le Monde, Excuse le Vagabond.
