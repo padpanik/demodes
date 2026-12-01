@@ -98,6 +98,11 @@
     .ta-chien { display: flex; gap: 3px; }
     .ta-chien span { width: 38px; line-height: 0; }
     .ta-chien svg { width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
+    .ta-montre { background: rgba(20,8,12,0.85); border: 1px solid rgba(255,215,120,0.45); border-radius: 12px; padding: 4px 6px 6px; margin: 0 0 5px; text-align: center; }
+    .ta-montre b { display: block; color: #ffe39a; font-size: 0.82em; margin-bottom: 3px; }
+    .ta-montre .cartes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; line-height: 0; }
+    .ta-montre .cartes span { width: 30px; }
+    .ta-montre .cartes svg { width: 100%; height: auto; }
     .ta-mini { display: flex; gap: 1px; justify-content: center; margin-top: 3px; line-height: 0; }
     .ta-mini span { width: 17px; }
     .ta-mini svg { width: 100%; height: auto; }
@@ -396,6 +401,7 @@
 
       <!-- Le bas : ma main et ce que je peux faire -->
       <div class="ta-bas" v-if="enDonne">
+        <div class="ta-montre" v-for="m in montres" :key="m.cle"><b>{{ m.titre }}</b><div class="cartes"><span v-for="c in m.cartes" :key="c" v-html="svgCarte(c)"></span></div></div>
         <div class="ta-statut" :class="{ moi: monTour || (pause && !jeSuisPret) }">{{ statut }}</div>
         <template v-if="estJoueur && maMain.length">
           <div class="main-ta" ref="main" :style="{ height: hauteurMain + 'px' }">
@@ -585,11 +591,16 @@
           if (e.phase === 'annonce') return { cle: 'ann', titre: NOMS_ENCHERE(e.contrat) + ' ' + qui(e.preneur), sous: 'Chelem ou pas ?' };
           if (this.pause && d) return { cle: 'p' + e.plis.length, titre: 'Pli pour ' + (d.gagnant === this.moiJ ? 'toi' : court(d.gagnant)), sous: this.jeSuisPret ? 'On attend ' + this.attendus.map(court).join(', ') : '' };
           if (e.pli.length) return null;
-          var pg = e.plis.length < 2 ? e.poignees[e.poignees.length - 1] : null;
-          if (pg) return { cle: 'pg' + pg.j, titre: TA.NOMS_POIGNEE[pg.niveau] + ' ' + qui(pg.j), cartes: pg.cartes };
           if (e.chelem && e.plis.length === 0) return { cle: 'ch', titre: 'Chelem annoncé', sous: e.chelem === this.moiJ ? 'par toi' : 'par ' + court(e.chelem) };
-          if (e.ecartAtouts && e.ecartAtouts.length && e.plis.length < 2) return { cle: 'ea', titre: 'Atouts mis à l\'écart', cartes: e.ecartAtouts };
           return null;
+        },
+        // Poignées montrées et atouts écartés : visibles pendant les deux premiers plis, en grand au-dessus de ma main
+        montres: function() {
+          var e = this.e, l = [];
+          if (!e || e.phase !== 'jeu' || e.plis.length >= 2) return l;
+          e.poignees.forEach(p => l.push({ cle: 'pg' + p.j, titre: TA.NOMS_POIGNEE[p.niveau] + ' ' + (p.j === this.moiJ ? 'de toi' : de(p.j)), cartes: p.cartes }));
+          if (e.ecartAtouts && e.ecartAtouts.length) l.push({ cle: 'ea', titre: 'Atouts mis à l\'écart', cartes: e.ecartAtouts });
+          return l;
         },
         pliAff: function() {
           var e = this.e;

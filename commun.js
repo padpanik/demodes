@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.66';
+const VERSION = '4.67';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.67', 'Tarot', 'Poignée montrée en grand, symboles des couleurs plus gros.'],
   ['4.66', 'Tarot', 'Atouts sur fond bleu nuit, bien distincts des autres cartes.'],
   ['4.65', 'Tarot', 'Le bouton « Prêt » après chaque pli marche aussi dans une partie déjà commencée.'],
   ['4.64', 'Tarot', 'Table façon Poker : chacun à sa place autour du tapis, son nom en permanence.'],

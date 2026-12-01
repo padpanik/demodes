@@ -36,7 +36,7 @@ var TC = (function () {
   }
   function indice(texte, couleur, s) {
     var t = '<text x="7.4" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + couleur + '" ' + SERIF + '>' + texte + '</text>';
-    if (s) t += symbole(s, 7.4, 21, 0.42);
+    if (s) t += symbole(s, 7.6, 23, 0.62);              // assez grand pour distinguer pique / trèfle et cœur / carreau dans la main
     // Le même, retourné, en bas à droite
     return t + '<g transform="rotate(180 27 50)">' + t + '</g>';
   }
@@ -60,7 +60,7 @@ var TC = (function () {
     var c = teinte(s);
     // Médaillon à double filet, emblème doré, la couleur en dessous, et le nom sur un ruban
     return '<circle cx="27" cy="47" r="19" fill="#fffaf0" stroke="' + c + '" stroke-width="1.7"/><circle cx="27" cy="47" r="16.6" fill="none" stroke="' + OR + '" stroke-width=".7"/>' +
-      '<g transform="translate(27 43.5) scale(1.12)">' + EMBLEMES[r] + '</g>' + symbole(s, 27, 58, 0.55) +
+      '<g transform="translate(27 41) scale(1.05)">' + EMBLEMES[r] + '</g>' + symbole(s, 27, 57.8, 0.88) +
       '<path d="M12 68h30l-2.6 3.4 2.6 3.4H12l2.6-3.4z" fill="' + c + '"/><text x="27" y="73.2" text-anchor="middle" font-size="' + (r === 12 ? 4.4 : 5.2) + '" font-weight="700" fill="#fffaf0" letter-spacing=".3" ' + SERIF + '>' + NOMS[r] + '</text>';
   }
 
