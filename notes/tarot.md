@@ -41,7 +41,7 @@
 - **4.70 (demandé par l'utilisateur, capture à 5)** : les cartes des autres joueurs descendent un peu (+6 % sur les côtés, +4 % en haut) pour ne plus se chevaucher
   ni cacher les plaques ; bouton D à côté de la plaque, côté bord.
 - **4.71 (demandé par l'utilisateur)** : pause « Prêt » aussi quand le chien est montré (prise / garde, dans `apresAppel`) avant l'écart ; chien affiché plus haut
-  (centre à 33 %) ; ma carte posée 2 px plus haut.
+  (centre à 33 %) ; ma carte posée 2 px plus haut. 4.72 : le roi appelé sur une troisième ligne du titre, en doré (ligne toujours réservée, la table ne bouge pas).
 - **Cartes** : atouts sur fond bleu nuit à filet et chiffres dorés (4.66, demandé par l'utilisateur pour les distinguer ; pas de dégradé à identifiant dans les SVG, ils disparaissaient), couleurs au dessin classique, honneurs en médaillon (couronne, diadème, cheval, toque à plume) avec ruban, atouts dans une arche :
   1 le Petit (renardeau), 2 la Plume, 3 le Dé, 4 la Lanterne, 5 la Clé, 6 la Boussole, 7 le Pont, 8 la Maison, 9 l'Arbre, 10 la Faille, 11 le Coffre,
   12 l'Épée, 13 la Lune, 14 le Moulin, 15 le Dragon, 16 la Tour, 17 l'Étoile, 18 le Navire, 19 le Soleil, 20 la Couronne, 21 le Monde, Excuse le Vagabond.

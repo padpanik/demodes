@@ -41,6 +41,7 @@
     .ta-rond:active { background: rgba(255,255,255,0.16); }
     .ta-titre { flex: 1; min-width: 0; text-align: center; line-height: 1.15; }
     .ta-titre b { display: block; font-size: 0.92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ta-titre small.appel { color: #ffe39a; font-weight: 700; }
     .ta-titre small { display: block; color: #c9b18e; font-size: 0.74em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ta-point { width: 9px; height: 9px; border-radius: 50%; background: #40c057; flex: 0 0 auto; }
     .ta-point.attente { background: #f0a030; }
@@ -342,7 +343,7 @@
     <div class="ta-ecran" v-if="tableVisible">
       <div class="ta-haut">
         <button class="ta-rond" @click="onglet = 'config'" aria-label="Quitter la table"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <div class="ta-titre"><b class="serif-ta">Tarot · donne {{ e.donne }} / {{ e.opts.donnes }}</b><small>{{ e.preneur && enDonne ? contratTexte : e.n + ' joueurs · donne de ' + court(e.joueurs[e.donneur]) }}</small></div>
+        <div class="ta-titre"><b class="serif-ta">Tarot · donne {{ e.donne }} / {{ e.opts.donnes }}</b><small>{{ e.preneur && enDonne ? contratTexte : e.n + ' joueurs · donne de ' + court(e.joueurs[e.donneur]) }}</small><small class="appel">{{ e.appel && enDonne ? 'appelle ' + nomCarte(e.appel) : '\u00a0' }}</small></div>
         <button class="ta-rond" @click="voirFeuille = true" aria-label="Feuille de marque"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></button>
         <button class="ta-rond" @click="sonActif = !sonActif" :aria-label="sonActif ? 'Couper le son' : 'Remettre le son'">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path v-if="sonActif" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path v-else d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -672,7 +673,6 @@
           var e = this.e;
           if (!e || !e.preneur || !this.enDonne) return this.enDonne ? 'Donne ' + e.donne + ' / ' + e.opts.donnes + (e.petitSecRedonne ? ' · petit sec : on a redonné' : '') : '';
           var t = NOMS_ENCHERE(e.contrat) + ' ' + (e.preneur === this.moiJ ? 'de toi' : de(e.preneur));
-          if (e.appel) t += ' · appelle ' + TA.nomCarte(e.appel);
           return t;
         },
         titreDonne: function() {
