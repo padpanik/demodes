@@ -684,13 +684,13 @@
             <template v-if="objetChoisiM">
               <div class="nom"><b>{{ CPM.nomObjet(objetChoisiM) }}</b><small>{{ aideChoisi }}</small></div>
               <button class="outil" @click="retourner" v-html="pivote(objetChoisiM) ? ico('pivoter', 18) + 'Pivoter' : ico('retourner', 18) + 'Retourner'"></button>
-              <button v-if="!objetChoisiM.a || CPM.enPot(objetChoisiM.a)" class="outil" :class="{ on: teintesOuvertes }" @click="teintesOuvertes = !teintesOuvertes" v-html="ico('teinte', 18) + 'Teinte'"></button>
+              <button v-if="!objetChoisiM.a || CPM.teinteDeco(objetChoisiM.a)" class="outil" :class="{ on: teintesOuvertes }" @click="teintesOuvertes = !teintesOuvertes" v-html="ico('teinte', 18) + 'Teinte'"></button>
               <button class="outil" @click="ranger" v-html="ico('ranger', 18) + 'Ranger'"></button>
             </template>
             <div v-else class="aide-m">Touche un objet de la pièce pour le déplacer, ou choisis-en un ci-dessous pour le poser.</div>
           </div>
           <div v-if="objetChoisiM && teintesOuvertes" class="nuancier-m">
-            <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ on: (objetChoisiM.t || (CPM.enPot(objetChoisiM.a) ? 'terracotta' : CPM.MEUBLES[objetChoisiM.m].t)) === t.id }" :style="{ background: t.c }" :title="t.nom" @click="teindre(t.id)"></button>
+            <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ on: (objetChoisiM.t || CPM.teinteDeco(objetChoisiM.a) || CPM.MEUBLES[objetChoisiM.m].t) === t.id }" :style="{ background: t.c }" :title="t.nom" @click="teindre(t.id)"></button>
           </div>
           <section class="panneau-m">
             <nav class="onglets-arr">

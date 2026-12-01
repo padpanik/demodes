@@ -1085,7 +1085,7 @@ var CPM = (function () {
     'val-lanterne': 'lanterne', 'val-banniere': 'drapeau', 'val-champi': 'champignon', 'val-hibou': 'hibou', 'val-lucioles': 'luciole', 'val-edelweiss': 'fleur', 'val-carte': 'carte',
     'fab-tabouret': 'tabouret', 'fab-bouquet': 'bouquet', 'fab-nichoir': 'nichoir', 'fab-statuette': 'statue', 'fab-muret': 'tulipe', 'fab-lampe': 'boule', 'fab-vitrine': 'cristal', 'fab-bassin': 'fontaine',
     cactus: 'cactus', tournesol: 'tournesol', pelote: 'pelote', os: 'os', livres: 'livres', radio: 'radio', bocal: 'bocal',
-    'boule-facettes': 'boulefacettes', poele: 'crepe', bouquet: 'bouquet', 'pot-or': 'trefle', 'nid-oeufs': 'nid', guitare: 'guitare', parasol: 'parasol', citrouille: 'citrouille', ballons: 'ballons', sapin: 'sapin',
+    'boule-facettes': 'boulefacettes', poele: 'crepe', bouquet: 'bouquet', 'pot-or': 'trefle', 'nid-oeufs': 'nid', guitare: 'guitare', parasol: 'parasol', citrouille: 'citrouille', ballons: 'ballons', sapin: 'sapin', bonhomme: 'bonhomme',
     coussin: 'coussin', panier: 'panier', niche: 'niche', chateau: 'chateau' };
   // Les décos lumineuses éclairent la nuit
   var DECO_LUMIERE = { 'val-lanterne': '#ffb347', 'val-champi': '#9ae6b4', 'val-lucioles': '#d8f56b', 'fab-lampe': '#c3a6ff', citrouille: '#ff922b', chandelier: '#ffc46b', 'boule-facettes': '#e5dbff' };
@@ -1142,10 +1142,42 @@ var CPM = (function () {
     }
     return s;
   }
+  // 4.78 (demandé par l'utilisateur) : le bonhomme de neige de Noël tient debout dans le jardin, sans socle ; l'écharpe prend la teinte choisie
+  function bonhommeNeige(k, echarpe) {
+    var c = k.P(0.5, 0.5, 0), x = c[0], y = c[1], B = '#fbfcfd', Bo = '#d9e3ee';
+    var boule = function (cy, r) {
+      return '<circle cx="' + n1(x) + '" cy="' + n1(y + cy) + '" r="' + r + '" fill="' + B + '" stroke="' + O + '" stroke-width="' + EP + '"/>' +
+        '<path d="M' + n1(x + r * 0.2) + ' ' + n1(y + cy + r * 0.98) + ' A' + r + ' ' + r + ' 0 0 0 ' + n1(x + r * 0.98) + ' ' + n1(y + cy - r * 0.2) + ' A' + n1(r * 1.1) + ' ' + n1(r * 1.1) + ' 0 0 1 ' + n1(x + r * 0.2) + ' ' + n1(y + cy + r * 0.98) + 'Z" fill="' + Bo + '"/>' +
+        '<ellipse cx="' + n1(x - r * 0.38) + '" cy="' + n1(y + cy - r * 0.42) + '" rx="' + n1(r * 0.28) + '" ry="' + n1(r * 0.18) + '" fill="#fff"/>';
+    };
+    var s = '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="17" ry="8.5" fill="#000" opacity="0.16"/><ellipse cx="' + n1(x) + '" cy="' + n1(y - 1) + '" rx="15" ry="6.5" fill="#eef4f9" stroke="' + O + '" stroke-width="1"/>';
+    // les bras en branches, derrière le corps
+    s += '<path d="M' + n1(x - 7) + ' ' + n1(y - 31) + ' l-11 -7 M' + n1(x - 14) + ' ' + n1(y - 35.5) + ' l-1 -4.5 M' + n1(x + 7) + ' ' + n1(y - 31) + ' l12 -5 M' + n1(x + 14) + ' ' + n1(y - 34) + ' l2.5 -4" stroke="' + O + '" stroke-width="3.2" stroke-linecap="round" fill="none"/>';
+    s += '<path d="M' + n1(x - 7) + ' ' + n1(y - 31) + ' l-11 -7 M' + n1(x - 14) + ' ' + n1(y - 35.5) + ' l-1 -4.5 M' + n1(x + 7) + ' ' + n1(y - 31) + ' l12 -5 M' + n1(x + 14) + ' ' + n1(y - 34) + ' l2.5 -4" stroke="#8a5a32" stroke-width="1.6" stroke-linecap="round" fill="none"/>';
+    s += boule(-12, 13) + boule(-31.5, 9.5) + boule(-46, 7.5);
+    // boutons de charbon
+    [-35, -29.5, -24].forEach(function (b) { s += '<circle cx="' + n1(x + 0.5) + '" cy="' + n1(y + b) + '" r="1.3" fill="' + O + '"/>'; });
+    // l'écharpe autour du cou, un pan qui pend
+    var e2 = nuance(echarpe, -0.2);
+    s += '<path d="M' + n1(x - 7.5) + ' ' + n1(y - 41) + ' Q' + n1(x) + ' ' + n1(y - 37) + ' ' + n1(x + 7.5) + ' ' + n1(y - 41) + ' L' + n1(x + 7.8) + ' ' + n1(y - 37.6) + ' Q' + n1(x) + ' ' + n1(y - 33.4) + ' ' + n1(x - 7.8) + ' ' + n1(y - 37.6) + 'Z" fill="' + echarpe + '" stroke="' + O + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    s += '<path d="M' + n1(x + 3.5) + ' ' + n1(y - 37) + ' l2.8 9.5 l-4.6 0.9 l-1.2 -9.6Z" fill="' + e2 + '" stroke="' + O + '" stroke-width="1.1" stroke-linejoin="round"/>';
+    s += '<path d="M' + n1(x + 2.2) + ' ' + n1(y - 28) + ' l0.6 2 M' + n1(x + 3.8) + ' ' + n1(y - 28.3) + ' l0.6 2 M' + n1(x + 5.3) + ' ' + n1(y - 28.6) + ' l0.6 2" stroke="' + O + '" stroke-width="0.8"/>';
+    // le visage : yeux de charbon, nez de carotte, sourire
+    s += '<circle cx="' + n1(x - 2.8) + '" cy="' + n1(y - 48) + '" r="1.2" fill="' + O + '"/><circle cx="' + n1(x + 2.6) + '" cy="' + n1(y - 48.3) + '" r="1.2" fill="' + O + '"/>';
+    s += '<path d="M' + n1(x) + ' ' + n1(y - 46.6) + ' l7.5 1.9 -7.4 1.1z" fill="#f76707" stroke="' + O + '" stroke-width="0.8" stroke-linejoin="round"/>';
+    [[-3.2, -42.6], [-1.6, -41.9], [0.2, -41.7], [2, -41.9]].forEach(function (q) { s += '<circle cx="' + n1(x + q[0]) + '" cy="' + n1(y + q[1]) + '" r="0.65" fill="' + O + '"/>'; });
+    // le chapeau haut de forme
+    s += '<ellipse cx="' + n1(x) + '" cy="' + n1(y - 52.5) + '" rx="8.5" ry="2.6" fill="#343a40" stroke="' + O + '" stroke-width="1.2"/>';
+    s += '<path d="M' + n1(x - 5.2) + ' ' + n1(y - 53) + ' V' + n1(y - 62) + ' A5.2 1.7 0 0 1 ' + n1(x + 5.2) + ' ' + n1(y - 62) + ' V' + n1(y - 53) + ' A5.2 1.7 0 0 1 ' + n1(x - 5.2) + ' ' + n1(y - 53) + 'Z" fill="#3f454b" stroke="' + O + '" stroke-width="1.2"/>';
+    s += '<path d="M' + n1(x - 5.2) + ' ' + n1(y - 55.5) + ' A5.2 1.7 0 0 0 ' + n1(x + 5.2) + ' ' + n1(y - 55.5) + ' V' + n1(y - 54) + ' A5.2 1.7 0 0 1 ' + n1(x - 5.2) + ' ' + n1(y - 54) + 'Z" fill="' + echarpe + '"/>';
+    s += '<ellipse cx="' + n1(x) + '" cy="' + n1(y - 62) + '" rx="5.2" ry="1.7" fill="#4b5157" stroke="' + O + '" stroke-width="1"/>';
+    return s;
+  }
   Object.assign(MEUBLES, {
     bibelot: { nom: 'Bibelot', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 1.1, t: 'sable', lieu: 'partout', usage: 'bibelot', deco: true,
       dessin: function (k, t, ob) {
         if (ob && PLANTES_POT[ob.a]) return plantePot(k, PLANTES_POT[ob.a], ob.t ? t : '#c9733f');   // le pot prend la teinte choisie
+        if (ob && ob.a === 'bonhomme') return bonhommeNeige(k, ob.t ? t : '#a8483a');
         var s = ombreSol(k, 0.26, 0.26, 0.48, 0.48), P = k.P;
         s += boite(k, 0.24, 0.24, 0, 0.52, 0.52, 0.08, nuance(t, -0.15), 1.5) + boite(k, 0.3, 0.3, 0.08, 0.4, 0.4, 0.34, t, 1.2) + boite(k, 0.26, 0.26, 0.42, 0.48, 0.48, 0.06, nuance(t, 0.1), 1.2);
         var h = P(0.5, 0.5, 0.48);
@@ -1529,6 +1561,8 @@ var CPM = (function () {
   var kit = {
     TW: TW, TH: TH, ZU: ZU, HAUTEUR: HAUTEUR, MEUBLES: MEUBLES, NUANCIER: NUANCIER, MOTIFS_MUR: MOTIFS_MUR, SOLS: SOLS,
     PIECES: PIECES, pieceDepart: pieceDepart, vaDans: vaDans, HABILLAGES: HABILLAGES, habGratuit: habGratuit, semaine: semaine, vitrine: vitrine, TOUJOURS: TOUJOURS, enPot: function (aid) { return !!PLANTES_POT[aid]; },
+    // Bibelots qu'on peut teindre et leur teinte de départ : le pot des plantes, l'écharpe du bonhomme de neige
+    teinteDeco: function (aid) { return PLANTES_POT[aid] ? 'terracotta' : aid === 'bonhomme' ? 'brique' : null; },
     PLINTHES: PLINTHES, AMBIANCES: AMBIANCES, VUES: VUES, vueOuverte: vueOuverte, vueFenetre: vueFenetre, habillage: habillage, saisonDe: saisonDe, tuileFinition: tuileFinition, tuileVue: tuileVue,
     proj: proj, versSol: versSol, versMur: versMur, nuance: nuance, teinte: teinte,
     emprise: emprise, sens: sens, tourner: tourner, placeLibre: placeLibre, caseOccupee: caseOccupee,

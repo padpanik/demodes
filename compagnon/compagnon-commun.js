@@ -161,6 +161,7 @@ var CP = (function () {
     { id: 'bonnet-noel', fete: 'noel', rayon: 'tete', slot: 'tete', nom: 'Bonnet de Père Noël', desc: 'Ho, ho, ho !', prix: 14, couleur: '#e03131' },
     { id: 'pull-noel', fete: 'noel', rayon: 'corps', slot: 'corps', nom: 'Pull de Noël', desc: 'Avec des flocons', prix: 22, couleur: '#c92a2a' },
     { id: 'sapin', fete: 'noel', rayon: 'deco', slot: 'fete-noel', nom: 'Sapin de Noël', desc: 'Avec ses boules et son étoile', prix: 20, ico: '🎄', place: true, pos: 'left:78%;bottom:58px', x: 86, taille: 56, phrase: 'Il est beau notre sapin ! 🎄' },
+    { id: 'bonhomme', fete: 'noel', rayon: 'deco', slot: 'fete-noel-bonhomme', nom: 'Bonhomme de neige', desc: 'Pour le jardin, avec son écharpe', prix: 16, ico: '⛄', place: true, pos: 'left:12%;bottom:40px', x: 14, taille: 48, phrase: 'Il a mon écharpe ! ⛄' },
     { id: 'buche', fete: 'noel', rayon: 'gourmand', nom: 'Bûche de Noël', desc: 'Au chocolat', prix: 8, ico: '🍰', conso: true, effets: { repas: 90, calin: 40 } }
   ];
   // ================== FÊTES DE L'ANNÉE : boutique de saison et petites touches dans la maison ==================

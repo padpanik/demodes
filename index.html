@@ -113,7 +113,9 @@
     .ami-l { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: #f6f8fa; }
     .ami-l.moi { background: #fff4e6; box-shadow: inset 0 0 0 1.5px #f3c48c; }
     .ami-av { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font-weight: 800; font-size: 1.1em; overflow: hidden; }
+    .ami-av.ami-jeu { background: #f3ede3; }
     .ami-av svg { width: 38px; height: 38px; }
+    .ami-av.ami-jeu svg { width: 26px; height: 26px; }
     .ami-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .ami-txt b { color: #1d2b36; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ami-txt small { color: #6b7a86; font-size: 0.8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -415,6 +417,7 @@
           <div class="seg-stats">
             <button :class="{ actif: amis.onglet === 'joueurs' }" @click="amis.onglet = 'joueurs'">Joueurs</button>
             <button :class="{ actif: amis.onglet === 'classements' }" @click="amis.onglet = 'classements'">Classements</button>
+            <button :class="{ actif: amis.onglet === 'parties' }" @click="amis.onglet = 'parties'">Parties</button>
           </div>
           <div v-if="amis.charge && !amisVue.liste.length" class="aide-partage" style="margin:10px 0">Lecture du registre…</div>
           <div v-if="amis.erreur" class="erreur-sv" style="margin:4px 0 8px">{{ amis.erreur }}</div>
@@ -426,6 +429,18 @@
                 <div class="ami-txt"><b>{{ f.pseudo }}<template v-if="f.moi"> (moi)</template></b><small v-if="f.ligne">{{ f.ligne }}</small><small>{{ f.vu }}</small></div>
                 <div class="ami-n"><b>{{ f.parties }}</b><small>partie{{ f.parties > 1 ? 's' : '' }}</small></div>
                 <a v-if="f.maison" class="ami-visite" :href="'compagnon/?j=' + encodeURIComponent(f.id)" title="Visiter sa maison" v-html="icoTrait('maison', 20)"></a>
+              </div>
+            </div>
+          </template>
+          <!-- Parties jouées par jeu, tous les joueurs du registre réunis -->
+          <template v-else-if="amis.onglet === 'parties'">
+            <div v-if="!amisVue.jeux.length" class="aide-partage" style="margin:10px 0">Pas encore de partie dans le registre.</div>
+            <div v-else class="aide-partage" style="margin:2px 0 6px">{{ amisVue.totalParties }} partie{{ amisVue.totalParties > 1 ? 's' : '' }} jouée{{ amisVue.totalParties > 1 ? 's' : '' }} par {{ amisVue.liste.length }} joueur{{ amisVue.liste.length > 1 ? 's' : '' }}</div>
+            <div class="liste-amis">
+              <div v-for="j in amisVue.jeux" :key="j.jeu" class="ami-l">
+                <span class="ami-av ami-jeu" v-html="icone24(j.jeu)"></span>
+                <div class="ami-txt"><b>{{ j.nom }}</b><small>{{ j.joueurs }} joueur{{ j.joueurs > 1 ? 's' : '' }}<template v-if="j.moi"> · dont {{ j.moi }} pour toi</template></small></div>
+                <div class="ami-n"><b>{{ j.n }}</b><small>partie{{ j.n > 1 ? 's' : '' }}</small></div>
               </div>
             </div>
           </template>
@@ -723,7 +738,7 @@
         // Fenêtre « Mes amis » : la liste des joueurs du registre et les classements, calculés sur le téléphone
         amisVue: function() {
           this.registreV;
-          var r = { liste: [], choix: [], cle: '', titre: '', classement: [] };
+          var r = { liste: [], choix: [], cle: '', titre: '', classement: [], jeux: [], totalParties: 0 };
           if (!this.amis || typeof Registre === 'undefined') return r;
           var moi = typeof Joueur !== 'undefined' ? Joueur.id : '', fiches = Registre.cache().fiches.slice();
           var noms = {}; this.jeux.forEach(j => { noms[j.id] = j.nom; }); noms.donjon = 'Donjon'; noms.expedition = 'Expédition';
@@ -734,6 +749,16 @@
             return Object.assign({ id: f.id, pseudo: f.pseudo, moi: f.id === moi, parties: total(f), maison: f.id !== moi && !!(cp && cp.e),
                                    ligne: cp && cp.n ? 'avec ' + cp.n : '', vu: vu }, this.avatarFiche(f));
           });
+          // Parties jouées par jeu, tous joueurs réunis (onglet Parties)
+          var parJeu = {};
+          fiches.forEach(f => Object.keys(f.scores || {}).forEach(k => {
+            var n = k.indexOf('p:') === 0 ? +f.scores[k].v || 0 : 0;
+            if (!n) return;
+            var id = k.slice(2), j = parJeu[id] = parJeu[id] || { jeu: id, nom: noms[id] || id, n: 0, joueurs: 0, moi: 0 };
+            j.n += n; j.joueurs++; if (f.id === moi) j.moi = n;
+            r.totalParties += n;
+          }));
+          r.jeux = Object.values(parJeu).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom));
           // Les classements possibles : un par record, puis les victoires par jeu
           var vus = {}, poids = {};
           fiches.forEach(f => Object.keys(f.scores || {}).forEach(k => { vus[k] = 1; poids[k] = (poids[k] || 0) + (+f.scores[k].v || 0); }));
