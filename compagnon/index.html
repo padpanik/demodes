@@ -1389,7 +1389,7 @@
           var r = this.ongletArr, p = this.pieceM, st = this.iso.stock, ici = this.pieceVueId, vu = {}, l = [];
           var ajoute = (cle, o) => {
             if (vu[cle]) return; vu[cle] = 1;
-            var m = CPM.MEUBLES[o.m]; if (!m || m.rayon !== r || !CPM.vaDans(o.m, p)) return;
+            var m = CPM.MEUBLES[o.m]; if (!m || m.rayon !== r || !CPM.vaDans(o.m, p, o.a)) return;
             var art = o.a ? CP.art(o.a) : null;
             l.push({ cle: cle, nom: CPM.nomObjet(o), rare: m.exclusif, souvenir: !!(art && art.souvenir), chez: m.chez === ici, vig: CPM.vignette(o.m, null, 64, o.a), stock: st[cle] || 0 });
           };
@@ -1488,7 +1488,7 @@
         'animal.possede': { deep: true, handler: function() { if (this.visite || !this.animal) return; var n = this.convertirDecos(); if (!n.length) return;
           // on montre la pièce où il vient d'être posé, et on la nomme (sinon on le cherchait dans la mauvaise pièce)
           var P = n[0].piece && CPM.PIECES.find(x => x.id === n[0].piece);
-          if (P) { this.voirPiece(P.id); this.dire(n[0].nom + ' : installé ' + ({ salon: 'au salon', cuisine: 'à la cuisine', chambre: 'dans la chambre', jeux: 'dans la salle de jeux', trophees: 'dans la salle des trophées', jardin: 'au jardin' }[P.id] || '')); } else this.dire(n[0].nom + ' : dans ta malle'); } }
+          if (P) { this.voirPiece(P.id); this.dire(n[0].nom + ' : installé ' + ({ salon: 'au salon', cuisine: 'à la cuisine', chambre: 'dans la chambre', jeux: 'dans la salle de jeux', trophees: 'dans la salle des trophées', jardin: 'au jardin' }[P.id] || '')); } else this.dire(n[0].nom + (n[0].dehors ? ' : dans ta malle, il attend un jardin' : ' : dans ta malle')); } }
       },
       created: function() {
         if (this.fete) this.rayon = 'saison';
@@ -1998,7 +1998,7 @@
         // Poser un objet à la première place libre, en partant du milieu de la pièce (false : pas de place)
         poserAuMieux: function(p, o) {
           var m = CPM.MEUBLES[o.m], places = [];
-          if (!m || !CPM.vaDans(o.m, p)) return false;
+          if (!m || !CPM.vaDans(o.m, p, o.a)) return false;
           if (m.plan === 'mur') {
             for (var w = 0; w < 2; w++) for (var c = 0; c < (w ? p.p : p.l); c++) places.push(Object.assign({}, o, { o: w, i: w ? 0 : c, j: w ? c : 0, z: m.z || 1.2 }));
           } else {
@@ -2022,7 +2022,20 @@
         // de neige posé tout seul derrière un meuble est remis là où on le voit ; le bonhomme va au jardin s'il est ouvert
         ressortirNoel: function() {
           var iso = this.iso;
-          if (iso.noel481) return;
+          // 4.82 : à chaque chargement, une déco qui ne va que dehors (le bonhomme de neige) et se trouve à l'intérieur
+          // part au jardin s'il est construit, sinon dans la malle
+          Object.keys(iso.pieces).forEach(id => {
+            var p = iso.pieces[id];
+            if (p.exterieur || CPM.PIECES.some(x => x.id === id && x.exterieur)) return;
+            p.objets.slice().forEach(ob => {
+              if (ob.m !== 'bibelot' || CPM.vaDans(ob.m, p, ob.a)) return;
+              p.objets.splice(p.objets.indexOf(ob), 1);
+              var o = { m: 'bibelot', a: ob.a }; if (ob.t) o.t = ob.t;
+              if (this.aBloc('jardin') && iso.pieces.jardin && this.poserAuMieux(iso.pieces.jardin, o)) return;
+              var c = this.cleStock(o); this.$set(iso.stock, c, (iso.stock[c] || 0) + 1);
+            });
+          });
+          if (iso.noel481) { this.sauverIso(); return; }
           this.$set(iso, 'noel481', true);
           Object.keys(iso.pieces).forEach(id => {
             var p = iso.pieces[id];
@@ -2056,7 +2069,7 @@
               if (id && iso.pieces[id] && this.poserAuMieux(iso.pieces[id], o)) { nouveaux.push({ nom: CPM.nomObjet(o), piece: id }); continue; }
               var c = this.cleStock(o);
               this.$set(iso.stock, c, (iso.stock[c] || 0) + 1);
-              nouveaux.push({ nom: CPM.nomObjet(o), piece: null });
+              nouveaux.push({ nom: CPM.nomObjet(o), piece: null, dehors: !CPM.vaDans(o.m, iso.pieces.salon || {}, o.a) });
             }
           });
           if (nouveaux.length) this.sauverIso();

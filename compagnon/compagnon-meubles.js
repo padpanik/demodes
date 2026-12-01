@@ -826,8 +826,11 @@ var CPM = (function () {
   });
   MEUBLES.plante.lieu = 'partout'; MEUBLES.pouf.lieu = 'partout';
   // Un meuble va-t-il dans cette pièce ? (le jardin n'a ni mur ni plafond)
-  function vaDans(mid, piece) {
+  // aid : l'article d'une déco (bibelot) ; le bonhomme de neige ne va que dehors (4.82, demandé par l'utilisateur)
+  var DEHORS_SEUL = { bonhomme: true };
+  function vaDans(mid, piece, aid) {
     var m = MEUBLES[mid]; if (!m) return false;
+    if (aid && DEHORS_SEUL[aid]) return !!(piece && piece.exterieur);
     if (piece && piece.exterieur) return m.plan === 'sol' && (m.lieu === 'dehors' || m.lieu === 'partout');
     return m.lieu !== 'dehors';
   }
