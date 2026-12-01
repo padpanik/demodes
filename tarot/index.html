@@ -355,9 +355,9 @@
         <div class="ta-rail"><div class="ta-feutre"><div class="ta-marque serif-ta">DÉSDALE<small>TAROT</small></div></div></div>
 
         <!-- Au centre : le chien, l'annonce du moment -->
-        <div class="ta-centre">
+        <div class="ta-centre" :style="e.phase === 'ecart' ? { top: '33%' } : null">
           <template v-if="e.phase === 'ecart' && e.chien.length">
-            <div class="ta-annonce">Le chien<small>{{ e.preneur === moiJ ? 'Il est dans ta main : fais ton écart' : court(e.preneur) + ' le prend et fait son écart' }}</small></div>
+            <div class="ta-annonce">Le chien<small>{{ pause ? (e.preneur === moiJ ? 'Il va dans ta main' : 'Pour ' + court(e.preneur)) : e.preneur === moiJ ? 'Il est dans ta main : fais ton écart' : court(e.preneur) + ' le prend et fait son écart' }}</small></div>
             <div class="ta-chien"><span v-for="c in e.chien" :key="c" v-html="svgCarte(c)"></span></div>
           </template>
           <div v-else-if="annonceCentre" class="ta-annonce" :key="annonceCentre.cle">{{ annonceCentre.titre }}<small v-if="annonceCentre.sous">{{ annonceCentre.sous }}</small>
@@ -366,7 +366,7 @@
         </div>
 
         <!-- Les cartes posées devant chacun -->
-        <div v-for="p in pliAff" :key="'p' + p.j + p.c" class="ta-pose" :class="{ arrive: !p.fini, gagne: p.gagne }" :style="{ left: placeCarte(p.j).x + '%', top: placeCarte(p.j).y + '%' }" v-html="svgCarte(p.c)"></div>
+        <div v-for="p in pliAff" :key="'p' + p.j + p.c" class="ta-pose" :class="{ arrive: !p.fini, gagne: p.gagne }" :style="{ left: placeCarte(p.j).x + '%', top: 'calc(' + placeCarte(p.j).y + '% + ' + (placeCarte(p.j).dy || 0) + 'px)' }" v-html="svgCarte(p.c)"></div>
 
         <!-- Les sièges, dans l'ordre du jeu (vers la droite) -->
         <div v-if="donneurPos" class="ta-donneur" :style="{ left: donneurPos.x + '%', top: donneurPos.y + '%' }" title="Donneur">D</div>
@@ -556,7 +556,7 @@
         joueurDuTour: function() { return this.e ? this.e.joueurs[this.e.tour] : ''; },
         monTour: function() { return this.enDonne && !this.e.pause && this.joueurDuTour === this.moiJ && (this.solo || this.connexion === 'ok'); },
         // Pause après un pli : chacun dit « Prêt »
-        pause: function() { return !!(this.e && this.e.pause && this.e.phase === 'jeu'); },
+        pause: function() { return !!(this.e && this.e.pause && (this.e.phase === 'jeu' || this.e.phase === 'ecart')); },
         jeSuisPret: function() { return !this.pause || !!this.e.prets[this.moiJ] || (this.e.humains || []).indexOf(this.moiJ) < 0; },
         attendus: function() { var e = this.e; return this.pause ? (e.humains || []).filter(h => !e.prets[h]) : []; },
         gagnantPli: function() { var d = this.e && this.e.plis[this.e.plis.length - 1]; return d ? d.gagnant : ''; },
@@ -659,6 +659,7 @@
           if (e.phase === 'finDonne') return 'Donne ' + e.donne + ' / ' + e.opts.donnes + ' terminée';
           if (e.phase === 'finPartie') return 'Partie terminée';
           var j = this.joueurDuTour, moi = this.monTour;
+          if (this.pause && e.phase === 'ecart') return this.jeSuisPret ? 'On attend les autres…' : 'Regarde le chien, puis touche « Prêt ».';
           var qui = estOrdi(j) ? j + ' réfléchit…' : this.estPresent(j) ? 'Au tour de ' + j + '…' : 'Au tour de ' + j + ' (absent)…';
           if (e.phase === 'encheres') return moi ? 'À toi de parler.' : qui;
           if (e.phase === 'appel') return moi ? 'Appelle un roi.' : j + ' appelle un roi…';
@@ -737,7 +738,7 @@
         },
         petitSymbole: function(c) { var s = TA.couleur(c); return '<svg viewBox="-9 -9 18 18" width="14" height="14" style="vertical-align:-2px">' + TC.symbole(s, 0, 0, 1) + '</svg>'; },
         nomFigure: function(c) { var r = TA.rang(c); return { 14: 'Roi', 13: 'Dame', 12: 'Cavalier', 11: 'Valet' }[r]; },
-        placeCarte: function(j) { var p = this.places[j]; return p ? { x: p.cx, y: p.cy } : CENTRE; },
+        placeCarte: function(j) { var p = this.places[j]; return p ? { x: p.cx, y: p.cy, dy: j === this.moiJ ? -2 : 0 } : CENTRE; },
         ouvrirChat: function() { if (window.SalonGlobal && SalonGlobal.ouvrir) SalonGlobal.ouvrir(); },
         monCompagnon: function() { var a = lireStockage('compagnon-animal'); return a && a.espece ? { e: a.espece, c: a.couleur, p: a.porte || {} } : null; },
         teinte: function(nom) {

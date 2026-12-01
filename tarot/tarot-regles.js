@@ -147,6 +147,8 @@ var TA = (function () {
       e.chienVu = true;
       e.mains[e.preneur] = trier(e.mains[e.preneur].concat(e.chien));
       e.phase = 'ecart'; e.tour = idx(e, e.preneur);
+      // Le temps de regarder le chien (4.71, demandé par l'utilisateur) : chacun dit « Prêt » avant l'écart
+      if (e.humains && e.humains.length) { e.pause = true; e.prets = {}; }
     } else if (e.opts.chelem) {
       e.phase = 'annonce'; e.tour = idx(e, e.preneur);
     } else commencerJeu(e);
