@@ -682,11 +682,17 @@ var SalonGlobal = (function () {
     return l;
   }
   // Une émotion : envoyée à chacun du salon (par l'hôte du salon global), et montrée ici aussi (pas plus d'une toutes les 1,5 s)
+  // Dans la Vallée (et son quartier), pas de salon de jeu : l'émotion part aux amis qui sont dans la Vallée, et on peut toujours en lancer
+  function destinatairesEmote() {
+    if (ou().salon) return membresDuSalon().filter(m => !m.moi);
+    if (jeu === 'vallee') return listeMembres().filter(dansVallee);
+    return [];
+  }
   function emote(e) {
     var t = Date.now();
     if (t - dernierEmote < ATTENTE_EMOTE) return false;
     dernierEmote = t;
-    membresDuSalon().forEach(m => { if (!m.moi) envoyerA(m.id, { type: 'EMOTE', e: e }); });
+    destinatairesEmote().forEach(m => envoyerA(m.id, { type: 'EMOTE', e: e }));
     signalerEmote(monId(), e);
     return true;
   }
@@ -701,13 +707,15 @@ var SalonGlobal = (function () {
     fond.addEventListener('click', () => { if (Date.now() - ouvertA > 300) fermerMenu(); });
     var m = el.menu = document.createElement('div');
     m.id = 'sg-menu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Émotions et chat');
-    var autres = membresDuSalon().filter(x => !x.moi), nl = nonLus();
+    var autres = destinatairesEmote(), nl = nonLus(), vallee = jeu === 'vallee' && !ou().salon;
     var noms = autres.map(x => esc(x.pseudo));
-    var pour = !ou().salon ? 'Elles partent aux joueurs de ta partie : entre dans un salon de jeu.'
+    var permis = vallee || autres.length > 0;   // dans la Vallée, toujours (on se voit soi-même)
+    var pour = vallee && !autres.length ? 'Personne d\'autre dans la Vallée pour l\'instant.'
+      : !ou().salon && !vallee ? 'Elles partent aux joueurs de ta partie : entre dans un salon de jeu.'
       : !autres.length ? 'Personne d\'autre dans ton salon pour l\'instant.'
       : 'Pour ' + (noms.length > 3 ? noms.slice(0, 3).join(', ') + ' et ' + (noms.length - 3) + ' autre' + (noms.length > 4 ? 's' : '') : noms.length > 1 ? noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1] : noms[0]);
     m.innerHTML = '<div class="sg-m-titre">Lancer une émotion</div><div class="sg-m-pour">' + pour + '</div>' +
-      '<div class="sg-m-emos">' + ORDRE_EMOTES.map(k => '<button data-k="' + k + '"' + (autres.length ? '' : ' disabled') + '><span>' + EMOTES[k].ico + '</span><small>' + esc(EMOTES[k].txt) + '</small></button>').join('') + '</div>' +
+      '<div class="sg-m-emos">' + ORDRE_EMOTES.map(k => '<button data-k="' + k + '"' + (permis ? '' : ' disabled') + '><span>' + EMOTES[k].ico + '</span><small>' + esc(EMOTES[k].txt) + '</small></button>').join('') + '</div>' +
       '<button class="sg-m-chat">💬 Ouvrir le chat' + (nl ? '<i>' + (nl > 9 ? '9+' : nl) + '</i>' : '') + '</button>';
     m.querySelectorAll('.sg-m-emos button').forEach(b => b.addEventListener('click', () => { fermerMenu(); emote(+b.dataset.k); }));
     m.querySelector('.sg-m-chat').addEventListener('click', () => { fermerMenu(); ouvrir_panneau(ongletChat()); });
@@ -722,11 +730,12 @@ var SalonGlobal = (function () {
     el.menu = el.menuFond = null;
   }
   // Une émotion arrive (la mienne ou celle d'un ami) : elle s'envole sur l'écran, avec le nom de qui l'envoie.
-  // Pas sur les pages qui la montrent elles-mêmes : la Vallée (au-dessus des personnages) et les jeux avec <compagnons-jeu> (au-dessus du compagnon).
+  // Pas sur les pages qui la montrent elles-mêmes : la carte de la Vallée (au-dessus des personnages, body.vl-page) et les jeux avec
+  // <compagnons-jeu> (au-dessus du compagnon). Le quartier des amis, lui, la montre comme les autres pages.
   var volsEnCours = 0;
   function montrerEmote(id, k) {
     var e = EMOTES[k];
-    if (!e || !document.body || jeu === 'vallee' || document.querySelector('.cpj')) return;
+    if (!e || !document.body || document.body.classList.contains('vl-page') || document.querySelector('.cpj')) return;
     if (volsEnCours >= 6) return;
     var moi = id === monId(), qui = moi ? 'Toi' : ((membres[id] && membres[id].pseudo) || 'Un ami');
     var v = document.createElement('div');
