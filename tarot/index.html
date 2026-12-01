@@ -101,8 +101,10 @@
     .ta-montre { background: rgba(20,8,12,0.85); border: 1px solid rgba(255,215,120,0.45); border-radius: 12px; padding: 4px 6px 6px; margin: 0 0 5px; text-align: center; }
     .ta-montre b { display: block; color: #ffe39a; font-size: 0.82em; margin-bottom: 3px; }
     .ta-montre .cartes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; line-height: 0; }
-    .ta-montre .cartes span { width: 30px; }
-    .ta-montre .cartes svg { width: 100%; height: auto; }
+    /* Les atouts montrés : leur valeur en grand sur une tuile bleu nuit (4.68, demandé par l'utilisateur) */
+    .ta-montre .cartes { gap: 3px; }
+    .ta-montre .at { min-width: 28px; height: 36px; box-sizing: border-box; padding: 0 3px; border-radius: 6px; background: #22386e; box-shadow: inset 0 0 0 1.5px #c79a3a, 0 2px 4px rgba(0,0,0,0.4);
+                     color: #ffd978; font-size: 19px; font-weight: 700; line-height: 36px; text-align: center; }
     .ta-mini { display: flex; gap: 1px; justify-content: center; margin-top: 3px; line-height: 0; }
     .ta-mini span { width: 17px; }
     .ta-mini svg { width: 100%; height: auto; }
@@ -401,7 +403,7 @@
 
       <!-- Le bas : ma main et ce que je peux faire -->
       <div class="ta-bas" v-if="enDonne">
-        <div class="ta-montre" v-for="m in montres" :key="m.cle"><b>{{ m.titre }}</b><div class="cartes"><span v-for="c in m.cartes" :key="c" v-html="svgCarte(c)"></span></div></div>
+        <div class="ta-montre" v-for="m in montres" :key="m.cle"><b>{{ m.titre }}</b><div class="cartes"><span v-for="c in m.cartes" :key="c" class="at serif-ta" :title="nomCarte(c)">{{ c === 'E' ? '★' : c.slice(1) }}</span></div></div>
         <div class="ta-statut" :class="{ moi: monTour || (pause && !jeSuisPret) }">{{ statut }}</div>
         <template v-if="estJoueur && maMain.length">
           <div class="main-ta" ref="main" :style="{ height: hauteurMain + 'px' }">

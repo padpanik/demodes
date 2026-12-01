@@ -34,7 +34,7 @@
   dès que tous les joueurs **connectés** sont prêts (`{ type: 'pret', tous: true }`, les absents ne bloquent pas). Sans humain (simulations), pas de pause.
   Tapis passé de 232 à 270 px de haut (les cartes touchaient le bord). 4.65 : une partie commencée avant (solo, ou salon restauré chez l'hôte) reçoit aussi `humains`.
 - **4.67 (demandé par l'utilisateur)** : poignées et atouts écartés en grand dans une bande au-dessus de ma main (`montres`, pendant les deux premiers plis,
-  cartes de 30 px) ; symbole de couleur plus gros dans l'index (0,62) et sous les figures (0,88) pour distinguer pique / trèfle et cœur / carreau.
+  4.68 : chaque atout montré en tuile bleu nuit avec sa valeur en grand, 10 par ligne) ; symbole de couleur plus gros dans l'index (0,62) et sous les figures (0,88) pour distinguer pique / trèfle et cœur / carreau.
 - **Cartes** : atouts sur fond bleu nuit à filet et chiffres dorés (4.66, demandé par l'utilisateur pour les distinguer ; pas de dégradé à identifiant dans les SVG, ils disparaissaient), couleurs au dessin classique, honneurs en médaillon (couronne, diadème, cheval, toque à plume) avec ruban, atouts dans une arche :
   1 le Petit (renardeau), 2 la Plume, 3 le Dé, 4 la Lanterne, 5 la Clé, 6 la Boussole, 7 le Pont, 8 la Maison, 9 l'Arbre, 10 la Faille, 11 le Coffre,
   12 l'Épée, 13 la Lune, 14 le Moulin, 15 le Dragon, 16 la Tour, 17 l'Étoile, 18 le Navire, 19 le Soleil, 20 la Couronne, 21 le Monde, Excuse le Vagabond.
