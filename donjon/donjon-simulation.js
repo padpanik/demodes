@@ -10,6 +10,14 @@
 var DJ = require('./donjon-regles.js');
 var D = DJ.D;
 var ARG_LIEUX = (process.argv.find(x => /^lieux=/.test(x)) || '').slice(6);
+// Essais de cartes (Pacte de sang) : « depart=pacte » (ou « depart=pacte,souffle2 ») ajoute ces cartes au paquet de départ ;
+// « pacte=4 » change les PV qu'il coûte (carte de base), pour mesurer le bon prix ; « sans=pacte » retire la carte des butins et boutiques.
+var ARG_DEPART = ((process.argv.find(x => /^depart=/.test(x)) || '').slice(7)).split(',').filter(x => x);
+var ARG_PACTE = +((process.argv.find(x => /^pacte=/.test(x)) || '').slice(6));
+if (ARG_PACTE) D.CARTES.pacte.fx[0].perte = ARG_PACTE;
+var ARG_SANS = ((process.argv.find(x => /^sans=/.test(x)) || '').slice(5)).split(',').filter(x => x);
+ARG_SANS.forEach(id => { delete D.CARTES[id]; });
+var PACTE = { joues: 0, pv: 0 };   // compteur : combien de fois le Pacte a été joué et combien de PV il a coûté
 var LIEUX_FORCES = ARG_LIEUX === 'origine' ? D.ETAGES.map(E => E.id) : ARG_LIEUX ? ARG_LIEUX.split(',').map(x => x === '-' ? null : x) : null;
 
 // ---------- Un tour de combat ----------
@@ -27,6 +35,13 @@ function valeurCarte(e, p, id, ms, besoin) {
   if (k.type === 'pouvoir') return p.tourCombat <= 2 ? 30 : 8;
   var spores = DJ.regleLieu(e);
   if (k.finMain) return 4;   // malédiction qu'on peut payer pour s'en débarrasser : quand il reste de l'énergie
+  // Pacte de sang : seulement si ce que les ⚡ de plus permettent de jouer vaut plus que les PV payés (ARG_GAIN = valeur d'1 PV),
+  // et si on peut se le permettre ; alors on le joue avant le reste du tour
+  var perte = k.fx.reduce((t, f) => t + (f.perte || 0), 0);
+  if (perte) {
+    if (p.pv - perte < Math.max(p.pvMax * 0.35, besoin + 8)) return -1;
+    return gainEnergie(e, p, id, ms, besoin, k.fx.reduce((t, f) => t + (f.energie || 0), 0)) >= ARG_GAIN * perte ? 1000 : -1;
+  }
   k.fx.forEach(f => {
     if (f.deg !== undefined) v += f.deg * (f.x || 1) * (f.tous ? ms.length : 1) + (p.etats.force || 0) * (f.x || 1);
     if (f.armure) v += Math.min(f.armure, Math.max(0, besoin)) * 1.3 + 0.5 + (spores && spores.poison && !p.armure ? 2.5 : 0);   // Spores : un peu d'armure évite le poison
@@ -52,6 +67,16 @@ function valeurCarte(e, p, id, ms, besoin) {
     if (f.special === 'invoque') v += f.inv === 'golem' ? f.n * 0.8 : f.n * (f.x || 3) * 0.8;
   });
   return v / Math.max(0.6, cout);
+}
+// Pacte de sang : valeur des cartes de la main jouables avec n ⚡ de plus (choix glouton par valeur), moins celle jouable sans
+var ARG_GAIN = +((process.argv.find(x => /^gain=/.test(x)) || '').slice(5)) || 4;
+function gainEnergie(e, p, id, ms, besoin, n) {
+  var en = p.energie; p.energie = 99;
+  var l = p.main.filter(x => x !== id).map(x => { var k = DJ.carte(x), c = DJ.cout(e, p, x); return { c: c, v: k.fx.some(f => f.perte) ? -1 : valeurCarte(e, p, x, ms, besoin) * Math.max(0.6, c) }; })
+    .filter(x => x.v > 0).sort((a, b) => b.v / Math.max(0.5, b.c) - a.v / Math.max(0.5, a.c));
+  p.energie = en;
+  function total(budget) { var t = 0; l.forEach(x => { if (x.c <= budget) { budget -= x.c; t += x.v; } }); return t; }
+  return total(en + n) - total(en);
 }
 // Le monstre le plus menaçant ce tour (pour Assommer) : dégâts annoncés sur le groupe, ou renforts appelés
 function menaceMax(e, p, ms) {
@@ -86,7 +111,9 @@ function jouerTour(e, p, h) {
     p.main.forEach((id, i) => { var v = valeurCarte(e, p, id, ms, besoin); if (v > best) { best = v; bi = i; } });
     if (bi < 0 || best <= 0) break;
     var k = DJ.carte(p.main[bi]), cible = k.cible === 'monstre' ? (k.fx.some(f => f.special === 'assommer') ? menaceMax(e, p, ms).m : cibleAttaque(ms, k)).id : null;
+    var pvAvant = p.pv;
     if (DJ.jouerCarte(e, p.nom, bi, cible, h)) break;
+    if (k.base === 'pacte') { PACTE.joues++; PACTE.pv += pvAvant - p.pv; }
   }
   // Marque-page : garder la meilleure carte qui reste
   if (e.combats[p.salle] && !p.fantome && p.main.length && (p.reliques || []).indexOf('marquepage') >= 0) {
@@ -172,6 +199,7 @@ function partie(classe, graine, peril, nb, diff, av, risque, faille) {   // fail
   var avs = {}; if (av) Object.keys(js).forEach(n => { avs[n] = av; });
   var e = DJ.nouvelle(graine, js, 'sim' + graine, { peril: peril, difficulte: diff || 'heroique', avantages: avs, lieux: LIEUX_FORCES, faille: faille });
   var ps = Object.keys(e.joueurs).map(n => e.joueurs[n]), p = ps[0], combats = 0;
+  if (ARG_DEPART.length) ps.forEach(q => { q.paquet = q.paquet.concat(ARG_DEPART); });
   var resultat = (g, mort) => ({ joueur: p, gagne: g, etage: e.etage, combats: combats, pv: ps.reduce((t, q) => t + (q.fantome ? 0 : q.pv), 0) / nb, paquet: p.paquet.length, mort: mort });
   var RISQUE = { defi: 1, tresor: 1, maudit: 1 };
   function combattre(S) {
@@ -289,5 +317,6 @@ if (require.main === module && process.argv[2] === 'semaine') {
     }
     console.log(cl.padEnd(7), 'gagnées', (100 * g / n).toFixed(0) + ' %', '| mortes aux étages 1/2/3 :', et.slice(1).join('/'), '| où :', JSON.stringify(morts), '| PV restants', g ? Math.round(pv / g) : '-');
   });
+  if (PACTE.joues) console.log('Pacte de sang : joué', (PACTE.joues / (5 * n)).toFixed(1), 'fois par donjon,', (PACTE.pv / (5 * n)).toFixed(1), 'PV payés par donjon');
 }
 module.exports = { semaine: semaine, partie: partie, jouerTour: jouerTour, gererMenus: gererMenus };

@@ -80,6 +80,7 @@ var DJ = (function () {
     if (f.armure) return '+' + f.armure + ' armure';
     if (f.pioche) return 'Pioche ' + f.pioche;
     if (f.energie) return '+' + f.energie + ' ⚡';
+    if (f.perte) return 'Perds ' + f.perte + ' PV';
     if (f.etat) return NOM_ETAT(f.etat) + ' ' + f.n + tous;
     if (f.buff) return ETATS[f.buff] ? ETATS[f.buff].texte.replace('{n}', f.n).replace(' tour·s', '') : f.buff;
     if (f.soin) return 'Soigne ' + f.soin + ' PV';
@@ -1324,6 +1325,8 @@ var DJ = (function () {
         qui.armure += n; fx(e, c, qui.nom, '+' + n + ' 🛡️', 'bouclier');
       } else if (f.pioche) { piocher(e, p, f.pioche, h); noter(nomCp(p), '🃏+' + f.pioche, 'etat'); }
       else if (f.energie) { p.energie += f.energie; noter(nomCp(p), '⚡+' + f.energie, 'etat'); }
+      // Pacte de sang : perte de PV payée par le joueur (ni armure, ni golem, jamais jusqu'au KO ; « sang » : pas de vibration de coup reçu)
+      else if (f.perte) { var pp = Math.min(f.perte, p.pv - 1); if (pp > 0) { p.pv -= pp; fx(e, c, p.nom, '−' + pp + ' 🩸', 'sang'); } }
       else if (f.etat) {
         (f.tous ? ms() : [cible].filter(m => m && !m.paquet && e.ennemis.indexOf(m) >= 0)).forEach(m => {
           var n = f.n + (f.etat === 'brule' && p.etats.foyer ? p.etats.foyer : 0);
@@ -1377,6 +1380,11 @@ var DJ = (function () {
 
   // Un joueur joue la carte n° i de sa main (effet immédiat)
   // Coût d'une carte pour ce joueur maintenant (3.64) : la règle « Savoir » (Bibliothèque interdite) rend gratuite la 3e carte du tour
+  // Une carte qui coûte des PV (Pacte de sang) ne se joue pas si elle laisserait à 0 PV
+  function manquePv(p, id) {
+    var k = typeof id === 'string' ? carte(id) : id, n = k ? k.fx.reduce((t, f) => t + (f.perte || 0), 0) : 0;
+    return !!(n && p && p.pv <= n);
+  }
   function coutCarte(e, p, id) {
     var k = typeof id === 'string' ? carte(id) : id;
     if (!k || k.cout === null || k.cout === undefined) return k ? k.cout : null;
@@ -1401,6 +1409,7 @@ var DJ = (function () {
     if (k.injouable) return 'Cette carte ne se joue pas';
     var cout = coutCarte(e, p, k);
     if (cout > p.energie) return 'Pas assez d\'énergie';
+    if (manquePv(p, k)) return 'Pas assez de PV';
     var cible = null, ms = monstresDe(e, c);
     if (k.cible === 'monstre') {
       cible = ms.find(m => m.id === cibleId) || (ms.length === 1 ? ms[0] : null);
@@ -1756,7 +1765,7 @@ var DJ = (function () {
 
   return { W: W, H: H, GX: GX, GY: GY, PAS: PAS, DX: DX, PORTE: PORTE, MARCHABLE: MARCHABLE, POUVOIRS: POUVOIRS, ESPECES: ESPECES, MONSTRES: MONSTRES,
            D: D, NB_ETAGES: NB_ETAGES, nettoyerAvantages: nettoyerAvantages, heroSemaine: heroSemaine, reliquesParDefaut: reliquesParDefaut, paquetDepart: paquetDepart, carte: carte, ameliorable: ameliorable, prixRetrait: prixRetrait, soinFeu: soinFeu,
-           pouvoirDe: pouvoirDe, carrefour: carrefour, cout: coutCarte, hasard: hasard, generer: generer, lieu: lieuDe, regleLieu: regleLieu, tirerLieux: tirerLieux, nouvelle: nouvelle, ajouterJoueur: ajouterJoueur, entree: entree,
+           pouvoirDe: pouvoirDe, carrefour: carrefour, cout: coutCarte, manquePv: manquePv, hasard: hasard, generer: generer, lieu: lieuDe, regleLieu: regleLieu, tirerLieux: tirerLieux, nouvelle: nouvelle, ajouterJoueur: ajouterJoueur, entree: entree,
            jouerCarte: jouerCarte, finTour: finTour, marquer: marquer, utiliserFiole: utiliserFiole, jeterFiole: jeterFiole, choisir: choisir, demarrerCombat: demarrerCombat,
            interagir: interagir, ouvrirCoffre: ouvrirCoffre, ouvrirTresor: ouvrirTresor, decouvrir: decouvrir, tourMonstres: tourMonstres, etageSuivant: etageSuivant, tirerCartes: tirerCartes, donnerRelique: donnerRelique,
            degatsIntention: degatsIntention, degatsCarte: degatsCarte, calculer: calculer, tirerRares: tirerRares, fxMuri: fxMuri, genererSanctuaire: genererSanctuaire,

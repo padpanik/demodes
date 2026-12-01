@@ -66,7 +66,7 @@ var DJD = (function () {
   // ---------- Cartes ----------
   // type : attaque | defense | competence | pouvoir | malediction ; rar : base | c (commune) | u (peu commune) | r (rare) | x (malédiction)
   // cible : monstre (un monstre), tous (tous les monstres), soi, joueur (toi ou un ami)
-  // fx : effets dans l'ordre. deg (n, x coups, tous), armure, pioche, energie, etat (e, n, tous : sur les monstres),
+  // fx : effets dans l'ordre. deg (n, x coups, tous), armure, pioche, energie, perte (PV perdus par le joueur, sans passer par l'armure), etat (e, n, tous : sur les monstres),
   //      buff (e, n : sur soi), soin, special (code du moteur). plus : ce qui change sur la carte améliorée (nom+).
   // epuise : la carte quitte le combat une fois jouée.
   function k(id, nom, ico, type, cl, rar, cout, cible, fx, plus, autres) {
@@ -94,6 +94,8 @@ var DJD = (function () {
     k('prevoyance', 'Prévoyance', '📌', 'competence', null, 'u', 1, 'soi', [{ special: 'prevoyance' }], { cout: 0 }, { texte: 'À la fin du tour, tu gardes ta main pour le tour suivant' }),
     k('trefle', 'Trèfle', '🍀', 'competence', null, 'u', 1, 'joueur', [{ soin: 6 }], { fx: [{ soin: 9 }] }, { epuise: true }),
     k('souffle2', 'Second souffle', '🌬️', 'competence', null, 'u', 0, 'soi', [{ energie: 1 }, { pioche: 1 }], { fx: [{ energie: 2 }, { pioche: 1 }] }, { epuise: true }),
+    // 4.xx (idée de l'utilisateur, d'après Mini Rogue : payer de sa vie pour forcer le sort) : perte de PV, pas des dégâts (l'armure n'y fait rien)
+    k('pacte', 'Pacte de sang', '🩸', 'competence', null, 'c', 0, 'soi', [{ perte: 3 }, { energie: 2 }], { fx: [{ perte: 2 }, { energie: 2 }] }),
     k('inspiration', 'Inspiration', '💡', 'competence', null, 'r', 1, 'soi', [{ pioche: 3 }], { cout: 0 }),
     k('heroique', 'Coup héroïque', '🌟', 'attaque', null, 'r', 2, 'monstre', [{ deg: 10 }, { buff: 'force', n: 1 }, { pioche: 1 }], { fx: [{ deg: 14 }, { buff: 'force', n: 2 }, { pioche: 1 }] }),
 

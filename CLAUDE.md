@@ -114,7 +114,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - **Poker** (`notes/poker.md`) : Texas Hold'em d'abord (une règle = une entrée de `PK.VARIANTES`), tournoi gratuit ou en ⭐, cash game en poussières.
 - **Lettres croisées** (`notes/lettres.md`), **7 piliers** (`notes/piliers.md`), **Expédition** (`notes/expedition.md`).
 - **Donjon des compagnons** (`notes/donjon.md`) : donjon à cartes en solo, lieux à règle propre. **Après toute retouche de chiffres :
-  `node donjon/donjon-simulation.js 200 0`.** Idées en attente : `claude/carnet-desdale.md` (projet claude.ai).
+  `node donjon/donjon-simulation.js 200 0`.** Essai d'une carte : `depart=<id>` (au paquet de départ), `sans=<id>` (référence sans elle). Idées en attente : `claude/carnet-desdale.md` (projet claude.ai).
 - **Mon compagnon** (`notes/compagnon.md`) : maison en isométrique au trait du Donjon (pièces en donnée, positions en cases, caméra par viewBox, kit `CPM`),
   boutique de Pipa. Choix de l'utilisateur : `claude/maison-compagnon.md` (projet claude.ai).
 - **La Vallée de Désdale** (`notes/vallee.md`) : monde ouvert, quêtes, récolte, saisons ; quartier des amis en isométrique derrière un portail

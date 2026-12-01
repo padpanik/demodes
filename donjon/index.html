@@ -146,7 +146,7 @@
     .etats-c { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 14px; margin-top: 2px; }
     .etats-c span { font-size: 0.62em; font-weight: 800; background: rgba(255,255,255,0.14); border-radius: 6px; padding: 0 3px; cursor: pointer; }
     .coup-flottant { position: absolute; left: 50%; top: 10%; transform: translateX(-50%); font-weight: 900; font-size: 1.15em; text-shadow: 0 2px 3px rgba(0,0,0,0.7); animation: flotte-c 1.3s ease-out forwards; pointer-events: none; white-space: nowrap; z-index: 3; }
-    .coup-flottant.mal { color: #ff6b6b; } .coup-flottant.soin { color: #8ce99a; } .coup-flottant.neutre { color: #e9ecef; font-size: 0.9em; }
+    .coup-flottant.mal, .coup-flottant.sang { color: #ff6b6b; } .coup-flottant.soin { color: #8ce99a; } .coup-flottant.neutre { color: #e9ecef; font-size: 0.9em; }
     .coup-flottant.bouclier { color: #74c0fc; font-size: 0.9em; } .coup-flottant.etat { color: #ffd43b; font-size: 0.85em; }
     @keyframes flotte-c { from { opacity: 1; transform: translate(-50%, 0) scale(1.3); } to { opacity: 0; transform: translate(-50%, -26px) scale(1); } }
     .journal-c { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 3px 8px; margin: 5px 0; font-size: 0.7em; line-height: 1.35; height: 62px; overflow-y: auto; }
@@ -1883,7 +1883,7 @@
           var k = this.selDef;
           if (!k) return 'Touche une carte pour la lire, encore une fois pour la jouer.';
           var t = k.ico + ' ' + k.nom + (k.fiole ? '' : ' (' + (this.savoirGratuit && k.cout > 0 ? '0 ⚡, 📖 gratuite' : k.cout + ' ⚡') + (RAR_CARTES[k.rar] ? ', ' + RAR_CARTES[k.rar].toLowerCase() : '') + ')') + ' : ' + k.texte;
-          if (!k.fiole && !this.jouable(k.id)) return t + ' · pas assez de ⚡';
+          if (!k.fiole && !this.jouable(k.id)) return t + (this.monJ && DJ.manquePv(this.monJ, k.id) ? ' · pas assez de PV' : ' · pas assez de ⚡');
           if (this.cibleAttendue === 'monstre') return t + ' · 👆 touche un monstre';
           if (this.cibleAttendue === 'joueur') return t + ' · 👆 touche toi ou un ami';
           return t + ' · touche encore pour jouer';
@@ -2203,7 +2203,7 @@
             (x.r || []).forEach(r => {
               var k = r.k === undefined ? r.q : r.k;
               if (!par[k]) { par[k] = { q: r.q === x.a ? '' : r.q, r: [] }; g.push(par[k]); }
-              par[k].r.push({ v: r.v + (r.n > 1 ? ' ×' + r.n : '') + (r.cl === 'neutre' && /^🛡️\d+$/.test(r.v) ? ' paré' : ''), c: r.cl === 'mal' ? 'mal' : r.cl === 'soin' ? 'soin' : 'autre' });
+              par[k].r.push({ v: r.v + (r.n > 1 ? ' ×' + r.n : '') + (r.cl === 'neutre' && /^🛡️\d+$/.test(r.v) ? ' paré' : ''), c: r.cl === 'mal' || r.cl === 'sang' ? 'mal' : r.cl === 'soin' ? 'soin' : 'autre' });
             });
             return { i: x.i, a: x.a, x: x.x, g: g, mo: !noms[x.a] };
           });
@@ -2218,7 +2218,7 @@
           if (T) this.info(T.ico + ' ' + DJ.MONSTRES[m.type].nom + ' : ' + T.nom + '. ' + T.texte.replace('{n}', n) + '.');
         },
         infoEtat: function(et, n) { var E = DJ.D.ETATS[et]; if (E) this.info(E.ico + ' ' + E.nom + ' ' + n + ' : ' + E.texte.replace('{n}', n).replace('tour·s', n > 1 ? 'tours' : 'tour') + '.'); },
-        jouable: function(id) { var k = DJ.carte(id); return !!(k && !k.injouable && this.monJ && DJ.cout(this.partie, this.monJ, id) <= this.monJ.energie && this.combat && !this.combat.fini[this.moi]); },
+        jouable: function(id) { var k = DJ.carte(id); return !!(k && !k.injouable && this.monJ && DJ.cout(this.partie, this.monJ, id) <= this.monJ.energie && !DJ.manquePv(this.monJ, id) && this.combat && !this.combat.fini[this.moi]); },
         // Dégâts réels d'une attaque (force, faiblesse, vulnérabilité du seul monstre) quand ils diffèrent de la carte
         badgeCarte: function(id) {
           var k = DJ.carte(id);
@@ -2476,15 +2476,16 @@
           if (moi && moi.reliquaire && lireStockage('vallee-relique-partie') !== p.id) this.consommerRelique(p.id, moi.reliquaire);
           // Coups reçus : lus dans les effets du combat (`fx` à mon nom, chacun compté une fois), sinon dans mes PV (hors combat, dernier coup d'un combat)
           if (!a || a.id !== p.id) this._fxVu = 0;   // autre donjon : les numéros d'effets repartent de zéro
-          var cF = moi && p.combats && p.combats[moi.salle], vu = this._fxVu || 0, coup = 0, pare = false, maxFx = vu;
+          var cF = moi && p.combats && p.combats[moi.salle], vu = this._fxVu || 0, coup = 0, pare = false, paye = false, maxFx = vu;
           ((cF && cF.fx) || []).forEach(k => {
             if (k.id > maxFx) maxFx = k.id;
             if (k.id <= vu || k.qui !== this.moi || !a) return;
             if (k.cl === 'mal') coup += parseInt(String(k.v).replace(/[^0-9]/g, ''), 10) || 1;
             else if (k.cl === 'neutre' && String(k.v).indexOf('🛡️') >= 0) pare = true;
+            else if (k.cl === 'sang') paye = true;   // Pacte de sang : PV payés, pas un coup reçu
           });
           this._fxVu = maxFx;
-          if (!coup && moi && avant && moi.pv < avant.pv) coup = avant.pv - moi.pv;
+          if (!coup && !paye && moi && avant && moi.pv < avant.pv) coup = avant.pv - moi.pv;
           if (moi && avant && moi.fantome && !avant.fantome) { this.son('choc'); this.vibre([220, 90, 420]); }
           else if (coup) { this.son('choc'); this.vibre(coup >= 15 ? [150, 50, 150, 50, 220] : coup >= 6 ? [110, 45, 110] : [80]); }
           else if (pare) this.vibre(30);
