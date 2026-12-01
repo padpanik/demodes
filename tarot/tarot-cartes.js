@@ -94,13 +94,16 @@ var TC = (function () {
   function nomScene(c) { var k = c === 'E' ? 'E' : parseInt(c.slice(1), 10); return SCENES[k] ? SCENES[k][0] : ''; }
   function atout(c) {
     var k = c === 'E' ? 'E' : parseInt(c.slice(1), 10), sc = SCENES[k];
-    var t = cadre('#f7ecd3');
+    // Atouts bien à part (4.66, demandé par l'utilisateur) : fond bleu nuit dégradé, filet doré, chiffres dorés
+    // (pas de dégradé à identifiant : une carte cachée ailleurs dans la page peut le rendre invisible)
+    var t = '<rect x=".7" y=".7" width="52.6" height="98.6" rx="4.5" fill="#22386e" stroke="#0e1a38" stroke-width="1.1"/>' +
+      '<rect x=".7" y="50" width="52.6" height="49.3" rx="4.5" fill="#1a2b57"/>' +
+      '<rect x="3" y="3" width="48" height="94" rx="3" fill="none" stroke="' + OR + '" stroke-width=".9"/>';
     // L'arche de la scène
-    t += '<defs><linearGradient id="tcciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3edf5"/><stop offset=".6" stop-color="#fffaf0"/></linearGradient></defs>';
-    t += '<path d="M8.5 85V34Q27 14 45.5 34V85z" fill="url(#tcciel)" stroke="' + OR + '" stroke-width="1"/><path d="M10.7 83V35q16.3-17.3 32.6 0v48z" fill="none" stroke="' + SEPIA + '" stroke-width=".35"/>';
+    t += '<path d="M8.5 85V34Q27 14 45.5 34V85z" fill="#fbf6ea" stroke="' + OR + '" stroke-width="1"/><path d="M8.9 50V34Q27 14.6 45.1 34V50z" fill="#e6eef6"/><path d="M10.7 83V35q16.3-17.3 32.6 0v48z" fill="none" stroke="' + SEPIA + '" stroke-width=".35"/>';
     t += '<g transform="translate(9.5 40) scale(.875)">' + sc[1] + '</g>';
     t += '<path d="M12 89.5h30M20 92h14" stroke="' + OR + '" stroke-width=".6"/><circle cx="27" cy="21" r="1.1" fill="' + OR + '"/>';
-    t += indice(k === 'E' ? '&#9733;' : String(k), SEPIA);
+    t += indice(k === 'E' ? '&#9733;' : String(k), '#ffd978');
     return t;
   }
 
