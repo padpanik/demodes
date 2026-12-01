@@ -14,6 +14,7 @@ dix/outils
 dix/questions/LISEZMOI.md
 donjon/donjon-simulation.js
 vallee/vallee-test.js
+mahjong/mahjong-test.js
 serveur-tension
 serveur-sauvegarde
 serveur-registre

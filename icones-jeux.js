@@ -12,7 +12,7 @@ var IconesJeux = (function () {
     brilliant: ['#9775fa', '#6741d9'], yams: ['#ff6b6b', '#e03131'], backgammon: ['#e8a061', '#a8591f'],
     assaut: ['#94b04a', '#55701c'], bataille: ['#4dabf7', '#1864ab'], gribouille: ['#f783ac', '#d6336c'],
     petitbac: ['#3bc9db', '#0c8599'], agents: ['#68727c', '#25292e'], quatre: ['#748ffc', '#3b5bdb'],
-    domino: ['#51cf66', '#2b8a3e'], lettres: ['#ffa94d', '#e8590c'], expedition: ['#da77f2', '#9c36b5'], donjon: ['#ffa94d', '#a8590f'], joyaux: ['#38d9a9', '#087f5b'], dix: ['#fcc419', '#e67700'], chinchon: ['#f06595', '#a61e4d'], cieljo: ['#74c0fc', '#1971c2'], harmonie: ['#b197fc', '#5f3dc4'], tarot: ['#e8738a', '#8c1d2f'], poker: ['#20c997', '#0b6e4f']
+    domino: ['#51cf66', '#2b8a3e'], lettres: ['#ffa94d', '#e8590c'], expedition: ['#da77f2', '#9c36b5'], donjon: ['#ffa94d', '#a8590f'], joyaux: ['#38d9a9', '#087f5b'], dix: ['#fcc419', '#e67700'], chinchon: ['#f06595', '#a61e4d'], cieljo: ['#74c0fc', '#1971c2'], harmonie: ['#b197fc', '#5f3dc4'], tarot: ['#e8738a', '#8c1d2f'], poker: ['#20c997', '#0b6e4f'], mahjong: ['#ff8787', '#c92a2a']
   };
   var B = '#fff';   // couleur du dessin (blanc sur fond plein, couleur du jeu sur fond clair) ; c[1] = touche d'accent
   function pips(cx, cy, s, n, c) {   // points d'un dé de côté s centré en cx, cy
@@ -98,6 +98,12 @@ var IconesJeux = (function () {
       [[14, 0.55], [42, 0.55]].forEach(q => { [15, 25, 35, 45].forEach((y, i) => { s += '<circle cx="' + (q[0] + (i % 2 ? 2 : -2)) + '" cy="' + (y - 2) + '" r="4.2" fill="' + B + '" opacity="' + q[1] + '"/>'; }); });
       [15, 25, 35, 45].forEach(y => { s += '<circle cx="28" cy="' + (y - 2) + '" r="4.6" fill="' + B + '"/>'; });
       return s + '<rect x="21.5" y="6" width="13" height="45" rx="6.5" fill="none" stroke="' + c[1] + '" stroke-width="2.2"/>';
+    },
+    // Mahjong : trois tuiles empilées en pyramide, un rond sur celle du haut
+    mahjong: function (c) {
+      return '<rect x="9" y="27" width="17" height="22" rx="3" fill="' + B + '" opacity="0.6"/><rect x="30" y="27" width="17" height="22" rx="3" fill="' + B + '" opacity="0.6"/>' +
+             '<rect x="19.5" y="9" width="17" height="22" rx="3" fill="' + B + '" stroke="' + c[1] + '" stroke-width="1.6"/>' +
+             '<circle cx="28" cy="20" r="5.2" fill="none" stroke="' + c[1] + '" stroke-width="2.2"/><circle cx="28" cy="20" r="1.8" fill="' + c[1] + '"/>';
     },
     // Tarot : trois cartes en éventail, une étoile sur celle du dessus (l'Excuse)
     tarot: function (c) {
