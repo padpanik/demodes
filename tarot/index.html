@@ -750,6 +750,8 @@
           var s = lireStockage('tarot-solo');
           if (s && s.phase !== 'finPartie' && s.v === 1) etatSolo = s;
           else return this.nouveauSolo();
+          // Partie commencée avant la pause « Prêt » (4.63) : on l'active aussi
+          if (!etatSolo.humains) { etatSolo.humains = [etatSolo.joueurs[0]]; etatSolo.prets = {}; }
           this.lancerSolo();
         },
         nouveauSolo: function() {
@@ -983,6 +985,7 @@
             this._restauration = false;
             if (sv.role === 'hote') {
               pubHote = sv.pubHote || copie(sv.pub);
+              if (pubHote.etat && !pubHote.etat.humains) { pubHote.etat.humains = pubHote.etat.joueurs.filter(x => !estOrdi(x)); pubHote.etat.prets = {}; }
               salle = sv.salle || { infos: {} };
               Object.values(salle.infos).forEach(i => { i.connecte = false; });
               this.creerPartie(true);

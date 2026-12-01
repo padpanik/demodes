@@ -32,7 +32,7 @@
 - **Pause « Prêt » (4.63, demandé par l'utilisateur : « que chacun prenne le temps de lire »)** : après chaque pli (sauf le dernier), `e.pause` ; le pli reste
   sur le tapis, gagnant doré, et chaque humain (`e.humains`, donné à `nouvellePartie`) touche « Prêt ✓ » (`{ type: 'pret' }`). Dans un salon, l'hôte reprend
   dès que tous les joueurs **connectés** sont prêts (`{ type: 'pret', tous: true }`, les absents ne bloquent pas). Sans humain (simulations), pas de pause.
-  Tapis passé de 232 à 270 px de haut (les cartes touchaient le bord).
+  Tapis passé de 232 à 270 px de haut (les cartes touchaient le bord). 4.65 : une partie commencée avant (solo, ou salon restauré chez l'hôte) reçoit aussi `humains`.
 - **Cartes** : couleurs au dessin classique, honneurs en médaillon (couronne, diadème, cheval, toque à plume) avec ruban, atouts dans une arche :
   1 le Petit (renardeau), 2 la Plume, 3 le Dé, 4 la Lanterne, 5 la Clé, 6 la Boussole, 7 le Pont, 8 la Maison, 9 l'Arbre, 10 la Faille, 11 le Coffre,
   12 l'Épée, 13 la Lune, 14 le Moulin, 15 le Dragon, 16 la Tour, 17 l'Étoile, 18 le Navire, 19 le Soleil, 20 la Couronne, 21 le Monde, Excuse le Vagabond.
