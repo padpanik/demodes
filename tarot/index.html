@@ -98,7 +98,12 @@
     .ta-chien { display: flex; gap: 3px; }
     .ta-chien span { width: 38px; line-height: 0; }
     .ta-chien svg { width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
-    .ta-montre { background: rgba(20,8,12,0.85); border: 1px solid rgba(255,215,120,0.45); border-radius: 12px; padding: 4px 6px 6px; margin: 0 0 5px; text-align: center; }
+    .ta-montres { position: absolute; left: 8px; right: 8px; bottom: 4px; z-index: 12; pointer-events: none; }
+    .ta-actions { min-height: 55px; display: flow-root; }
+    .ta-actions .ta-b { height: 48px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ta-statut, .aide-ta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 20px; line-height: 20px; }
+    .ta-actions .poignee-ta { min-height: 48px; margin-top: 7px; }
+    .ta-montre { background: rgba(20,8,12,0.9); border: 1px solid rgba(255,215,120,0.45); border-radius: 12px; padding: 4px 6px 6px; margin: 0 0 5px; text-align: center; }
     .ta-montre b { display: block; color: #ffe39a; font-size: 0.82em; margin-bottom: 3px; }
     .ta-montre .cartes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; line-height: 0; }
     /* Les atouts montrés : leur valeur en grand sur une tuile bleu nuit (4.68, demandé par l'utilisateur) */
@@ -375,6 +380,11 @@
           <span v-if="s.role" class="ta-role" :class="{ part: s.role === 'Appelé' }">{{ s.role }}</span>
         </div>
 
+        <!-- Poignées et atouts écartés : par-dessus le bas de la table, sans la redimensionner -->
+        <div class="ta-montres" v-if="montres.length">
+  <div class="ta-montre" v-for="m in montres" :key="m.cle"><b>{{ m.titre }}</b><div class="cartes"><span v-for="c in m.cartes" :key="c" class="at serif-ta" :title="nomCarte(c)">{{ c === 'E' ? '★' : c.slice(1) }}</span></div></div>
+        </div>
+
         <!-- Bilan de la donne / de la partie -->
         <div v-if="!enDonne" class="ta-bilan">
           <template v-if="e.resultat && e.resultat.passe">
@@ -402,21 +412,23 @@
       </div>
 
       <!-- Le bas : ma main et ce que je peux faire -->
-      <div class="ta-bas" v-if="enDonne">
-        <div class="ta-montre" v-for="m in montres" :key="m.cle"><b>{{ m.titre }}</b><div class="cartes"><span v-for="c in m.cartes" :key="c" class="at serif-ta" :title="nomCarte(c)">{{ c === 'E' ? '★' : c.slice(1) }}</span></div></div>
-        <div class="ta-statut" :class="{ moi: monTour || (pause && !jeSuisPret) }">{{ statut }}</div>
-        <template v-if="estJoueur && maMain.length">
-          <div class="main-ta" ref="main" :style="{ height: hauteurMain + 'px' }">
+      <!-- Hauteur fixe (4.69, demandé par l'utilisateur) : la table ne change pas de taille pendant la partie ;
+           la place d'une rangée de boutons est toujours gardée, elle ne grandit que s'il en faut plusieurs -->
+      <div class="ta-bas">
+        <div class="ta-statut" :class="{ moi: monTour || (pause && !jeSuisPret) }">{{ enDonne ? statut : '' }}</div>
+        <div class="main-ta" ref="main" :style="{ height: hauteurMain + 'px' }">
+          <template v-if="estJoueur && enDonne">
             <button v-for="m in mainAff" :key="m.c" class="carte-ta" :style="m.style"
                     :class="{ terne: m.terne, choisie: selection === m.c, ecartee: ecartSel.indexOf(m.c) >= 0, 'du-chien': m.chien }"
                     @click="toucher(m.c)" :aria-label="nomCarte(m.c)" v-html="svgCarte(m.c)"></button>
-          </div>
-          <div class="aide-ta">{{ aideMain }}</div>
-          <div class="poignee-ta" v-if="poigneeMax >= 0">
-            <span>Montrer :</span>
-            <button v-for="k in poigneeMax + 1" :key="k" :class="{ actif: poigneeNiv === k - 1 }" @click="poigneeNiv = poigneeNiv === k - 1 ? -1 : k - 1">{{ NOMS_POIGNEE[k - 1] }}</button>
-          </div>
-        </template>
+          </template>
+        </div>
+        <div class="aide-ta">{{ enDonne ? aideMain : '' }}</div>
+        <div class="ta-actions" v-if="enDonne">
+        <div class="poignee-ta" v-if="poigneeMax >= 0">
+          <span>Montrer :</span>
+          <button v-for="k in poigneeMax + 1" :key="k" :class="{ actif: poigneeNiv === k - 1 }" @click="poigneeNiv = poigneeNiv === k - 1 ? -1 : k - 1">{{ NOMS_POIGNEE[k - 1] }}</button>
+        </div>
         <div class="actions-ta" v-if="monTour && e.phase === 'encheres'">
           <button v-for="x in ENCHERES" :key="x" class="ta-b" :class="{ clair: x === 'passe', or: x === 'garde' || x === 'sans', rouge: x === 'contre' }" :disabled="encheresPossibles.indexOf(x) < 0" @click="agir({ type: 'encherir', e: x })">{{ NOMS_ENCHERES[x] }}</button>
         </div>
@@ -440,6 +452,8 @@
         <div class="actions-ta" v-if="!solo && role === 'hote' && joueurDuTourAbsent && !pause">
           <button class="ta-b" @click="envoyerJeu({ type: 'REMPLACER' })">Jouer à la place de {{ court(joueurDuTour) }}</button>
         </div>
+        </div>
+        <div class="ta-actions" v-else></div>
       </div>
 
       <!-- Feuille de marque -->
@@ -624,7 +638,7 @@
           });
         },
         hauteurMain: function() {
-          var n = this.maMain.length, rangs = Math.ceil(n / 12), W = Math.min(56, Math.floor(this.largeur * 0.15)), H = W * 100 / 54;
+          var n = Math.max(this.maMain.length, this.nbPlis), rangs = Math.ceil(n / 12), W = Math.min(56, Math.floor(this.largeur * 0.15)), H = W * 100 / 54;
           return 14 + (rangs - 1) * Math.round(H * 0.56) + H;
         },
         aideMain: function() {
