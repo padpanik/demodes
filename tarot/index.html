@@ -47,7 +47,7 @@
     .contrat-ta { text-align: center; font-size: 0.78em; color: #7a6450; margin: -2px 0 4px; min-height: 1.1em; }
 
     /* Le tapis : velours bordeaux et filet doré */
-    .tapis-ta { position: relative; height: 232px; border-radius: 18px; overflow: hidden;
+    .tapis-ta { position: relative; height: 270px; border-radius: 18px; overflow: hidden;
                 background: radial-gradient(ellipse at 50% 35%, #7b2a3a 0%, #5e1d2b 60%, #4a1622 100%);
                 box-shadow: inset 0 0 0 2px #3a0f19, inset 0 0 0 5px rgba(199,154,58,0.55), 0 4px 14px rgba(40,10,20,0.35); }
     .tapis-ta::before { content: ''; position: absolute; inset: 10px; border-radius: 12px; border: 1px dashed rgba(199,154,58,0.35); pointer-events: none; }
@@ -302,6 +302,9 @@
             <button class="btn principal" @click="agir({ type: 'annoncer', chelem: false })">Jouer</button>
             <button class="btn" @click="annoncerChelem('annoncer')">Annoncer le chelem</button>
           </div>
+          <div class="actions-ta" v-if="pause && !jeSuisPret">
+            <button class="btn principal" @click="agir({ type: 'pret' })">Prêt ✓</button>
+          </div>
           <div class="actions-ta" v-if="monTour && e.phase === 'jeu' && selection">
             <button class="btn principal" @click="jouer(selection)">Jouer {{ nomCarte(selection) }}</button>
           </div>
@@ -418,9 +421,9 @@
     function estOrdi(n) { return estNomOrdi(n); }
     // Où s'asseoit chacun autour du tapis, moi en bas ; le jeu tourne vers la droite
     const PLACES = {
-      3: [[50, 72], [76, 27], [24, 27]],
-      4: [[50, 72], [83, 46], [50, 24], [17, 46]],
-      5: [[50, 72], [85, 52], [67, 23], [33, 23], [15, 52]]
+      3: [[50, 73], [76, 27], [24, 27]],
+      4: [[50, 73], [83, 48], [50, 26], [17, 48]],
+      5: [[50, 73], [85, 50], [67, 26], [33, 26], [15, 50]]
     };
 
     // ================== RÉSEAU ==================
@@ -481,7 +484,12 @@
         enDonne: function() { return !!this.e && ['encheres', 'appel', 'ecart', 'annonce', 'jeu'].indexOf(this.e.phase) >= 0; },
         maMain: function() { return (this.e && this.e.mains[this.moiJ]) || []; },
         joueurDuTour: function() { return this.e ? this.e.joueurs[this.e.tour] : ''; },
-        monTour: function() { return this.enDonne && this.joueurDuTour === this.moiJ && (this.solo || this.connexion === 'ok'); },
+        monTour: function() { return this.enDonne && !this.e.pause && this.joueurDuTour === this.moiJ && (this.solo || this.connexion === 'ok'); },
+        // Pause après un pli : chacun dit « Prêt »
+        pause: function() { return !!(this.e && this.e.pause && this.e.phase === 'jeu'); },
+        jeSuisPret: function() { return !this.pause || !!this.e.prets[this.moiJ] || (this.e.humains || []).indexOf(this.moiJ) < 0; },
+        attendus: function() { var e = this.e; return this.pause ? (e.humains || []).filter(h => !e.prets[h]) : []; },
+        gagnantPli: function() { var d = this.e && this.e.plis[this.e.plis.length - 1]; return d ? d.gagnant : ''; },
         nbPlis: function() { return this.e ? TA.DONNE[this.e.n].main : 0; },
         tailleChien: function() { return this.e ? TA.DONNE[this.e.n].chien : 0; },
         encheresPossibles: function() { return this.e && this.e.phase === 'encheres' ? TA.encheresPossibles(this.e) : []; },
@@ -498,6 +506,7 @@
           var e = this.e;
           if (e.pli.length) return e.pli.map(x => ({ j: x.j, c: x.c }));
           var d = e.plis[e.plis.length - 1];
+          if (e.humains && e.humains.length && !e.pause) return [];       // le pli a été vu : tapis libre
           return d ? d.cartes.map(x => ({ j: x.j, c: x.c, fini: true, gagne: x.j === d.gagnant })) : [];
         },
         mainAff: function() {
@@ -544,6 +553,7 @@
           if (e.phase === 'appel') return moi ? 'Appelle un roi.' : j + ' appelle un roi…';
           if (e.phase === 'ecart') return moi ? 'Fais ton écart.' : j + ' fait son écart…';
           if (e.phase === 'annonce') return moi ? 'Annonces-tu le chelem ?' : j + ' réfléchit à un chelem…';
+          if (this.pause) return 'Pli pour ' + (this.gagnantPli === this.moiJ ? 'toi' : court(this.gagnantPli)) + (this.jeSuisPret ? ' · on attend ' + this.attendus.map(court).join(', ') : '');
           return moi ? (this.e.pli.length ? 'À toi de jouer.' : 'À toi d\'entamer.') : qui;
         },
         contratTexte: function() {
@@ -654,7 +664,7 @@
           this.lancerSolo();
         },
         nouveauSolo: function() {
-          etatSolo = TA.nouvellePartie([this.moi].concat(nomsOrdis(this.nbJoueursSolo - 1, [this.moi])), this.options);
+          etatSolo = TA.nouvellePartie([this.moi].concat(nomsOrdis(this.nbJoueursSolo - 1, [this.moi])), this.options, undefined, [this.moi]);
           etatSolo.partieId = nouvelId();
           this.lancerSolo();
         },
@@ -675,15 +685,15 @@
         quitterSolo: function() { clearTimeout(this._timerOrdi); this.solo = false; this.pub = null; etatSolo = null; this.selection = null; this.ecartSel = []; this.onglet = 'config'; this.majSoloEnCours(); },
         // Le temps de voir : un pli qui vient de se finir reste un moment sur le tapis
         delaiOrdi: function(e) {
-          if (e.phase === 'jeu' && !e.pli.length && e.plis.length) return 1500;
+          if (e.phase === 'jeu' && !e.pli.length && e.plis.length && !(e.humains && e.humains.length)) return 1500;
           return e.phase === 'jeu' ? 650 + Math.random() * 350 : 900;
         },
         tourOrdi: function() {
           clearTimeout(this._timerOrdi);
           var e = etatSolo;
-          if (!this.solo || !e || !this.enDonneEtat(e) || !estOrdi(TA.joueurDuTour(e))) return;
+          if (!this.solo || !e || e.pause || !this.enDonneEtat(e) || !estOrdi(TA.joueurDuTour(e))) return;
           this._timerOrdi = setTimeout(() => {
-            if (!this.solo || etatSolo !== e || !this.enDonneEtat(e)) return;
+            if (!this.solo || etatSolo !== e || e.pause || !this.enDonneEtat(e)) return;
             var j = TA.joueurDuTour(e);
             if (!estOrdi(j)) return;
             TA.appliquer(e, j, TR.action(TA.vuePour(e, j), j, e.opts.niveau));
@@ -734,7 +744,7 @@
         nouvellePartie: function() {
           this.voirFeuille = false;
           if (this.solo) {
-            etatSolo = TA.nouvellePartie(etatSolo.joueurs.slice(), Object.assign({}, this.options));
+            etatSolo = TA.nouvellePartie(etatSolo.joueurs.slice(), Object.assign({}, this.options), undefined, [etatSolo.joueurs[0]]);
             etatSolo.partieId = nouvelId();
             this.majSolo(true);
             return this.tourOrdi();
@@ -766,7 +776,7 @@
             var joueurs = pubHote.ordre.filter(x => this.estConnecte(x)).slice(0, 5);
             joueurs = joueurs.concat((pubHote.robots || []).slice(0, 5 - joueurs.length));
             if (joueurs.length < 3) return;
-            pubHote.etat = TA.nouvellePartie(joueurs, pubHote.opts);
+            pubHote.etat = TA.nouvellePartie(joueurs, pubHote.opts, undefined, joueurs.filter(x => !estOrdi(x)));
             pubHote.partieId = pubHote.etat.partieId = nouvelId();
             pubHote.phase = 'jeu';
           } else if (m.type === 'ACTION') {
@@ -799,10 +809,10 @@
         tourRobot: function() {
           clearTimeout(this._timerRobot);
           var e = pubHote && pubHote.etat;
-          if (this.role !== 'hote' || !e || !this.enDonneEtat(e) || !estOrdi(TA.joueurDuTour(e))) return;
+          if (this.role !== 'hote' || !e || e.pause || !this.enDonneEtat(e) || !estOrdi(TA.joueurDuTour(e))) return;
           this._timerRobot = setTimeout(() => {
             var f = pubHote && pubHote.etat;
-            if (this.role !== 'hote' || f !== e || !this.enDonneEtat(e) || !estOrdi(TA.joueurDuTour(e))) return;
+            if (this.role !== 'hote' || f !== e || e.pause || !this.enDonneEtat(e) || !estOrdi(TA.joueurDuTour(e))) return;
             var j = TA.joueurDuTour(e);
             TA.appliquer(e, j, TR.action(TA.vuePour(e, j), j, pubHote.opts.niveau));
             this.publier();
@@ -837,6 +847,8 @@
           }
         },
         publier: function() {
+          var e = pubHote && pubHote.etat;
+          if (e && e.pause && e.humains.filter(h => this.estConnecte(h)).every(h => e.prets[h])) TA.appliquer(e, monPseudo, { type: 'pret', tous: true });
           this.diffuser();
           this.appliquerPub(this.etatPour(monPseudo));
           this.tourRobot();

@@ -68,12 +68,14 @@ var TA = (function () {
 
   // ---------- Partie ----------
   // joueurs : 3 à 5 noms ; options : normaliserOptions ; graine facultative (tests)
-  function nouvellePartie(joueurs, options, graine) {
+  // humains (facultatif) : les joueurs qui doivent dire « Prêt » après chaque pli
+  function nouvellePartie(joueurs, options, graine, humains) {
     var n = joueurs.length;
     if (n < 3 || n > 5) throw new Error('Tarot : 3 à 5 joueurs');
     var e = { v: 1, opts: normaliserOptions(options), joueurs: joueurs.slice(), n: n, graine: graine || Math.floor(Math.random() * 1e9),
               donne: 0, donneur: Math.floor(hasard((graine || 7) * 3)() * n), scores: {}, historique: [], journal: [] };
     joueurs.forEach(function (j) { e.scores[j] = 0; });
+    e.humains = (humains || []).filter(function (h) { return joueurs.indexOf(h) >= 0; });
     e.donneur = (e.donneur + n - 1) % n;          // nouvelleDonne le fait tourner
     nouvelleDonne(e);
     return e;
@@ -99,7 +101,7 @@ var TA = (function () {
     e.preneur = null; e.contrat = null; e.appel = null; e.partenaire = null; e.partenaireRevele = false;
     e.chienVu = false; e.ecart = []; e.ecartAtouts = [];
     e.plis = []; e.pli = []; e.entameur = null;
-    e.excuse = null; e.poignees = []; e.chelem = null;
+    e.excuse = null; e.poignees = []; e.chelem = null; e.pause = false; e.prets = {};
     e.resultat = null;
     e.journal = [];
   }
@@ -182,7 +184,7 @@ var TA = (function () {
   }
   function coupsLegaux(e, j) {
     var main = e.mains[j] || [];
-    if (e.phase !== 'jeu' || joueurDuTour(e) !== j) return [];
+    if (e.phase !== 'jeu' || e.pause || joueurDuTour(e) !== j) return [];
     var dem = couleurDemandee(e.pli);
     if (!dem) {
       // Entame : à 5, au premier pli, pas dans la couleur du roi appelé (sauf le roi lui-même)
@@ -237,6 +239,8 @@ var TA = (function () {
   function appliquer(e, j, act) {
     if (!act) return 'Action vide';
     if (['encheres', 'appel', 'ecart', 'annonce', 'jeu'].indexOf(e.phase) < 0) return 'La donne est finie';
+    if (act.type === 'pret') return pret(e, j, act);
+    if (e.pause) return 'On attend que tout le monde soit prêt';
     if (joueurDuTour(e) !== j) return 'Ce n\'est pas ton tour';
     if (act.type === 'encherir') {
       if (e.phase !== 'encheres') return 'Les enchères sont finies';
@@ -303,7 +307,20 @@ var TA = (function () {
     e.plis.push({ cartes: pli.slice(), gagnant: g, entameur: pli[0].j });
     e.pli = [];
     e.tour = idx(e, g);
-    if (dernier) compter(e);
+    if (dernier) return compter(e);
+    // Pause après chaque pli (demandé par l'utilisateur) : le jeu reprend quand chaque joueur humain a dit « Prêt »
+    if (e.humains && e.humains.length) { e.pause = true; e.prets = {}; }
+  }
+  // Prêt : { type: 'pret' } d'un joueur ; { type: 'pret', tous: true } pour reprendre sans attendre (absents)
+  function pret(e, j, act) {
+    if (!e.pause) return 'Pas de pause';
+    if (act.tous) e.pause = false;
+    else {
+      e.prets[j] = true;
+      if (e.humains.every(function (h) { return e.prets[h]; })) e.pause = false;
+    }
+    if (!e.pause) e.prets = {};
+    return null;
   }
 
   // ---------- Compte ----------
