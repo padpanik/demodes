@@ -937,20 +937,20 @@
           </div>
           <div class="bonus-maison">
             <span v-html="pic('cle', 32)"></span>
-            <span v-if="defis.bonus">Les trois défis sont réussis : ta maison a gagné une pièce !</span>
+            <span v-if="defis.bonus">Les trois défis sont réussis : une clé pour construire ou agrandir une pièce !</span>
             <span v-else>Réussis les trois défis de la semaine pour agrandir la maison ({{ defis.defis.filter(d => d.fait).length }} / 3)</span>
           </div>
         </section>
 
         <section class="carte">
           <div class="titre-carte"><span v-html="pic('maison', 24)"></span>La maison de {{ animal.nom }}</div>
-          <div v-if="maison.cles" class="aide" style="margin:-4px 0 8px;color:#7a5600;font-weight:800">Tu as {{ maison.cles }} clé{{ maison.cles > 1 ? 's' : '' }} : touche la pièce à construire.</div>
+          <div v-if="maison.cles" class="aide" style="margin:-4px 0 8px;color:#7a5600;font-weight:800">Tu as {{ maison.cles }} clé{{ maison.cles > 1 ? 's' : '' }} : touche une pièce pour la construire ou l'agrandir.</div>
           <div class="blocs">
-            <button v-for="b in CP.BLOCS" :key="b.id" class="bloc" :class="{ construit: aBloc(b.id), choix: !aBloc(b.id) && !b.auto && maison.cles > 0, ferme: !aBloc(b.id) && !(maison.cles > 0 && !b.auto) }"
-                    @click="construire(b)">
+            <button v-for="b in CP.BLOCS" :key="b.id" class="bloc" :class="{ construit: aBloc(b.id) && !peutAgrandir(b.id), choix: (!aBloc(b.id) && !b.auto || peutAgrandir(b.id)) && maison.cles > 0, ferme: !aBloc(b.id) && !(maison.cles > 0 && !b.auto) }"
+                    @click="aBloc(b.id) ? agrandir(b) : construire(b)">
               <div class="ico" v-html="aBloc(b.id) ? pic(PIC_BLOC[b.id] || 'maison', 30) : ico('cadenas', 24)"></div>
               <div class="nom">{{ b.nom }}</div>
-              <div class="desc">{{ aBloc(b.id) ? 'Construite' : b.desc }}</div>
+              <div class="desc">{{ aBloc(b.id) ? descTaille(b.id) : b.desc }}</div>
             </button>
           </div>
         </section>
@@ -1262,6 +1262,8 @@
         if (!CPM.PIECES.some(function (P) { return P.id === id; })) return;
         var p = src && src[id] && typeof src[id] === 'object' ? copie(src[id]) : CPM.pieceDepart(id);
         completerPiece(p, id);
+        p.l = Math.max(CPM.TAILLE_MIN, Math.min(CPM.TAILLE_MAX, Math.round(+p.l) || CPM.TAILLE_MIN));
+        p.p = Math.max(CPM.TAILLE_MIN, Math.min(CPM.TAILLE_MAX, Math.round(+p.p) || CPM.TAILLE_MIN));
         p.objets = (Array.isArray(p.objets) ? p.objets : []).filter(function (o) { return o && CPM.MEUBLES[o.m] && isFinite(o.i) && isFinite(o.j); });
         r[id] = p;
       });
@@ -2369,6 +2371,29 @@
           this.$set(this.maison, 'piece', b.id);
           this.ecrireMaison();
           this.message = 'Oh ! Une nouvelle pièce ! 🤩';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          this.montrerAnimal();
+          this.$nextTick(() => this.animer('✨', 4));
+        },
+        // Agrandir une pièce construite avec une clé : une case de plus de chaque côté, vers l'avant (les objets ne bougent pas)
+        taillePiece: function(id) { var p = this.iso.pieces[id]; return p ? Math.min(p.l || 6, p.p || 6) : CPM.TAILLE_MIN; },
+        peutAgrandir: function(id) { return this.aBloc(id) && !!this.iso.pieces[id] && this.taillePiece(id) < CPM.TAILLE_MAX; },
+        descTaille: function(id) {
+          var t = this.taillePiece(id), x = n => n + '\u00a0×\u00a0' + n;   // espaces insécables : « 6 × 6 » ne se coupe pas
+          if (t >= CPM.TAILLE_MAX) return x(t) + ' · au plus grand';
+          return this.maison.cles > 0 ? x(t) + ' → ' + x(t + 1) : 'Construite · ' + x(t);
+        },
+        agrandir: function(b) {
+          if (this.visite || !this.peutAgrandir(b.id) || !(this.maison.cles > 0)) return;
+          var p = this.iso.pieces[b.id], t = this.taillePiece(b.id) + 1;
+          if (!confirm('Agrandir : ' + b.nom + ' en ' + t + ' × ' + t + ' ? (une clé)')) return;
+          this.$set(p, 'l', Math.max(p.l || 6, t)); this.$set(p, 'p', Math.max(p.p || 6, t));
+          this.sauverIso();
+          this.maison.cles--;
+          this.$set(this.maison, 'piece', b.id);
+          this.ecrireMaison();
+          this.voirPiece(b.id);
+          this.message = 'Waouh, c\'est plus grand ! 🤩';
           window.scrollTo({ top: 0, behavior: 'smooth' });
           this.montrerAnimal();
           this.$nextTick(() => this.animer('✨', 4));

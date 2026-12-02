@@ -1594,6 +1594,8 @@ var CPM = (function () {
 
   var kit = {
     TW: TW, TH: TH, ZU: ZU, HAUTEUR: HAUTEUR, MEUBLES: MEUBLES, NUANCIER: NUANCIER, MOTIFS_MUR: MOTIFS_MUR, SOLS: SOLS,
+    // Taille d'une pièce : 6 × 6 au départ, une clé l'agrandit d'une case de chaque côté (vers l'avant), jusqu'à TAILLE_MAX
+    TAILLE_MIN: 6, TAILLE_MAX: 9,
     PIECES: PIECES, pieceDepart: pieceDepart, vaDans: vaDans, HABILLAGES: HABILLAGES, habGratuit: habGratuit, semaine: semaine, vitrine: vitrine, TOUJOURS: TOUJOURS, enPot: function (aid) { return !!PLANTES_POT[aid]; },
     // Bibelots qu'on peut teindre et leur teinte de départ : le pot des plantes, l'écharpe du bonhomme de neige
     teinteDeco: function (aid) { return PLANTES_POT[aid] ? 'terracotta' : aid === 'bonhomme' || aid === 'sapin' ? 'brique' : null; },
