@@ -94,7 +94,8 @@ const StatsParties = {
   // Nom du jeu (tel que donné à Etoiles.evenement) → identifiant (icône, fiche de l'accueil)
   IDS: { 'Brilliant': 'brilliant', 'Yams': 'yams', 'Backgammon': 'backgammon', 'Assaut': 'assaut', 'Bataille navale': 'bataille', 'Gribouille': 'gribouille',
          'Petit bac': 'petitbac', 'Agents secrets': 'agents', 'Quatre en ligne': 'quatre', 'Dominos': 'domino', 'Triominos': 'domino',
-         'Lettres croisées': 'lettres', 'Les 7 joyaux': 'joyaux', '7 piliers': 'joyaux', 'Expédition': 'expedition', 'Donjon': 'donjon', 'Combien sur 10': 'dix', 'Chinchón': 'chinchon', 'Cieljo': 'cieljo', 'Poker': 'poker', 'Mahjong': 'mahjong' },
+         'Lettres croisées': 'lettres', 'Les 7 joyaux': 'joyaux', '7 piliers': 'joyaux', 'Expédition': 'expedition', 'Donjon': 'donjon', 'Combien sur 10': 'dix', 'Chinchón': 'chinchon', 'Cieljo': 'cieljo', 'Poker': 'poker', 'Mahjong': 'mahjong',
+         'Tarot': 'tarot', 'Harmonie': 'harmonie' },
   lire: function() {
     var l = lireStockage(this.CLE);
     if (!Array.isArray(l)) {
@@ -109,7 +110,11 @@ const StatsParties = {
     l.push([Date.now(), jeu, gagne ? 1 : 0, aPlusieurs ? 1 : 0]);
     ecrireStockage(this.CLE, l.slice(-5000));
   },
-  id: function(nom) { return this.IDS[nom] || nom; },
+  // Nom absent de la table (jeu ajouté depuis) : identifiant déduit du nom (« Tarot » → « tarot »), pour qu'aucun jeu ne soit oublié
+  id: function(nom) {
+    if (this.IDS[nom]) return this.IDS[nom];
+    return String(nom || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || nom;
+  },
   // Nombre de parties par identifiant de jeu (pour la petite mention sur les fiches de l'accueil)
   parJeu: function() {
     var n = {};
