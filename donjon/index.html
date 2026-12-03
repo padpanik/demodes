@@ -1562,6 +1562,7 @@
   <script src="vallee/vallee-regles.js"></script>
   <script>
     if (!ACCES.memorise()) location.replace('index.html');
+    else if (!exigerCompagnon()) throw new Error('adoption d\'abord');   // première fois : choisir son compagnon (la page ne démarre pas)
 
     const CLE_SAUVEGARDE = 'donjon-sauvegarde';
     // Une faille des Terres de la Vallée (3.60) : donjon/?faille + `vallee-faille` = { id, nom, lieu, etage, ico } ;

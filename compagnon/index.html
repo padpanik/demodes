@@ -481,6 +481,7 @@
     .boutons-achat .btn { flex: 1; padding: 12px 6px; }
 
     /* ---------- Menu admin ---------- */
+    .avis-puis { font-weight: 700; color: #5b4a2a; background: #fff8e7; line-height: 1.35; }
     .lien-admin { display: block; margin: 4px auto 18px; border: none; background: transparent; color: #8a97a1; font: inherit; font-size: 0.85em; font-weight: 700; cursor: pointer; padding: 8px 14px; }
     .fenetre-admin { max-height: calc(100vh - 32px); overflow-y: auto; text-align: left; }
     .fenetre-admin .titre-achat { text-align: center; }
@@ -632,6 +633,7 @@
 
     <template v-if="!animal && !visite">
       <header class="hero"><div v-html="pic('maison', 54)"></div><div><h1>Mon compagnon</h1><p>Adopte un petit animal et prends-en soin</p></div></header>
+      <section v-if="puis" class="carte avis-puis">{{ puis.indexOf('donjon') === 0 ? 'Avant de descendre au Donjon' : 'Avant d\'entrer dans la Vallée' }}, choisis ton compagnon : il t'accompagnera partout.</section>
       <section class="carte">
         <div class="titre-carte">1. Choisis ton compagnon</div>
         <div class="choix-animaux">
@@ -654,6 +656,10 @@
     </template>
 
     <template v-else-if="animal && (!visite || visite.etat === 'ok')">
+      <section v-if="puis && !visite" class="carte avis-puis">
+        <div>Et voilà, {{ animal.nom }} part à l'aventure avec toi !</div>
+        <a class="btn principal btn-large" style="display:block;box-sizing:border-box;width:100%;margin-top:10px;text-align:center;text-decoration:none" :href="puis">{{ puis.indexOf('donjon') === 0 ? 'Descendre au Donjon' : 'Entrer dans la Vallée' }} avec {{ animal.nom }}</a>
+      </section>
       <!-- ===== La maison (4.20) : une pièce à la fois, en isométrique, dans le trait du Donjon ===== -->
       <div class="zone-maison" :class="{ 'arrange-plein': arranger }">
         <div class="scene-m">
@@ -1297,6 +1303,8 @@
         etoiles: Etoiles.solde(),
         journal: [],
         onglet: ['soins', 'boutique', 'defis'].indexOf(new URLSearchParams(location.search).get('onglet')) >= 0 ? new URLSearchParams(location.search).get('onglet') : 'soins',
+        // Venu de la Vallée ou du Donjon sans compagnon (exigerCompagnon) : on y repart après l'adoption
+        puis: (function () { var p = new URLSearchParams(location.search).get('puis') || ''; return /^(vallee|donjon)\/[^:]*$/.test(p) ? p : ''; })(),
         retourVallee: depuisVallee(),   // venu de la Vallée (ma maison) : on y retourne (3.48)
         // venu du quartier des amis (4.35) : on y retourne
         retourQuartier: (function () { try { return depuisVallee() && sessionStorage.getItem('desdale-quartier') === '1'; } catch (e) { return false; } })(),

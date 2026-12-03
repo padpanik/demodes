@@ -723,6 +723,7 @@
   <script src="meteo.js"></script>
   <script>
     if (!ACCES.memorise()) location.replace('index.html');
+    else if (!exigerCompagnon()) throw new Error('adoption d\'abord');   // première fois : choisir son compagnon (la page ne démarre pas)
 
     const CLE = 'vallee-etat';
     const ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="#f5b81f" stroke="#c98c0a" stroke-width="1.3" stroke-linejoin="round"/></svg>';

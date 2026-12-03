@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.88';
+const VERSION = '4.89';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.89', 'Compagnon', 'Avant d\'entrer pour la première fois dans la Vallée ou au Donjon, on choisit son compagnon.'],
   ['4.88', 'Accès', 'Un nouveau code d\'accès pour un espace de test à part.'],
   ['4.87', 'Accès', 'Plusieurs codes d\'entrée possibles : chaque code a ses propres salons et ses propres amis.'],
   ['4.86', 'Donjon', 'Nouveau lieu à l\'étage 2 : le Tripot des gobelins, où tout se joue aux dés (les 6 explosent !).'],
@@ -1004,6 +1005,15 @@ function ouvrirProfilPortail(manquant) {
 // Vibration : Android uniquement (iPhone ne la propose pas aux pages web)
 // La Vallée de Désdale (3.48) : une page ouverte depuis la Vallée (ma maison, la crypte du Donjon, la boutique) y ramène au lieu de l'accueil.
 // La Vallée pose `desdale-vallee` dans sessionStorage en y entrant ; l'accueil l'efface.
+// Vallée et Donjon demandent un compagnon : sans lui, on passe d'abord par l'adoption (Mon compagnon),
+// qui propose ensuite de repartir vers la page demandée (?puis=). Renvoie false si la page part ailleurs (4.89).
+function exigerCompagnon() {
+  var a = lireStockage('compagnon-animal');
+  if (a && a.espece) return true;
+  var ici = location.pathname.replace(/^.*\/(vallee|donjon)\/(index\.html)?$/, '$1/') + location.search;
+  location.replace('compagnon/?puis=' + encodeURIComponent(/^(vallee|donjon)\//.test(ici) ? ici : 'vallee/'));
+  return false;
+}
 function depuisVallee() { try { return sessionStorage.getItem('desdale-vallee') === '1'; } catch (e) { return false; } }
 function adresseRetour() { return depuisVallee() ? 'vallee/' : 'index.html?choix'; }
 
