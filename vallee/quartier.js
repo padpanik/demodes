@@ -54,7 +54,7 @@ var QQ = (function () {
     ];
     var F = FETES_DEHORS[fete && fete.id];
     if (F && F.place) {   // un petit décor devant, un grand au fond de la place (sapin et marché de Noël, kiosque…)
-      l.push({ m: F.place[0], i: a + 8, j: 12, grand: 2.1 });
+      l.push({ m: F.place[0], i: a + 8, j: 12, grand: F.place[0] === 'sapin' ? 4.2 : 2.1 });   // le sapin de la place deux fois plus grand
       l.push({ m: F.place[1], i: a + 12, j: 7, w: 2, d: 2, grand: 1.9, stand: F.stand });
     }
     return l;
@@ -306,7 +306,7 @@ var QQ = (function () {
     m.jardin.forEach(function (ob) {
       if (OBJETS_FETE[ob.m]) {
         var wf = P(ob.u + 0.5, ob.v + 0.5, 0), nf = ob.m.slice(2);
-        el.push({ cle: cle(L, ob.u + 0.5, ob.v + 0.5), s: '<g class="qd-obj" data-lot="' + L.n + '">' + objetFete(nf, wf, op.nuit, 1, op.fete) + '</g>', lueurs: op.nuit && (nf === 'citrouille' || nf === 'lampions' || nf === 'sapin') ? [P(ob.u + 0.5, ob.v + 0.5, 0.6)] : [] });
+        el.push({ cle: cle(L, ob.u + 0.5, ob.v + 0.5), s: '<g class="qd-obj" data-lot="' + L.n + '">' + objetFete(nf, wf, op.nuit, nf === 'sapin' ? 1.5 : 1, op.fete) + '</g>', lueurs: op.nuit && (nf === 'citrouille' || nf === 'lampions' || nf === 'sapin') ? [P(ob.u + 0.5, ob.v + 0.5, nf === 'sapin' ? 0.9 : 0.6)] : [] });   // 4.85 : le sapin du jardin une fois et demie plus grand
         return;
       }
       if (!K.MEUBLES[ob.m]) return;
@@ -479,7 +479,7 @@ var QQ = (function () {
       // la place : grande fontaine, massifs, lanternes, bancs
       decorsPlace(P, fete).forEach(function (d) {
         if (d.grand) {
-          var ci = d.i + (d.w || 1) / 2, cj = d.j + (d.d || 1) / 2, lum = { sapin: 1.6, citrouilles: 0.4, lampions: 1.2, kiosque: 1.4, stand: 1.1, horloge: 2 }[d.m];
+          var ci = d.i + (d.w || 1) / 2, cj = d.j + (d.d || 1) / 2, lum = { sapin: 3.2, citrouilles: 0.4, lampions: 1.2, kiosque: 1.4, stand: 1.1, horloge: 2 }[d.m];
           add(ci + cj, objetFete(d.m, proj(ci, cj), nuit, d.grand, fete, d.stand), nuit && lum ? [proj(ci, cj, lum)] : []);
           return;
         }

@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.84';
+const VERSION = '4.85';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.85', 'Quartier', 'Le sapin du jardin est une fois et demie plus grand, celui de la place deux fois plus.'],
   ['4.84', 'Mon compagnon', 'Une clé des défis peut aussi agrandir une pièce, jusqu\'à 9 × 9.'],
   ['4.83', 'Statistiques', 'Tarot et Harmonie comptent enfin dans « Mes statistiques », le nombre de parties des fiches et le registre.'],
   ['4.82', 'Mon compagnon', 'Le bonhomme de neige ne va que dehors : au jardin, sinon dans la malle.'],
