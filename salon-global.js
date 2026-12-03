@@ -132,7 +132,7 @@ var SalonGlobal = (function () {
   function simplifier(n) { return (typeof ACCES !== 'undefined' && ACCES.simplifier) ? ACCES.simplifier(n) : String(n).toLowerCase(); }
 
   // ================== RÉSEAU (même principe que les jeux : le premier connecté tient le salon) ==================
-  function idSalon() { return 'dm-' + ACCES.cleSalon + '-global'; }
+  function idSalon() { return (ACCES.prefixe ? ACCES.prefixe() : 'dm-' + ACCES.cleSalon + '-') + 'global'; }   // un salon global par groupe (code d'accès)
   function demarrerReseau() {
     if (typeof Peer === 'undefined' || typeof ACCES === 'undefined' || !ACCES.cleSalon) return setTimeout(demarrerReseau, 2000);
     ouvrir();

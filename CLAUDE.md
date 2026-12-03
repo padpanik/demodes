@@ -54,11 +54,14 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
 
 ## Accès privé
 
-- `ACCES` (dans `commun.js` **et** `brilliant/index.html`) : PBKDF2-SHA256, sel `demodes-acces-v1`, 150 000 itérations, 48 octets.
-  Octets 0–31 : `EMPREINTE` publiée ; 32–39 : « clé de salon », jamais publiée, gardée dans `localStorage['brillant-acces']`.
-- Identifiant réseau d'un salon : `'dm-' + cléSalon + '-' + [jeu + '-'] + nomSimplifié`. Préfixes : aucun pour Brilliant, `yams`, `bg`, `as`, `bn`,
+- `ACCES` (dans `commun.js` **et** `brilliant/index.html`) : PBKDF2-SHA256, sel `demodes-acces-v1`, 150 000 itérations, 56 octets.
+  Octets 0–31 : empreinte ; 32–39 : masque ; 40–42 : groupe. **Liste `ACCES.CODES`** (identique dans les deux fichiers) : `{ n, e, k }`.
+  1re ligne = amis de départ (sans `k`, groupe vide, clé de salon = masque). Codes d'essai : `k` = clé réseau XOR masque, groupe `g` + 6 hex.
+  Tous partagent la même clé réseau (serveurs inchangés) ; **un code = un groupe** : salons, salon global et fiches du registre (`profil.g`) séparés.
+  Ligne fabriquée par le menu admin de Mon compagnon (« Nouveau code d'essai ») ; retirer la ligne retire l'accès. Stockage : `{ e, s, g }`.
+- Identifiant réseau d'un salon : `ACCES.prefixe()` (`'dm-' + cléSalon + '-' + [groupe + '-']`) `+ [jeu + '-'] + nomSimplifié`. Préfixes : aucun pour Brilliant, `yams`, `bg`, `as`, `bn`,
   `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`, `hm`, `ta`, `mj`.
-- Changer le code = recalculer l'empreinte dans les deux fichiers ; tous les salons changent d'identifiant.
+- Changer le code de départ = recalculer son empreinte dans les deux fichiers et la clé `CLE` des serveurs ; les lignes `k` sont alors à refaire.
 
 ## Réseau et salons (détail et historique : `notes/commun.md`)
 

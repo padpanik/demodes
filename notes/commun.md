@@ -153,7 +153,7 @@ en simulant plusieurs téléphones (contextes séparés, 360 × 800) :
 5. Moteurs : tests Node directs sur `backgammon-regles.js` (positions piégeuses + parties aléatoires) et `bataille-regles.js` (flottes, ordinateur contre ordinateur, triche repérée).
    Vallée : `node vallee/vallee-test.js` après toute retouche de la carte ou des quêtes.
    Donjon : `node donjon/donjon-simulation.js 200 0` (taux de victoire par classe et lieux des défaites) après toute retouche de chiffres dans `donjon-donnees.js`.
-   Navigateur : sans le code d'accès, il suffit de poser `brillant-acces` = `{ e: <EMPREINTE publiée>, s: 'testcle' }` dans le stockage de la page de test.
+   Navigateur : sans le code d'accès, il suffit de poser `brillant-acces` = `{ e: <empreinte de la 1re ligne d'ACCES.CODES>, s: 'testcle' }` dans le stockage de la page de test.
 6. Toujours regarder une capture d'écran du rendu à 360 px de large avant de publier.
 
 ## À chaque mise en ligne
@@ -205,3 +205,12 @@ volontaire quand les barres reviennent (Donjon 3.85) relançait le message au to
 (Donjon) et `pleinEcran` (Poker) ne font rien, et les options « barres du téléphone » sont masquées (`appliPlein`). Poker en paysage : verrou
 d'orientation direct, ancien chemin si refusé. Accueil : `estInstallee` reconnaît aussi `fullscreen`. Dans Chrome (non installée), rien ne change.
 Un téléphone qui a déjà l'appli peut mettre jusqu'à un jour à prendre le nouveau manifeste ; sinon, la désinstaller et la réinstaller.
+
+## Codes d'accès multiples (4.87)
+
+Demande de l'utilisateur : une liste de codes pour entrer la première fois, chaque code ayant ses propres salons et amis, pour faire
+tester de nouvelles personnes sans les mêler au groupe de départ. Choix : une seule clé réseau (aucun changement des Workers ni de leur
+secret `CLE`), chaque code d'essai la retrouve grâce à sa ligne `k` (masquée par le code). Le groupe préfixe les identifiants de salon et
+le salon global ; le registre est filtré côté téléphone (`profil.g`, `Registre.cache()` relu si le groupe change). C'est une séparation,
+pas un verrou : un testeur bricoleur qui connaît la clé réseau pourrait viser le groupe de départ. Retirer une ligne de `CODES` renvoie
+ses téléphones à l'écran du code.

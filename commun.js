@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.86';
+const VERSION = '4.87';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.87', 'Accès', 'Plusieurs codes d\'entrée possibles : chaque code a ses propres salons et ses propres amis.'],
   ['4.86', 'Donjon', 'Nouveau lieu à l\'étage 2 : le Tripot des gobelins, où tout se joue aux dés (les 6 explosent !).'],
   ['4.85', 'Quartier', 'Le sapin du jardin est une fois et demie plus grand, celui de la place deux fois plus.'],
   ['4.84', 'Mon compagnon', 'Une clé des défis peut aussi agrandir une pièce, jusqu\'à 9 × 9.'],
@@ -477,6 +478,12 @@ var Registre = (function () {
     try { if (typeof ACCES !== 'undefined' && ACCES.cleSalon) return ACCES.cleSalon; } catch (e) {}
     var a = lireStockage('brillant-acces'); return a && a.s ? a.s : '';
   }
+  // Groupe du code d'accès : on ne voit que les fiches de son groupe (vide = amis de départ)
+  function groupe() {
+    try { if (typeof ACCES !== 'undefined' && ACCES.cleSalon) return ACCES.groupe || ''; } catch (e) {}
+    var a = lireStockage('brillant-acces'); return a && a.g ? a.g : '';
+  }
+  function duGroupe(x) { return ((x && x.profil && x.profil.g) || '') === groupe(); }
   function possible() { return typeof window !== 'undefined' && !!(window.fetch && window.crypto && crypto.getRandomValues); }
   function reglage() { return lireStockage(CLE) || {}; }
   function etat() { return lireStockage(ETAT) || {}; }
@@ -520,6 +527,7 @@ var Registre = (function () {
     var pseudo = String(p.pseudo || '').trim().slice(0, 20);
     if (!pseudo) return null;
     var profil = { c: /^#[0-9a-f]{6}$/i.test(p.couleur || '') ? p.couleur : '', e: String(p.emoji || '').slice(0, 8) };
+    if (groupe()) profil.g = groupe();
     if (a && a.espece) profil.cp = { e: a.espece, c: a.couleur, n: String(a.nom || '').slice(0, 16), p: a.porte || {}, ne: a.ne || 0 };
     // La façade de ma maison dans le quartier des amis (4.35)
     var fa = lireStockage('vallee-facade');
@@ -572,15 +580,19 @@ var Registre = (function () {
   }
 
   // Les fiches de tout le monde (copie locale si elle a moins de 10 min, sauf force)
-  function cache() { var c = lireStockage(CACHE); return c && Array.isArray(c.fiches) ? c : { t: 0, fiches: [] }; }
+  function cache() {
+    var c = lireStockage(CACHE);
+    if (!c || !Array.isArray(c.fiches) || (c.g || '') !== groupe()) return { t: 0, fiches: [] };   // copie d'un autre groupe : à relire
+    return c;
+  }
   function lire(force) {
     var c = cache();
     if (!force && c.t && Date.now() - c.t < FRAICHEUR) return Promise.resolve(c.fiches);
     if (!possible() || !cleSalon()) return Promise.resolve(c.fiches);
     return requete('GET', '/r').then(function (r) {
-      var fiches = (r.fiches || []).filter(function (x) { return x && /^[a-z0-9]{4,40}$/i.test(x.id) && x.pseudo; });
+      var fiches = (r.fiches || []).filter(function (x) { return x && /^[a-z0-9]{4,40}$/i.test(x.id) && x.pseudo && duGroupe(x); });
       fiches.forEach(function (x) { try { if (typeof Joueur !== 'undefined' && !Joueur.estMoi(x.id)) Joueur.noter(x.id, x.pseudo); } catch (e) {} });
-      ecrireStockage(CACHE, { t: Date.now(), fiches: fiches });
+      ecrireStockage(CACHE, { t: Date.now(), g: groupe(), fiches: fiches });
       prevenir();
       return fiches;
     });
@@ -787,34 +799,59 @@ const ADMIN = {
 const ACCES = {
   SEL: 'demodes-acces-v1',
   ITERATIONS: 150000,
-  EMPREINTE: 'bbd3d13a58946514832f78fffb2f2429d7b39475716ee09fc8ff0687543615e4',
+  // Liste des codes acceptés (seules leurs empreintes, jamais les codes). Chaque code = un groupe à part :
+  // salons, salon global (présence, chat) et fiches des amis ne se mélangent pas d'un groupe à l'autre.
+  // La 1re ligne est le code des amis de départ (groupe « » : identifiants de salon inchangés).
+  // Les suivantes (codes d'essai) portent k = clé réseau masquée par le code : tous les groupes partagent
+  // la même clé réseau (serveurs inchangés), chacun avec son propre groupe. Ligne fabriquée par le menu admin
+  // (Mon compagnon) ; retirer une ligne retire l'accès à ce code.
+  CODES: [
+    { n: 'Amis de départ', e: 'bbd3d13a58946514832f78fffb2f2429d7b39475716ee09fc8ff0687543615e4' }
+  ],
   CLE_STOCKAGE: 'brillant-acces',
   cleSalon: null,
+  groupe: '',
   hex: function(octets) { return Array.from(octets).map(b => b.toString(16).padStart(2, '0')).join(''); },
+  xor: function(a, b) { var r = ''; for (var i = 0; i < a.length; i += 2) r += (parseInt(a.substr(i, 2), 16) ^ parseInt(b.substr(i, 2), 16)).toString(16).padStart(2, '0'); return r; },
+  ligne: function(e) { for (var i = 0; i < this.CODES.length; i++) if (this.CODES[i].e === e) return this.CODES[i]; return null; },
   deriver: function(code) {
     var enc = new TextEncoder();
     return crypto.subtle.importKey('raw', enc.encode(code.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits'])
       .then(cle => crypto.subtle.deriveBits(
-        { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(this.SEL), iterations: this.ITERATIONS }, cle, 48 * 8))
+        { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(this.SEL), iterations: this.ITERATIONS }, cle, 56 * 8))
       .then(bits => {
-        var o = new Uint8Array(bits);
-        return { empreinte: this.hex(o.slice(0, 32)), cleSalon: this.hex(o.slice(32, 40)) };
+        var o = new Uint8Array(bits);   // les 48 premiers octets ne changent pas en en demandant plus
+        return { empreinte: this.hex(o.slice(0, 32)), masque: this.hex(o.slice(32, 40)), groupe: 'g' + this.hex(o.slice(40, 43)) };
       });
   },
   memorise: function() {
-    var m = lireStockage(this.CLE_STOCKAGE);
-    if (m && m.e === this.EMPREINTE && m.s) { this.cleSalon = m.s; return true; }
+    var m = lireStockage(this.CLE_STOCKAGE), l = m && this.ligne(m.e);
+    if (l && m.s && (l.k ? /^g[0-9a-f]{6}$/.test(m.g || '') : !m.g)) { this.cleSalon = m.s; this.groupe = m.g || ''; return true; }
     return false;
   },
   valider: function(code) {
     if (!(window.crypto && crypto.subtle)) return Promise.reject(new Error('navigateur'));
     return this.deriver(code).then(r => {
-      if (r.empreinte !== this.EMPREINTE) return false;
-      this.cleSalon = r.cleSalon;
-      ecrireStockage(this.CLE_STOCKAGE, { e: r.empreinte, s: r.cleSalon });
+      var l = this.ligne(r.empreinte);
+      if (!l) return false;
+      this.cleSalon = l.k ? this.xor(r.masque, l.k) : r.masque;
+      this.groupe = l.k ? r.groupe : '';
+      ecrireStockage(this.CLE_STOCKAGE, { e: r.empreinte, s: this.cleSalon, g: this.groupe || undefined });
       return true;
     });
   },
+  // Menu admin : la ligne à ajouter à CODES pour un nouveau code d'essai (il faut être entré avec un code)
+  fabriquerLigne: function(code, nom) {
+    if (!this.cleSalon) return Promise.reject(new Error('Entre d\'abord dans Désdale avec un code.'));
+    if (String(code || '').trim().length < 6) return Promise.reject(new Error('Code trop court (6 caractères au moins).'));
+    return this.deriver(code).then(r => {
+      if (this.ligne(r.empreinte)) throw new Error('Ce code est déjà dans la liste.');
+      var nm = String(nom || '').replace(/[^\p{L}\p{N} \-]/gu, '').trim().slice(0, 30) || 'Essai';
+      return "{ n: '" + nm + "', e: '" + r.empreinte + "', k: '" + this.xor(r.masque, this.cleSalon) + "' },";
+    });
+  },
+  // Préfixe du groupe dans les identifiants réseau (vide pour les amis de départ)
+  prefixe: function() { return 'dm-' + this.cleSalon + '-' + (this.groupe ? this.groupe + '-' : ''); },
   // Nom de salon simplifié (minuscules, sans accents) : « Soirée Jeux » -> « soiree-jeux »
   simplifier: function(nom) {
     return (nom || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -822,7 +859,7 @@ const ACCES = {
   },
   // Identifiant réseau d'un salon ; chaque jeu a ses propres salons (Brilliant : sans préfixe)
   idSalon: function(nom, jeu) {
-    return 'dm-' + this.cleSalon + '-' + (jeu ? jeu + '-' : '') + this.simplifier(nom);
+    return this.prefixe() + (jeu ? jeu + '-' : '') + this.simplifier(nom);
   }
 };
 

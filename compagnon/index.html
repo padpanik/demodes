@@ -484,6 +484,8 @@
     .lien-admin { display: block; margin: 4px auto 18px; border: none; background: transparent; color: #8a97a1; font: inherit; font-size: 0.85em; font-weight: 700; cursor: pointer; padding: 8px 14px; }
     .fenetre-admin { max-height: calc(100vh - 32px); overflow-y: auto; text-align: left; }
     .fenetre-admin .titre-achat { text-align: center; }
+    .ligne-code { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f3f5f7; font-family: monospace; font-size: .78em; word-break: break-all; user-select: all; cursor: pointer; }
+    .aide-admin { font-size: .85em; color: #667; margin-top: 4px; }
     .champ-admin { width: 100%; box-sizing: border-box; font: inherit; font-size: 1.1em; padding: 10px 12px; border: 2px solid #c9d2d9; border-radius: 12px; }
     .groupe-admin { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
     .groupe-admin .btn { width: 100%; padding: 10px 6px; }
@@ -1048,6 +1050,15 @@
             </select>
           </div>
           <div class="groupe-admin">
+            <div class="sous-titre-admin">🔑 Nouveau code d'essai (groupe à part)</div>
+            <input class="champ-admin" v-model="admin.nomCode" placeholder="Nom du groupe (ex. Essai 1)" autocomplete="off" maxlength="30">
+            <input class="champ-admin" v-model="admin.code" placeholder="Nouveau code" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:6px">
+            <button class="btn" :disabled="!admin.code || admin.calcul" @click="fabriquerCode">{{ admin.calcul ? '…' : 'Fabriquer la ligne' }}</button>
+            <div v-if="admin.ligneCode" class="ligne-code" @click="copierLigneCode">{{ admin.ligneCode }}</div>
+            <div v-if="admin.ligneCode" class="aide-admin">{{ admin.copie ? 'Copiée ✓' : 'Touche pour copier' }}. À ajouter à la liste des codes (commun.js et Brilliant). Le code lui-même n'y figure pas.</div>
+            <div v-if="admin.erreurCode" style="color:#c0392b;font-weight:700;margin:6px 0">{{ admin.erreurCode }}</div>
+          </div>
+          <div class="groupe-admin">
             <div class="sous-titre-admin">🗑️ Effacer</div>
             <button class="btn" style="color:#c0392b" @click="effacerDefis">Effacer défis, coupes et pièces</button>
             <button class="btn" style="color:#c0392b" @click="admin.ouvert = false; toutEffacer()">🗑️ Tout remettre à zéro</button>
@@ -1326,7 +1337,7 @@
         meteoT: Date.now(), meteoActive: Meteo.etat().actif,
         langue: Object.assign({ langue: null }, lireStockage('compagnon-langue') || {}),   // sa langue, sur ce téléphone
         listeFetes: CP.FETES.concat([{ id: 'anniversaire', nom: 'Anniversaire', ico: '🎂' }]),
-        admin: { ouvert: false, actif: ADMIN.actif(), mdp: '', erreur: '', calcul: false }
+        admin: { ouvert: false, actif: ADMIN.actif(), mdp: '', erreur: '', calcul: false, code: '', nomCode: '', ligneCode: '', erreurCode: '', copie: false }
       },
       computed: {
         gagneesJeux: function() { this.etoiles; return Etoiles.gagneesAujourdhui(); },
@@ -2431,6 +2442,16 @@
             this.admin.calcul = false; this.admin.mdp = '';
             if (ok) { this.admin.actif = true; this.admin.erreur = ''; } else this.admin.erreur = 'Mot de passe incorrect.';
           });
+        },
+        fabriquerCode: function() {
+          if (!ADMIN.actif() || !this.admin.code || this.admin.calcul) return;
+          this.admin.calcul = true; this.admin.ligneCode = ''; this.admin.erreurCode = ''; this.admin.copie = false;
+          ACCES.fabriquerLigne(this.admin.code, this.admin.nomCode).then(l => {
+            this.admin.calcul = false; this.admin.ligneCode = l; this.admin.code = '';
+          }, err => { this.admin.calcul = false; this.admin.erreurCode = err.message || 'Calcul impossible.'; });
+        },
+        copierLigneCode: function() {
+          try { navigator.clipboard.writeText(this.admin.ligneCode).then(() => { this.admin.copie = true; }, () => {}); } catch (e) {}
         },
         verrouillerAdmin: function() { ADMIN.verrouiller(); this.admin.actif = false; this.admin.ouvert = false; },
         donnerEtoiles: function() { if (!ADMIN.actif()) return; Etoiles.ajouter(50, 'Admin : étoiles d\'essai', true); this.etoiles = Etoiles.solde(); this.majJournal(); },
