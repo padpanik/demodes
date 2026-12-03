@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.87';
+const VERSION = '4.88';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.88', 'Accès', 'Un nouveau code d\'accès pour un espace de test à part.'],
   ['4.87', 'Accès', 'Plusieurs codes d\'entrée possibles : chaque code a ses propres salons et ses propres amis.'],
   ['4.86', 'Donjon', 'Nouveau lieu à l\'étage 2 : le Tripot des gobelins, où tout se joue aux dés (les 6 explosent !).'],
   ['4.85', 'Quartier', 'Le sapin du jardin est une fois et demie plus grand, celui de la place deux fois plus.'],
@@ -806,7 +807,8 @@ const ACCES = {
   // la même clé réseau (serveurs inchangés), chacun avec son propre groupe. Ligne fabriquée par le menu admin
   // (Mon compagnon) ; retirer une ligne retire l'accès à ce code.
   CODES: [
-    { n: 'Amis de départ', e: 'bbd3d13a58946514832f78fffb2f2429d7b39475716ee09fc8ff0687543615e4' }
+    { n: 'Amis de départ', e: 'bbd3d13a58946514832f78fffb2f2429d7b39475716ee09fc8ff0687543615e4' },
+    { n: 'Espace test', e: 'ea7a52c708765ac4196c6077606378dc8dcec396b6fb1104f3cd1e36919d40f2', k: '9eade582e0da6226' }
   ],
   CLE_STOCKAGE: 'brillant-acces',
   cleSalon: null,
