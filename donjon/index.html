@@ -277,6 +277,23 @@
 
     .combat-dj { border: 2px solid #4b3a2c; box-shadow: inset 0 0 30px rgba(0,0,0,0.6); }
     .scene-c { position: relative; padding: 4px 0 2px; }
+    /* Tripot (4.86) : les dés au-dessus de la scène */
+    .des-c { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 3px; background: rgba(20, 14, 10, .82); border: 2px solid #e0b13f; border-radius: 14px; padding: 6px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.45); max-width: 94%; animation: des-ent .2s ease-out; }
+    @keyframes des-ent { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
+    .des-c.moitie, .des-c.attente, .des-c.rate { border-color: #ff8787; }
+    .des-c.explose, .des-c.double { border-color: #ffd43b; box-shadow: 0 0 18px rgba(255, 212, 59, .55); }
+    .des-l { display: flex; gap: 6px; }
+    .de-c { width: 34px; height: 34px; display: block; animation: de-roule .55s cubic-bezier(.3, 1.4, .5, 1) both; }
+    .de-c svg { width: 100%; height: 100%; display: block; }
+    @keyframes de-roule { 0% { transform: translateY(-18px) rotate(-200deg) scale(.4); opacity: 0; } 70% { transform: translateY(2px) rotate(12deg) scale(1.08); opacity: 1; } 100% { transform: none; } }
+    .des-t { color: #fff4e6; font-size: 13px; font-weight: 800; text-align: center; line-height: 1.2; }
+    .des-c.explose .des-t, .des-c.double .des-t { color: #ffd43b; }
+    .des-b { display: flex; gap: 6px; margin-top: 2px; }
+    .des-b button { border: none; border-radius: 10px; padding: 7px 10px; font: 800 13px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    .des-b .relancer { background: #e0b13f; color: #2b1a10; }
+    .des-b .relancer:disabled { opacity: .45; }
+    .des-b .garder { background: #495057; color: #fff; }
+    @media (prefers-reduced-motion: reduce) { .de-c, .des-c { animation: none; } }
     .scene-c:after { content: ''; position: absolute; left: 4%; right: 4%; bottom: 40px; height: 18px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,0.45), transparent 70%); pointer-events: none; }
     .mc { background: transparent; border-color: transparent; }
     .mc.ciblable { background: rgba(255,212,59,0.08); }
@@ -1087,7 +1104,17 @@
                 <span class="mc-pv"><i :style="{ width: pct(m.pv, m.pvMax) }"></i><b>{{ Math.max(0, m.pv) }} / {{ m.pvMax }}</b></span>
                 <span class="etats-c"><span v-for="(n, et) in m.etats" :key="et" @click.stop="infoEtat(et, n)">{{ D.ETATS[et] ? D.ETATS[et].ico : '' }}{{ n }}</span></span>
               </button>
-            </div></div>
+            </div>
+              <!-- Tripot (4.86) : les dés qui roulent, et après un 1 le choix : relancer (2 PV, ou le Trèfle) ou garder -->
+              <div v-if="lancerVu" class="des-c" :class="lancerVu.res" :key="'de' + lancerVu.id">
+                <div class="des-l"><span v-for="(n, k) in lancerVu.des" :key="k" class="de-c" :style="{ animationDelay: (k * 0.32) + 's' }" v-html="deSvg(n)"></span></div>
+                <div class="des-t">{{ texteLancer(lancerVu) }}</div>
+                <div v-if="deAttente && lancerVu.qui === moi" class="des-b">
+                  <button class="relancer" @click.stop="relancerDe(true)" :disabled="!relanceGratuite && monJ.pv <= prixRelance">{{ relanceGratuite ? '🍀 Relancer (gratuit)' : '🎲 Relancer (−' + prixRelance + ' ❤️)' }}</button>
+                  <button class="garder" @click.stop="relancerDe(false)">Garder (½)</button>
+                </div>
+              </div>
+            </div>
             <div class="journal-c" ref="journal"><div v-if="!combat.journal.length" class="vide">Chaque monstre annonce son prochain coup (en haut). Joue tes cartes, puis « Fin du tour ».</div><div v-for="(l, k) in journalAff(combat.journal)" :key="combat.id + '-' + k" class="lj" :class="l.c"><template v-if="l.t">{{ l.t }}</template><template v-else><span class="lj-a" :class="{ mo: l.mo }">{{ l.i }} {{ l.a }}</span> <span class="lj-x">{{ l.x }}</span><span v-for="(g, gi) in l.g" :key="gi" class="lj-g"><i>{{ gi ? ' · ' : ' → ' }}</i><span v-if="g.q" class="lj-q">{{ g.q }} </span><b v-for="(r, ri) in g.r" :key="ri" :class="r.c">{{ r.v }}</b></span></template></div></div>
             <div class="allies-dj combat" v-if="!jeJoue && allies.length" :class="'n' + Math.min(allies.length, 3)">
                   <button v-for="a in allies" :key="'al' + a.nom" class="allie-dj" :class="{ loin: a.loin, ko: a.fantome, bas: a.bas, ciblable: a.cible, touche: toucheC(a.nom) }" @click="toucherAllie(a)">
@@ -1457,7 +1484,7 @@
         <section class="carte regles">
           <div class="titre-carte">Règles</div>
           <ul>
-            <li>Le donjon a <strong>3 étages</strong> : 🕳️ les Caves, ⚰️ les Catacombes, 🏰 la Forteresse. <strong>Un étage peut être un autre lieu</strong>, tiré au hasard à chaque donjon, avec ses monstres, son boss et sa <strong>règle</strong> : à la place des Caves, 🍄 la Champignonnière (<em>Spores</em> : qui finit son tour sans armure reçoit ☠️ Poison 1, les monstres aussi ; boss : le Grand Mycélium) ou 🌊 la Rivière souterraine (<em>Marée</em> : un tour sur deux, marée haute, tous les coups font 25 % de dégâts en moins, les tiens comme ceux des monstres ; boss : la Pieuvre des profondeurs, dont il faut couper les tentacules) ; à la place des Catacombes, ❄️ la Grotte de glace (<em>Engelures</em> : à chaque tour, une carte de ta main gèle au hasard ; elle ne se joue pas, mais tu la gardes pour le tour suivant ; le ❄️ Givre des monstres en gèle d'autres ; boss : le Dragon de givre, dont les glaçons gèlent une carte en éclatant) ou 📚 la Bibliothèque interdite (<em>Savoir</em> : la 3e carte que tu joues dans un tour ne coûte rien ; boss : l'Archiviste, dont l'Archivage frappe plus fort pour chaque livre mordeur sorti des rayons). À la place de la Forteresse, ⚒️ les Forges (<em>Braises</em> : au début de chaque tour, tu reçois 🔥 Brûlure 1 et chaque monstre Brûlure 3 ; les braises vivantes explosent si on ne les éteint pas avant la fin de leur mèche, et le squelette forgeron renforce tous les monstres ; boss : le Titan de fonte, qui entre en fusion à la moitié de sa vie et change de façon de combattre) ou 🕰️ la Tour de l'horloge (<em>Temps détraqué</em> : 4 ⚡ par tour au lieu de 3, mais seulement 4 cartes ; les automates et le gardien de bronze réagissent à ce que tu as joué au tour d'avant, le coucou vole une carte de ta pioche (rendue quand il tombe), le sablier vivant remonte le temps et retrouve ses PV perdus ; boss : le Maître du Temps, qui détraque toutes les horloges à la moitié de sa vie). Chaque étage se visite pièce par pièce (la petite carte en haut à droite montre les pièces vues). Un <strong>élite ⭐</strong> garde la grande clé 🔑 qui ouvre la porte du <strong>boss 👑</strong> ; le boss vaincu, un escalier 🪜 descend à l'étage suivant (la moitié des PV perdus revient). Vaincre le boss du dernier étage (la Liche, le Titan de fonte ou le Maître du Temps) gagne le donjon.</li>
+            <li>Le donjon a <strong>3 étages</strong> : 🕳️ les Caves, ⚰️ les Catacombes, 🏰 la Forteresse. <strong>Un étage peut être un autre lieu</strong>, tiré au hasard à chaque donjon, avec ses monstres, son boss et sa <strong>règle</strong> : à la place des Caves, 🍄 la Champignonnière (<em>Spores</em> : qui finit son tour sans armure reçoit ☠️ Poison 1, les monstres aussi ; boss : le Grand Mycélium) ou 🌊 la Rivière souterraine (<em>Marée</em> : un tour sur deux, marée haute, tous les coups font 25 % de dégâts en moins, les tiens comme ceux des monstres ; boss : la Pieuvre des profondeurs, dont il faut couper les tentacules) ; à la place des Catacombes, ❄️ la Grotte de glace (<em>Engelures</em> : à chaque tour, une carte de ta main gèle au hasard ; elle ne se joue pas, mais tu la gardes pour le tour suivant ; le ❄️ Givre des monstres en gèle d'autres ; boss : le Dragon de givre, dont les glaçons gèlent une carte en éclatant) ou 📚 la Bibliothèque interdite (<em>Savoir</em> : la 3e carte que tu joues dans un tour ne coûte rien ; boss : l'Archiviste, dont l'Archivage frappe plus fort pour chaque livre mordeur sorti des rayons) ou 🎲 le Tripot des gobelins (<em>Coup de dés</em> : chaque carte d'attaque lance un dé ; sur un 1, la moitié des dégâts, sur un 6, +3 dégâts et on relance (chaque 6 de plus : encore +3) ; après un 1, tu peux relancer une fois pour 2 PV ; le 😈 Dés truqués des gobelins force ton prochain dé à 1, le videur s'énerve à chaque 6 et le pickpocket chaparde ton or (rendu quand il tombe) ; les monstres aussi jouent aux dés (🎲×2) ou à quitte ou double (×2 ou 0) ; on y gagne des cartes rares à dés : 🎲 Dés pipés, 🪙 Quitte ou double, 🎰 Jackpot ; boss : le Grand Croupier, qui mise tout à la moitié de sa vie). À la place de la Forteresse, ⚒️ les Forges (<em>Braises</em> : au début de chaque tour, tu reçois 🔥 Brûlure 1 et chaque monstre Brûlure 3 ; les braises vivantes explosent si on ne les éteint pas avant la fin de leur mèche, et le squelette forgeron renforce tous les monstres ; boss : le Titan de fonte, qui entre en fusion à la moitié de sa vie et change de façon de combattre) ou 🕰️ la Tour de l'horloge (<em>Temps détraqué</em> : 4 ⚡ par tour au lieu de 3, mais seulement 4 cartes ; les automates et le gardien de bronze réagissent à ce que tu as joué au tour d'avant, le coucou vole une carte de ta pioche (rendue quand il tombe), le sablier vivant remonte le temps et retrouve ses PV perdus ; boss : le Maître du Temps, qui détraque toutes les horloges à la moitié de sa vie). Chaque étage se visite pièce par pièce (la petite carte en haut à droite montre les pièces vues). Un <strong>élite ⭐</strong> garde la grande clé 🔑 qui ouvre la porte du <strong>boss 👑</strong> ; le boss vaincu, un escalier 🪜 descend à l'étage suivant (la moitié des PV perdus revient). Vaincre le boss du dernier étage (la Liche, le Titan de fonte ou le Maître du Temps) gagne le donjon.</li>
             <li>La croix fait avancer ton compagnon (garde le doigt pour marcher). Le bouton ⇄ la met de l'autre côté.</li>
             <li><strong>Chaque compagnon a un pouvoir</strong>, qui ouvre un obstacle (fonce dedans) et donne sa <strong>classe de cartes</strong> :
               🔥 <strong>Feu</strong> (dragon, chat, oie : ronces) brûle tous les monstres ·
@@ -1933,6 +1960,15 @@
         // Savoir (Bibliothèque interdite, 3.64) : la prochaine carte jouée ce tour-ci ne coûte rien
         savoirGratuit: function() { var R = this.regle; return !!(R && R.gratuite && this.combat && this.monJ && (this.monJ.joues || 0) === R.gratuite - 1); },
         gelees: function() { return (this.monJ && this.monJ.glace) || []; },
+        // Tripot (4.86) : mon dé en attente (un 1), et le dernier lancer du combat à montrer (dés qui roulent)
+        deAttente: function() { return this.monJ && this.combat ? this.monJ.deAttente : null; },
+        relanceGratuite: function() { var p = this.monJ; return !!(p && (p.reliques || []).indexOf('trefle') >= 0 && !p.trefleFait); },
+        prixRelance: function() { var R = DJ.D.REGLES_LIEU.des; return R.relance; },
+        lancerVu: function() {
+          var c = this.combat, t = this.partie && this.partie.maintenant;
+          if (!c || !c.de || (c.de.res !== 'attente' && t - c.de.t > 2600)) return null;
+          return c.de;
+        },
         regleAlerte: function() {
           var R = this.regle, c = this.combat;
           if (!R || !c) return { txt: '', cl: '' };
@@ -1940,6 +1976,7 @@
           if (R.gel) return this.gelees.length ? { txt: ' ' + this.gelees.length + ' gelée' + (this.gelees.length > 1 ? 's' : '') + ' · dégèle' + (this.gelees.length > 1 ? 'nt' : '') + ' au tour suivant', cl: 'haute' } : { txt: '', cl: '' };
           if (R.gratuite) { var nj = (this.monJ && this.monJ.joues) || 0; return this.savoirGratuit ? { txt: ' la prochaine carte est gratuite !', cl: 'haute' } : nj < R.gratuite - 1 ? { txt: nj ? ' ' + nj + ' jouée' + (nj > 1 ? 's' : '') + ' · la ' + R.gratuite + 'e est gratuite' : ' la ' + R.gratuite + 'e carte du tour est gratuite', cl: '' } : { txt: '', cl: '' }; }
           if (R.energie) return { txt: ' ' + (3 + R.energie) + ' ⚡ mais ' + (5 + (R.pioche || 0)) + ' cartes', cl: '' };
+          if (R.relance) return this.deAttente ? { txt: ' un 1 : relancer ?', cl: 'menace' } : { txt: ' 1 = ½ · 6 = +' + R.bonus + ' et relance', cl: '' };
           if (R.brule) return { txt: ' +' + R.brule + ' toi · +' + (R.bruleM || R.brule) + ' monstres / tour', cl: '' };
           if (R.maree) return c.maree ? { txt: ' marée haute : coups −25 %', cl: 'haute' } : { txt: ' marée basse · haute au tour suivant', cl: '' };
           return { txt: '', cl: '' };
@@ -2173,7 +2210,11 @@
           if (this.aveugle) return '🎭 ?';
           if (!i) return '…';
           if (i.assomme) return '💫';
-          if (i.att) l.push('⚔️' + this.degatsAff(m) + (i.x > 1 ? '×' + i.x : '') + (i.tous ? ' tous' : this.nbJoueurs > 1 && m.cible ? ' → ' + (m.cible === this.moi ? 'toi' : m.cible) : ''));
+          // Tripot (4.86) : 🎲×2 = le monstre lance 2 dés (de 2 à 12) ; « ×2 ou 0 » = quitte ou double
+          var qui = i.tous ? ' tous' : this.nbJoueurs > 1 && m.cible ? ' → ' + (m.cible === this.moi ? 'toi' : m.cible) : '';
+          if (i.att && i.des) l.push('⚔️🎲×' + i.des + qui);
+          else if (i.att && i.quitte) l.push('⚔️' + this.degatsAff(m) + ' ×2 ou 0' + qui);
+          else if (i.att) l.push('⚔️' + this.degatsAff(m) + (i.x > 1 ? '×' + i.x : '') + qui);
           if (i.armure) l.push('🛡️' + i.armure);
           if (i.force) l.push('💪+' + i.force);
           if (i.buffE) l.push(E[i.buffE].ico + i.buffN);
@@ -2243,6 +2284,22 @@
             return;
           }
           this.sel = { k: 'carte', i: i };
+        },
+        // Tripot (4.86) : relancer le 1 (oui) ou le garder ; le dessin d'un dé ; la phrase sous les dés
+        relancerDe: function(oui) { this.vibre(15); this.envoyerJeu({ type: 'DE', oui: !!oui }); },
+        deSvg: function(n) {
+          var P = { 1: [[16, 16]], 2: [[9, 9], [23, 23]], 3: [[8, 8], [16, 16], [24, 24]], 4: [[9, 9], [23, 9], [9, 23], [23, 23]], 5: [[8, 8], [24, 8], [16, 16], [8, 24], [24, 24]], 6: [[9, 7.5], [23, 7.5], [9, 16], [23, 16], [9, 24.5], [23, 24.5]] }[n] || [];
+          return '<svg viewBox="0 0 32 32"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="' + (n === 6 ? '#fff3bf' : n === 1 ? '#ffe3e3' : '#fff') + '" stroke="#241812" stroke-width="2"/>' +
+            P.map(q => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="3.1" fill="' + (n === 1 ? '#e03131' : '#241812') + '"/>').join('') + '</svg>';
+        },
+        texteLancer: function(L) {
+          var qui = L.qui === this.moi ? '' : L.qui + ' : ', R = DJ.D.REGLES_LIEU.des, six = L.des.filter(n => n === 6).length;
+          if (L.res === 'attente') return L.qui === this.moi ? 'Un 1 ! La moitié des dégâts… ou tu relances ?' : qui + 'un 1, il hésite…';
+          if (L.res === 'moitie') return qui + 'un 1 : la moitié des dégâts';
+          if (L.res === 'double') return qui + 'pair : double !';
+          if (L.res === 'rate') return qui + 'impair : raté !';
+          if (L.res === 'explose') return qui + (L.des.length > 1 && L.des.length === six + 1 && R ? 'le 6 explose : +' + six * R.bonus + ' !' : 'total ' + L.des.reduce((t, n) => t + n, 0) + ' !');
+          return qui + 'un ' + L.des[0];
         },
         garderSel: function() {
           if (!this.sel || this.sel.k !== 'carte') return;
@@ -2738,7 +2795,7 @@
         traiterJeu: function(p, m) {
           if (m.type === 'DIR') { if (partieHote && partieHote.phase === 'jeu') DJ.entree(partieHote, p, m.d); return; }
           if (m.type === 'OCC') { var jo = partieHote && partieHote.joueurs[p]; if (jo) { if (m.v) jo.occ = 1; else delete jo.occ; } return; }
-          var jeu = { CARTE: 1, FIN: 1, FIOLE: 1, JETER: 1, MENU: 1, GARDER: 1 };
+          var jeu = { CARTE: 1, FIN: 1, FIOLE: 1, JETER: 1, MENU: 1, GARDER: 1, DE: 1 };
           if (jeu[m.type]) {
             if (!partieHote || partieHote.phase !== 'jeu') return;
             var err = null, e = partieHote;
@@ -2747,6 +2804,7 @@
             else if (m.type === 'FIOLE') err = DJ.utiliserFiole(e, p, +m.i, m.cible);
             else if (m.type === 'JETER') DJ.jeterFiole(e, p, +m.i);
             else if (m.type === 'GARDER') err = DJ.marquer(e, p, +m.i);
+            else if (m.type === 'DE') err = DJ.relancerDe(e, p, !!m.oui);
             else err = DJ.choisir(e, p, String(m.a || ''), m.x);
             if (err && (p === monPseudo || this.solo)) this.info('⚠️ ' + err);
             if (p === monPseudo || this.solo) this.montrerPartie(false);
@@ -3168,6 +3226,14 @@
           return ombre + '<rect x="' + (X - 4) + '" y="' + (Y + 10) + '" width="20" height="18" rx="2" fill="#a0703f"' + o + '/><path d="M' + (X - 4) + ' ' + (Y + 19) + ' h20 M' + (X + 6) + ' ' + (Y + 10) + ' v18" stroke="#6d4a26" stroke-width="1.4"/>' +
             '<path d="M' + (X + 14) + ' ' + (Y + 29) + ' q-4 -16 8 -18 q-2 -4 3 -4 q5 0 3 4 q12 2 8 18 Z" fill="#c9a66b"' + o + '/><path d="M' + (X + 22) + ' ' + (Y + 11) + ' l6 0" stroke="#6d4a26" stroke-width="2"/>' +
             '<path d="M' + (X - 8) + ' ' + (Y + 29) + ' q-3 -11 5 -12 l2 -3 l2 3 q8 1 5 12 Z" fill="#b08d57"' + o + '/><circle cx="' + (X + 6) + '" cy="' + (Y + 6) + '" r="4.5" fill="#e03131"' + o + '/><path d="M' + (X + 6) + ' ' + (Y + 1.5) + ' l1.5 -3" stroke="#2f9e44" stroke-width="1.6"/>';
+        case 'tripot':   // table de jeu : feutre vert, deux dés, une pile de pièces
+          return '<circle cx="' + cx + '" cy="' + (Y + 8) + '" r="38" fill="url(#dj-lueur)" class="scintille-d"/>' + ombre +
+            '<path d="M' + (cx - 14) + ' ' + (Y + 22) + ' v8 M' + (cx + 14) + ' ' + (Y + 22) + ' v8" stroke="#5c3a1f" stroke-width="3"/>' +
+            '<ellipse cx="' + cx + '" cy="' + (Y + 18) + '" rx="22" ry="8" fill="#8b5a2b"' + o + '/><ellipse cx="' + cx + '" cy="' + (Y + 16) + '" rx="19" ry="6" fill="#2b8a3e" stroke="#e0b13f" stroke-width="1.2"/>' +
+            '<g class="flotte-o"><rect x="' + (cx - 12) + '" y="' + (Y + 2) + '" width="9" height="9" rx="2" fill="#fff"' + o + '/><circle cx="' + (cx - 9.5) + '" cy="' + (Y + 4.5) + '" r="1.1" fill="#241812"/><circle cx="' + (cx - 5.5) + '" cy="' + (Y + 8.5) + '" r="1.1" fill="#241812"/>' +
+            '<rect x="' + (cx - 1) + '" y="' + (Y + 5) + '" width="9" height="9" rx="2" fill="#fff"' + o + ' transform="rotate(14 ' + (cx + 3.5) + ' ' + (Y + 9.5) + ')"/><circle cx="' + (cx + 3.5) + '" cy="' + (Y + 9.5) + '" r="1.3" fill="#e03131"/></g>' +
+            '<ellipse cx="' + (cx + 13) + '" cy="' + (Y + 15) + '" rx="4.5" ry="2" fill="#fab005"' + o + '/><ellipse cx="' + (cx + 13) + '" cy="' + (Y + 12.5) + '" rx="4.5" ry="2" fill="#fab005"' + o + '/><ellipse cx="' + (cx + 13) + '" cy="' + (Y + 10) + '" rx="4.5" ry="2" fill="#ffd43b"' + o + '/>' +
+            etin(cx + 16, Y + 2) + etin(cx - 18, Y + 6, '#ffd43b');
         case 'catacombes':   // sarcophage aux runes
           return '<circle cx="' + cx + '" cy="' + (Y + 12) + '" r="40" fill="url(#dj-magie)" class="scintille-d"/>' + ombre +
             '<path d="M' + (X - 6) + ' ' + (Y + 30) + ' L' + (X - 3) + ' ' + (Y + 4) + ' Q' + cx + ' ' + (Y - 6) + ' ' + (X + 35) + ' ' + (Y + 4) + ' L' + (X + 38) + ' ' + (Y + 30) + ' Z" fill="#868e96"' + o + '/>' +
@@ -3362,6 +3428,9 @@
         else if (deco === 'glace') s += k > 0.5 ? '<ellipse cx="' + (X2 + 2) + '" cy="' + (Y2 + 2) + '" rx="' + (5 + k * 3) + '" ry="' + (2.4 + k) + '" fill="#f1f3f5" opacity="0.75"/><ellipse cx="' + (X2 + 4) + '" cy="' + (Y2 + 1) + '" rx="3" ry="1.2" fill="#fff" opacity="0.9"/>' : '<path d="M' + (X2 - 3) + ' ' + Y2 + ' l4 2 l3 -3 l5 2" fill="none" stroke="#d0ebff" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/><circle cx="' + (X2 + 7) + '" cy="' + (Y2 + 4) + '" r="1.3" fill="#fff" opacity="0.8"/>';
         else if (deco === 'bibliotheque') s += k > 0.5 ? '<rect x="' + (X2 - 4) + '" y="' + (Y2 - 2) + '" width="9" height="11" fill="#f8f1e3" opacity="0.8" transform="rotate(' + Math.round(k * 50 - 25) + ' ' + X2 + ' ' + Y2 + ')"/>' : '<rect x="' + (X2 - 6) + '" y="' + (Y2 - 3) + '" width="12" height="5" rx="1" fill="' + ['#c92a2a', '#1864ab', '#2b8a3e', '#5f3dc4'][Math.floor(k * 8) % 4] + '" stroke="#241812" stroke-width="0.8"/><rect x="' + (X2 - 5) + '" y="' + (Y2 - 2) + '" width="10" height="1.6" fill="#f8f1e3"/>';
         else if (deco === 'forges') s += k > 0.5 ? '<path d="M' + (X2 - 4) + ' ' + Y2 + ' l4 3 l3 -2 l5 3" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" opacity="0.85"/><path d="M' + (X2 - 4) + ' ' + Y2 + ' l4 3 l3 -2 l5 3" fill="none" stroke="#ffd43b" stroke-width="0.7" stroke-linecap="round"/>' : '<circle cx="' + X2 + '" cy="' + Y2 + '" r="2.2" fill="#ff922b" opacity="0.85"/><circle cx="' + X2 + '" cy="' + Y2 + '" r="5" fill="#ff6b00" opacity="0.18"/><ellipse cx="' + (X2 + 6) + '" cy="' + (Y2 + 3) + '" rx="3" ry="2" fill="#343a40"/>';
+        else if (deco === 'tripot') s += k > 0.66 ? '<ellipse cx="' + X2 + '" cy="' + Y2 + '" rx="3" ry="1.6" fill="#fab005" stroke="#5c3a1f" stroke-width="0.8"/><ellipse cx="' + (X2 + 5) + '" cy="' + (Y2 + 2) + '" rx="3" ry="1.6" fill="#ffd43b" stroke="#5c3a1f" stroke-width="0.8"/>'
+          : k > 0.33 ? '<rect x="' + (X2 - 3) + '" y="' + (Y2 - 3) + '" width="6" height="6" rx="1.4" fill="#f8f9fa" stroke="#241812" stroke-width="0.9" transform="rotate(' + Math.round(k * 80) + ' ' + X2 + ' ' + Y2 + ')"/><circle cx="' + X2 + '" cy="' + Y2 + '" r="0.9" fill="#241812"/>'
+          : '<rect x="' + (X2 - 3.5) + '" y="' + (Y2 - 5) + '" width="7" height="10" rx="1" fill="#fff" stroke="#241812" stroke-width="0.9" transform="rotate(' + Math.round(k * 120 - 20) + ' ' + X2 + ' ' + Y2 + ')"/><circle cx="' + X2 + '" cy="' + Y2 + '" r="1.3" fill="#e03131" transform="rotate(' + Math.round(k * 120 - 20) + ' ' + X2 + ' ' + Y2 + ')"/>';
         else if (deco === 'horloge') s += k > 0.5 ? '<circle cx="' + X2 + '" cy="' + Y2 + '" r="4.6" fill="none" stroke="#c9a227" stroke-width="2.4" stroke-dasharray="2 1.6" opacity="0.8"/><circle cx="' + X2 + '" cy="' + Y2 + '" r="1.4" fill="#c9a227" opacity="0.8"/>' : '<path d="M' + (X2 - 4) + ' ' + Y2 + ' l8 2" stroke="#868e96" stroke-width="1.6" stroke-linecap="round"/><circle cx="' + (X2 + 6) + '" cy="' + (Y2 + 4) + '" r="1.6" fill="#c9a227"/>';
         else if (deco === 'riviere') s += '<ellipse cx="' + (X2 + 2) + '" cy="' + (Y2 + 2) + '" rx="' + (5 + k * 4) + '" ry="' + (2.6 + k * 1.6) + '" fill="#1c7ed6" opacity="0.5"/><ellipse cx="' + X2 + '" cy="' + (Y2 + 1.2) + '" rx="' + (2 + k * 2) + '" ry="1" fill="#a5d8ff" opacity="0.5"/>';
         else if (deco === 'champignonniere') s += '<path d="M' + (X2 - 1) + ' ' + (Y2 + 1) + ' v5 h2 v-5 Z" fill="#f3f0ff"/><path d="M' + (X2 - 5) + ' ' + (Y2 + 1.5) + ' Q' + (X2 - 5) + ' ' + (Y2 - 4) + ' ' + X2 + ' ' + (Y2 - 4) + ' Q' + (X2 + 5) + ' ' + (Y2 - 4) + ' ' + (X2 + 5) + ' ' + (Y2 + 1.5) + ' Z" fill="' + (k > 0.5 ? '#845ef7' : '#e03131') + '" stroke="#241812" stroke-width="0.9"/><circle cx="' + (X2 - 1.6) + '" cy="' + (Y2 - 1.6) + '" r="0.9" fill="#fff" opacity=".85"/>';
@@ -3377,6 +3446,8 @@
       }
       // Chaînes et crochets sur le mur du haut (Forges, 3.79)
       if (deco === 'forges') [2, 5, 8].forEach(tx => { if (S.t[tx] === '#') s += '<path d="M' + (tx * T + 16) + ' 0 V' + (T - 6) + '" stroke="#120c09" stroke-width="3" stroke-dasharray="3 2"/><path d="M' + (tx * T + 16) + ' 0 V' + (T - 6) + '" stroke="#868e96" stroke-width="1.4" stroke-dasharray="3 2"/><path d="M' + (tx * T + 12) + ' ' + (T - 6) + ' q4 6 8 0" fill="none" stroke="#adb5bd" stroke-width="1.6"/>'; });
+      // Lampions rouges au mur du haut (Tripot des gobelins, 4.86)
+      if (deco === 'tripot') [2, 5, 8].forEach((tx, n) => { if (S.t[tx] === '#') { var LX = tx * T + 16; s += '<path d="M' + LX + ' 0 V6" stroke="#120c09" stroke-width="1.4"/><ellipse cx="' + LX + '" cy="15" rx="7.5" ry="9" fill="' + ['#e03131', '#fab005', '#e03131'][n] + '" stroke="#120c09" stroke-width="1.3"/><ellipse cx="' + (LX - 2.5) + '" cy="13" rx="2.2" ry="3.6" fill="#fff" opacity=".4"/><path d="M' + (LX - 4) + ' 6.5 h8 M' + (LX - 4) + ' 23.5 h8" stroke="#120c09" stroke-width="2"/><circle cx="' + LX + '" cy="15" r="18" fill="#ff8787" opacity=".14"/>'; } });
       // Petites horloges au mur du haut (Tour de l'horloge, 3.80)
       if (deco === 'horloge') [2, 5, 8].forEach((tx, n) => { if (S.t[tx] === '#') { var CX = tx * T + 16, CY = 15, a2 = n * 1.7; s += '<circle cx="' + CX + '" cy="' + CY + '" r="10" fill="#f1e3c0" stroke="#7a5a12" stroke-width="2.2"/><circle cx="' + CX + '" cy="' + CY + '" r="10" fill="none" stroke="#120c09" stroke-width="0.8"/><path d="M' + CX + ' ' + CY + ' L' + (CX + 6 * Math.sin(a2)).toFixed(1) + ' ' + (CY - 6 * Math.cos(a2)).toFixed(1) + ' M' + CX + ' ' + CY + ' L' + (CX + 4 * Math.sin(a2 * 3)).toFixed(1) + ' ' + (CY - 4 * Math.cos(a2 * 3)).toFixed(1) + '" stroke="#241812" stroke-width="1.5" stroke-linecap="round"/><circle cx="' + CX + '" cy="' + CY + '" r="1.3" fill="#241812"/>'; } });
       // Glaçons qui pendent du mur du haut (Grotte de glace, 3.43)
@@ -3384,7 +3455,7 @@
       // Bannières (Forteresse) et torches sur le mur du haut
       if (deco === 'forteresse') [3, 7].forEach(tx => { if (S.t[tx] === '#') s += '<path d="M' + (tx * T + 7) + ' 2 h18 v22 l-9 -5 l-9 5 Z" fill="#a61e1e" stroke="#fab005" stroke-width="1.5"/><circle cx="' + (tx * T + 16) + '" cy="11" r="3" fill="#fab005"/>'; });
       [2, 8].forEach(tx => {
-        if (S.t[tx] !== '#') return;
+        if (S.t[tx] !== '#' || deco === 'tripot') return;   // au tripot, des lampions à la place des torches
         var cx = tx * T + 16;
         s += '<circle cx="' + cx + '" cy="22" r="48" fill="url(#dj-lueur)"/>' +
              '<rect x="' + (cx - 2.5) + '" y="15" width="5" height="12" rx="1.5" fill="#5d3a18" stroke="#2a1a0c" stroke-width="1"/><rect x="' + (cx - 5) + '" y="13" width="10" height="4" rx="1.5" fill="#868e96" stroke="#2a1a0c" stroke-width="1"/>' +

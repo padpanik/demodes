@@ -695,6 +695,100 @@ var DJS = (function () {
       roue(5, 9, 2.6, 7, '#c9a227', 1) + roue(31, 31, 2.2, 7, '#c9a227', 1) +
       couronne(20, 3.6, 0.85);
   };
+  // ---- Le Tripot des gobelins (4.86) : croupier, pickpocket, videur, tricheur, Bonimenteur, Ogre de la caisse, le Grand Croupier ----
+  // Un dé vu de trois quarts (x, y : coin haut gauche, t : taille, n : la face du dessus)
+  function de(x, y, t, n, fond) {
+    var pts = { 1: [[.5, .5]], 2: [[.27, .27], [.73, .73]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.27, .27], [.73, .27], [.27, .73], [.73, .73]], 5: [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], 6: [[.28, .22], [.72, .22], [.28, .5], [.72, .5], [.28, .78], [.72, .78]] }[n || 5];
+    return p('M' + x + ' ' + (y + t * 0.18) + ' L' + (x + t * 0.18) + ' ' + y + ' H' + (x + t * 1.18) + ' V' + (y + t) + ' L' + (x + t) + ' ' + (y + t * 1.18) + ' H' + x + ' Z', '#d8d2c4', 1.1) +
+      p('M' + x + ' ' + (y + t * 0.18) + ' H' + (x + t) + ' V' + (y + t * 1.18) + ' H' + x + ' Z', fond || '#fff', 1.1) + l('M' + (x + t) + ' ' + (y + t * 0.18) + ' L' + (x + t * 1.18) + ' ' + y, O, 0.9) +
+      pts.map(q => c((x + q[0] * t).toFixed(2), (y + t * 0.18 + q[1] * t).toFixed(2), (t * 0.09).toFixed(2), n === 1 ? '#e03131' : O)).join('');
+  }
+  // Une pièce d'or
+  function piece(x, y, r) { return c(x, y, r, '#fab005', 1) + c(x, y, r * 0.6, 'none', 0.6).replace('fill="none"', 'fill="none" stroke="#a8590f"'); }
+  // Une tête de gobelin (oreilles, visage, yeux, bouche) ; cx, cy : centre ; teint
+  function teteGob(cx, cy, r, teint, pupille, sourire) {
+    var ot = '#82c91e';
+    return p('M' + (cx - r * 0.85) + ' ' + cy + ' L' + (cx - r * 1.95) + ' ' + (cy - r * 0.55) + ' L' + (cx - r * 1.05) + ' ' + (cy + r * 0.45) + ' Z', teint === '#94d82d' ? ot : teint, 1.3) +
+      p('M' + (cx + r * 0.85) + ' ' + cy + ' L' + (cx + r * 1.95) + ' ' + (cy - r * 0.55) + ' L' + (cx + r * 1.05) + ' ' + (cy + r * 0.45) + ' Z', teint === '#94d82d' ? ot : teint, 1.3) +
+      c(cx, cy, r, teint, 1.7) + yeux(cx - r * 0.38, cx + r * 0.38, cy - r * 0.05, r * 0.27, pupille || '#c92a2a') + e(cx, cy + r * 0.38, r * 0.2, r * 0.14, '#5c940d', 0) +
+      (sourire ? p('M' + (cx - r * 0.55) + ' ' + (cy + r * 0.55) + ' Q' + cx + ' ' + (cy + r * 1.05) + ' ' + (cx + r * 0.55) + ' ' + (cy + r * 0.55) + ' Z', '#2b1d14', 1) +
+        p('M' + (cx - r * 0.33) + ' ' + (cy + r * 0.62) + ' l' + (r * 0.09) + ' ' + (r * 0.2) + ' l' + (r * 0.1) + ' -' + (r * 0.14) + ' Z M' + (cx + r * 0.33) + ' ' + (cy + r * 0.62) + ' l-' + (r * 0.09) + ' ' + (r * 0.2) + ' l-' + (r * 0.1) + ' -' + (r * 0.14) + ' Z', '#fff', 0.5)
+        : l('M' + (cx - r * 0.4) + ' ' + (cy + r * 0.62) + ' Q' + cx + ' ' + (cy + r * 0.78) + ' ' + (cx + r * 0.4) + ' ' + (cy + r * 0.6), O, 1));
+  }
+  D.croupier = function () {
+    return ombre(12) +
+      p('M11 37 L12.5 25 Q20 22 27.5 25 L29 37 Z', '#f8f9fa', 1.6) + p('M17 25 L20 31 L23 25', '#212529', 1) + p('M16.5 24.6 L20 26.4 L23.5 24.6 L23.5 27.8 L20 26.4 L16.5 27.8 Z', '#e03131', 0.9) +
+      p('M11 37 L12.5 25 Q15 24 16 25 L15 37 Z M29 37 L27.5 25 Q25 24 24 25 L25 37 Z', '#212529', 1.2) +
+      teteGob(20, 16, 8.5, '#94d82d', '#c92a2a', true) +
+      p('M10.5 11.5 Q20 5 29.5 11.5 L31 13.5 Q20 9 9 13.5 Z', '#40c057', 1.2, ' fill-opacity=".85"') + l('M11 12.4 Q20 7.4 29 12.4', '#b2f2bb', 0.8) +
+      l('M29 27 L35 22', O, 3) + l('M29 27 L35 22', '#94d82d', 1.6) + de(32, 15, 5, 6);
+  };
+  D.pickpocket = function () {
+    return ombre(10) +
+      p('M12 37 L13.5 26 Q20 23 26.5 26 L28 37 Z', '#5f3dc4', 1.6) + trait('M14 34 L15 27.5', '#7950f2', 1.8, .8) +
+      p('M10 21 Q9 8 20 6 Q31 8 30 21 Q26 15 20 15 Q14 15 10 21 Z', '#4c2f9e', 1.6) +
+      teteGob(20, 19, 7, '#94d82d', '#fab005', false) +
+      p('M10 21 Q9 8 20 6 Q31 8 30 21 Q29.5 17 27 15.5 Q24 12 20 12.4 Q16 12 13 15.5 Q10.5 17 10 21 Z', '#4c2f9e', 1.4) +
+      l('M14.5 15.6 L18 17 M25.5 15.6 L22 17', O, 1.2) +
+      p('M27 30 Q27 26 31 26 Q35 26 35 30 Q35 35 31 35 Q27 35 27 30 Z', '#c2255c', 1.3) + p('M28.5 26.5 Q31 24 33.5 26.5', 'none', 1) + piece(31, 30.5, 1.8) +
+      l('M24 30 Q26 31 28 29.5', O, 2.4) + l('M24 30 Q26 31 28 29.5', '#94d82d', 1.2);
+  };
+  D.tricheur = function () {
+    return ombre(12) +
+      p('M11 37 L12.5 25.5 Q20 22.5 27.5 25.5 L29 37 Z', '#c92a2a', 1.6) + l('M14 27 V36 M17.5 26 V36 M22.5 26 V36 M26 27 V36', '#a61e1e', 1) +
+      teteGob(20, 16, 8.5, '#94d82d', '#c92a2a', true) +
+      p('M13.5 13.6 Q16 11.4 18.5 13.6 L18.5 15.8 Q16 17.6 13.5 15.8 Z', '#212529', 1) + l('M11.5 12 L25 9.6', O, 0.9) +
+      p('M11 8.5 Q20 3 29 8.5 L27 11 Q20 8 13 11 Z', '#343a40', 1.3) +
+      '<g transform="rotate(-18 7 27)">' + p('M3 22 h7 v10 h-7 Z', '#fff', 1) + '<text x="6.5" y="29" font-size="5" text-anchor="middle" font-weight="900" fill="#e03131">♥</text></g>' +
+      '<g transform="rotate(8 9 27)">' + p('M6 21 h7 v10 h-7 Z', '#fff', 1) + '<text x="9.5" y="28" font-size="5" text-anchor="middle" font-weight="900" fill="#212529">A</text></g>' +
+      p('M31 27 h6 v9 h-6 Z', '#fff', 1) + '<text x="34" y="33.5" font-size="5" text-anchor="middle" font-weight="900" fill="#e03131">♦</text>';
+  };
+  D.videur = function () {
+    return ombre(15) +
+      p('M10 37 L11 30 H17 L17 37 Z M23 37 L23 30 H29 L30 37 Z', '#495057', 1.5) +
+      p('M5 31 Q3 17 11 13 H29 Q37 17 35 31 Q20 34 5 31 Z', '#212529', 1.9) + trait('M7.5 28 Q7 20 11.5 16', '#495057', 2.4, .9) +
+      '<text x="20" y="28.5" font-size="4.6" text-anchor="middle" font-weight="900" fill="#ffd43b" letter-spacing=".3">VIDEUR</text>' +
+      p('M6 21 Q12 25.5 20 24 Q28 25.5 34 21 L34 25 Q28 29 20 27.6 Q12 29 6 25 Z', '#8ca46b', 1.5) + l('M11 23.6 Q12.5 25.4 14.5 25.4 M29 23.6 Q27.5 25.4 25.5 25.4', O, 0.8) +
+      p('M13.5 14 Q13 4 20 4 Q27 4 26.5 14 Q20 16 13.5 14 Z', '#8ca46b', 1.7) + trait('M15.5 11 Q15.5 7 18 6', '#c0d6a0', 1.8, .8) +
+      l('M15 8.6 L18.6 10 M25 8.6 L21.4 10', O, 1.5) + c(17.2, 10.8, 1, O) + c(22.8, 10.8, 1, O) + l('M17.3 13.4 Q20 12.3 22.7 13.4', O, 1.1) +
+      p('M16 15 L15.2 17.2 L17.4 15.4 Z M24 15 L24.8 17.2 L22.6 15.4 Z', '#fff', 0.6) + p('M12.6 9 Q11 8.5 11.4 11 Q12.4 11.6 13.4 11 Z M27.4 9 Q29 8.5 28.6 11 Q27.6 11.6 26.6 11 Z', '#8ca46b', 1);
+  };
+  D.bonimenteur = function () {
+    return '<ellipse cx="20" cy="22" rx="18" ry="14" fill="#fab005" opacity=".1"/>' + ombre(15) +
+      p('M11 37 L12 29 H17 L17 37 Z M23 37 L23 29 H28 L29 37 Z', '#212529', 1.4) +
+      p('M7 32 Q5 20 11 16 H29 Q35 20 33 32 Q20 35 7 32 Z', '#7048e8', 1.9) + trait('M9 29 Q8.5 21 12 18', '#9775fa', 2.4, .8) +
+      p('M15 16.5 H25 L23.5 33.5 Q20 34.5 16.5 33.5 Z', '#fff4e6', 1.2) + c(20, 22, 0.8, '#fab005') + c(20, 26, 0.8, '#fab005') + c(20, 30, 0.8, '#fab005') +
+      p('M16.5 17 L20 19.8 L23.5 17 L23.5 20.8 L20 19.8 L16.5 20.8 Z', '#e03131', 0.9) +
+      l('M31 21 Q36 24 35 30', O, 3.4) + l('M31 21 Q36 24 35 30', '#7048e8', 1.8) + l('M35 30 L35 39', '#5c3a1f', 1.8) + c(35, 29.5, 1.8, '#fab005', 1) +
+      l('M9 21 Q4 25 6 30', O, 3.4) + l('M9 21 Q4 25 6 30', '#7048e8', 1.8) + de(2.5, 28.5, 5, 6) +
+      teteGob(20, 11.5, 7, '#94d82d', '#fab005', true) +
+      p('M15.5 15.2 Q17.5 13.5 20 15 Q22.5 13.5 24.5 15.2 Q22.5 16.4 20 15.6 Q17.5 16.4 15.5 15.2 Z', '#5c3a1f', 0.9) +
+      p('M11.5 5.6 H28.5 V7.2 H11.5 Z', '#212529', 1.2) + p('M14.5 5.8 V-2 H25.5 V5.8 Z', '#212529', 1.3) + p('M14.5 3.2 H25.5 V4.8 H14.5 Z', '#e03131', 0);
+  };
+  D.caissier = function () {
+    return '<ellipse cx="20" cy="22" rx="19" ry="14" fill="#fab005" opacity=".12"/>' + ombre(17) +
+      p('M9 37 L10 29 H17 L17 37 Z M23 37 L23 29 H30 L31 37 Z', '#5c4a3a', 1.5) +
+      p('M4 31 Q2 16 11 12 H29 Q38 16 36 31 Q20 34.5 4 31 Z', '#8ca46b', 1.9) + trait('M6.5 28 Q6 19 11 15', '#c0d6a0', 2.6, .8) +
+      p('M11 18 H29 L28 33 Q20 34.5 12 33 Z', '#fff4e6', 1.3) + l('M12 21 H28', '#e0b13f', 1) + piece(16, 26, 2) + piece(22.5, 28.5, 2) + piece(25, 24, 1.6) +
+      p('M31 20 Q40 18 39 28 Q38 36 31 35 Q25 34 26 27 Q27 21 31 20 Z', '#d9a066', 1.5) + p('M29.5 20.5 Q31.5 17.5 34 19.5', 'none', 1.2) +
+      '<text x="32.5" y="30.5" font-size="7" text-anchor="middle" font-weight="900" fill="#7a4f13">$</text>' +
+      p('M12.5 12.5 Q12 2.5 20 2.5 Q28 2.5 27.5 12.5 Q20 15 12.5 12.5 Z', '#8ca46b', 1.7) + trait('M14.5 9.5 Q14.5 5.5 17.5 4.5', '#c0d6a0', 1.8, .8) +
+      l('M14.5 6.8 L18.4 8 M25.5 6.8 L21.6 8', O, 1.4) + c(17, 9, 1, O) + c(23, 9, 1, O) +
+      p('M15.5 11.6 Q20 14.6 24.5 11.6 Z', '#2b1d14', 1) + p('M16.4 11.8 L17 13.2 L17.8 12.2 Z M23.6 11.8 L23 13.2 L22.2 12.2 Z', '#fff', 0.5) +
+      c(20, 9.8, 0.8, '#5c940d');
+  };
+  D.grandcroupier = function () {
+    return '<ellipse cx="20" cy="22" rx="19" ry="16" fill="#e03131" opacity=".12"/>' + ombre(17) +
+      p('M10 37 L11 29 H17 L17 37 Z M23 37 L23 29 H29 L30 37 Z', '#212529', 1.4) +
+      p('M5 32 Q3 19 11 15 H29 Q37 19 35 32 Q20 35 5 32 Z', '#a61e1e', 1.9) + trait('M7.5 29 Q7 21 11.5 17.5', '#e03131', 2.6, .8) +
+      p('M14.5 15.6 H25.5 L24 33.6 Q20 34.6 16 33.6 Z', '#f8f9fa', 1.2) + l('M20 18 V33', '#adb5bd', 0.7) +
+      p('M16 16 L20 19.2 L24 16 L24 20.4 L20 19.2 L16 20.4 Z', '#212529', 0.9) + c(20, 19.2, 0.9, '#fab005') +
+      l('M32 23 Q37 18 37 10', O, 3.6) + l('M32 23 Q37 18 37 10', '#a61e1e', 2) + l('M37 11 L37 0.5', '#8b5a2b', 1.6) + p('M33 1 H41 V3 H33 Z', '#8b5a2b', 1) +
+      l('M8 23 Q3 26 4 31', O, 3.6) + l('M8 23 Q3 26 4 31', '#a61e1e', 2) + de(0.5, 28, 5.5, 6) + de(6.5, 32, 4, 3) +
+      teteGob(20, 11, 7.2, '#94d82d', '#fab005', true) +
+      p('M10.5 7.4 Q20 1.8 29.5 7.4 L31 9.2 Q20 5.2 9 9.2 Z', '#40c057', 1.1, ' fill-opacity=".85"') +
+      couronne(20, 3.6, 0.72);
+  };
   var ALIAS = { gluantgeant: 'gluant', gluantmoyen: 'gluant' };
   var cache = {};
   function monstre(type) {
@@ -711,8 +805,8 @@ var DJS = (function () {
   // sur les côtés pour ne pas se mêler aux annonces des monstres. Identifiants « djc- » : un seul décor à l'écran à la fois.
   // genre : le décor du lieu (« caves », « catacombes », « forteresse », « champignonniere »…) ; absent = celui d'origine de l'étage
   function decor(etage, sol, mur, rang, genre) {
-    var s = '', i, x, y, HZ = 220, g = genre || ['caves', 'catacombes', 'forteresse'][etage - 1] || 'caves', champi = g === 'champignonniere', riviere = g === 'riviere', glace = g === 'glace', biblio = g === 'bibliotheque', forges = g === 'forges', horloge = g === 'horloge',
-        lueur = horloge ? ['#ffe8a3', '#fab005'] : forges ? ['#ffa94d', '#ff6b00'] : champi ? ['#63e6be', '#20c997'] : riviere ? ['#74c0fc', '#339af0'] : glace ? ['#e3fafc', '#66d9e8'] : ['#ffb347', '#ff922b'];   // la lumière du lieu (torches, champignons, cristaux)
+    var s = '', i, x, y, HZ = 220, g = genre || ['caves', 'catacombes', 'forteresse'][etage - 1] || 'caves', champi = g === 'champignonniere', riviere = g === 'riviere', glace = g === 'glace', biblio = g === 'bibliotheque', forges = g === 'forges', horloge = g === 'horloge', tripot = g === 'tripot',
+        lueur = tripot ? ['#ffc9c9', '#f03e3e'] : horloge ? ['#ffe8a3', '#fab005'] : forges ? ['#ffa94d', '#ff6b00'] : champi ? ['#63e6be', '#20c997'] : riviere ? ['#74c0fc', '#339af0'] : glace ? ['#e3fafc', '#66d9e8'] : ['#ffb347', '#ff922b'];   // la lumière du lieu (torches, champignons, cristaux)
     var teinte = rang === 'boss' ? '#9c36b5' : rang === 'elite' ? '#fab005' : '#ffb347';
     s += '<defs><radialGradient id="djc-lueur"><stop offset="0%" stop-color="' + lueur[0] + '" stop-opacity=".55"/><stop offset="100%" stop-color="' + lueur[1] + '" stop-opacity="0"/></radialGradient>' +
          '<radialGradient id="djc-halo"><stop offset="0%" stop-color="' + teinte + '" stop-opacity="' + (rang === 'normal' ? '.22' : '.34') + '"/><stop offset="100%" stop-color="' + teinte + '" stop-opacity="0"/></radialGradient>' +
@@ -754,6 +848,31 @@ var DJS = (function () {
              '<path d="M' + (bx - 30) + ' 150 l-6 -4 M' + (bx - 14) + ' 128 l-3 -6 M' + bx + ' 122 v-7 M' + (bx + 14) + ' 128 l3 -6 M' + (bx + 30) + ' 150 l6 -4" stroke="#120c09" stroke-width="2.4"/>';
       });
       s += '<path d="M180 0 Q176 70 184 120 Q190 170 178 214" fill="none" stroke="#ff6b00" stroke-width="7" opacity=".85"/><path d="M180 0 Q176 70 184 120 Q190 170 178 214" fill="none" stroke="#ffd43b" stroke-width="2.4"/>';
+    } else if (tripot) {
+      // Le Tripot des gobelins (4.86) : une guirlande de lampions, la roue de la fortune, l'ardoise des paris, des boiseries
+      s += '<rect y="150" width="360" height="' + (HZ - 150) + '" fill="#4a2f1f"/><path d="M0 150 H360" stroke="#2b1a10" stroke-width="5"/><path d="M0 154 H360" stroke="#8b5a2b" stroke-width="1.5"/>';
+      for (x = 20; x < 360; x += 40) s += '<path d="M' + x + ' 158 V' + (HZ - 4) + '" stroke="#2b1a10" stroke-width="1.5"/>';
+      s += '<path d="M0 26 Q90 64 180 34 Q270 64 360 26" fill="none" stroke="#120c09" stroke-width="1.6"/>';
+      [[30, 33], [70, 48], [112, 52], [150, 42], [210, 42], [248, 52], [290, 48], [330, 33]].forEach(function (o, k) {
+        var col = ['#e03131', '#fab005', '#e03131', '#40c057'][k % 4];
+        s += '<g class="djc-vacille" style="animation-delay:' + (k * 0.23) + 's"><path d="M' + o[0] + ' ' + o[1] + ' v4" stroke="#120c09" stroke-width="1.2"/><ellipse cx="' + o[0] + '" cy="' + (o[1] + 11) + '" rx="7" ry="8" fill="' + col + '" stroke="#120c09" stroke-width="1.2"/>' +
+             '<ellipse cx="' + (o[0] - 2) + '" cy="' + (o[1] + 9) + '" rx="2.2" ry="3.4" fill="#fff" opacity=".45"/><path d="M' + (o[0] - 4) + ' ' + (o[1] + 4) + ' h8 M' + (o[0] - 4) + ' ' + (o[1] + 18) + ' h8" stroke="#120c09" stroke-width="2"/></g>';
+      });
+      // La roue de la fortune (à gauche), qui tourne doucement
+      var seg = '', n = 12, R = 34, cx = 92, cy = 104;
+      for (i = 0; i < n; i++) {
+        var a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+        seg += '<path d="M' + cx + ' ' + cy + ' L' + (cx + R * Math.cos(a0)).toFixed(1) + ' ' + (cy + R * Math.sin(a0)).toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + (cx + R * Math.cos(a1)).toFixed(1) + ' ' + (cy + R * Math.sin(a1)).toFixed(1) + ' Z" fill="' + ['#e03131', '#fff4e6', '#2f9e44', '#fab005'][i % 4] + '" stroke="#120c09" stroke-width="1"/>';
+      }
+      s += '<path d="M' + (cx - 6) + ' ' + (cy + 30) + ' L' + (cx - 16) + ' 150 M' + (cx + 6) + ' ' + (cy + 30) + ' L' + (cx + 16) + ' 150" stroke="#5c3a1f" stroke-width="5"/>' +
+           '<g class="djc-roue" style="transform-origin:' + cx + 'px ' + cy + 'px">' + seg + '</g>' +
+           '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="#8b5a2b" stroke-width="5"/><circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="#120c09" stroke-width="1.2"/>' +
+           '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="#fab005" stroke="#120c09" stroke-width="1.3"/><path d="M' + cx + ' ' + (cy - R - 10) + ' l-6 -2 l6 14 l6 -14 Z" fill="#fab005" stroke="#120c09" stroke-width="1.2"/>';
+      // L'ardoise des paris (à droite) : des traits à la craie, des cotes, une grosse pièce
+      s += '<rect x="234" y="66" width="86" height="68" rx="3" fill="#2b3a2f" stroke="#5c3a1f" stroke-width="6"/><rect x="234" y="66" width="86" height="68" rx="3" fill="none" stroke="#120c09" stroke-width="1.2"/>' +
+           '<path d="M244 80 v12 M249 80 v12 M254 80 v12 M259 80 v12 M241 89 l22 -6 M272 82 h14 M272 90 h22 M244 104 h30 M282 104 h12 M244 116 h20 M270 116 h24" stroke="#f1f3f5" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>' +
+           '<text x="300" y="93" font-size="13" font-weight="900" fill="#ffd43b" opacity=".9">×2</text>' +
+           '<path d="M266 134 l-10 14 M288 134 l10 14" stroke="#5c3a1f" stroke-width="3"/>';
     } else if (horloge) {
       // La Tour de l'horloge (3.80) : deux grands cadrans aux balanciers qui oscillent, des engrenages au mur, des tuyaux de laiton
       [[30, 22, 26], [328, 34, 20], [150, 30, 16], [214, 18, 12]].forEach(function (o, k) {
@@ -853,6 +972,20 @@ var DJS = (function () {
       });
       [[48, 150], [70, 236], [112, 120], [250, 128], [292, 240], [318, 146], [40, 196], [326, 204]].forEach(function (o, k) { s += '<circle class="djc-braise" style="animation-delay:' + (k * 0.33) + 's" cx="' + o[0] + '" cy="' + o[1] + '" r="' + (1.4 + (k % 3) * 0.5) + '" fill="#d0bfff" opacity=".8"/>'; });
     }
+    if (tripot) {
+      // Un grand tapis de feutre vert bordé d'or, des pièces et des cartes par terre, deux gros dés sur les côtés
+      s += '<ellipse cx="180" cy="300" rx="150" ry="46" fill="#1f6f43" opacity=".85"/><ellipse cx="180" cy="300" rx="150" ry="46" fill="none" stroke="#e0b13f" stroke-width="3" opacity=".8"/><ellipse cx="180" cy="300" rx="126" ry="36" fill="none" stroke="#2b8a3e" stroke-width="1.6" stroke-dasharray="6 5"/>';
+      [[30, 262], [46, 270], [336, 276], [322, 268], [72, 360], [300, 352], [110, 386], [262, 392]].forEach(function (o) { s += '<ellipse cx="' + o[0] + '" cy="' + o[1] + '" rx="6" ry="3" fill="#fab005" stroke="#120c09" stroke-width="1"/>'; });
+      [[58, 330, -20, '♥', '#e03131'], [316, 326, 16, '♠', '#212529'], [150, 392, 8, 'A', '#e03131']].forEach(function (o) {
+        s += '<g transform="rotate(' + o[2] + ' ' + o[0] + ' ' + o[1] + ')"><rect x="' + (o[0] - 10) + '" y="' + (o[1] - 13) + '" width="20" height="26" rx="2" fill="#fff" stroke="#120c09" stroke-width="1.2"/><text x="' + o[0] + '" y="' + (o[1] + 5) + '" font-size="13" text-anchor="middle" font-weight="900" fill="' + o[4] + '">' + o[3] + '</text></g>';
+      });
+      [[22, 296, 22, '#fff'], [318, 306, 22, '#fff']].forEach(function (o, k) {
+        var x = o[0], y = o[1], t = o[2];
+        s += '<path d="M' + x + ' ' + (y + 5) + ' L' + (x + 7) + ' ' + y + ' H' + (x + t + 7) + ' V' + (y + t) + ' L' + (x + t) + ' ' + (y + t + 5) + ' H' + x + ' Z" fill="#dee2e6" stroke="#120c09" stroke-width="1.4"/><rect x="' + x + '" y="' + (y + 5) + '" width="' + t + '" height="' + t + '" fill="#fff" stroke="#120c09" stroke-width="1.4"/>' +
+             (k ? '<circle cx="' + (x + 6) + '" cy="' + (y + 11) + '" r="2.2" fill="#120c09"/><circle cx="' + (x + 16) + '" cy="' + (y + 21) + '" r="2.2" fill="#120c09"/><circle cx="' + (x + 11) + '" cy="' + (y + 16) + '" r="2.2" fill="#120c09"/>'
+                : [[6, 10], [16, 10], [6, 16], [16, 16], [6, 22], [16, 22]].map(function (q) { return '<circle cx="' + (x + q[0]) + '" cy="' + (y + q[1]) + '" r="2.1" fill="#120c09"/>'; }).join(''));
+      });
+    }
     if (forges) {
       // Des fentes de lave dans le sol, deux enclumes sur les côtés, des braises qui volent
       s += '<path d="M178 222 L170 260 L186 300 L164 360 L180 440 M60 250 L90 290 L76 330 M300 250 L274 292 L290 334" fill="none" stroke="#ff6b00" stroke-width="5" opacity=".7" stroke-linecap="round"/><path d="M178 222 L170 260 L186 300 L164 360 L180 440 M60 250 L90 290 L76 330 M300 250 L274 292 L290 334" fill="none" stroke="#ffd43b" stroke-width="1.6" stroke-linecap="round"/>';
@@ -896,6 +1029,17 @@ var DJS = (function () {
              '<path d="M' + (tx - 6) + ' 140 L' + (tx + 2) + ' 178 L' + (tx + 19) + ' 170 M' + (tx + 2) + ' 178 L' + (tx - 3) + ' 212" stroke="#66d9e8" stroke-width="1.1" fill="none"/>';
         return;
       }
+      if (tripot) {
+        // Pas de torche : un grand lampion rouge suspendu, qui luit
+        s += '<circle cx="' + tx + '" cy="166" r="70" fill="url(#djc-lueur)" class="djc-vacille"/>' +
+             '<path d="M' + tx + ' 128 V146" stroke="#120c09" stroke-width="1.6"/>' +
+             '<path d="M' + (tx - 9) + ' 146 h18 v3 h-18 Z M' + (tx - 9) + ' 188 h18 v3 h-18 Z" fill="#212529" stroke="#120c09" stroke-width="1"/>' +
+             '<ellipse cx="' + tx + '" cy="168" rx="17" ry="20" fill="#e03131" stroke="#120c09" stroke-width="1.6"/>' +
+             '<path d="M' + (tx - 10) + ' 152 Q' + (tx - 17) + ' 168 ' + (tx - 10) + ' 184 M' + tx + ' 149 V187 M' + (tx + 10) + ' 152 Q' + (tx + 17) + ' 168 ' + (tx + 10) + ' 184" fill="none" stroke="#a61e1e" stroke-width="1.2"/>' +
+             '<ellipse cx="' + (tx - 6) + '" cy="162" rx="4" ry="7" fill="#ffc9c9" opacity=".6"/>' +
+             '<path d="M' + tx + ' 191 v8 M' + (tx - 3) + ' 199 h6" stroke="#fab005" stroke-width="2"/>';
+        return;
+      }
       if (riviere) {
         // Pas de torche : un cristal bleu qui luit de chaque côté
         s += '<circle cx="' + tx + '" cy="166" r="70" fill="url(#djc-lueur)" class="djc-vacille"/>' +
@@ -920,8 +1064,8 @@ var DJS = (function () {
     });
     s += '<rect width="360" height="440" fill="url(#djc-cote)"/><rect y="' + (HZ + 30) + '" width="360" height="' + (410 - HZ) + '" fill="url(#djc-bas)"/>';
     s += '<style>.djc-flamme{animation:djc-f .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}.djc-vacille{animation:djc-v 1.7s ease-in-out infinite alternate}' +
-         '.djc-braise{animation:djc-v 1.3s ease-in-out infinite alternate}.djc-balancier{animation:djc-b 1s ease-in-out infinite alternate;transform:rotate(-14deg)}@keyframes djc-b{to{transform:rotate(14deg)}}@keyframes djc-f{to{transform:scale(1.1,.88)}}@keyframes djc-v{from{opacity:.55}to{opacity:1}}' +
-         '@media (prefers-reduced-motion: reduce){.djc-flamme,.djc-vacille,.djc-braise,.djc-balancier{animation:none}}</style>';
+         '.djc-braise{animation:djc-v 1.3s ease-in-out infinite alternate}.djc-balancier{animation:djc-b 1s ease-in-out infinite alternate;transform:rotate(-14deg)}.djc-roue{animation:djc-r 14s linear infinite}@keyframes djc-r{to{transform:rotate(360deg)}}@keyframes djc-b{to{transform:rotate(14deg)}}@keyframes djc-f{to{transform:scale(1.1,.88)}}@keyframes djc-v{from{opacity:.55}to{opacity:1}}' +
+         '@media (prefers-reduced-motion: reduce){.djc-flamme,.djc-vacille,.djc-braise,.djc-balancier,.djc-roue{animation:none}}</style>';
     return '<svg viewBox="0 0 360 440" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
   }
   return { monstre: monstre, decor: decor, TYPES: Object.keys(D).concat(['roi', 'reine', 'gluantgeant', 'gluantmoyen']) };

@@ -33,7 +33,10 @@ var DJD = (function () {
     // Cartes et fioles des Terres (3.71) : nouvelles mécaniques
     esquive: { nom: 'Esquive', ico: '💨', texte: 'Esquive le prochain coup reçu ({n} coup·s)' },
     echo: { nom: 'Écho', ico: '🔔', texte: 'La prochaine carte jouée l\'est deux fois' },
-    elan: { nom: 'Élan', ico: '✨', dure: true, texte: '+1 ⚡ au début du tour ({n} tour·s)' }
+    elan: { nom: 'Élan', ico: '✨', dure: true, texte: '+1 ⚡ au début du tour ({n} tour·s)' },
+    // Tripot des gobelins (4.86) : dés du joueur (cartes Dés pipés, Bonimenteur et Gobelin tricheur)
+    pipe: { nom: 'Dés pipés', ico: '🎲', texte: 'Le prochain dé fera 6' },
+    pipemal: { nom: 'Dés truqués', ico: '😈', texte: 'Le prochain dé fera 1 (la relance peut le sauver)' }
   };
 
   // ---------- Classes : le pouvoir du compagnon ----------
@@ -95,6 +98,10 @@ var DJD = (function () {
     k('trefle', 'Trèfle', '🍀', 'competence', null, 'u', 1, 'joueur', [{ soin: 6 }], { fx: [{ soin: 9 }] }, { epuise: true }),
     k('souffle2', 'Second souffle', '🌬️', 'competence', null, 'u', 0, 'soi', [{ energie: 1 }, { pioche: 1 }], { fx: [{ energie: 2 }, { pioche: 1 }] }, { epuise: true }),
     // 4.xx (idée de l'utilisateur, d'après Mini Rogue : payer de sa vie pour forcer le sort) : perte de PV, pas des dégâts (l'armure n'y fait rien)
+    // Tripot des gobelins (4.86) : cartes rares qu'on ne trouve que dans ce lieu (lieu: 'tripot', tirerCartes), mais qui servent partout
+    k('despipes', 'Dés pipés', '🎲', 'competence', null, 'r', 0, 'soi', [{ buff: 'pipe', n: 1 }], { fx: [{ buff: 'pipe', n: 1 }, { pioche: 1 }] }, { lieu: 'tripot' }),
+    k('quitte', 'Quitte ou double', '🪙', 'attaque', null, 'r', 1, 'monstre', [{ special: 'quitte', n: 9 }], { fx: [{ special: 'quitte', n: 12 }] }, { lieu: 'tripot', texte: 'Lance un dé : pair, {n} × 2 dégâts ; impair, rien' }),
+    k('jackpot', 'Jackpot', '🎰', 'attaque', null, 'r', 2, 'monstre', [{ special: 'jackpot', n: 3 }], { fx: [{ special: 'jackpot', n: 4 }] }, { lieu: 'tripot', texte: 'Dégâts = le total de {n} dés (chaque 6 relance un dé de plus)' }),
     k('pacte', 'Pacte de sang', '🩸', 'competence', null, 'c', 0, 'soi', [{ perte: 3 }, { energie: 2 }], { fx: [{ perte: 2 }, { energie: 2 }] }),
     k('inspiration', 'Inspiration', '💡', 'competence', null, 'r', 1, 'soi', [{ pioche: 3 }], { cout: 0 }),
     k('heroique', 'Coup héroïque', '🌟', 'attaque', null, 'r', 2, 'monstre', [{ deg: 10 }, { buff: 'force', n: 1 }, { pioche: 1 }], { fx: [{ deg: 14 }, { buff: 'force', n: 2 }, { pioche: 1 }] }),
@@ -231,6 +238,8 @@ var DJD = (function () {
     gemme: { nom: 'Gemme d\'énergie', ico: '💎', rar: 'r', texte: 'Les ⚡ non dépensés (2 au plus) sont gardés pour le tour suivant' },
     marquepage: { nom: 'Marque-page', ico: '🔖', rar: 'u', texte: 'À chaque tour, garde 1 carte de ta main pour le tour suivant (touche-la puis « Garder »)' },
     marteau: { nom: 'Marteau de forgeron', ico: '🔨', rar: 'r', texte: 'Au feu de camp, se reposer permet aussi d\'améliorer une carte' },
+    // Tripot des gobelins (4.86) : seulement à la table de jeu du lieu (lieu : jamais tirée au hasard)
+    trefle: { nom: 'Trèfle à quatre feuilles', ico: '🍀', rar: 'u', lieu: 'tripot', texte: 'Une relance de dé gratuite par combat' },
     // Reliques de boss : fortes, avec un prix
     couronne: { nom: 'Couronne d\'épines', ico: '👑', rar: 'boss', texte: '+1 ⚡ à chaque tour, mais pioche 1 carte de moins' },
     lampe: { nom: 'Lampe éternelle', ico: '🪔', rar: 'boss', texte: '+1 ⚡ à chaque tour, mais le feu de camp ne soigne plus' },
@@ -639,6 +648,38 @@ var DJD = (function () {
         if (t === 1) return mix(a(7), { nom: 'Vole tes instants', volCarte: 2 });
         if (t === 2) return { nom: 'Il se remonte… 💥', prep: true, armure: 12 };
         return mix(a(2, 12), { nom: 'DOUZE COUPS DE MIDI' });
+      } },
+
+    // Étage 2, autre lieu : le Tripot des gobelins (4.86, idée de l'utilisateur d'après Mini Rogue : « les 6 qui explosent »).
+    // Règle « Coup de dés » (moteur : lancerDe, desAttaque). Intention des : n dés lancés au tour du monstre (att = la moyenne, pour l'affichage) ;
+    // quitte : au tour du monstre, un dé : pair = dégâts × 2, impair = rien. enerve : gagne 1 Force quand un joueur fait un 6.
+    croupier: { nom: 'Croupier gobelin', ico: '🎲', pv: [22, 25], vitesse: 800,
+      ia: function (m, c) { var t = c.k % 3; return t === 1 ? mix(a(5), { nom: 'Coup de râteau', armure: 5 }) : { nom: t ? 'Relance !' : 'Coup de dés', att: 7, des: 2 }; } },
+    pickpocket: { nom: 'Pickpocket', ico: '👛', pv: [16, 19], vitesse: 450, chasse: true,
+      ia: function (m, c) { return c.k % 2 === 0 ? mix(a(4), { nom: 'Chaparde', vol: 4 }) : mix(a(3, 2), { nom: 'Coups de coude' }); } },
+    videur: { nom: 'Videur ogre', ico: '👊', pv: [33, 37], vitesse: 1100, enerve: true,
+      ia: function (m, c) { var t = c.k % 3; return t === 0 ? mix(a(11), { nom: 'Coup de poing' }) : t === 1 ? { nom: 'Bras croisés', armure: 10 } : mix(a(7), { nom: 'Dehors !', deb: { e: 'faible', n: 1 } }); } },
+    tricheur: { nom: 'Gobelin tricheur', ico: '🃏', pv: [20, 23], vitesse: 650,
+      ia: function (m, c) { return c.k % 2 === 0 ? mix(a(4, 2), { nom: 'Coups bas' }) : mix(a(4), { nom: 'Dés truqués', deb: { e: 'pipemal', n: 1 } }); } },
+    bonimenteur: { nom: 'Bonimenteur', ico: '🎩', taille: 2, rang: 'elite', pv: [82, 86], vitesse: 900,
+      ia: function (m, c) { var t = c.k % 3; return t === 0 ? { nom: 'Boniment', armure: 8, deb: { e: 'pipemal', n: 1 } } : t === 1 ? mix(a(8, 2), { nom: 'Baratin' }) : mix(a(15), { nom: 'Arnaque' }); } },
+    caissier: { nom: 'Ogre de la caisse', ico: '💰', taille: 2, rang: 'elite', pv: [88, 92], vitesse: 1100, enerve: true,
+      ia: function (m, c) { var t = c.k % 3; return t === 0 ? mix(a(13), { nom: 'Ramasse la mise', vol: 10 }) : t === 1 ? { nom: 'Garde la caisse', armure: 14 } : mix(a(7), { nom: 'Coup de comptoir', tous: true }); } },
+    grandcroupier: { nom: 'Le Grand Croupier', ico: '🎰', couronne: true, taille: 2, rang: 'boss', pv: [130, 130], vitesse: 850, chasse: true,
+      phase2: { seuil: 0.5, annonce: '🎰 Le Grand Croupier mise tout : quitte ou double !', transition: { nom: 'QUITTE OU DOUBLE ! (+2 Force)', force: 2, armure: 16, purge: true } },
+      ia: function (m, c) {
+        var t;
+        if (c.phase === 2) {
+          t = c.k % 3;
+          if (t === 0) return mix(a(10), { nom: 'Double ou rien', quitte: true });
+          if (t === 1) return c.nb < 3 ? { nom: 'Appelle un pickpocket', appel: { type: 'pickpocket', n: 1 }, armure: 8 } : mix(a(7, 2), { nom: 'Rafle', vol: 8 });
+          return mix(a(7), { nom: 'Tapis !', tous: true, quitte: true });
+        }
+        t = c.k % 4;
+        if (t === 0) return { nom: 'Les jeux sont faits', att: 10, des: 3 };
+        if (t === 1) return c.nb < 3 ? { nom: 'Appelle les pickpockets', appel: { type: 'pickpocket', n: 2 }, armure: 8 } : mix(a(6, 2), { nom: 'Rafle', vol: 6 });
+        if (t === 2) return { nom: 'Faites vos jeux… 💥', prep: true, armure: 12 };
+        return mix(a(18), { nom: 'BANQUE !' });
       } }
   };
 
@@ -677,6 +718,8 @@ var DJD = (function () {
     temps: { nom: 'Temps détraqué', ico: '🕰️', energie: 1, pioche: -1, court: 'Chaque tour : 4 ⚡ mais seulement 4 cartes',
       texte: 'Les horloges de la tour sont toutes détraquées : à chaque tour, tu as 4 ⚡ au lieu de 3, mais tu ne pioches que 4 cartes au lieu de 5. Moins de choix, plus de force : c\'est le moment des cartes chères. Les monstres de la tour regardent ce que tu as joué au tour d\'avant : après 3 attaques, l\'automate se met en garde ; le gardien de bronze riposte après 4 attaques et brise ta garde après 2 défenses. Le coucou vole une carte de ta pioche (rendue quand il tombe) et le sablier vivant ⏪ remonte le temps : ne le frappe pas le tour où il l\'annonce, sauf pour l\'abattre.' }
   };
+  REGLES_LIEU.des = { nom: 'Coup de dés', ico: '🎲', bonus: 3, relance: 2, court: 'Chaque attaque lance un dé : 1 = moitié, 6 = +3 et on relance',
+    texte: 'Au tripot, tout se joue aux dés : chaque carte d\'attaque lance un dé. Sur un 1, elle ne fait que la moitié de ses dégâts ; sur un 6, elle fait 3 dégâts de plus et on relance (chaque 6 de plus : encore +3). Après un 1, tu peux relancer une fois en payant 2 PV. Les gobelins trichent : le 😈 Dés truqués force ton prochain dé à 1, et le videur s\'énerve quand tu fais un 6.' };
   var AUTRES_LIEUX = [
     { id: 'champignonniere', etage: 1, decor: 'champignonniere', nom: 'La Champignonnière', ico: '🍄', regle: 'spores',
       sol: ['#3d4a3c', '#465544', '#303b30'], mur: ['#2a2238', '#3a2f4d', '#1c1727'],
@@ -698,6 +741,11 @@ var DJD = (function () {
       faciles: [['livre', 'livre'], ['armurevide'], ['encrier', 'chandelier']],
       rencontres: [['livre', 'encrier'], ['armurevide', 'chandelier'], ['livre', 'livre', 'encrier'], ['chandelier', 'encrier'], ['armurevide', 'livre'], ['chandelier', 'chandelier']],
       elites: ['bibliothecaire', 'grimoire'], boss: 'archiviste' },
+    { id: 'tripot', etage: 2, decor: 'tripot', nom: 'Le Tripot des gobelins', ico: '🎲', regle: 'des',
+      sol: ['#5a3b2e', '#654437', '#4a3026'], mur: ['#2c3326', '#3a4232', '#1d2219'],
+      faciles: [['pickpocket', 'pickpocket'], ['videur'], ['tricheur', 'pickpocket']],
+      rencontres: [['croupier', 'pickpocket'], ['videur', 'tricheur'], ['pickpocket', 'pickpocket', 'tricheur'], ['croupier', 'tricheur'], ['videur', 'pickpocket'], ['croupier', 'croupier']],
+      elites: ['bonimenteur', 'caissier'], boss: 'grandcroupier' },
     { id: 'forges', etage: 3, decor: 'forges', nom: 'Les Forges', ico: '⚒️', regle: 'braises',
       sol: ['#4a3a32', '#55433a', '#3a2c25'], mur: ['#2a1d18', '#3a2820', '#1c120e'],
       faciles: [['salamandre'], ['braise', 'braise'], ['forgeron']],
@@ -810,6 +858,8 @@ var DJD = (function () {
       choix: ['Forger au rouge (−8 PV : améliore 2 cartes au hasard)', 'Vendre ta ferraille (+40 or)'] },
     lieuHorloge: { titre: 'Le mécanisme de l\'horloge', ico: '⏱️', lieu: 'horloge', hors: true, texte: 'Des rouages géants tournent lentement. L\'un d\'eux tient un sablier.',
       choix: ['Prendre le sablier (−10 PV : relique Sablier, sinon +60 or)', 'Remonter le temps (soigne 15 % des PV)'] },
+    lieuTripot: { titre: 'La table de jeu', ico: '🎲', lieu: 'tripot', hors: true, texte: 'Des dés, des piles de pièces, et un croupier qui somnole, un trèfle à la boutonnière.',
+      choix: ['Miser 30 or sur un dé (4 ou 5 : +60 or ; 6 : +60 or et son trèfle)', 'Boire un verre au comptoir (soigne 15 % des PV)'] },
     // Le coffre maudit a sa propre pièce (hors : jamais tiré pour un autel)
     coffremaudit: { titre: 'Coffre maudit', ico: '🔮', hors: true, texte: 'Une brume violette s\'en échappe. Ce qu\'il contient a un prix.',
       choix: ['L\'ouvrir (une relique, mais une malédiction dans le paquet)', 'Le laisser fermé'] }

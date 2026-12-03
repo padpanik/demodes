@@ -1505,8 +1505,8 @@ var VL = (function () {
     rnd = rnd || Math.random;
     var tab = FJ_RARETE[dif] || FJ_RARETE.normal, x = rnd(), rar = tab[tab.length - 1][0];
     for (var i = 0, s = 0; i < tab.length; i++) { s += tab[i][1]; if (x < s) { rar = tab[i][0]; break; } }
-    var ok = Object.keys(DJ_D.RELIQUES).filter(id => DJ_D.RELIQUES[id].rar === rar && (l || []).indexOf(id) < 0);
-    if (!ok.length) ok = Object.keys(DJ_D.RELIQUES).filter(id => DJ_D.RELIQUES[id].rar !== 'boss' && (l || []).indexOf(id) < 0);
+    var ok = Object.keys(DJ_D.RELIQUES).filter(id => DJ_D.RELIQUES[id].rar === rar && !DJ_D.RELIQUES[id].lieu && (l || []).indexOf(id) < 0);
+    if (!ok.length) ok = Object.keys(DJ_D.RELIQUES).filter(id => DJ_D.RELIQUES[id].rar !== 'boss' && !DJ_D.RELIQUES[id].lieu && (l || []).indexOf(id) < 0);
     return ok.length ? ok[Math.floor(rnd() * ok.length)] : null;
   }
   function resultatFailleJour(e, r) {

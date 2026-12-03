@@ -515,8 +515,8 @@ var DJ = (function () {
   }
   function donnerRelique(e, p, id, h, rar, sansPv) {
     if (!id) {
-      var l = Object.keys(RELIQUES).filter(r => RELIQUES[r].rar !== 'boss' && !a(p, r) && (!rar || RELIQUES[r].rar === rar));
-      if (!l.length) l = Object.keys(RELIQUES).filter(r => RELIQUES[r].rar !== 'boss' && !a(p, r));
+      var l = Object.keys(RELIQUES).filter(r => RELIQUES[r].rar !== 'boss' && !RELIQUES[r].lieu && !a(p, r) && (!rar || RELIQUES[r].rar === rar));
+      if (!l.length) l = Object.keys(RELIQUES).filter(r => RELIQUES[r].rar !== 'boss' && !RELIQUES[r].lieu && !a(p, r));
       if (!l.length) return null;
       id = auHasard(l, h);
     }
@@ -537,12 +537,15 @@ var DJ = (function () {
   }
   // Trois cartes au choix : surtout de la classe du compagnon ; les élites et les boss donnent des cartes plus rares
   var CHANCES = { normal: { c: 0.6, u: 0.33 }, elite: { c: 0.35, u: 0.45 }, boss: { c: 0, u: 0 }, grimoire: { c: 0, u: 0.7 }, voyageur: { c: 0, u: 0.4 } };
-  function tirerCartes(p, n, rang, h) {
+  // lieu (4.86) : l'identifiant du lieu où l'on est ; ses cartes à lui (CARTES[id].lieu) n'apparaissent que là, une fois sur trois une d'elles
+  function tirerCartes(p, n, rang, h, lieu) {
     var ch = CHANCES[rang] || CHANCES.normal, l = [];
+    var duLieu = lieu ? Object.keys(CARTES).filter(id => CARTES[id].lieu === lieu && !/\+$/.test(id)) : [];
+    if (duLieu.length && n > 1 && h() < 0.35) l.push(auHasard(duLieu, h));
     for (var essai = 0; l.length < n && essai < 60; essai++) {
       var r = h(), rar = r < ch.c ? 'c' : r < ch.c + ch.u ? 'u' : 'r';
       var classe = p.classe !== 'aucune' && h() < 0.7 ? p.classe : null;
-      var pool = Object.keys(CARTES).filter(id => CARTES[id].rar === rar && CARTES[id].cl === classe && l.indexOf(id) < 0);
+      var pool = Object.keys(CARTES).filter(id => CARTES[id].rar === rar && CARTES[id].cl === classe && !CARTES[id].lieu && l.indexOf(id) < 0);
       if (!pool.length) continue;
       l.push(auHasard(pool, h));
     }
@@ -638,9 +641,9 @@ var DJ = (function () {
   function remise(p) { return a(p, 'bon') ? 0.8 : 1; }
   function creerBoutique(e, p, h) {
     var x = remise(p);
-    var cartes = tirerCartes(p, 5, 'elite', h).map(id => ({ id: id, prix: Math.round(D.PRIX[CARTES[id].rar] * (0.9 + h() * 0.2) * x), vendu: false }));
+    var cartes = tirerCartes(p, 5, 'elite', h, lieuDe(e).id).map(id => ({ id: id, prix: Math.round(D.PRIX[CARTES[id].rar] * (0.9 + h() * 0.2) * x), vendu: false }));
     var fioles = melanger(Object.keys(FIOLES).filter(f => !FIOLES[f].vallee), h).slice(0, 2).map(id => ({ id: id, prix: Math.round(D.PRIX.fiole * x), vendu: false }));
-    var rl = Object.keys(RELIQUES).filter(r => RELIQUES[r].rar !== 'boss' && !a(p, r));
+    var rl = Object.keys(RELIQUES).filter(r => RELIQUES[r].rar !== 'boss' && !RELIQUES[r].lieu && !a(p, r));
     return { cartes: cartes, fioles: fioles, relique: rl.length ? { id: auHasard(rl, h), prix: Math.round(D.PRIX.relique * x), vendu: false } : null };
   }
   function prixRetrait(p) { return Math.round((D.PRIX.retrait + 25 * (p.retraits || 0)) * remise(p)); }
@@ -868,6 +871,15 @@ var DJ = (function () {
         if (i === 0) { p.pv = Math.max(1, p.pv - 10); if (donnerRelique(e, p, 'sablier', h)) dire('⏳ le Sablier (' + RELIQUES.sablier.texte + ').'); else { donnerOr(e, p, 60); dire('tu as déjà un sablier : tu revends celui-ci, +60 or.'); } }
         else dire('+' + soigner(p, Math.round(p.pvMax * 0.15)) + ' PV.');
         fermer(); return null;
+      case 'lieuTripot':
+        if (i === 0) {
+          if (p.or < 30) return 'Pas assez d\'or';
+          p.or -= 30;
+          var dt = 1 + Math.floor(h() * 6);
+          if (dt === 6) { donnerOr(e, p, 60); dire('🎲 6 : le gros lot ! +60 or' + (donnerRelique(e, p, 'trefle', h) ? ' et 🍀 le Trèfle à quatre feuilles (' + RELIQUES.trefle.texte + ').' : '.')); }
+          else if (dt >= 4) { donnerOr(e, p, 60); dire('🎲 ' + dt + ' : gagné, +60 or !'); } else dire('🎲 ' + dt + ' : perdu, la maison garde ta mise.');
+        } else dire('+' + soigner(p, Math.round(p.pvMax * 0.15)) + ' PV.');
+        fermer(); return null;
       case 'cartographe':
         if (i === 0) { if (p.or < 20) return 'Pas assez d\'or'; p.or -= 20; e.revele = e.etage; annonce(e, '🗺️ ' + nomCp(p) + ' achète le plan : tout l\'étage est sur la carte !'); }
         else { donnerOr(e, p, 12); dire('+12 or.'); }
@@ -1084,6 +1096,7 @@ var DJ = (function () {
     if (a(p, 'gant')) ajouterEtat(p, 'force', 1);
     if (a(p, 'collier')) ajouterEtat(p, 'epines', 3);
     p.dentPrete = a(p, 'dent'); p.amulettePrete = a(p, 'amulette'); p.reserve = 0;
+    p.deAttente = null; p.deForce = 0; p.trefleFait = false;   // Tripot (4.86) : dé en attente de relance, dé imposé, trèfle utilisé
     p.murs = {}; p.invoc = [];   // 3.71 : cartes qui mûrissent, alliés invoqués
     monstresDe(e, c).forEach(m => {
       if (a(p, 'monocle') && !m.etats.vuln) ajouterEtat(m, 'vuln', 1);
@@ -1312,13 +1325,17 @@ var DJ = (function () {
     var l = monstresDe(e, c);
     return l.find(m => m.id === id) || null;
   }
+  var DE_COUP = null;   // Tripot (4.86) : le dé de la carte en train d'être jouée { coef, bonus } ; le bonus va au premier coup
   function appliquer(e, c, p, fxs, cible, h, fiole) {
-    var ms = () => monstresDe(e, c);
+    var ms = () => monstresDe(e, c), dc = DE_COUP, bonusPris = false;
     fxs.forEach(f => {
       if (f.deg !== undefined) {
         for (var i = 0; i < (f.x || 1); i++) {
           var l = f.tous ? ms() : [cible].filter(m => m && e.ennemis.indexOf(m) >= 0);
-          l.forEach(m => infliger(e, c, m, calculer(p, m, f.deg, f.fixe), p, !fiole));
+          var deg = f.deg;
+          if (dc) { deg = Math.ceil(deg * dc.coef) + (bonusPris ? 0 : dc.bonus); }
+          l.forEach(m => infliger(e, c, m, calculer(p, m, deg, f.fixe), p, !fiole));
+          bonusPris = true;
         }
       } else if (f.armure) {
         var qui = cible && cible.paquet ? cible : p, n = p.etats.fragile ? Math.floor(f.armure * 0.75) : f.armure;
@@ -1348,6 +1365,26 @@ var DJ = (function () {
       case 'armuredeg':
         (f.tous ? monstresDe(e, c) : [m].filter(vivant)).forEach(x => infliger(e, c, x, calculer(p, x, p.armure), p, true)); break;
       case 'doublearmure': p.armure *= 2; fx(e, c, p.nom, '🛡️' + p.armure, 'bouclier'); break;
+      // Tripot (4.86) : Quitte ou double (pair = dégâts × 2, impair = rien) et Jackpot (total de n dés, chaque 6 en ajoute un)
+      case 'quitte':
+        if (vivant(m)) {
+          var dq = lancerDe(e, p, h);
+          montrerDes(e, c, p, [dq], dq % 2 ? 'rate' : 'double');
+          noter(nomCp(p), '🎲 ' + dq + (dq % 2 ? ' : impair, rien' : ' : pair, double !'), 'etat');
+          if (dq === 6) enerver(e, c);
+          if (dq % 2 === 0) infliger(e, c, m, calculer(p, m, f.n * 2), p, true);
+        }
+        break;
+      case 'jackpot':
+        if (vivant(m)) {
+          var lj = [], tot = 0, nd = f.n;
+          for (var q = 0; q < nd && lj.length < 10; q++) { var dj = lancerDe(e, p, h); lj.push(dj); tot += dj; if (dj === 6) nd++; }
+          montrerDes(e, c, p, lj, lj.indexOf(6) >= 0 ? 'explose' : 'normal');
+          noter(nomCp(p), '🎰 ' + lj.join(' + ') + ' = ' + tot, 'etat');
+          if (lj.indexOf(6) >= 0) enerver(e, c);
+          infliger(e, c, m, calculer(p, m, tot), p, true);
+        }
+        break;
       case 'ricochet':
         for (var i = 0; i < f.x; i++) { var l = monstresDe(e, c); if (!l.length) break; var x = auHasard(l, h); infliger(e, c, x, calculer(p, x, f.n), p, true); }
         break;
@@ -1404,6 +1441,7 @@ var DJ = (function () {
     var p = e.joueurs[nom], c = p && e.combats[p.salle];
     if (!c || p.fantome || c.joueurs.indexOf(nom) < 0) return 'Pas de combat';
     if (c.fini[nom] || c.pret) return 'Tour fini';
+    if (p.deAttente) return 'Relance ou garde d\'abord ton dé';
     var id = p.main[i], k = id && carte(id);
     if (!k) return 'Carte inconnue';
     if (k.injouable) return 'Cette carte ne se joue pas';
@@ -1418,6 +1456,21 @@ var DJ = (function () {
       var q = e.joueurs[cibleId], ranime = k.fx.some(f => f.soin);
       cible = q && c.joueurs.indexOf(q.nom) >= 0 && (!q.fantome || ranime) ? q : p;
     }
+    // Tripot (4.86) : la carte d'attaque lance son dé ; sur un 1, on attend le choix du joueur (relancer pour 2 PV ou garder) avant de la jouer
+    var de = null;
+    if (desAttaque(e, k)) {
+      var d1 = p.deForce || lancerDe(e, p, h), deja = !!p.deForce;
+      p.deForce = 0;
+      if (d1 === 1 && !deja) {
+        p.deAttente = { i: i, id: id, cible: cible && cible.id ? cible.id : (cibleId || null) };
+        montrerDes(e, c, p, [1], 'attente');
+        return null;
+      }
+      var des = [d1], bonus = 0, cur = d1, R = regleLieu(e);
+      while (cur === 6 && des.length < 8) { bonus += R.bonus; cur = lancerDe(e, p, h); des.push(cur); }
+      de = { coef: d1 === 1 ? 0.5 : 1, bonus: bonus, des: des };
+      montrerDes(e, c, p, des, d1 === 1 ? 'moitie' : bonus ? 'explose' : 'normal');
+    }
     p.energie -= cout;
     p.main.splice(i, 1);
     if (p.marque === id && p.main.indexOf(id) < 0) p.marque = null;
@@ -1425,7 +1478,13 @@ var DJ = (function () {
     var fxs = fxMuri(p, k), mur = p.murs && p.murs[k.base] || 0;
     if (p.murs) delete p.murs[k.base];
     ouvrir(c, k.ico, nomCp(p), k.nom + (mur ? ' (mûrie +' + mur * (k.murit.deg || k.murit.armure) + ')' : '') + (cout === 0 && k.cout > 0 ? ' (📖 gratuite)' : ''));
+    if (de) {
+      noter(nomCp(p), '🎲 ' + de.des.join(' → ') + (de.coef < 1 ? ' : ½' : de.bonus ? ' : +' + de.bonus : ''), 'etat');
+      if (de.bonus) enerver(e, c);
+      DE_COUP = de;
+    }
     appliquer(e, c, p, fxs, cible, h, false);
+    DE_COUP = null;
     // Écho (3.71) : la carte est jouée une seconde fois (pas celle qui donne l'Écho)
     if (p.etats.echo > 0 && !k.fx.some(f => f.buff === 'echo') && !p.fantome) {
       ajouterEtat(p, 'echo', -1); noter(nomCp(p), '🔔 écho', 'etat');
@@ -1446,6 +1505,46 @@ var DJ = (function () {
     verifierFin(e, c, h);
     return null;
   }
+  // ================== TRIPOT DES GOBELINS (4.86) : LES DÉS ==================
+  // Un dé à 6 faces ; 🎲 Dés pipés le force à 6, 😈 Dés truqués à 1 (une fois chacun)
+  function lancerDe(e, p, h) {
+    if (p.etats.pipe > 0) { ajouterEtat(p, 'pipe', -1); return 6; }
+    if (p.etats.pipemal > 0) { ajouterEtat(p, 'pipemal', -1); return 1; }
+    return 1 + Math.floor(h() * 6);
+  }
+  // Une carte d'attaque qui inflige des dégâts lance le dé de la règle « Coup de dés »
+  function desAttaque(e, k) {
+    var R = regleLieu(e);
+    return !!(R && R.relance && k.type === 'attaque' && k.fx.some(f => f.deg !== undefined));
+  }
+  // Un 6 : le videur et l'ogre de la caisse s'énervent (+1 Force)
+  function enerver(e, c) {
+    monstresDe(e, c).forEach(m => { if (MONSTRES[m.type].enerve) { ajouterEtat(m, 'force', 1); fx(e, c, m.id, '😤💪+1', 'etat'); } });
+  }
+  // Ce que l'écran montre : le dernier lancer du combat (qui, les dés, le résultat)
+  function montrerDes(e, c, p, des, res) { c.de = { id: ++e.seq, qui: p.nom, des: des.slice(0, 8), res: res, t: e.maintenant }; }
+  // Après un 1 : relancer (2 PV, ou gratuit une fois par combat avec le Trèfle) ou garder le 1. La carte est alors jouée.
+  function relancerDe(e, nom, oui, h) {
+    LIGNE = null;
+    h = h || Math.random;
+    var p = e.joueurs[nom], c = p && e.combats[p.salle], A = p && p.deAttente, R = regleLieu(e);
+    if (!A || !c) return 'Pas de dé à relancer';
+    if (oui) {
+      var gratuit = a(p, 'trefle') && !p.trefleFait, prix = R && R.relance || 2;
+      if (!gratuit && p.pv <= prix) return 'Pas assez de PV pour relancer';
+      ouvrir(c, '🎲', nomCp(p), 'relance le dé');
+      if (gratuit) { p.trefleFait = true; noter(nomCp(p), '🍀 gratuite', 'etat'); }
+      else { p.pv -= prix; fx(e, c, p.nom, '−' + prix + ' 🩸', 'sang'); }
+      fermer();
+      p.deForce = 1 + Math.floor(h() * 6);   // la relance est un vrai lancer (ni pipé ni truqué)
+    } else p.deForce = 1;
+    p.deAttente = null;
+    var i = p.main[A.i] === A.id ? A.i : p.main.indexOf(A.id);
+    if (i < 0) { p.deForce = 0; return null; }
+    var err = jouerCarte(e, nom, i, A.cible, h);
+    if (err) p.deForce = 0;
+    return err;
+  }
   // Une fiole : à tout moment de son tour (la Fiole de soin aussi hors combat)
   function utiliserFiole(e, nom, i, cibleId, h) {
     LIGNE = null;
@@ -1464,6 +1563,7 @@ var DJ = (function () {
       return null;
     }
     if (c.fini[nom] || c.pret) return 'Tour fini';
+    if (p.deAttente) return 'Relance ou garde d\'abord ton dé';
     var cible = null, ms = monstresDe(e, c);
     if (F.cible === 'monstre') { cible = ms.find(m => m.id === cibleId) || (ms.length === 1 ? ms[0] : null); if (!cible) return 'Choisis un monstre'; }
     else if (F.cible === 'joueur') { var r = e.joueurs[cibleId]; cible = r && !r.fantome && c.joueurs.indexOf(r.nom) >= 0 ? r : p; }
@@ -1492,6 +1592,7 @@ var DJ = (function () {
     LIGNE = null;
     var p = e.joueurs[nom], c = p && e.combats[p.salle];
     if (!c || c.joueurs.indexOf(nom) < 0 || c.fini[nom] || p.fantome) return;
+    if (p.deAttente) { relancerDe(e, nom, false, h); c = e.combats[p.salle]; if (!c || c.fini[nom] || p.fantome) return; }   // Tripot : le 1 est gardé
     var cape = a(p, 'cape') && p.energie > 0 ? 3 * p.energie : 0, maudites = p.main.map(carte).filter(k => k && k.finMain);
     if (p.etats.metal || (a(p, 'coeurpierre') && !p.armure) || p.etats.regen || cape || maudites.length) ouvrir(c, '⏹️', nomCp(p), 'fin de tour');
     if (p.etats.metal) { p.armure += p.etats.metal; fx(e, c, p.nom, '+' + p.etats.metal + ' 🛡️', 'bouclier'); }
@@ -1584,6 +1685,16 @@ var DJ = (function () {
         var gr = Math.min(i.rembobine, m.mem.pvPrec - m.pv, m.pvMax - m.pv); m.pv += gr;
         if (gr) noter(nm, '⏪ +' + gr + ' ❤️', 'soin', m.id);
       }
+      // Tripot (4.86) : les dés du monstre (des : n dés au lieu de sa moyenne) et le quitte ou double (pair = × 2, impair = rien)
+      if (i.des && i.att) {
+        var ld = []; for (var dd = 0; dd < i.des; dd++) ld.push(1 + Math.floor(h() * 6));
+        var sd = ld.reduce((t, v) => t + v, 0);
+        i = Object.assign({}, i, { att: sd }); noter(nm, '🎲 ' + ld.join(' + ') + ' = ' + sd, 'autre', m.id);
+      }
+      if (i.quitte && i.att) {
+        var dm = 1 + Math.floor(h() * 6);
+        i = Object.assign({}, i, { att: dm % 2 ? 0 : i.att * 2 }); noter(nm, '🎲 ' + dm + (dm % 2 ? ' : impair, raté !' : ' : pair, double !'), 'autre', m.id);
+      }
       if (i.att) {
         for (var x = 0; x < (i.x || 1); x++) cibles.forEach(q => {
           if (q.fantome || e.ennemis.indexOf(m) < 0) return;
@@ -1653,7 +1764,7 @@ var DJ = (function () {
     delete e.combats[c.salle];
     Object.values(e.joueurs).forEach(q => { q.menus = q.menus.filter(m => m.type !== 'rejoindre' || m.combat !== c.id); });   // renfort devenu inutile
     var joueurs = c.joueurs.map(n => e.joueurs[n]).filter(p => p && p.salle === c.salle && !(e.combats[p.salle] && e.combats[p.salle] !== c));
-    joueurs.forEach(p => { p.armure = 0; p.etats = {}; p.main = []; p.glace = []; p.gardees = []; p.marque = null; p.garderTout = false; p.pioche = []; p.defausse = []; p.epuisees = []; p.energie = 0; p.tourCombat = 0; p.invoc = []; p.murs = {}; });
+    joueurs.forEach(p => { p.deAttente = null; p.deForce = 0; p.armure = 0; p.etats = {}; p.main = []; p.glace = []; p.gardees = []; p.marque = null; p.garderTout = false; p.pioche = []; p.defausse = []; p.epuisees = []; p.energie = 0; p.tourCombat = 0; p.invoc = []; p.murs = {}; });
     e.dernierCombat = { salle: c.salle, gagne: gagne, journal: c.journal.slice(-4), t: e.maintenant, id: c.id };
     if (!gagne) {
       monstresDe(e, c).forEach(m => { m.armure = 0; m.etats = {}; m.intention = null; delete m.mem.cartes; delete m.mem.pvPrec; });
@@ -1676,7 +1787,7 @@ var DJ = (function () {
         var bl = melanger(Object.keys(RELIQUES).filter(r => RELIQUES[r].rar === 'boss' && !a(p, r)), h).slice(0, 3);
         if (bl.length) p.menus.push({ type: 'reliqueBoss', choix: bl });
       }
-      if (!(rang === 'boss' && dernierEtage(e))) p.menus.push({ type: 'butin', rang: rang, or: or, fiole: fiole, relique: relique, cartes: tirerCartes(p, a(p, 'de') ? 4 : 3, rang, h) });
+      if (!(rang === 'boss' && dernierEtage(e))) p.menus.push({ type: 'butin', rang: rang, or: or, fiole: fiole, relique: relique, cartes: tirerCartes(p, a(p, 'de') ? 4 : 3, rang, h, lieuDe(e).id) });
     });
     if (ensemble) annonce(e, '❤️ Victoire à plusieurs : chacun reprend son souffle (+' + Math.round(D.SOIN_GROUPE * 100) + ' % des PV).');
     if (rang === 'boss') {
@@ -1766,7 +1877,7 @@ var DJ = (function () {
   return { W: W, H: H, GX: GX, GY: GY, PAS: PAS, DX: DX, PORTE: PORTE, MARCHABLE: MARCHABLE, POUVOIRS: POUVOIRS, ESPECES: ESPECES, MONSTRES: MONSTRES,
            D: D, NB_ETAGES: NB_ETAGES, nettoyerAvantages: nettoyerAvantages, heroSemaine: heroSemaine, reliquesParDefaut: reliquesParDefaut, paquetDepart: paquetDepart, carte: carte, ameliorable: ameliorable, prixRetrait: prixRetrait, soinFeu: soinFeu,
            pouvoirDe: pouvoirDe, carrefour: carrefour, cout: coutCarte, manquePv: manquePv, hasard: hasard, generer: generer, lieu: lieuDe, regleLieu: regleLieu, tirerLieux: tirerLieux, nouvelle: nouvelle, ajouterJoueur: ajouterJoueur, entree: entree,
-           jouerCarte: jouerCarte, finTour: finTour, marquer: marquer, utiliserFiole: utiliserFiole, jeterFiole: jeterFiole, choisir: choisir, demarrerCombat: demarrerCombat,
+           jouerCarte: jouerCarte, relancerDe: relancerDe, finTour: finTour, marquer: marquer, utiliserFiole: utiliserFiole, jeterFiole: jeterFiole, choisir: choisir, demarrerCombat: demarrerCombat,
            interagir: interagir, ouvrirCoffre: ouvrirCoffre, ouvrirTresor: ouvrirTresor, decouvrir: decouvrir, tourMonstres: tourMonstres, etageSuivant: etageSuivant, tirerCartes: tirerCartes, donnerRelique: donnerRelique,
            degatsIntention: degatsIntention, degatsCarte: degatsCarte, calculer: calculer, tirerRares: tirerRares, fxMuri: fxMuri, genererSanctuaire: genererSanctuaire,
            tick: tick, tuile: tuile, compatible: compatible, FORMAT: FORMAT, idx: idx, etatMobile: etatMobile, pieces: pieces };

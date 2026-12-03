@@ -17,7 +17,9 @@ var ARG_PACTE = +((process.argv.find(x => /^pacte=/.test(x)) || '').slice(6));
 if (ARG_PACTE) D.CARTES.pacte.fx[0].perte = ARG_PACTE;
 var ARG_SANS = ((process.argv.find(x => /^sans=/.test(x)) || '').slice(5)).split(',').filter(x => x);
 ARG_SANS.forEach(id => { delete D.CARTES[id]; });
-var PACTE = { joues: 0, pv: 0 };   // compteur : combien de fois le Pacte a été joué et combien de PV il a coûté
+var PACTE = { joues: 0, pv: 0 };
+var ARG_RELANCE = +((process.argv.find(x => /^relance=/.test(x)) || '').slice(8)) || 8;   // Tripot : dégâts à partir desquels le joueur automatique relance un 1
+var RELANCES = { n: 0 };   // compteur : combien de fois le Pacte a été joué et combien de PV il a coûté
 var LIEUX_FORCES = ARG_LIEUX === 'origine' ? D.ETAGES.map(E => E.id) : ARG_LIEUX ? ARG_LIEUX.split(',').map(x => x === '-' ? null : x) : null;
 
 // ---------- Un tour de combat ----------
@@ -54,6 +56,10 @@ function valeurCarte(e, p, id, ms, besoin) {
     if (f.special === 'armuredeg') v += (p.armure + k.fx.reduce((t, g) => t + (g.armure || 0), 0)) * (f.tous ? ms.length : 1);
     if (f.special === 'doublearmure') v += Math.min(p.armure, Math.max(0, besoin)) * 1.2;
     if (f.special === 'ricochet') v += f.n * f.x;
+    // Tripot (4.86) : Quitte ou double (moyenne = n), Jackpot (n dés et leurs 6), Dés pipés (utile s'il reste une attaque en main)
+    if (f.special === 'quitte') v += f.n;
+    if (f.special === 'jackpot') v += f.n * 4.2;
+    if (f.buff === 'pipe') v += p.main.some(x => x !== id && DJ.carte(x).type === 'attaque') ? 4 : -1;
     if (f.special === 'explosion') v += ms.reduce((s, m) => s + f.n + (m.etats.brule || 0), 0);
     if (f.special === 'danse') v += f.n * p.joues;
     if (f.special === 'traque' || f.special === 'embuscade') v += f.n * 1.3;
@@ -113,6 +119,13 @@ function jouerTour(e, p, h) {
     var k = DJ.carte(p.main[bi]), cible = k.cible === 'monstre' ? (k.fx.some(f => f.special === 'assommer') ? menaceMax(e, p, ms).m : cibleAttaque(ms, k)).id : null;
     var pvAvant = p.pv;
     if (DJ.jouerCarte(e, p.nom, bi, cible, h)) break;
+    // Tripot (4.86) : un 1 au dé ; relancer (Trèfle, ou 2 PV si on peut se le permettre et que la carte frappe fort), sinon garder
+    if (p.deAttente) {
+      var gros = k.fx.reduce((t, g) => t + (g.deg || 0) * (g.x || 1), 0) >= ARG_RELANCE;
+      var oui = ((p.reliques || []).indexOf('trefle') >= 0 && !p.trefleFait) || (gros && p.pv > Math.max(p.pvMax * 0.45, besoin + 10));
+      if (oui) RELANCES.n++;
+      if (DJ.relancerDe(e, p.nom, oui, h) && DJ.relancerDe(e, p.nom, false, h)) break;
+    }
     if (k.base === 'pacte') { PACTE.joues++; PACTE.pv += pvAvant - p.pv; }
   }
   // Marque-page : garder la meilleure carte qui reste
@@ -170,7 +183,7 @@ function gererMenus(e, p, h) {
       var choix = { coffre: 1, des: 1, autel: bas ? 1 : 0, fontaine: p.pv < p.pvMax * 0.8 ? 0 : 1, miroir: 0, grimoires: 0, enclume: 0, champignons: 0,
         bivouac: p.pv < p.pvMax * 0.7 ? 0 : 1, puits: 0, colporteur: 0, sage: 0, voyageur: bas ? 1 : 0, idole: 1, roue: bas ? 1 : 0, gardien: bas ? 1 : 0,
         cartographe: 1, chaudron: p.pv < p.pvMax * 0.7 ? 1 : 0, ratelier: 0, alchimiste: 0, coffremaudit: 0,
-        lieuCaves: 0, lieuCatacombes: 1, lieuForteresse: 0, lieuChampignonniere: bas ? 1 : 0, lieuRiviere: bas ? 1 : 0, lieuGlace: bas ? 1 : 0, lieuBibliotheque: 1, lieuForges: bas ? 1 : 0, lieuHorloge: bas ? 1 : 0 }[m.id] || 0;
+        lieuCaves: 0, lieuCatacombes: 1, lieuForteresse: 0, lieuChampignonniere: bas ? 1 : 0, lieuRiviere: bas ? 1 : 0, lieuGlace: bas ? 1 : 0, lieuBibliotheque: 1, lieuForges: bas ? 1 : 0, lieuHorloge: bas ? 1 : 0, lieuTripot: !bas && p.or >= 30 ? 0 : 1 }[m.id] || 0;
       r = DJ.choisir(e, p.nom, 'choix', choix, h);
       if (r) r = DJ.choisir(e, p.nom, 'choix', 1 - choix, h);
       if (r) p.menus.shift();
@@ -317,6 +330,7 @@ if (require.main === module && process.argv[2] === 'semaine') {
     }
     console.log(cl.padEnd(7), 'gagnées', (100 * g / n).toFixed(0) + ' %', '| mortes aux étages 1/2/3 :', et.slice(1).join('/'), '| où :', JSON.stringify(morts), '| PV restants', g ? Math.round(pv / g) : '-');
   });
+  if (RELANCES.n) console.log('Tripot : ' + (RELANCES.n / (5 * n)).toFixed(1) + ' relances payées par donjon');
   if (PACTE.joues) console.log('Pacte de sang : joué', (PACTE.joues / (5 * n)).toFixed(1), 'fois par donjon,', (PACTE.pv / (5 * n)).toFixed(1), 'PV payés par donjon');
 }
 module.exports = { semaine: semaine, partie: partie, jouerTour: jouerTour, gererMenus: gererMenus };
