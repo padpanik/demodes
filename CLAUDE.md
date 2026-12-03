@@ -35,7 +35,7 @@ Ce fichier ne garde que l'essentiel ; le détail est dans `notes/` (voir la fin)
 | `etoiles.js`, `meteo.js`, `qr.js`, `icones-jeux.js`, `compagnons-jeu.js` | Étoiles et statistiques ; météo et saison ; QR code ; icônes des jeux ; compagnons en jeu. |
 | `sw.js` | Service worker, réseau d'abord, liste `FICHIERS`. |
 | `serveur-cloudflare/`, `serveur-sauvegarde/`, `serveur-registre/` | Workers : mise en relation, sauvegarde chiffrée (KV), registre des joueurs (D1). Non publiés. |
-| `brilliant/index.html` | Brilliant : page autonome, **sa propre copie** de `ACCES`, `Sons`, `Voix`, `VERSION`. |
+| `brilliant/index.html` | Brilliant : jeu comme les autres depuis 4.90 (charge `commun.js`), onglets `config` / `play`. |
 | `<jeu>/index.html` + `<jeu>-regles.js` | Les autres jeux ; moteurs testables avec Node. `joyaux/` = 7 piliers, `dix/` = Combien sur 10 ?. |
 | `donjon/`, `vallee/` (+ `quartier.html`), `compagnon/`, `expedition/` | Les grands chantiers (voir plus bas). |
 | `appli-tension/`, `serveur-tension/`, `tension/` | **Hors Désdale** (relevé de tension), hébergé pareil. |
@@ -44,7 +44,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
 
 ## À chaque mise en ligne
 
-1. Augmenter `VERSION` (format `4.41`) dans **trois** fichiers : `commun.js`, `brilliant/index.html`, `sw.js`. Ajouter **une ligne très brève**
+1. Augmenter `VERSION` (format `4.41`) dans **deux** fichiers : `commun.js` et `sw.js`. Ajouter **une ligne très brève**
    en tête de `NOUVEAUTES` (`commun.js` : `[version, partie de l'appli, ce qui change]`), montrée une fois dans « Quoi de neuf ? ».
 2. Nouveau fichier servi : l'ajouter à `FICHIERS` dans `sw.js` (avec son dossier).
 3. Nouveau jeu : copier `lettres/index.html`, l'ajouter à la liste `jeux` d'`index.html` (clé de sauvegarde, `nouveau: true` pour le badge
@@ -54,14 +54,14 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
 
 ## Accès privé
 
-- `ACCES` (dans `commun.js` **et** `brilliant/index.html`) : PBKDF2-SHA256, sel `demodes-acces-v1`, 150 000 itérations, 56 octets.
-  Octets 0–31 : empreinte ; 32–39 : masque ; 40–42 : groupe. **Liste `ACCES.CODES`** (identique dans les deux fichiers) : `{ n, e, k }`.
+- `ACCES` (`commun.js`) : PBKDF2-SHA256, sel `demodes-acces-v1`, 150 000 itérations, 56 octets.
+  Octets 0–31 : empreinte ; 32–39 : masque ; 40–42 : groupe. **Liste `ACCES.CODES`** : `{ n, e, k }`.
   1re ligne = amis de départ (sans `k`, groupe vide, clé de salon = masque). Codes d'essai : `k` = clé réseau XOR masque, groupe `g` + 6 hex.
   Tous partagent la même clé réseau (serveurs inchangés) ; **un code = un groupe** : salons, salon global et fiches du registre (`profil.g`) séparés.
   Ligne fabriquée par le menu admin de Mon compagnon (« Nouveau code d'essai ») ; retirer la ligne retire l'accès. Stockage : `{ e, s, g }`.
 - Identifiant réseau d'un salon : `ACCES.prefixe()` (`'dm-' + cléSalon + '-' + [groupe + '-']`) `+ [jeu + '-'] + nomSimplifié`. Préfixes : aucun pour Brilliant, `yams`, `bg`, `as`, `bn`,
   `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`, `hm`, `ta`, `mj`.
-- Changer le code de départ = recalculer son empreinte dans les deux fichiers et la clé `CLE` des serveurs ; les lignes `k` sont alors à refaire.
+- Changer le code de départ = recalculer son empreinte et la clé `CLE` des serveurs ; les lignes `k` sont alors à refaire.
 
 ## Réseau et salons (détail et historique : `notes/commun.md`)
 
@@ -70,7 +70,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
   reconnexion automatique. Chaque téléphone garde son état et se reconnecte seul après un rechargement.
 - Hôte parti : selon le jeu, un joueur rouvre le salon avec sa copie, ou retour à la salle d'attente (mains gardées chez l'hôte).
   Joueur absent : attendu, ou l'hôte joue à sa place. Jeux à deux : un nouveau venu prend la place d'un absent.
-- Garde-fous communs dans `commun.js` (copies dans Brilliant) : `veillerOuverture(peer)` (serveur muet 12 s = erreur, 4 essais) ;
+- Garde-fous communs dans `commun.js` : `veillerOuverture(peer)` (serveur muet 12 s = erreur, 4 essais) ;
   second « open » après `reconnect()` ignoré (`_ouvert`) ; salon oublié après 6 h ou 30 min après la fin (`oublierSalonsPerimes`) ;
   **un seul salon à la fois** (`fermerAutresSalons`). Pas d'entrée automatique : le dernier salon est prérempli.
 - Même Wi-Fi isolé (hôtel, Wi-Fi invité) : passer un téléphone en 4G/5G. « Moi » du salon global : choix du serveur public en secours.

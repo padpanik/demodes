@@ -57,13 +57,13 @@
   Onglet « Moi » du salon global : serveur utilisé (🟢 Désdale / 🟠 secours / ⚪ public choisi) et bouton « Utiliser le serveur public »
   (`Reseau.forcerPublic`, `desdale-serveur = { public: true }`, la page se recharge) en cas de souci.
   Étude détaillée dans ses documents (option auto-hébergement Proxmox écartée pour l'instant).
-- **Garde-fou « connexion… » bloquée** (`veillerOuverture(peer)` dans `commun.js`, copie dans `brilliant/index.html`, appelé après chaque
+- **Garde-fou « connexion… » bloquée** (`veillerOuverture(peer)` dans `commun.js`, appelé après chaque
   `new Peer` des jeux et du salon global) : si le serveur de mise en relation ne répond pas en 12 s (ni « open » ni erreur), on déclenche
   une erreur `server-error` que chaque page traite comme les autres (nouvel essai, reprise, message). À l'entrée, le bouton affiche
   « Connexion au salon… essai 2/4 » (`entreeEnCours` = numéro d'essai), puis le message d'échec après le 4e essai (~50 s).
 - **Salon abandonné = oublié** (demandé par l'utilisateur, harmonisé dans tous les jeux) : chaque sauvegarde de salon note `t` (dernière écriture)
   et `fini` (partie terminée) ; `salonPerime(sv)` / `oublierSalonsPerimes()` dans `commun.js` (lancé au chargement de chaque page, avant que
-  l'accueil ou le jeu ne reprenne un salon ; copie dans `restaurer` de Brilliant) oublient un salon laissé **plus de 6 h**, ou dont la partie est
+  l'accueil ou le jeu ne reprenne un salon) oublient un salon laissé **plus de 6 h**, ou dont la partie est
   **finie depuis 30 min** (sauvegarde sans `t` = ancienne, oubliée aussi). On retrouve alors le choix « À plusieurs » / « Seul ». Le Donjon, lui,
   quitte le salon dès qu'on « rentre » après un donjon fini. Une partie en cours se reconnecte toujours après un rechargement.
 - **Coupure du serveur de mise en relation** (bug signalé sur le Yams en 2.48, corrigé partout en 2.49) : après `disconnected`, `peer.reconnect()`
@@ -75,7 +75,7 @@
 - Jeux à deux (Backgammon, Assaut, Bataille navale) : si le salon est complet mais que l'autre joueur est **absent**
   (déconnecté), un nouveau venu prend sa place (`retirerJoueur`) au lieu d'être refusé.
 - **Un seul salon à la fois par téléphone** : entrer dans un salon (`entrerSalon`) appelle `fermerAutresSalons(jeu)`
-  (`commun.js`, copie dans `brilliant/index.html`), qui oublie le salon en cours des autres jeux (rôle et salon effacés de leur
+  (`commun.js`), qui oublie le salon en cours des autres jeux (rôle et salon effacés de leur
   sauvegarde). L'accueil affiche le salon en cours avec un bouton « ✕ Quitter » (`oublierSalonDuJeu`).
 
 ## Présentation commune des pages de jeu (demandée par l'utilisateur : « que tout le monde s'y retrouve »)
@@ -101,13 +101,13 @@
   seulement si le téléphone le permet), puis les réglages propres au jeu (apparence d'Assaut / Bataille navale) et le journal « Activité ».
 - **Pseudo unique, choisi sur le portail** (profil du salon global, `desdale-profil`) : plus de champ pseudo dans les jeux, juste
   « Ton pseudo : X · ✏️ Changer » (`ouvrirProfilPortail` ouvre l'onglet « Moi » de la bulle 💬). `pseudoPortail()` / `pseudoPour(cléSauvegarde)`
-  dans `commun.js` (copie dans `brilliant/index.html`) : dans un salon en cours, on garde le pseudo sous lequel on y est entré. Le salon global
+  dans `commun.js` : dans un salon en cours, on garde le pseudo sous lequel on y est entré. Le salon global
   envoie l'événement `desdale-profil` quand on change de profil ; les pages le suivent tant qu'elles ne sont pas dans un salon.
   Sans pseudo, « Entrer dans le salon » ouvre le profil.
-- **Geste « retour » du téléphone** (3.75, signalé par l'utilisateur : « les back via geste font rollback certains avancements ») : dans `commun.js` (copie dans `brilliant/index.html`), pour toutes les pages. (1) Une page revenue du **cache du navigateur** (`pageshow` avec `persisted`) est **rechargée** depuis le stockage, avant que ses propres écouteurs `pageshow` ne tournent (`stopImmediatePropagation`) : sinon son état en mémoire, plus ancien, pouvait réécrire des données plus récentes. (2) Sur toutes les pages sauf l'accueil (repérées par `<base href="../">`), le geste retour ouvre une petite fenêtre `.dsd-retour` : « ⛰️ Retour à la Vallée » (si l'on vient d'elle), « 🏠 Retour à l'accueil » (`location.replace`, l'historique ne s'allonge pas), « Rester ici ». L'entrée d'historique (`pushState`) n'est posée qu'au premier toucher (sinon Chrome la saute) et reposée après « Rester ici ». Un 2e retour pendant que la fenêtre est ouverte quitte vraiment la page. Rien à faire dans un nouveau jeu.
+- **Geste « retour » du téléphone** (3.75, signalé par l'utilisateur : « les back via geste font rollback certains avancements ») : dans `commun.js`, pour toutes les pages. (1) Une page revenue du **cache du navigateur** (`pageshow` avec `persisted`) est **rechargée** depuis le stockage, avant que ses propres écouteurs `pageshow` ne tournent (`stopImmediatePropagation`) : sinon son état en mémoire, plus ancien, pouvait réécrire des données plus récentes. (2) Sur toutes les pages sauf l'accueil (repérées par `<base href="../">`), le geste retour ouvre une petite fenêtre `.dsd-retour` : « ⛰️ Retour à la Vallée » (si l'on vient d'elle), « 🏠 Retour à l'accueil » (`location.replace`, l'historique ne s'allonge pas), « Rester ici ». L'entrée d'historique (`pushState`) n'est posée qu'au premier toucher (sinon Chrome la saute) et reposée après « Rester ici ». Un 2e retour pendant que la fenêtre est ouverte quitte vraiment la page. Rien à faire dans un nouveau jeu.
   **Sur l'accueil, le retour ferme l'appli** (4.13, demandé par l'utilisateur : « le retour sur l'accueil doit fermer l'application, pas revenir sur les états précédents ») : plus aucune page de Désdale ne s'empile dans l'historique. Dans le même bloc de `commun.js` (copie dans Brilliant), l'événement `navigate` de `window.navigation` attrape tout départ vers une autre page du site (lien, `location.href = …`) et le refait en `location.replace` (`partir`) ; sans cet outil, repli sur les clics de liens. Si l'entrée de garde est posée, `partir` la retire d'abord (`history.back`, puis `replace` au `popstate`, secours à 0,5 s), sinon elle resterait sous l'accueil. Toucher un bouton de la fenêtre `.dsd-retour` ne repose plus la garde (`poser` ignoré tant que la fenêtre est ouverte : c'était la cause du retour vers le jeu depuis l'accueil). L'accueil est donc toujours la première entrée de l'historique : le retour y quitte l'appli installée (dans un navigateur : la page d'avant Désdale). **Ne pas ajouter de `pushState` sur l'accueil.** Testé à 360 × 800 (`navigation.currentEntry.index` = 0 sur l'accueil après : lien, fenêtre de retour, bouton « Jeux » avec garde posée, Vallée → Donjon → accueil, Brilliant).
 - Nouveau jeu : charger `fiche-jeu.js` avant le code de la page et remplir les slots (copier `lettres.html` par exemple).
-- Toutes les pages Vue : `<div id="app" v-cloak …>` et `[v-cloak] { display: none }` (dans `commun.css`, copie dans `brilliant/index.html`) :
+- Toutes les pages Vue : `<div id="app" v-cloak …>` et `[v-cloak] { display: none }` (dans `commun.css`) :
   rien ne s'affiche avant la fin du rendu (plus de trame brute avec les `{{ … }}` une fraction de seconde).
 
 ## Salon global (`salon-global.js`)
@@ -214,3 +214,11 @@ secret `CLE`), chaque code d'essai la retrouve grâce à sa ligne `k` (masquée 
 le salon global ; le registre est filtré côté téléphone (`profil.g`, `Registre.cache()` relu si le groupe change). C'est une séparation,
 pas un verrou : un testeur bricoleur qui connaît la clé réseau pourrait viser le groupe de départ. Retirer une ligne de `CODES` renvoie
 ses téléphones à l'écran du code.
+
+## Brilliant rejoint le commun (4.90)
+
+Demandé par l'utilisateur : que Brilliant soit géré comme n'importe quel autre jeu. Sa page charge désormais `commun.js` ; ses copies
+(`VERSION`, `ACCES`, `Sons`, `Voix`, `vibrer`, stockage, `SALONS_JEUX` resté incomplet, `veillerOuverture`, `fermerAutresSalons`, pseudo du portail,
+geste retour, déblocage audio, service worker) sont retirées, ainsi que son écran de code (sans code : retour à l'accueil, comme ailleurs).
+Il gagne au passage le registre (fiche republiée après une partie), la sauvegarde en ligne et les futures nouveautés communes.
+Testé : solo, reprise après rechargement, salon à deux et reconnexion d'un joueur rechargé.

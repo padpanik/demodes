@@ -1061,7 +1061,7 @@
             <input class="champ-admin" v-model="admin.code" placeholder="Nouveau code" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:6px">
             <button class="btn" :disabled="!admin.code || admin.calcul" @click="fabriquerCode">{{ admin.calcul ? '…' : 'Fabriquer la ligne' }}</button>
             <div v-if="admin.ligneCode" class="ligne-code" @click="copierLigneCode">{{ admin.ligneCode }}</div>
-            <div v-if="admin.ligneCode" class="aide-admin">{{ admin.copie ? 'Copiée ✓' : 'Touche pour copier' }}. À ajouter à la liste des codes (commun.js et Brilliant). Le code lui-même n'y figure pas.</div>
+            <div v-if="admin.ligneCode" class="aide-admin">{{ admin.copie ? 'Copiée ✓' : 'Touche pour copier' }}. À ajouter à la liste des codes (commun.js). Le code lui-même n'y figure pas.</div>
             <div v-if="admin.erreurCode" style="color:#c0392b;font-weight:700;margin:6px 0">{{ admin.erreurCode }}</div>
           </div>
           <div class="groupe-admin">

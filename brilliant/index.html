@@ -4,98 +4,6 @@
   <meta charset="UTF-8">
   <!-- La page est rangée dans son dossier : les adresses relatives partent de la racine du site (fichiers communs) -->
   <base href="../">
-  <script>
-// ---------- Geste « retour » du téléphone (3.75, signalé par l'utilisateur : « les back via geste font rollback certains avancements ») ----------
-// 1) Une page revenue du cache du navigateur (bfcache) reprendrait son état d'avant en mémoire et pourrait réécrire des
-//    données plus anciennes par-dessus les nouvelles : on la recharge depuis le stockage, avant que la page ne réagisse
-//    (écouteur posé avant ceux de la page, qui ne sont pas appelés).
-// 2) Sur les pages autres que l'accueil, le geste retour ne quitte plus la page sans prévenir : une petite fenêtre propose
-//    l'accueil (ou la Vallée si l'on vient d'elle), ou de rester. L'entrée d'historique n'est posée qu'au premier toucher
-//    (sans geste, Chrome saute ces entrées).
-(function () {
-  window.addEventListener('pageshow', function (ev) {
-    if (ev.persisted) { ev.stopImmediatePropagation(); location.reload(); }
-  });
-  var garde = false, ouverte = null, partant = null;
-  // 3) (4.13, demandé par l'utilisateur : « le retour sur l'accueil doit fermer l'application, pas revenir sur les états précédents »)
-  //    Aucune page de Désdale ne s'empile plus dans l'historique : un lien ou un changement d'adresse vers une autre page du site
-  //    REMPLACE la page courante. L'accueil est donc toujours la première page : le retour y ferme l'appli installée.
-  //    L'entrée de garde d'une page de jeu est d'abord retirée (history.back), sinon elle resterait sous l'accueil.
-  function partir(adr) {
-    if (!garde) return location.replace(adr);
-    garde = false; partant = adr;
-    try { history.back(); } catch (e) {}
-    setTimeout(function () { if (partant) { var a = partant; partant = null; location.replace(a); } }, 500);
-  }
-  function memePage(u) { return u.origin === location.origin && u.pathname === location.pathname && u.search === location.search; }
-  if (window.navigation && navigation.addEventListener) {
-    navigation.addEventListener('navigate', function (ev) {
-      if (ev.navigationType !== 'push' || !ev.cancelable || ev.hashChange || ev.downloadRequest || ev.formData) return;
-      if (ev.destination.sameDocument) return;   // pushState de la page (entrée de garde)
-      var u;
-      try { u = new URL(ev.destination.url); } catch (e) { return; }
-      if (u.origin !== location.origin) return;
-      ev.preventDefault();
-      partir(u.href);
-    });
-  } else {
-    // Navigateur sans cet outil : au moins les liens
-    document.addEventListener('click', function (ev) {
-      if (ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
-      var a = ev.target.closest && ev.target.closest('a[href]');
-      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
-      var u;
-      try { u = new URL(a.href, document.baseURI); } catch (e) { return; }
-      if (u.origin !== location.origin || memePage(u)) return;
-      ev.preventDefault();
-      partir(u.href);
-    });
-  }
-  window.addEventListener('popstate', function () {
-    if (!partant) return;
-    var a = partant; partant = null;
-    location.replace(a);
-  });
-  var base = document.querySelector('base');
-  if (!base || base.getAttribute('href') !== '../') return;   // l'accueil : pas de fenêtre, le retour quitte l'appli
-  function poser() {
-    if (garde || ouverte) return;   // fenêtre ouverte : toucher un de ses boutons ne repose pas l'entrée
-    try { history.pushState({ desdaleRetour: 1 }, '', location.href); garde = true; } catch (e) {}
-  }
-  document.addEventListener('pointerdown', poser, true);
-  function vallee() { try { return sessionStorage.getItem('desdale-vallee') === '1'; } catch (e) { return false; } }
-  function fermer() { if (ouverte) { ouverte.remove(); ouverte = null; } }
-  function aller(adr) { fermer(); location.replace(new URL(adr, document.baseURI).href); }
-  window.addEventListener('popstate', function () {
-    if (!garde) return;
-    garde = false;
-    if (ouverte) return;
-    var st = document.createElement('style');
-    st.textContent = '.dsd-retour{position:fixed;inset:0;z-index:100000;background:rgba(15,20,30,.55);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif}' +
-      '.dsd-retour>div{background:#fff;color:#1f2937;border-radius:16px;padding:18px 16px 14px;width:100%;max-width:330px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}' +
-      '.dsd-retour b{display:block;font-size:1.1em;margin-bottom:4px}.dsd-retour p{margin:0 0 14px;color:#6b7280;font-size:.92em}' +
-      '.dsd-retour button{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #d1d5db;background:#f3f4f6;font:inherit;font-weight:700;color:#1f2937;cursor:pointer}' +
-      '.dsd-retour button.p{background:#2d3a4b;color:#fff;border-color:#2d3a4b}';
-    var d = document.createElement('div');
-    d.className = 'dsd-retour';
-    var v = vallee();
-    d.innerHTML = '<div><b>Quitter cette page ?</b><p>Ta partie est gardée : tu la retrouveras en revenant.</p>' +
-      (v ? '<button class="p" data-a="vallee/">⛰️ Retour à la Vallée</button>' : '') +
-      '<button class="' + (v ? '' : 'p') + '" data-a="index.html?choix">🏠 Retour à l\'accueil</button>' +
-      '<button data-a="">Rester ici</button></div>';
-    d.appendChild(st);
-    d.addEventListener('click', function (ev) {
-      var b = ev.target.closest('button');
-      if (!b && ev.target !== d) return;
-      var a = b ? b.getAttribute('data-a') : '';
-      if (a) return aller(a);
-      fermer(); poser();
-    });
-    document.body.appendChild(d);
-    ouverte = d;
-  });
-})();
-  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Désdale</title>
   <!-- Page privée entre amis : on demande aux moteurs de recherche de ne pas la référencer -->
@@ -160,20 +68,6 @@
     .barre-infos .point-co.attente { background: #f0a030; animation: clignote 1s infinite; }
     @keyframes clignote { 50% { opacity: 0.3; } }
 
-    /* ---------- Accès privé ---------- */
-    .acces { width: 100%; max-width: 340px; margin: 12vh auto 0; text-align: center; }
-    .acces .logo { margin: 0 auto 18px; width: max-content; }
-    .acces h1 { margin: 0 0 6px; font-size: 1.6em; }
-    .acces p { color: #6b7a86; font-size: 0.95em; line-height: 1.4; margin: 0 0 18px; }
-    .acces input {
-      display: block; width: 100%; box-sizing: border-box; margin-bottom: 10px;
-      padding: 13px 12px; font-size: 1.1rem; text-align: center; color: #1d2b36;
-      border: 1.5px solid #dde3e8; border-radius: 12px; background: #fff; outline: none;
-    }
-    .acces input:focus { border-color: #3b82c4; }
-    .acces .btn { width: 100%; }
-    .acces .btn:disabled { opacity: 0.5; }
-    .acces .acces-erreur { color: #c0392b; font-weight: 600; margin-top: 12px; }
 
     /* ---------- Accueil ---------- */
     #config { width: 100%; }
@@ -623,19 +517,7 @@
 
   <div id="app" v-cloak class="grid-app">
 
-    <!-- ACCÈS PRIVÉ : écran affiché tant que le code n'a pas été saisi sur ce téléphone -->
-    <div v-if="!accesOk" class="acces">
-      <div class="logo"><span v-for="c in logoCouleurs" :key="c" :style="{ background: c }"></span></div>
-      <h1>Accès privé</h1>
-      <p>Cette application est réservée à un cercle d'amis.<br>Saisis le code qu'on t'a donné.</p>
-      <form @submit.prevent="validerAcces">
-        <input type="password" v-model="codeSaisi" placeholder="Code d'accès" autocomplete="off" autocapitalize="none" :disabled="accesEnCours">
-        <button class="btn principal" type="submit" :disabled="accesEnCours || !codeSaisi.trim()">{{ accesEnCours ? 'Vérification…' : 'Entrer' }}</button>
-      </form>
-      <p class="acces-erreur" v-if="accesErreur">{{ accesErreur }}</p>
-    </div>
-
-    <template v-else>
+    <template v-if="accesOk">
 
     <fiche-jeu jeu="brilliant" nom="Brilliant" resume="Désdale · le roll &amp; write à jouer ensemble" :onglet.sync="actif_tab" :son.sync="sonActif" :connexion="role ? connexion : ''">
       <template v-slot:logo>
@@ -971,7 +853,8 @@
 
   <script src="icones-jeux.js"></script>
   <script src="fiche-jeu.js"></script>
-  <script src="etoiles.js"></script>   <!-- étoiles de « Mon compagnon » (utilise lireStockage / ecrireStockage d'ici) -->
+  <script src="commun.js"></script>   <!-- base commune : version, accès, stockage, sons, voix, salons (4.90) -->
+  <script src="etoiles.js"></script>   <!-- étoiles de « Mon compagnon » -->
   <script>
     // ================== DONNÉES DU JEU ==================
 
@@ -1138,233 +1021,13 @@
     // Transforme 'J  V1 B1' en ['J','V1','B1']
     function lireLigne(ligne) { return ligne.trim().split(/\s+/); }
 
-    // Numéro de version affiché sur l'accueil (à augmenter à chaque mise en ligne)
-    const VERSION = '4.89';
-
-    // ================== ACCÈS PRIVÉ ==================
-    // Application réservée à un cercle d'amis : un code est demandé au premier lancement.
-    // - Le code n'est écrit nulle part ici : seule son empreinte (PBKDF2-SHA256) permet de le vérifier.
-    // - Le même calcul produit une "clé de salon", absente de ce fichier, qui est mélangée à
-    //   l'identifiant réseau des salons : sans le bon code, impossible de rejoindre une partie.
-    const ACCES = {
-      SEL: 'demodes-acces-v1',
-      ITERATIONS: 150000,
-      // Copie de la liste CODES de commun.js (à tenir identique) : un code = un groupe, salons séparés
-      CODES: [
-        { n: 'Amis de départ', e: 'bbd3d13a58946514832f78fffb2f2429d7b39475716ee09fc8ff0687543615e4' },
-        { n: 'Espace test', e: 'ea7a52c708765ac4196c6077606378dc8dcec396b6fb1104f3cd1e36919d40f2', k: '9eade582e0da6226' }
-      ],
-      CLE_STOCKAGE: 'brillant-acces',
-      cleSalon: null,
-      groupe: '',
-      hex: function(octets) { return Array.from(octets).map(b => b.toString(16).padStart(2, '0')).join(''); },
-      xor: function(a, b) { var r = ''; for (var i = 0; i < a.length; i += 2) r += (parseInt(a.substr(i, 2), 16) ^ parseInt(b.substr(i, 2), 16)).toString(16).padStart(2, '0'); return r; },
-      ligne: function(e) { for (var i = 0; i < this.CODES.length; i++) if (this.CODES[i].e === e) return this.CODES[i]; return null; },
-      // Renvoie { empreinte, masque, groupe } pour un code saisi
-      deriver: function(code) {
-        var enc = new TextEncoder();
-        return crypto.subtle.importKey('raw', enc.encode(code.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits'])
-          .then(cle => crypto.subtle.deriveBits(
-            { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(this.SEL), iterations: this.ITERATIONS }, cle, 56 * 8))
-          .then(bits => {
-            var o = new Uint8Array(bits);
-            return { empreinte: this.hex(o.slice(0, 32)), masque: this.hex(o.slice(32, 40)), groupe: 'g' + this.hex(o.slice(40, 43)) };
-          });
-      },
-      // Accès déjà validé sur ce téléphone ?
-      memorise: function() {
-        var m = lireStockage(this.CLE_STOCKAGE), l = m && this.ligne(m.e);
-        if (l && m.s && (l.k ? /^g[0-9a-f]{6}$/.test(m.g || '') : !m.g)) { this.cleSalon = m.s; this.groupe = m.g || ''; return true; }
-        return false;
-      },
-      valider: function(code) {
-        if (!(window.crypto && crypto.subtle)) return Promise.reject(new Error('navigateur'));
-        return this.deriver(code).then(r => {
-          var l = this.ligne(r.empreinte);
-          if (!l) return false;
-          this.cleSalon = l.k ? this.xor(r.masque, l.k) : r.masque;
-          this.groupe = l.k ? r.groupe : '';
-          ecrireStockage(this.CLE_STOCKAGE, { e: r.empreinte, s: this.cleSalon, g: this.groupe || undefined });
-          return true;
-        });
-      },
-      prefixe: function() { return 'dm-' + this.cleSalon + '-' + (this.groupe ? this.groupe + '-' : ''); },
-      // Identifiant réseau d'un salon : clé privée + nom simplifié (lettres, chiffres, tirets)
-      // Nom de salon simplifié (minuscules, sans accents) : « Soirée Jeux » -> « soiree-jeux »
-      simplifier: function(nom) {
-        return (nom || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                          .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'salon';
-      },
-      idSalon: function(nom) {
-        return this.prefixe() + this.simplifier(nom);
-      }
-    };
-
-    // ================== SONS ET VIBRATIONS ==================
-    // Les sons sont fabriqués par le code (Web Audio API) : aucun fichier à charger.
-    // Les navigateurs n'autorisent le son qu'après un premier toucher de l'écran :
-    // on "débloque" donc l'audio au premier toucher (voir created()).
-    const Sons = {
-      ctx: null,
-      tamponBruit: null,
-      obtenir: function() {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        if (!this.ctx) this.ctx = new AC();
-        if (this.ctx.state === 'suspended') this.ctx.resume().catch(function () {});
-        return this.ctx;
-      },
-      bruit: function(ctx) {
-        if (!this.tamponBruit || this.tamponBruit.sampleRate !== ctx.sampleRate) {
-          var b = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate), d = b.getChannelData(0);
-          for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-          this.tamponBruit = b;
-        }
-        return this.tamponBruit;
-      },
-      // Un choc de dé : petit bruit filtré (le "clac") + un son grave très court (le "toc")
-      choc: function(ctx, dest, t, force) {
-        var src = ctx.createBufferSource(); src.buffer = this.bruit(ctx);
-        var filtre = ctx.createBiquadFilter(); filtre.type = 'bandpass';
-        filtre.frequency.value = 1800 + Math.random() * 1600; filtre.Q.value = 2.5;
-        var g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.9 * force, t + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-        src.connect(filtre); filtre.connect(g); g.connect(dest);
-        src.start(t, Math.random() * 0.4); src.stop(t + 0.06);
-        var o = ctx.createOscillator(); o.type = 'sine';
-        o.frequency.setValueAtTime(260 + Math.random() * 80, t);
-        o.frequency.exponentialRampToValueAtTime(90, t + 0.06);
-        var g2 = ctx.createGain();
-        g2.gain.setValueAtTime(0.5 * force, t);
-        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-        o.connect(g2); g2.connect(dest); o.start(t); o.stop(t + 0.08);
-      },
-      // Deux dés qui roulent : une série de chocs de plus en plus espacés et doux
-      des: function(ctx, dest, t0) {
-        var t = t0;
-        for (var i = 0; i < 9; i++) {
-          this.choc(ctx, dest, t, Math.max(0.25, 1 - i * 0.08));
-          if (i % 2 === 0) this.choc(ctx, dest, t + 0.012 + Math.random() * 0.02, 0.6 - i * 0.04); // le 2e dé
-          t += 0.045 + i * 0.022 + Math.random() * 0.02;
-        }
-      },
-      note: function(ctx, dest, t, freq, duree, volume, type) {
-        var o = ctx.createOscillator(); o.type = type || 'triangle'; o.frequency.value = freq;
-        var g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(volume, t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
-        o.connect(g); g.connect(dest); o.start(t); o.stop(t + duree + 0.02);
-      },
-      // Zone complétée : petit arpège brillant (plus discret quand c'est un autre joueur)
-      zone: function(ctx, dest, t0, moi) {
-        var notes = moi ? [1046.5, 1318.5, 1568, 2093] : [784, 987.8];
-        var vol = moi ? 0.35 : 0.18;
-        notes.forEach((f, i) => {
-          this.note(ctx, dest, t0 + i * 0.08, f, 0.5, vol, 'triangle');
-          this.note(ctx, dest, t0 + i * 0.08, f * 2, 0.25, vol * 0.25, 'sine'); // scintillement
-        });
-      },
-      // Fin de partie : courte fanfare
-      victoire: function(ctx, dest, t0) {
-        [523.3, 659.3, 784, 1046.5].forEach((f, i) => this.note(ctx, dest, t0 + i * 0.12, f, 0.35, 0.3, 'square'));
-        this.note(ctx, dest, t0 + 0.5, 1046.5, 0.9, 0.3, 'triangle');
-        this.note(ctx, dest, t0 + 0.5, 1318.5, 0.9, 0.22, 'triangle');
-        this.note(ctx, dest, t0 + 0.5, 1568, 0.9, 0.18, 'triangle');
-      },
-      jouer: function(nom, arg) {
-        var ctx = this.obtenir();
-        if (!ctx || ctx.state !== 'running') return; // audio pas encore débloqué par un toucher
-        var master = ctx.createGain(); master.gain.value = 1.4; master.connect(ctx.destination);
-        this[nom](ctx, master, ctx.currentTime + 0.02, arg);
-      }
-    };
-    // ================== ANNONCE VOCALE ==================
-    // Synthèse vocale intégrée au navigateur (Web Speech API) : utilise la voix du téléphone.
-    const Voix = {
-      supportee: 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window,
-      debloquee: false,
-      // iPhone : la voix ne peut démarrer qu'après un toucher -> on "amorce" avec une phrase vide
-      debloquer: function() {
-        if (!this.supportee || this.debloquee) return;
-        try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); this.debloquee = true; } catch (e) {}
-      },
-      dire: function(texte) {
-        if (!this.supportee) return;
-        try {
-          speechSynthesis.cancel(); // on coupe l'annonce précédente si elle n'est pas finie
-          var phrase = new SpeechSynthesisUtterance(texte);
-          phrase.lang = 'fr-FR';
-          var fr = speechSynthesis.getVoices().find(v => /^fr(-|_|$)/i.test(v.lang));
-          if (fr) phrase.voice = fr;
-          phrase.rate = 1.05;
-          speechSynthesis.speak(phrase);
-        } catch (e) {}
-      }
-    };
-
-    // Vibration : Android uniquement (iPhone ne la propose pas aux pages web)
-    function vibrer(motif) {
-      try { if (navigator.vibrate) navigator.vibrate(motif); } catch (e) {}
-    }
+    // Sans le code d'accès, retour à l'accueil (comme les autres jeux)
+    if (!ACCES.memorise()) location.replace('index.html');
 
     // ================== SAUVEGARDE LOCALE ==================
     // Pas de serveur : chaque téléphone garde son état dans le navigateur (localStorage).
     // Au rechargement, la page restaure la grille et se reconnecte toute seule au salon.
     const CLE_SAUVEGARDE = 'brillant-sauvegarde-v1';
-    // Un seul salon à la fois sur ce téléphone (copie de commun.js) : entrer ici oublie les salons des autres jeux
-    const SALONS_JEUX = { yams: 'yams-sauvegarde', backgammon: 'bg-sauvegarde', assaut: 'assaut-sauvegarde', bataille: 'bataille-sauvegarde', gribouille: 'gribouille-sauvegarde', petitbac: 'petitbac-sauvegarde', agents: 'agents-sauvegarde', quatre: 'quatre-sauvegarde', domino: 'domino-sauvegarde', lettres: 'lettres-sauvegarde', donjon: 'donjon-sauvegarde', joyaux: 'joyaux-sauvegarde' };
-    // Garde-fou réseau : si le serveur de mise en relation (PeerJS) ne répond pas, l'événement « open » n'arrive jamais
-    // et aucune erreur non plus : la page resterait sur « connexion… ». Passé le délai, on déclenche une erreur ;
-    // chaque page la traite comme les autres (nouvel essai, reprise du salon, ou message).
-    function veillerOuverture(p, delai) {
-      setTimeout(function () {
-        if (p && !p.destroyed && !p.open) { try { p.emit('error', { type: 'server-error', message: 'Le serveur de connexion ne répond pas.' }); } catch (e) {} }
-      }, delai || 12000);
-    }
-
-    function fermerAutresSalons() {
-      Object.keys(SALONS_JEUX).forEach(j => {
-        var cle = SALONS_JEUX[j], sv = lireStockage(cle);
-        if (!sv || !sv.role) return;
-        sv.role = null; sv.salon = ''; sv.pub = null; sv.pubHote = null; sv.salle = null; sv.jeuHote = null;
-        if (!(sv.etat && sv.etat.solo)) sv.etat = null;
-        ecrireStockage(cle, sv);
-      });
-    }
-    function lireStockage(cle) {
-      try { var t = localStorage.getItem(cle); return t ? JSON.parse(t) : null; } catch (e) { return null; }
-    }
-    function ecrireStockage(cle, val) {
-      try { localStorage.setItem(cle, JSON.stringify(val)); } catch (e) { /* stockage indisponible */ }
-    }
-    function effacerStockage(cle) {
-      try { localStorage.removeItem(cle); } catch (e) {}
-    }
-    function nouvelId() { return Math.random().toString(36).slice(2, 10); }
-
-    // Pseudo choisi sur le portail (copie de commun.js)
-    function pseudoPortail() {
-      var p = lireStockage('desdale-profil');
-      if (p && p.pseudo) return p.pseudo;
-      var s = lireStockage(CLE_SAUVEGARDE);
-      if (s && s.pseudo) return s.pseudo;
-      for (var j in SALONS_JEUX) { var x = lireStockage(SALONS_JEUX[j]); if (x && x.pseudo) return x.pseudo; }
-      return '';
-    }
-    function pseudoPour(cle) { var s = lireStockage(cle); return s && s.role && s.salon && s.pseudo ? s.pseudo : pseudoPortail(); }
-    function ouvrirProfilPortail(manquant) {
-      if (manquant) vibrer([40, 40, 40]);
-      if (window.SalonGlobal) SalonGlobal.ouvrir('profil');
-      else alert('Choisis ton pseudo sur l\'accueil de Désdale.');
-    }
-
-    // Identité du joueur (joueur.js) : suit la personne, et sa sauvegarde, d'un téléphone à l'autre
-    var clientId = window.Joueur ? Joueur.id : lireStockage('brillant-client-id');
-    if (!clientId) { clientId = nouvelId() + nouvelId(); ecrireStockage('brillant-client-id', clientId); }
-
     // ================== RÉSEAU ==================
     let peer = null;
     let connections = [];   // Hôte : connexions ouvertes
@@ -1390,9 +1053,6 @@
         actif_tab: 'config',
         version: VERSION,
         accesOk: false,          // le code d'accès a été validé sur ce téléphone
-        codeSaisi: '',
-        accesErreur: '',
-        accesEnCours: false,
         soloTraits: 0,           // solo : nombre de lancers déjà faits (traits sur la piste)
         soloPenalite: false,     // solo : une zone doit être pénalisée avant le prochain lancer
         records: lireStockage('brillant-records') || {},  // solo : meilleur score par niveau
@@ -1460,8 +1120,6 @@
       created: function() {
         // Le pseudo se choisit sur le portail (profil du salon global) ; on le suit tant qu'on n'est pas dans un salon
         window.addEventListener('desdale-profil', () => { if (!this.role) this.pseudoInput = pseudoPortail(); });
-        // L'audio ne peut démarrer qu'après un geste : chaque toucher le (re)débloque si besoin
-        document.addEventListener('pointerdown', function () { if (Sons.ctx === null || Sons.ctx.state !== 'running') Sons.obtenir(); Voix.debloquer(); }, true);
         // Android/Chrome : on garde la proposition d'installation pour notre bouton
         window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
@@ -2000,7 +1658,7 @@
             var ancien = this.records[this.level] || 0;
             fin = { solo: true, gagnants: [moi], score: score, record: Math.max(ancien, score),
                     nouveauRecord: score > ancien, ancienRecord: ancien };
-            // Record battu (pas le tout premier) : +5 étoiles pour « Mon compagnon » (Brilliant n'utilise pas commun.js)
+            // Record battu (pas le tout premier) : +5 étoiles pour « Mon compagnon »
             if (score > ancien && ancien > 0) Etoiles.record('Brilliant', 'niveau ' + this.level + ', ' + score + ' pts');
             if (score > ancien) {
               this.$set(this.records, this.level, score);
@@ -2828,8 +2486,8 @@
         restaurer: function() {
           var sv = lireStockage(CLE_SAUVEGARDE);
           if (!sv) return;
-          // Salon abandonné (copie de salonPerime, commun.js) : laissé 6 h, ou partie finie depuis 30 min → on ne le reprend pas
-          if (sv.role) { var age = Date.now() - (sv.t || 0); if (age > 6 * 3600000 || (sv.fini && age > 30 * 60000)) { sv = { pseudo: sv.pseudo }; ecrireStockage(CLE_SAUVEGARDE, sv); } }
+          // Salon abandonné (6 h, ou 30 min après la fin) : salonPerime de commun.js
+          if (salonPerime(sv)) { sv = { pseudo: sv.pseudo }; ecrireStockage(CLE_SAUVEGARDE, sv); }
           this.pseudoInput = pseudoPour(CLE_SAUVEGARDE);
           if (sv.salon) this.channelInput = sv.salon;
           monPseudo = this.pseudoInput.trim();
@@ -2974,21 +2632,6 @@
                                                 : '🌙 L\'écran se mettra en veille normalement.');
         },
         // ---------- Accès privé ----------
-        validerAcces: function() {
-          if (this.accesEnCours || !this.codeSaisi.trim()) return;
-          this.accesEnCours = true;
-          this.accesErreur = '';
-          ACCES.valider(this.codeSaisi).then(ok => {
-            this.accesEnCours = false;
-            if (!ok) { this.accesErreur = 'Code incorrect.'; return; }
-            this.codeSaisi = '';
-            this.accesOk = true;
-            this.demarrer();
-          }).catch(() => {
-            this.accesEnCours = false;
-            this.accesErreur = 'Ce navigateur ne permet pas de vérifier le code.';
-          });
-        },
         installer: function() {
           var invit = this._invitationInstall;
           if (!invit) return;
@@ -3119,15 +2762,6 @@
         }
       }
     });
-  </script>
-
-  <script>
-    // Service worker : mise en cache pour l'application installée
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('Service worker :', e); });
-      });
-    }
   </script>
 
   <script src="salon-global.js" data-jeu="brilliant"></script>
