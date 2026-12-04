@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.91';
+const VERSION = '4.92';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.92', 'Réseau', 'Le choix du serveur public ne dure plus qu\'un jour : ensuite, retour tout seul au serveur de Désdale.'],
   ['4.91', 'Compagnon', 'Pour arranger la maison, des flèches dans le coin de la pièce déplacent l\'objet choisi sans le cacher.'],
   ['4.90', 'Brilliant', 'Brilliant profite maintenant de tout ce qui est commun aux autres jeux.'],
   ['4.89', 'Compagnon', 'Avant d\'entrer pour la première fois dans la Vallée ou au Donjon, on choisit son compagnon.'],

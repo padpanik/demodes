@@ -73,7 +73,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
 - Garde-fous communs dans `commun.js` : `veillerOuverture(peer)` (serveur muet 12 s = erreur, 4 essais) ;
   second « open » après `reconnect()` ignoré (`_ouvert`) ; salon oublié après 6 h ou 30 min après la fin (`oublierSalonsPerimes`) ;
   **un seul salon à la fois** (`fermerAutresSalons`). Pas d'entrée automatique : le dernier salon est prérempli.
-- Même Wi-Fi isolé (hôtel, Wi-Fi invité) : passer un téléphone en 4G/5G. « Moi » du salon global : choix du serveur public en secours.
+- Même Wi-Fi isolé (hôtel, Wi-Fi invité) : passer un téléphone en 4G/5G. « Moi » du salon global : choix du serveur public en secours, oublié au bout de 24 h.
 
 ## Présentation commune des pages de jeu (demandée par l'utilisateur : « que tout le monde s'y retrouve »)
 

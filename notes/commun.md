@@ -55,7 +55,9 @@
   `https://desdale-reseau.desdale.workers.dev` (compte Cloudflare de l'utilisateur, sous-domaine `desdale`, Worker `desdale-reseau`,
   clé TURN « desdale » dans Realtime ; déployé par le connecteur « Cloudflare API » : envoi multipart avec `body: FormData, rawBody: true`).
   Onglet « Moi » du salon global : serveur utilisé (🟢 Désdale / 🟠 secours / ⚪ public choisi) et bouton « Utiliser le serveur public »
-  (`Reseau.forcerPublic`, `desdale-serveur = { public: true }`, la page se recharge) en cas de souci.
+  (`Reseau.forcerPublic`, `desdale-serveur = { public: true, t }`, la page se recharge) en cas de souci.
+  **Ce choix ne dure que 24 h** (4.92, demandé par l'utilisateur) : ensuite (ou sans `t`, ancien choix) il est oublié et le téléphone revient
+  de lui-même au serveur de Désdale ; « Moi » affiche l'échéance (`Reseau.publicJusqua()`).
   Étude détaillée dans ses documents (option auto-hébergement Proxmox écartée pour l'instant).
 - **Garde-fou « connexion… » bloquée** (`veillerOuverture(peer)` dans `commun.js`, appelé après chaque
   `new Peer` des jeux et du salon global) : si le serveur de mise en relation ne répond pas en 12 s (ni « open » ni erreur), on déclenche

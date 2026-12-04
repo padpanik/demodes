@@ -5,18 +5,28 @@
 // sur le serveur public de PeerJS si celui de Désdale ne répond pas (deux échecs d'ouverture de suite → 5 min en secours).
 // Sans adresse dans RESEAU_DESDALE, tout passe par le serveur public, comme avant.
 // Essai sur un seul téléphone : localStorage 'desdale-serveur' = { hote, port, secure, chemin } prend le pas sur RESEAU_DESDALE ;
-// { public: true } force le serveur public sur ce téléphone (interrupteur dans l'onglet « Moi » du salon global).
+// { public: true, t } force le serveur public sur ce téléphone (interrupteur dans l'onglet « Moi » du salon global) pendant 24 h :
+// passé ce délai (ou sans date, ancien choix), il est oublié et le téléphone revient de lui-même au serveur de Désdale.
 
 var RESEAU_DESDALE = { hote: 'desdale-reseau.desdale.workers.dev', port: 443, secure: true, chemin: '/' };
 
 var Reseau = (function () {
   var SECOURS = 5 * 60000, echecs = 0, secoursJusqua = 0;
+  var DUREE_PUBLIC = 24 * 3600000;   // un choix volontaire du serveur public ne dure qu'un jour
   function lire(c) { try { return JSON.parse(localStorage.getItem(c)); } catch (e) { return null; } }
   function ecrire(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} }
   function cle() { return (typeof ACCES !== 'undefined' && ACCES.cleSalon) || ''; }
-  function config() {
+  // Le choix « serveur public » s'il est encore valable ; périmé (ou sans date) : on l'oublie
+  function choixPublic() {
     var o = lire('desdale-serveur');
-    if (o && o.public) return null;
+    if (!o || !o.public) return null;
+    if (o.t > 0 && Date.now() - o.t < DUREE_PUBLIC) return o;
+    try { localStorage.removeItem('desdale-serveur'); } catch (e) {}
+    return null;
+  }
+  function config() {
+    if (choixPublic()) return null;
+    var o = lire('desdale-serveur');
     if (o && o.hote) return o;
     return RESEAU_DESDALE.hote ? RESEAU_DESDALE : null;
   }
@@ -75,13 +85,15 @@ var Reseau = (function () {
   function sondable() { return !!(config() && cle()); }   // faux si le serveur public est choisi sur ce téléphone
 
   function etat() { return maison() ? 'desdale' : config() ? 'secours' : 'public'; }
-  function forcePublic() { var o = lire('desdale-serveur'); return !!(o && o.public); }
+  function forcePublic() { return !!choixPublic(); }
+  // Heure (ms) à laquelle le choix du serveur public prend fin, 0 s'il n'y en a pas
+  function publicJusqua() { var o = choixPublic(); return o ? o.t + DUREE_PUBLIC : 0; }
   // Forcer (ou non) le serveur public sur ce téléphone ; il faut recharger la page pour changer de serveur
   function forcerPublic(oui) {
-    try { if (oui) ecrire('desdale-serveur', { public: true }); else if (forcePublic()) localStorage.removeItem('desdale-serveur'); } catch (e) {}
+    try { if (oui) ecrire('desdale-serveur', { public: true, t: Date.now() }); else if (forcePublic()) localStorage.removeItem('desdale-serveur'); } catch (e) {}
   }
   setTimeout(chargerRelais, 1500);
-  return { creer: creer, creerDesdale: creerDesdale, finSecours: finSecours, sondable: sondable, etat: etat, chargerRelais: chargerRelais, forcePublic: forcePublic, forcerPublic: forcerPublic, configure: function () { return !!RESEAU_DESDALE.hote; } };
+  return { creer: creer, creerDesdale: creerDesdale, finSecours: finSecours, sondable: sondable, etat: etat, chargerRelais: chargerRelais, forcePublic: forcePublic, publicJusqua: publicJusqua, forcerPublic: forcerPublic, configure: function () { return !!RESEAU_DESDALE.hote; } };
 })();
 
 function creerPeer(id) { return Reseau.creer(id); }

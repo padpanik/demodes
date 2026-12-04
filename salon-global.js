@@ -884,11 +884,18 @@ var SalonGlobal = (function () {
     return '<div class="sg-msg' + (moi ? ' moi' : '') + '">' + avatar(mb, 28) + '<div class="sg-bloc"><div class="sg-entete"><b>' + esc(m.pseudo) + '</b> · ' + heure(m.h) + '</div>' +
            '<div class="sg-texte' + (seulEmoji ? ' gros' : '') + '">' + esc(m.texte) + '</div></div></div>';
   }
+  // « , jusqu'à demain 8 h 50 » : fin du choix du serveur public (il ne dure qu'un jour, reseau.js)
+  function finChoixPublic() {
+    var t = Reseau.publicJusqua ? Reseau.publicJusqua() : 0;
+    if (!t) return '';
+    var d = new Date(t), jour = d.toDateString() === new Date().toDateString() ? 'aujourd\'hui' : 'demain';
+    return ', jusqu\'à ' + jour + ' ' + d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0');
+  }
   // Quel serveur de mise en relation sert ce téléphone (reseau.js), avec un interrupteur de secours
   function vueReseau() {
     if (typeof Reseau === 'undefined' || !Reseau.configure()) return '';
     var e = Reseau.etat(), f = Reseau.forcePublic();
-    var txt = e === 'desdale' ? '🟢 Serveur de Désdale (Cloudflare)' : f ? '⚪ Serveur public (choisi sur ce téléphone)' : '🟠 Serveur public (secours pour quelques minutes)';
+    var txt = e === 'desdale' ? '🟢 Serveur de Désdale (Cloudflare)' : f ? '⚪ Serveur public (choisi sur ce téléphone' + finChoixPublic() + ')' : '🟠 Serveur public (secours pour quelques minutes)';
     return '<div style="margin-top:14px;padding-top:10px;border-top:1px solid #e3e8ec;font-size:12px;color:#6b7a86"><b>Réseau</b> : ' + txt +
       '<div style="margin-top:6px"><button class="sg-btn" data-reseau>' + (f ? 'Revenir au serveur de Désdale' : 'Utiliser le serveur public') + '</button></div>' +
       '<div style="margin-top:4px">En cas de souci de connexion. La page se recharge.</div></div>';
