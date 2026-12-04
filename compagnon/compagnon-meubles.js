@@ -1139,10 +1139,10 @@ var CPM = (function () {
     'val-lanterne': 'lanterne', 'val-banniere': 'drapeau', 'val-champi': 'champignon', 'val-hibou': 'hibou', 'val-lucioles': 'luciole', 'val-edelweiss': 'fleur', 'val-carte': 'carte',
     'fab-tabouret': 'tabouret', 'fab-bouquet': 'bouquet', 'fab-nichoir': 'nichoir', 'fab-statuette': 'statue', 'fab-muret': 'tulipe', 'fab-lampe': 'boule', 'fab-vitrine': 'cristal', 'fab-bassin': 'fontaine',
     cactus: 'cactus', tournesol: 'tournesol', pelote: 'pelote', os: 'os', livres: 'livres', radio: 'radio', bocal: 'bocal',
-    'boule-facettes': 'boulefacettes', poele: 'crepe', bouquet: 'bouquet', 'pot-or': 'trefle', 'nid-oeufs': 'nid', guitare: 'guitare', parasol: 'parasol', citrouille: 'citrouille', ballons: 'ballons', sapin: 'sapin', bonhomme: 'bonhomme',
+    'boule-facettes': 'boulefacettes', poele: 'crepe', bouquet: 'bouquet', 'pot-or': 'trefle', 'nid-oeufs': 'nid', guitare: 'guitare', parasol: 'parasol', citrouille: 'citrouille', ballons: 'ballons', sapin: 'sapin', bonhomme: 'bonhomme', chaussette: 'chaussette', 'couronne-avent': 'couronneavent', 'boule-neige': 'bouleneige',
     coussin: 'coussin', panier: 'panier', niche: 'niche', chateau: 'chateau' };
   // Les décos lumineuses éclairent la nuit
-  var DECO_LUMIERE = { 'val-lanterne': '#ffb347', 'val-champi': '#9ae6b4', 'val-lucioles': '#d8f56b', 'fab-lampe': '#c3a6ff', citrouille: '#ff922b', chandelier: '#ffc46b', 'boule-facettes': '#e5dbff' };
+  var DECO_LUMIERE = { 'val-lanterne': '#ffb347', 'val-champi': '#9ae6b4', 'val-lucioles': '#d8f56b', 'fab-lampe': '#c3a6ff', citrouille: '#ff922b', chandelier: '#ffc46b', 'boule-facettes': '#e5dbff', 'couronne-avent': '#ffc46b' };
   // Quel objet de la maison pour cet article (null : rien, comme les rideaux, déjà à la fenêtre)
   function objetDeco(aid) {
     if (DECO_MEUBLE[aid]) return { m: DECO_MEUBLE[aid] };

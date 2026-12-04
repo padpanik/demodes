@@ -474,6 +474,44 @@
     .article .pastille.a-toi { left: auto; right: 6px; background: #2f8a5b; }
 
     /* ---------- Confirmation d'achat ---------- */
+    /* ----- Calendrier de l'Avent (4.94) ----- */
+    .pastille-m.avent-p { right: 8px; bottom: 56px; }
+    .pastille-m.avent-p.prete::after { content: ''; position: absolute; top: 1px; right: 1px; width: 10px; height: 10px; border-radius: 50%; background: #e03131; border: 2px solid #fff; }
+    .voile-avent { position: fixed; inset: 0; z-index: 3500; display: flex; flex-direction: column; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 42%, #3b5a4f 0%, #1c3530 50%, #0d1a1c 100%); }
+    .tete-a { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 12px 16px; color: #fbefd5;
+      background: repeating-linear-gradient(178deg, rgba(0,0,0,0) 0 7px, rgba(0,0,0,0.08) 7px 9px), linear-gradient(#7a4e2c, #4f301a); box-shadow: 0 4px 10px rgba(0,0,0,0.45); }
+    .tete-a h2 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 1.25em; letter-spacing: 0.3px; text-shadow: 0 1px 0 #2b170b; }
+    .tete-a small { display: block; font-size: 0.82em; opacity: 0.85; }
+    .fermer-a { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid #e9c46a; background: #fbefd5; color: #5a2a1a; font-size: 18px; font-weight: 700; cursor: pointer; }
+    .guirlande-a { position: absolute; left: 0; right: 0; bottom: -12px; width: 100%; height: 20px; pointer-events: none; }
+    .lum-a { animation: scintille-a 1.6s ease-in-out infinite alternate; }
+    @keyframes scintille-a { from { opacity: 0.35; } to { opacity: 1; } }
+    .scene-a { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; justify-content: center; padding: 8px 0 4px; }
+    .scene-a svg { height: 100%; width: auto; max-width: 100%; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.5)); }
+    .scene-a .poche-a { cursor: pointer; }
+    .scene-a .halo-a { animation: halo-a 1.4s ease-in-out infinite alternate; }
+    @keyframes halo-a { from { opacity: 0.35; } to { opacity: 1; } }
+    .pied-a { position: relative; z-index: 3; margin: 0 62px calc(env(safe-area-inset-bottom, 0px) + 10px) 12px; padding: 8px 12px; min-height: 2.4em;
+      display: flex; align-items: center; justify-content: center; text-align: center; background: #fbf3e4; color: #5a2a1a; border: 2px solid #c9a227; border-radius: 14px; font-size: 0.95em; }
+    .neige-a { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .neige-a i { position: absolute; top: -12px; border-radius: 50%; background: #fff; opacity: 0.75; animation: chute-a linear infinite; }
+    @keyframes chute-a { to { transform: translate(var(--dx), 104vh); } }
+    .revele-a { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(5,12,14,0.6); }
+    .carte-a { position: relative; width: 100%; max-width: 300px; padding: 18px 18px 16px; text-align: center; color: #4a2614; border-radius: 22px;
+      background: linear-gradient(#fffaf0, #f4e6cb); border: 3px solid #c9a227; box-shadow: 0 14px 40px rgba(0,0,0,0.5); animation: sortie-a 0.5s cubic-bezier(.2,1.5,.5,1); }
+    @keyframes sortie-a { from { transform: scale(0.4) rotate(-6deg); opacity: 0; } }
+    .eclat-a { position: absolute; left: 50%; top: 92px; margin-left: -8px; color: #f4c430; font-size: 16px; pointer-events: none; animation: eclat-a 1.2s ease-out both; }
+    @keyframes eclat-a { from { opacity: 0; } 40% { opacity: 1; } to { opacity: 0; } }
+    .num-a { display: inline-block; padding: 2px 12px; border-radius: 10px; background: #b8322c; color: #fbefd5; font-weight: 700; font-size: 0.85em; }
+    .ico-a { margin: 12px auto 6px; height: 72px; display: flex; align-items: center; justify-content: center; font-size: 56px; line-height: 1; }
+    .ico-a .vlp { width: 68px; height: 68px; }
+    .mini-carte { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 72px; border-radius: 8px; font-size: 26px;
+      background: linear-gradient(#3a2a52, #1f1530); border: 2px solid #f4c430; box-shadow: 0 0 14px rgba(244,196,48,0.7); }
+    .mini-carte b { font-size: 7px; color: #fbefd5; margin-top: 4px; line-height: 1.1; }
+    .carte-a h3 { margin: 4px 0 6px; font-family: Georgia, 'Times New Roman', serif; color: #a61e1e; font-size: 1.25em; }
+    .carte-a p { margin: 0 0 14px; font-size: 0.95em; line-height: 1.35; }
     .voile-achat { position: fixed; inset: 0; z-index: 3000; background: rgba(15,25,35,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
     .fenetre-achat { background: #fff; border-radius: 22px; padding: 18px; width: 100%; max-width: 320px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
     .ico-achat { font-size: 56px; height: 76px; display: flex; align-items: center; justify-content: center; }
@@ -696,6 +734,7 @@
               <svg viewBox="0 0 24 24" width="18" height="18" :style="{ transform: 'rotate(' + f.angle + 'deg)' }"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
             </button>
           </div>
+          <button v-if="!arranger && aventPossede && aventDecembre" class="pastille-m avent-p" :class="{ prete: aventPretes.length }" @click="ouvrirAvent" v-html="pic('avent', 28)" title="Calendrier de l'Avent"></button>
           <button v-if="!arranger && !visite" class="pastille-m arr" @click="ouvrirArranger" v-html="ico('arranger', 21)" title="Arranger la maison"></button>
           <div v-if="pieceM && pieceM.exterieur && !arranger" class="mto" v-html="calqueMeteo"></div>
           <div v-if="annonce && !achatM && onglet !== 'boutique'" class="annonce-m">{{ annonce }}</div>
@@ -932,14 +971,15 @@
           <div v-for="a in articlesDuRayon" :key="a.id" class="article" :class="{ porte: estPorte(a) }">
             <span v-if="a.neuf && !possede(a)" class="pastille">Nouveau</span>
             <span v-if="possede(a) && !a.conso" class="pastille a-toi">À toi</span>
-            <div class="ico" v-if="a.ico" v-html="riche(a.ico)"></div>
+            <div class="ico" v-if="a.ico" v-html="icoArt(a)"></div>
             <div class="ico essayable" v-else :class="{ 'en-essai': essai[a.slot] === a.id }" @click="essayer(a)"><svg :view-box.camel="a.slot === 'corps' ? '24 48 152 158' : '30 0 140 150'" v-html="apercuAccessoire(a)"></svg></div>
             <div class="nom">{{ a.nom }}</div>
             <div class="desc">{{ a.desc }}</div>
             <button v-if="!possede(a)" class="btn prix" :disabled="etoiles < a.prix" @click="enAchat = a" v-html="ETOILE_P + ' ' + a.prix"></button>
+            <button v-else-if="a.avent" class="btn principal" @click="ouvrirAvent">Ouvrir</button>
             <button v-else-if="a.conso" class="btn principal" @click="utiliser(a)">Donner ({{ stock(a) }})</button>
             <button v-else class="btn" @click="porter(a)">{{ estPorte(a) ? (a.place ? 'En place' : 'Porté') : (a.place ? 'Installer' : 'Mettre') }}</button>
-            <button v-if="possede(a) && a.conso" class="btn prix" style="margin-top:2px" :disabled="etoiles < a.prix" @click="enAchat = a" v-html="'+1 · ' + ETOILE_P + ' ' + a.prix"></button>
+            <button v-if="possede(a) && a.conso && !a.seulAvent" class="btn prix" style="margin-top:2px" :disabled="etoiles < a.prix" @click="enAchat = a" v-html="'+1 · ' + ETOILE_P + ' ' + a.prix"></button>
           </div>
         </div>
         </template>
@@ -1167,10 +1207,38 @@
     </div>
     <div v-if="annonce && (achatM || onglet === 'boutique') && !arranger" class="annonce-m fixe">{{ annonce }}</div>
 
+    <!-- Calendrier de l'Avent (4.94) : sa fenêtre à lui, le Père Noël de la photo de l'utilisateur, sous une poutre à guirlande, dans la neige -->
+    <div v-if="aventOuvert" class="voile-avent" role="dialog" aria-label="Calendrier de l'Avent">
+      <div class="neige-a" aria-hidden="true"><i v-for="n in 18" :key="n" :style="floconA(n)"></i></div>
+      <header class="tete-a">
+        <div><h2>Calendrier de l'Avent</h2><small>{{ aventSousTitre }}</small></div>
+        <button class="fermer-a" @click="fermerAvent" aria-label="Fermer">✕</button>
+        <svg class="guirlande-a" viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 4 Q45 18 90 6 T180 6 T270 6 T360 4" stroke="#cfd8dc" stroke-width="3" fill="none" stroke-dasharray="1 2.4"/>
+          <path d="M0 4 Q45 18 90 6 T180 6 T270 6 T360 4" stroke="#eceff1" stroke-width="1.2" fill="none"/>
+          <circle cx="10" cy="9" r="3.2" fill="#ff6b6b" class="lum-a" style="animation-delay:-0.0s"/><circle cx="34" cy="13" r="3.2" fill="#ffd43b" class="lum-a" style="animation-delay:-0.4s"/><circle cx="58" cy="9" r="3.2" fill="#69db7c" class="lum-a" style="animation-delay:-0.7s"/><circle cx="82" cy="13" r="3.2" fill="#74c0fc" class="lum-a" style="animation-delay:-1.1s"/><circle cx="106" cy="9" r="3.2" fill="#ff6b6b" class="lum-a" style="animation-delay:-1.5s"/><circle cx="130" cy="13" r="3.2" fill="#ffd43b" class="lum-a" style="animation-delay:-1.9s"/><circle cx="154" cy="9" r="3.2" fill="#69db7c" class="lum-a" style="animation-delay:-2.2s"/><circle cx="178" cy="13" r="3.2" fill="#74c0fc" class="lum-a" style="animation-delay:-2.6s"/><circle cx="202" cy="9" r="3.2" fill="#ff6b6b" class="lum-a" style="animation-delay:-3.0s"/><circle cx="226" cy="13" r="3.2" fill="#ffd43b" class="lum-a" style="animation-delay:-3.3s"/><circle cx="250" cy="9" r="3.2" fill="#69db7c" class="lum-a" style="animation-delay:-3.7s"/><circle cx="274" cy="13" r="3.2" fill="#74c0fc" class="lum-a" style="animation-delay:-4.1s"/><circle cx="298" cy="9" r="3.2" fill="#ff6b6b" class="lum-a" style="animation-delay:-4.4s"/><circle cx="322" cy="13" r="3.2" fill="#ffd43b" class="lum-a" style="animation-delay:-4.8s"/><circle cx="346" cy="9" r="3.2" fill="#69db7c" class="lum-a" style="animation-delay:-5.2s"/>
+        </svg>
+      </header>
+      <div class="scene-a" @click="toucherAvent($event)" v-html="aventSvg"></div>
+      <div class="pied-a">{{ aventPied }}</div>
+      <div v-if="aventRevele" class="revele-a" @click.self="aventRevele = null">
+        <div class="carte-a">
+          <span class="eclat-a" v-for="n in 6" :key="n" :style="{ transform: 'rotate(' + n * 60 + 'deg) translateY(-92px)' }">✦</span>
+          <div class="num-a">Poche n° {{ aventRevele.j }}</div>
+          <div class="ico-a" v-if="aventRevele.carte"><span class="mini-carte">🌟<b>Étoile de Noël</b></span></div>
+          <div class="ico-a" v-else-if="aventRevele.art" v-html="icoArt(aventRevele.art)"></div>
+          <div class="ico-a" v-else v-html="pic(aventRevele.pic, 64)"></div>
+          <h3>{{ aventRevele.titre }}</h3>
+          <p>{{ aventRevele.texte }}</p>
+          <button class="btn principal btn-large" @click="aventRevele = null">Merci !</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Confirmation d'achat -->
     <div v-if="enAchat" class="voile-achat" @click.self="enAchat = null">
       <div class="fenetre-achat" role="dialog" aria-label="Confirmer l'achat">
-        <div class="ico-achat" v-if="enAchat.ico" v-html="riche(enAchat.ico)"></div>
+        <div class="ico-achat" v-if="enAchat.ico" v-html="icoArt(enAchat)"></div>
         <div class="ico-achat" v-else><svg :view-box.camel="enAchat.slot === 'corps' ? '0 0 200 210' : '30 0 140 150'" v-html="apercuAccessoire(enAchat)"></svg></div>
         <div class="titre-achat">{{ enAchat.nom }}</div>
         <table class="compte-achat">
@@ -1192,6 +1260,7 @@
   <script src="etoiles.js"></script>
   <script src="compagnon/compagnon-commun.js"></script>
   <script src="compagnon/compagnon-meubles.js"></script>
+  <script src="compagnon/compagnon-avent.js"></script>
   <script src="vallee/vallee-pictos.js"></script>
   <script src="vallee/vallee-dessins.js"></script>
   <script src="meteo.js"></script>
@@ -1326,6 +1395,9 @@
         retourQuartier: (function () { try { return depuisVallee() && sessionStorage.getItem('desdale-quartier') === '1'; } catch (e) { return false; } })(),
         retourUrl: (function () { try { return depuisVallee() && sessionStorage.getItem('desdale-quartier') === '1' ? 'vallee/quartier.html' : 'vallee/'; } catch (e) { return 'vallee/'; } })(),
         enAchat: null,
+        aventOuvert: false,     // calendrier de l'Avent (4.94) : sa fenêtre, le petit mot du bas, la surprise qu'on vient de trouver
+        aventMsg: '',
+        aventRevele: null,
         reglages: CP.reglagesMessages(),
         notifPossible: 'Notification' in window && 'serviceWorker' in navigator,
         notifPermise: 'Notification' in window ? Notification.permission : 'denied',          // article dont on confirme l'achat
@@ -1364,6 +1436,26 @@
         admin: { ouvert: false, actif: ADMIN.actif(), mdp: '', erreur: '', calcul: false, code: '', nomCode: '', ligneCode: '', erreurCode: '', copie: false }
       },
       computed: {
+        // ---------- Calendrier de l'Avent (4.94) ----------
+        aventPossede: function() { return !!(this.animal && !this.visite && (this.animal.possede || {}).avent); },
+        aventDecembre: function() { return new Date(this.maintenant).getMonth() === 11; },
+        aventO: function() { return this.animal ? CPA.etat(this.animal.avent, this.maintenant).o : {}; },
+        aventPretes: function() { var l = []; for (var j = 1; j <= 24; j++) if (!this.aventO[j] && CPA.dispo(j, this.maintenant)) l.push(j); return l; },
+        aventSvg: function() { return this.aventOuvert ? CPA.dessin(this.aventO, this.maintenant) : ''; },
+        aventSousTitre: function() {
+          if (!this.aventDecembre) return 'Il se remplit chaque année en décembre';
+          var n = CPA.nbOuvertes(this.aventO);
+          return n + ' / 24 poche' + (n > 1 ? 's' : '') + ' ouverte' + (n > 1 ? 's' : '');
+        },
+        aventPied: function() {
+          if (this.aventMsg) return this.aventMsg;
+          if (!this.aventDecembre) return 'Rendez-vous le 1er décembre pour ouvrir la première poche !';
+          if (CPA.nbOuvertes(this.aventO) >= 24) return 'Joyeux Noël ! Les 24 poches sont ouvertes 🎄';
+          var j = new Date(this.maintenant).getDate();
+          if (this.aventPretes.indexOf(j) >= 0) return 'La poche n° ' + j + ' t\'attend : touche-la !';
+          if (this.aventPretes.length) return 'Des poches débordent encore : il y a une surprise dedans !';
+          return 'Tout est ouvert pour aujourd\'hui. À demain !';
+        },
         gagneesJeux: function() { this.etoiles; return Etoiles.gagneesAujourdhui(); },
         especeChoisie: function() { return ESPECES.find(e => e.id === this.adoption.espece) || ESPECES[0]; },
         // Les besoins, recalculés avec le temps passé depuis le dernier soin
@@ -1509,7 +1601,7 @@
         },
         // Articles de saison : tous dans le rayon de la fête en cours ; ensuite, seulement ceux qu'on possède, dans leur rayon habituel
         articlesDuRayon: function() {
-          if (this.rayon === 'saison') return this.fete ? ARTICLES.filter(a => a.fete === this.fete.id) : [];
+          if (this.rayon === 'saison') return this.fete ? ARTICLES.filter(a => a.fete === this.fete.id && (!a.seulAvent || this.possede(a))) : [];
           return ARTICLES.filter(a => a.rayon === this.rayon && ((!a.fete && !a.souvenir) || this.possede(a)));
         },
         fete: function() { this.feteEssai; return CP.feteDu(this.maintenant, this.animal && this.animal.ne); },
@@ -1779,11 +1871,78 @@
           });
         },
         essayerMessage: function() { CP.verifierVeille(true); },
+        // Icône d'un article : dessinée (pic) ou l'émoji remplacé par son icône
+        icoArt: function(a) { return a.pic && typeof VLP !== 'undefined' ? VLP.svg(a.pic, 22, 'vlp-t') : this.riche(a.ico); },
+        // ---------- Calendrier de l'Avent (4.94) ----------
+        ouvrirAvent: function() { this.maintenant = Date.now(); this.aventMsg = ''; this.aventRevele = null; this.aventOuvert = true; },
+        fermerAvent: function() { this.aventOuvert = false; this.aventRevele = null; },
+        floconA: function(n) {
+          var t = 2 + (n * 7) % 5;
+          return { left: ((n * 37) % 100) + '%', width: t + 'px', height: t + 'px', animationDuration: (7 + (n * 5) % 6) + 's', animationDelay: (-n * 0.9) + 's', '--dx': (((n * 13) % 9) - 4) * 6 + 'px' };
+        },
+        direAvent: function(t) { this.aventMsg = t; clearTimeout(this._aventMsg); this._aventMsg = setTimeout(() => { this.aventMsg = ''; }, 3200); },
+        toucherAvent: function(ev) {
+          var g = ev.target && ev.target.closest && ev.target.closest('[data-j]');
+          if (g) this.ouvrirPoche(+g.getAttribute('data-j'));
+        },
+        ouvrirPoche: function(j) {
+          var now = Date.now(); this.maintenant = now;
+          var S = CPA.SURPRISES[j]; if (!S || !this.animal) return;
+          var ae = CPA.etat(this.animal.avent, now);
+          if (ae !== this.animal.avent) this.$set(this.animal, 'avent', ae);
+          if (ae.o[j]) { this.direAvent('Poche n° ' + j + ' : déjà ouverte.'); return; }
+          if (!CPA.dispo(j, now)) {
+            this.direAvent(new Date(now).getMonth() === 11 ? 'Patience ! La poche n° ' + j + ' s\'ouvre le ' + j + ' décembre.' : 'Patience, ça commence le 1er décembre !');
+            if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+            return;
+          }
+          var r = { j: j }, code, nom = this.animal.nom, etoilesEn = n => {
+            Etoiles.ajouter(n, 'Calendrier de l\'Avent · poche ' + j, true);
+            return 'e' + n;
+          };
+          if (S.t === 'e') {
+            code = etoilesEn(S.n);
+            Object.assign(r, { pic: 'etoile', titre: '+' + S.n + ' ⭐', texte: 'Des étoiles pour la boutique de ' + nom + ' !' });
+          } else if (S.t === 'a') {
+            var a = CP.art(S.id);
+            if (a.place && this.possede(a)) {
+              code = etoilesEn(CPA.REMPLACE);
+              Object.assign(r, { pic: 'etoile', titre: '+' + CPA.REMPLACE + ' ⭐', texte: 'Tu as déjà ' + a.nom.toLowerCase() + ' : à la place, des étoiles !' });
+            } else {
+              this.$set(this.animal.possede, a.id, (this.animal.possede[a.id] || 0) + 1);
+              if (!a.conso) this.porter(a, true);
+              code = 'a:' + a.id;
+              Object.assign(r, { art: a, titre: a.nom, texte: a.conso ? a.desc + '. Donne-la à ' + nom + ' depuis la boutique, rayon Douceurs.' : 'Une déco rien qu\'à toi : elle t\'attend dans la maison (✏️ pour la déplacer).' });
+            }
+          } else {
+            var gr = lireStockage('donjon-grimoire') || {}, c = Array.isArray(gr.c) ? gr.c.slice() : [], base = CPA.CARTE, plus = base + '+';
+            if (c.indexOf(plus) >= 0 || (!S.plus && c.indexOf(base) >= 0)) {
+              code = etoilesEn(5);
+              Object.assign(r, { pic: 'etoile', titre: '+5 ⭐', texte: 'Ton Étoile de Noël est déjà dans ton Grimoire : à la place, des étoiles !' });
+            } else {
+              var i = c.indexOf(base);
+              if (S.plus && i >= 0) c.splice(i, 1, plus); else c.push(S.plus ? plus : base);
+              ecrireStockage('donjon-grimoire', { c: c, choix: gr.choix === base && S.plus ? plus : (c.indexOf(gr.choix) >= 0 ? gr.choix : null) });
+              if (S.n) etoilesEn(S.n);
+              code = S.plus ? 'c+' : 'c';
+              Object.assign(r, { carte: true, titre: S.plus ? 'Étoile de Noël améliorée' : 'Carte de Donjon : Étoile de Noël',
+                texte: S.plus ? 'Elle donne maintenant +2 ⚡ et pioche 2.' + (S.n ? ' Et +' + S.n + ' ⭐ pour Noël !' : '')
+                              : '+1 ⚡ et pioche 2 (une fois par combat). Rangée dans ton Grimoire : emporte-la au départ d\'un donjon.' });
+            }
+          }
+          this.$set(ae.o, j, code);
+          this.etoiles = Etoiles.solde(); this.majJournal(); this.sauver();
+          this.aventMsg = '';
+          this.aventRevele = r;
+          if (typeof Sons !== 'undefined' && Sons.grelots) try { Sons.jouer('grelots'); } catch (e) {}
+          if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (e) {}
+        },
         confirmerAchat: function() { var a = this.enAchat; this.enAchat = null; if (a) this.acheter(a); },
         acheter: function(a) {
           if (Etoiles.solde() < a.prix) return;
           Etoiles.ajouter(-a.prix, 'Achat : ' + a.nom, true);
           this.$set(this.animal.possede, a.id, (this.animal.possede[a.id] || 0) + 1);
+          if (a.avent) { this.etoiles = Etoiles.solde(); this.majJournal(); this.sauver(); this.ouvrirAvent(); return; }
           if (!a.conso) this.porter(a, true);
           if (this.essai[a.slot] === a.id) this.$delete(this.essai, a.slot);
           this.etoiles = Etoiles.solde(); this.majJournal();
@@ -1850,7 +2009,7 @@
           return l;
         },
         agir: function() {
-          if (!this.animal || document.visibilityState === 'hidden' || this.enAchat || this.achatM || this.admin.ouvert || this.arranger) return;
+          if (!this.animal || document.visibilityState === 'hidden' || this.enAchat || this.aventOuvert || this.achatM || this.admin.ouvert || this.arranger) return;
           var v = this.vie, t = Date.now();
           if (t < this._occupe || v.marche) return;
           if (this.dort) {

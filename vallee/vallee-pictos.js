@@ -187,6 +187,16 @@ var VLP = (function () {
       '<ellipse cx="12" cy="9.5" rx="4" ry="4.8" fill="#ffd43b" stroke="' + K + '" stroke-width="1.2"/>' + l('M6.3 5.5q.6-1.3 1.8-1.5M14.3 5q.6-1.3 1.8-1.5M10.3 7.5q.6-1.3 1.8-1.5', '#fff', 1.1),
     coussin: () => p('M3.5 9q8.5-3 17 0 1.5 4 0 8-8.5 3-17 0-1.5-4 0-8z', '#c9849a') + l('M5 13q7-2 14 0', '#e3aec0', 1.6) + c(12, 13, 0.9, '#9c5b70', 0),
     panier: () => p('M3 12h18l-2 8H5z', '#c9893f') + l('M5 15h14M5.6 17.6h12.8M8 12l-.6 8M12 12v8M16 12l.6 8', '#8d5a2b', 0.9) + p('M6 12q6-9 12 0', 'none', 1.4) + p('M5 11q7 2.5 14 0', '#e3aec0', 1),
+    // 4.94 : calendrier de l'Avent de la boutique de Noël, et ses décos (chaussette, couronne de l'Avent, boule à neige)
+    avent: () => p('M12 1.5l3.3 6.6H8.7z', '#2b5a3e') + c(12, 1.8, 1.1, '#f8f9fa', 0.8) + p('M8.6 13l-3.1 8.5h13l-3.1-8.5z', '#b8322c') + c(12, 10.2, 3.4, '#f8f9fa') +
+      c(12, 9.2, 1, '#e0a96d', 0.7) + r(10.7, 14.2, 2.6, 2.2, 0.3, '#f1e3c6', 0.6) + r(8.4, 17.6, 2.6, 2.2, 0.3, '#2b5a3e', 0.6) + r(13, 17.6, 2.6, 2.2, 0.3, '#f1e3c6', 0.6),
+    chaussette: () => l('M15.5 3.4q3-1.6 2.6 1.8', K, 1.1) + p('M9.2 6.5h7.2v7.6q0 4-3.8 5.6l-4.8 2.1q-3.3 1-4.1-1.7-.6-2.6 2-3.8l3.5-1.8z', '#e03131') +
+      p('M4.6 20.3q-.9-2.2 1.2-3.3l1.4-.7q.9 2.2 2.4 3.3l-2.7 1.2q-1.8.7-2.3-.5z', '#f8f9fa', 1) + r(8.3, 2.6, 9.4, 4.4, 1.2, '#f8f9fa') + p('M11 10.5l1.2 1.2 1.2-1.2M12.2 9.3v3.6', 'none', 0.9, ' stroke="#fff"'),
+    couronneavent: () => '<ellipse cx="12" cy="17.4" rx="9.8" ry="4.3" fill="#2f8a4a" stroke="' + K + '" stroke-width="1.3"/><ellipse cx="12" cy="17.2" rx="5.2" ry="1.8" fill="#1e5c32" stroke="' + K + '" stroke-width=".9"/>' +
+      [[5.2, 11.2], [9.6, 9.2], [14.4, 9.2], [18.8, 11.2]].map(b => r(b[0] - 1.2, b[1], 2.4, 17 - b[1], 0.6, '#e03131', 1) + p('M' + b[0] + ' ' + (b[1] - 4) + 'q1.5 1.6 0 3-1.5-1.4 0-3z', '#ffd43b', 0.8)).join('') +
+      c(4.6, 19.4, 1.1, '#e03131', 0.8) + c(6.4, 20.4, 1.1, '#e03131', 0.8) + c(17.6, 20.4, 1.1, '#e03131', 0.8) + p('M10.5 21.2l1.5-1.6 1.5 1.6-1.5 1.2z', '#ffd43b', 0.8),
+    bouleneige: () => r(5.5, 17.2, 13, 5, 1.6, '#a0652e') + c(12, 10.4, 7.8, '#d0ebff') + p('M12 6.6l3 4.4h-1.6l2.2 3.6H8.4l2.2-3.6H9z', '#2f8a4a', 0.9) +
+      [[7.6, 8], [16.4, 7.4], [8.6, 13.6], [15.8, 12.8], [12, 4.6]].map(q => c(q[0], q[1], 0.7, '#fff', 0)).join('') + p('M7 6.4q1.5-2 4-2.4', 'none', 1.4, ' stroke="#fff"') + r(7.5, 18.8, 9, 1.4, 0.6, '#e0b07a', 0),
     niche: () => r(4.5, 10, 15, 11, 0.5, '#c98d55') + p('M2.5 11L12 3l9.5 8z', '#b5462f') + p('M9 21v-5q3-3.6 6 0v5z', '#3a2414') + r(9.5, 6.8, 5, 1.8, 0.4, '#fbf3e6', 0.8)
   };
 
@@ -201,7 +211,7 @@ var VLP = (function () {
     '🎬': 'clap', '🏰': 'chateau', '🏝️': 'ile', '🔬': 'microscope', '👛': 'bourse', '🎶': 'musique', '🌱': 'graines', '🪈': 'flute', '💬': 'bulle', '🗣️': 'rumeur', '🔊': 'son', '🔇': 'muet', '⇄': 'inverser',
     '⛶': 'plein', '❓': 'aide', '❔': 'aide', '🏁': 'drapeau', '🚩': 'drapeau', '🧭': 'boussole', '👋': 'main', '🛍️': 'boutique', '😴': 'sommeil', '🏞️': 'paysage',
     '⚠️': 'attention', '🐟': 'poisson', '🪑': 'tabouret', '💐': 'bouquet', '🐦': 'nichoir', '🗿': 'statue', '🌷': 'tulipe', '🔮': 'boule', '⛲': 'fontaine',
-    '⬇️': 'descendre', '▶️': 'jouer',
+    '🎅': 'avent', '🧦': 'chaussette', '⬇️': 'descendre', '▶️': 'jouer',
     '🪻': 'brumelle', '🟠': 'ambre', '🐚': 'ecaille', '💠': 'coeurfaille', '⛩️': 'sanctuaire', '🫧': 'bulles', '⛈️': 'orage'
   };
   // Les habitants : leur portrait dessiné (vallee-dessins.js)

@@ -5,7 +5,7 @@
 //   version mise en ligne est donc visible dès le prochain lancement.
 // Pensez à changer VERSION à chaque mise en ligne (même numéro que dans commun.js et brilliant/index.html).
 
-const VERSION = '4.93';
+const VERSION = '4.94';
 const CACHE = 'desdale-' + VERSION;
 // Au-delà de ce délai sans réponse du réseau, on sert la copie gardée (réseau faible)
 const DELAI_RESEAU = 3000;
@@ -73,6 +73,7 @@ const FICHIERS = [
   './donjon/donjon-regles.js',
   './compagnon/',
   './compagnon/compagnon-commun.js',
+  './compagnon/compagnon-avent.js',
   './compagnon/compagnon-3d.html',
   './bataille/sons/plouf.mp3',
   './bataille/sons/touche.mp3',

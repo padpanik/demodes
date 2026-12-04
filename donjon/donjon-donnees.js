@@ -176,6 +176,9 @@ var DJD = (function () {
     k('seve', 'Sève ancienne', '🌳', 'defense', null, 'l', 1, 'soi', [{ armure: 5 }], { fx: [{ armure: 7 }], murit: { armure: 4 }, texte: '+7 armure. Reste en main et mûrit : +4 à chaque tour' }, { terres: true, retenue: true, murit: { armure: 3 }, texte: '+5 armure. Reste en main et mûrit : +3 à chaque tour' }),
     k('follet', 'Feu follet', '✨', 'competence', null, 'l', 1, 'soi', [{ special: 'invoque', inv: 'follet', n: 5, x: 3 }], { fx: [{ special: 'invoque', inv: 'follet', n: 7, x: 3 }] }, { terres: true, texte: 'Invoque un feu follet : {n} dégâts à un monstre au hasard au début de tes {x} prochains tours' }),
     k('golem', 'Golem de pierre', '🗿', 'competence', null, 'l', 2, 'soi', [{ special: 'invoque', inv: 'golem', n: 15 }], { fx: [{ special: 'invoque', inv: 'golem', n: 22 }] }, { terres: true, epuise: true, texte: 'Invoque un golem de {n} PV qui prend les coups à ta place (après l\'armure)' }),
+    // 4.94 (demandé par l'utilisateur) : carte de fête, trouvée dans le calendrier de l'Avent (poche 13, améliorée dans la poche 24).
+    // Rangée au Grimoire comme les cartes des Terres, mais jamais tirée au sanctuaire ni dans les failles (fete : hors de LEGENDAIRES)
+    k('etoilenoel', 'Étoile de Noël', '🌟', 'competence', null, 'l', 0, 'soi', [{ energie: 1 }, { pioche: 2 }], { fx: [{ energie: 2 }, { pioche: 2 }] }, { fete: 'noel', epuise: true }),
 
     // Malédiction (posée par des monstres ou des événements)
     k('blessure', 'Blessure', '🩹', 'malediction', null, 'x', null, 'soi', [], {}, { injouable: true, texte: 'Injouable. Encombre la main.' }),
@@ -900,9 +903,9 @@ var DJD = (function () {
   var PRIX = { c: 45, u: 70, r: 120, fiole: 40, relique: 150, retrait: 70 };
 
   // ---------- Les Terres de la Vallée (3.71) ----------
-  // LEGENDAIRES : les cartes rares, dans l'ordre du Grimoire. SANCTUAIRE : le boss de la semaine, seul dans sa salle
+  // LEGENDAIRES : les cartes rares des Terres, dans l'ordre du Grimoire (sans les cartes de fête). SANCTUAIRE : le boss de la semaine, seul dans sa salle
   // (pv : ses PV, car on l'affronte sans avoir traversé un étage). BOSS_SANCTUAIRE : ceux qui tournent, une semaine chacun.
-  var LEGENDAIRES = L.filter(function (c) { return c.rar === 'l'; }).map(function (c) { return c.id; });
+  var LEGENDAIRES = L.filter(function (c) { return c.rar === 'l' && !c.fete; }).map(function (c) { return c.id; });
   // pv : multiplicateur des PV de chaque boss (mesuré au joueur automatique, Normal, paquet de départ : ~65 à 75 % de victoires)
   var SANCTUAIRE = { etoiles: 5 };
   var BOSS_SANCTUAIRE = [['roi', 'caves', 1.4], ['reine', 'catacombes', 0.6], ['mycelium', 'champignonniere', 1.5], ['dragongivre', 'glace', 0.55], ['pieuvre', 'riviere', 1.4], ['archiviste', 'bibliotheque', 0.33]];

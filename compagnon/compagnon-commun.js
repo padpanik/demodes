@@ -162,7 +162,18 @@ var CP = (function () {
     { id: 'pull-noel', fete: 'noel', rayon: 'corps', slot: 'corps', nom: 'Pull de Noël', desc: 'Avec des flocons', prix: 22, couleur: '#c92a2a' },
     { id: 'sapin', fete: 'noel', rayon: 'deco', slot: 'fete-noel', nom: 'Sapin de Noël', desc: 'Avec ses boules et son étoile', prix: 20, ico: '🎄', place: true, pos: 'left:78%;bottom:58px', x: 86, taille: 56, phrase: 'Il est beau notre sapin ! 🎄' },
     { id: 'bonhomme', fete: 'noel', rayon: 'deco', slot: 'fete-noel-bonhomme', piece: 'jardin', nom: 'Bonhomme de neige', desc: 'Pour le jardin, avec son écharpe', prix: 16, ico: '⛄', place: true, pos: 'left:12%;bottom:40px', x: 14, taille: 48, phrase: 'Il a mon écharpe ! ⛄' },
-    { id: 'buche', fete: 'noel', rayon: 'gourmand', nom: 'Bûche de Noël', desc: 'Au chocolat', prix: 8, ico: '🍰', conso: true, effets: { repas: 90, calin: 40 } }
+    { id: 'buche', fete: 'noel', rayon: 'gourmand', nom: 'Bûche de Noël', desc: 'Au chocolat', prix: 8, ico: '🍰', conso: true, effets: { repas: 90, calin: 40 } },
+    // 4.94 (demandé par l'utilisateur) : le calendrier de l'Avent (avent: true, s'ouvre dans sa fenêtre, compagnon/compagnon-avent.js).
+    // seulAvent : ces articles ne se vendent pas, on les trouve dans les poches du calendrier ; pic : icône dessinée (vallee-pictos.js)
+    { id: 'avent', fete: 'noel', rayon: 'deco', nom: 'Calendrier de l\'Avent', desc: '24 poches pleines de surprises, une par jour', prix: 15, ico: '🎅', avent: true },
+    { id: 'chaussette', fete: 'noel', seulAvent: true, rayon: 'deco', slot: 'avent-chaussette', nom: 'Chaussette de Noël', desc: 'Trouvée dans le calendrier de l\'Avent', prix: 0, ico: '🧦', place: true, pos: 'left:20%;top:30%', x: 24, taille: 30, phrase: 'Le Père Noël va la remplir ? 🧦' },
+    { id: 'couronne-avent', fete: 'noel', seulAvent: true, rayon: 'deco', slot: 'avent-couronne', nom: 'Couronne de l\'Avent', desc: 'Quatre bougies, une par dimanche', prix: 0, ico: '🎄', pic: 'couronneavent', place: true, pos: 'left:50%;bottom:30px', x: 52, taille: 34, phrase: 'On allume une bougie ? 🕯️' },
+    { id: 'boule-neige', fete: 'noel', seulAvent: true, rayon: 'deco', slot: 'avent-boule', nom: 'Boule à neige', desc: 'Secoue-la, il neige !', prix: 0, ico: '❄️', pic: 'bouleneige', place: true, pos: 'left:36%;bottom:46px', x: 40, taille: 30, phrase: 'Il neige dedans ! ❄️' },
+    { id: 'chocolat-chaud', fete: 'noel', seulAvent: true, rayon: 'gourmand', nom: 'Chocolat chaud', desc: 'Avec de la crème', prix: 0, ico: '☕', conso: true, effets: { eau: 50, calin: 30 }, phrase: 'Mmh, tout chaud ! ☕' },
+    { id: 'clementine', fete: 'noel', seulAvent: true, rayon: 'gourmand', nom: 'Clémentine', desc: 'Le fruit de l\'hiver', prix: 0, ico: '🍊', conso: true, effets: { repas: 25, eau: 15 }, phrase: 'Ça sent bon la clémentine ! 🍊' },
+    { id: 'papillote', fete: 'noel', seulAvent: true, rayon: 'gourmand', nom: 'Papillote', desc: 'Avec une blague dans le papier', prix: 0, ico: '🍬', conso: true, effets: { repas: 20, calin: 30 }, phrase: 'Il y a une blague dedans ! 🍬' },
+    { id: 'sucre-orge', fete: 'noel', seulAvent: true, rayon: 'gourmand', nom: 'Sucre d\'orge', desc: 'Rayé rouge et blanc', prix: 0, ico: '🍭', conso: true, effets: { repas: 20, calin: 25 }, phrase: 'Il est tout rayé ! 🍭' },
+    { id: 'pain-epices', fete: 'noel', seulAvent: true, rayon: 'gourmand', nom: 'Pain d\'épices', desc: 'Comme à la Saint-Nicolas', prix: 0, ico: '🍪', conso: true, effets: { repas: 40, calin: 20 }, phrase: 'Miel et cannelle, miam ! 🍪' }
   ];
   // ================== FÊTES DE L'ANNÉE : boutique de saison et petites touches dans la maison ==================
   // Pendant chaque période, la boutique ouvre un rayon de saison (articles achetables seulement à ce moment-là,
