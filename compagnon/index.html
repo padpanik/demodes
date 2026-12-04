@@ -271,7 +271,17 @@
                   background: radial-gradient(circle at 50% 35%, #6b4f36, #3f3026); border: 2px solid #c9a66b; color: #ffd8a8; box-shadow: 0 0 0 2px #1b130e, 0 3px 6px rgba(0,0,0,0.5); }
     .pastille-m.arr { right: 8px; bottom: 8px; }
     .pastille-m.loupe { left: 8px; bottom: 8px; width: 34px; height: 34px; }
-    .pastille-m.loupe.on { background: linear-gradient(#e8590c, #b8541a); color: #fff; border-color: #ffc078; }
+    .pastille-m.loupe.droite { left: auto; right: 8px; }
+    /* Flèches de déplacement (arranger) : 2 × 2, dans le coin bas le plus vide ; flèches inclinées selon les axes de la pièce */
+    .fleches-m { position: absolute; bottom: 4px; display: grid; grid-template-columns: 31px 31px; gap: 2px; }
+    .fleches-m.droite { right: 4px; }
+    .fleches-m.gauche { left: 4px; }
+    .fleches-m button { width: 31px; height: 31px; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+                        background: radial-gradient(circle at 50% 35%, #6b4f36, #3f3026); border: 1.5px solid #c9a66b; color: #ffd8a8;
+                        box-shadow: 0 0 0 1.5px #1b130e, 0 2px 4px rgba(0,0,0,0.5); touch-action: none; -webkit-user-select: none; user-select: none; }
+    .fleches-m button:active { background: linear-gradient(#e8590c, #b8541a); color: #fff; }
+    .fleches-m svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .pastille-m.loupe.on {background: linear-gradient(#e8590c, #b8541a); color: #fff; border-color: #ffc078; }
     .bouton-scene { position: absolute; display: inline-flex; align-items: center; gap: 4px; background: rgba(28,20,15,0.88); border: 1px solid #8d6a3f; color: #ffe8cc; border-radius: 99px;
                     padding: 4px 10px 4px 6px; font: 700 0.74em system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
     .bouton-scene.appel { left: 50%; bottom: 10px; transform: translateX(-50%); }
@@ -679,7 +689,13 @@
             <button v-if="pieceVueId === ouEst && vie.refuge" class="bouton-scene refuge-b" @click="sortirRefuge" v-html="ico('patte', 13) + ' Sortir'"></button>
             <button v-else class="bouton-scene refuge-b" @click="allerAuRefuge(pieceVueId)">{{ ORDRE_REFUGE[couchageDe(pieceVueId).a] || 'Au lit !' }}</button>
           </template>
-          <button class="pastille-m loupe" :class="{ on: zoom > 1 }" @click="basculerZoom()" v-html="ico('loupe', 19)" title="Zoom"></button>
+          <button class="pastille-m loupe" :class="{ on: zoom > 1, droite: flechesM.length && coinFleches === 'gauche' }" @click="basculerZoom()" v-html="ico('loupe', 19)" title="Zoom"></button>
+          <!-- Flèches de l'objet choisi, dans un coin vide de la scène (hors de la pièce) : un appui = une case, appui long = ça continue -->
+          <div v-if="flechesM.length" class="fleches-m" :class="coinFleches">
+            <button v-for="f in flechesM" :key="f.pos" :title="f.titre" @pointerdown.prevent="appuiFleche(f, $event)" @pointerup="finFleche" @pointerleave="finFleche" @pointercancel="finFleche" @contextmenu.prevent>
+              <svg viewBox="0 0 24 24" width="18" height="18" :style="{ transform: 'rotate(' + f.angle + 'deg)' }"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
           <button v-if="!arranger && !visite" class="pastille-m arr" @click="ouvrirArranger" v-html="ico('arranger', 21)" title="Arranger la maison"></button>
           <div v-if="pieceM && pieceM.exterieur && !arranger" class="mto" v-html="calqueMeteo"></div>
           <div v-if="annonce && !achatM && onglet !== 'boutique'" class="annonce-m">{{ annonce }}</div>
@@ -1402,6 +1418,29 @@
         },
         // ---------- Arranger ----------
         objetChoisiM: function() { return this.choisi == null ? null : this.pieceM.objets[this.choisi] || null; },
+        // Coin bas le plus vide de la scène : à droite si la pièce est au moins aussi profonde que large, sinon à gauche (la loupe passe alors à droite)
+        coinFleches: function() { var p = this.pieceM; return (p.p || 6) >= (p.l || 6) ? 'droite' : 'gauche'; },
+        // Quatre flèches (ordre de la grille : haut gauche, haut droite, bas gauche, bas droite), inclinées comme les axes de la pièce.
+        // Sol et plafond : une case selon i ou j ; mur : le long du mur (demi-case) et en hauteur (quart d'unité).
+        flechesM: function() {
+          var ob = this.objetChoisiM; if (!this.arranger || !ob) return [];
+          var m = CPM.MEUBLES[ob.m], a = Math.atan2(CPM.TH, CPM.TW) * 180 / Math.PI;
+          if (m.plan !== 'mur') return [
+            { pos: 'hg', angle: 180 + a, di: -1, dj: 0, titre: 'Vers le fond, à gauche' },
+            { pos: 'hd', angle: -a, di: 0, dj: -1, titre: 'Vers le fond, à droite' },
+            { pos: 'bg', angle: 180 - a, di: 0, dj: 1, titre: 'Vers l\'avant, à gauche' },
+            { pos: 'bd', angle: a, di: 1, dj: 0, titre: 'Vers l\'avant, à droite' }
+          ];
+          var haut = { pos: '', angle: -90, dk: 0, dz: 1, titre: 'Plus haut' }, bas = { pos: '', angle: 90, dk: 0, dz: -1, titre: 'Plus bas' };
+          if (ob.o) return [   // mur de gauche : le long du mur = vers le bas à gauche
+            Object.assign({}, haut, { pos: 'hg' }), { pos: 'hd', angle: -a, dk: -1, dz: 0, titre: 'Le long du mur, vers le fond' },
+            { pos: 'bg', angle: 180 - a, dk: 1, dz: 0, titre: 'Le long du mur, vers l\'avant' }, Object.assign({}, bas, { pos: 'bd' })
+          ];
+          return [             // mur de droite : le long du mur = vers le bas à droite
+            { pos: 'hg', angle: 180 + a, dk: -1, dz: 0, titre: 'Le long du mur, vers le fond' }, Object.assign({}, haut, { pos: 'hd' }),
+            Object.assign({}, bas, { pos: 'bg' }), { pos: 'bd', angle: a, dk: 1, dz: 0, titre: 'Le long du mur, vers l\'avant' }
+          ];
+        },
         aideChoisi: function() { var m = CPM.MEUBLES[this.objetChoisiM.m]; return m.plan === 'mur' ? 'Fais-le glisser sur un mur' : m.plan === 'plafond' ? 'Fais-le glisser au plafond' : 'Fais-le glisser sur une case'; },
         sousHVisibles: function() { var e = this.pieceM.exterieur; return this.SOUS_H.filter(h => !e || h.id === 'sol' || h.id === 'lumiere'); },
         murEdite: function() { return this.murCible === 'd' ? (this.pieceM.murD || this.pieceM.murs) : this.pieceM.murs; },
@@ -2119,7 +2158,7 @@
           this.arranger = true; this.choisi = null; this.ongletArr = 'meubles'; this.moment = 'heure'; this.zoom = 1; this.centre = null;
           if (!this.sousHVisibles.some(h => h.id === this.sousH)) this.sousH = this.sousHVisibles[0].id;
         },
-        fermerArr: function() { this.arranger = false; this.choisi = null; this.apercu = null; this.glisser = null; this.teintesOuvertes = false; this.avant = null; this.moment = 'heure'; },
+        fermerArr: function() { this.finFleche(); this.arranger = false; this.choisi = null; this.apercu = null; this.glisser = null; this.teintesOuvertes = false; this.avant = null; this.moment = 'heure'; },
         annulerArr: function() { if (this.avant) { this.iso.pieces = this.avant.pieces; this.iso.stock = this.avant.stock; } this.fermerArr(); this.recaserCompagnon(); },
         validerArr: function() { this.sauverIso(); if (typeof Registre !== 'undefined') Registre.bientotMaison(5000); this.fermerArr(); this.recaserCompagnon(); this.dire('C\'est rangé !'); },
         // Un meuble posé sur sa case : il se pousse à côté
@@ -2207,6 +2246,30 @@
           ['i', 'j', 'o', 'z'].forEach(k => { if (cible[k] != null) ob[k] = cible[k]; });
           return true;
         },
+        // Flèches : un pas dans la direction ; si la place est prise, on saute par-dessus jusqu'à la première place libre
+        pousser: function(f) {
+          var ob = this.objetChoisiM; if (!ob) return false;
+          var m = CPM.MEUBLES[ob.m], p = this.pieceM;
+          for (var pas = 1; pas <= 20; pas++) {
+            var n = Object.assign({}, ob);
+            if (m.plan === 'mur') {
+              if (f.dz) n.z = Math.round(((ob.z || 0) + f.dz * 0.25 * pas) * 4) / 4;
+              else if (ob.o) n.j = ob.j + f.dk * 0.5 * pas; else n.i = ob.i + f.dk * 0.5 * pas;
+            } else { n.i = ob.i + f.di * pas; n.j = ob.j + f.dj * pas; }
+            if (CPM.placeLibre(p, n, ob)) { ['i', 'j', 'z'].forEach(k => { if (n[k] != null) ob[k] = n[k]; }); return true; }
+            var e = CPM.emprise(n);   // sorti de la pièce : inutile d'aller plus loin
+            if (m.plan === 'mur' ? (e.k0 < 0 || e.k1 > (e.mur ? p.p : p.l) || e.z0 < 0 || e.z1 > (p.h || CPM.HAUTEUR)) : (e.i0 < 0 || e.j0 < 0 || e.i1 > p.l || e.j1 > p.p)) break;
+          }
+          this.dire('Pas de place par là');
+          return false;
+        },
+        appuiFleche: function(f, ev) {
+          this.finFleche();
+          if (!this.pousser(f)) return;
+          try { ev.target.releasePointerCapture && ev.target.releasePointerCapture(ev.pointerId); } catch (e) {}
+          this._fleche = setTimeout(() => { this._fleche = setInterval(() => { if (!this.pousser(f)) this.finFleche(); }, 150); }, 420);
+        },
+        finFleche: function() { clearTimeout(this._fleche); clearInterval(this._fleche); this._fleche = null; },
         retourner: function() {
           var ob = this.objetChoisiM, m = CPM.MEUBLES[ob.m], n = Object.assign({}, ob, { o: CPM.tourner(ob) });
           if (m.plan === 'mur') { if (n.o) { n.j = ob.i; n.i = 0; } else { n.i = ob.j; n.j = 0; } }
