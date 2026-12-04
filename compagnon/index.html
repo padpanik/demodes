@@ -714,7 +714,7 @@
             <div v-else class="aide-m">Touche un objet de la pièce pour le déplacer, ou choisis-en un ci-dessous pour le poser.</div>
           </div>
           <div v-if="objetChoisiM && teintesOuvertes" class="nuancier-m">
-            <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ on: (objetChoisiM.t || CPM.teinteDeco(objetChoisiM.a) || CPM.MEUBLES[objetChoisiM.m].t) === t.id }" :style="{ background: t.c }" :title="t.nom" @click="teindre(t.id)"></button>
+            <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ brillant: t.b, on: (objetChoisiM.t || CPM.teinteDeco(objetChoisiM.a) || CPM.MEUBLES[objetChoisiM.m].t) === t.id }" :style="{ background: t.c }" :title="t.nom" @click="teindre(t.id)"></button>
           </div>
           <section class="panneau-m">
             <nav class="onglets-arr">
@@ -747,7 +747,7 @@
                   </div>
                 </div>
                 <h3>Teinte <small>{{ murCible === 'deux' ? 'des deux murs' : murCible === 'g' ? 'du mur gauche' : 'du mur droit' }}</small></h3>
-                <div class="teintes-h"><button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ on: murEdite.teinte === t.id }" :style="{ background: t.c }" :title="t.nom" @click="regleMur('teinte', t.id)"></button></div>
+                <div class="teintes-h"><button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ brillant: t.b, on: murEdite.teinte === t.id }" :style="{ background: t.c }" :title="t.nom" @click="regleMur('teinte', t.id)"></button></div>
               </template>
               <template v-else-if="sousH === 'sol'">
                 <div class="tuiles">
@@ -758,7 +758,7 @@
                   </div>
                 </div>
                 <h3>Teinte du sol</h3>
-                <div class="teintes-h"><button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ on: pieceM.sol.teinte === t.id }" :style="{ background: t.c }" :title="t.nom" @click="pieceM.sol.teinte = t.id"></button></div>
+                <div class="teintes-h"><button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ brillant: t.b, on: pieceM.sol.teinte === t.id }" :style="{ background: t.c }" :title="t.nom" @click="pieceM.sol.teinte = t.id"></button></div>
               </template>
               <template v-else-if="sousH === 'finitions'">
                 <h3>Plinthes</h3>
@@ -773,7 +773,7 @@
                   <h3>Teinte des plinthes</h3>
                   <div class="teintes-h">
                     <button class="pastel assortie" :class="{ on: !pieceM.plinthe.teinte }" title="Assortie au mur" @click="pieceM.plinthe.teinte = null"></button>
-                    <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ on: pieceM.plinthe.teinte === t.id }" :style="{ background: t.c }" :title="t.nom" @click="pieceM.plinthe.teinte = t.id"></button>
+                    <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ brillant: t.b, on: pieceM.plinthe.teinte === t.id }" :style="{ background: t.c }" :title="t.nom" @click="pieceM.plinthe.teinte = t.id"></button>
                   </div>
                 </template>
                 <h3>Corniche <small>moulure en haut des murs</small></h3>
@@ -796,7 +796,7 @@
                 <h3>Cadre</h3>
                 <div class="teintes-h">
                   <button class="pastel bois" :class="{ on: !pieceM.fenetre.cadre }" title="Bois" @click="pieceM.fenetre.cadre = null"></button>
-                  <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ on: pieceM.fenetre.cadre === t.id }" :style="{ background: t.c }" :title="t.nom" @click="pieceM.fenetre.cadre = t.id"></button>
+                  <button v-for="t in CPM.NUANCIER" :key="t.id" class="pastel" :class="{ brillant: t.b, on: pieceM.fenetre.cadre === t.id }" :style="{ background: t.c }" :title="t.nom" @click="pieceM.fenetre.cadre = t.id"></button>
                 </div>
                 <p class="aide-h">Les rideaux se teintent en touchant la fenêtre dans la pièce.</p>
               </template>

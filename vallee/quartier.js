@@ -199,7 +199,11 @@ var QQ = (function () {
   // L = parcelle, m = maison (voir maison()), op = { nuit, present, courrier, nom, moi, id }
   // Rend des éléments { cle (ordre de dessin), s (SVG), lueurs } : la maison, la clôture et son panneau, les objets du jardin
   var U0 = 0.3, U1 = 3.7, VB = 0.3, VF = 2.55, VR = (VB + VF) / 2;
+  // 4.93 : portes et volets peuvent prendre une teinte brillante (reflets du kit de la maison)
   function dessinerParcelle(L, m0, op, defs) {
+    return K.reflets([m0 && maison(m0).menuis], function () { return dessinerParcelle0(L, m0, op, defs); });
+  }
+  function dessinerParcelle0(L, m0, op, defs) {
     op = op || {};
     var k = contexte(L.i, L.j, L.o), P = k.P, el = [];
     var cx = L.o ? L.i + 2.5 : L.i + 2, cy = L.o ? L.j + 2 : L.j + 2.5;   // pas utilisé pour l'ordre, juste pour les lueurs

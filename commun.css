@@ -111,3 +111,6 @@ body { margin: 0; background: #f3f5f7; color: #1d2b36; }
 .top-liste .nom { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top-liste .nom small { font-weight: 400; color: #6b7a86; }
 .top-aide { font-size: 0.78em; color: #8a97a1; margin: 4px 0 10px; }
+
+/* 4.93 : pastille d'une teinte brillante (nuanciers de la maison et du quartier) : deux reflets obliques */
+button.brillant { background-image: linear-gradient(125deg, transparent 22%, rgba(255,255,255,0.75) 32%, transparent 42%, transparent 54%, rgba(255,255,255,0.45) 58%, transparent 63%) !important; }

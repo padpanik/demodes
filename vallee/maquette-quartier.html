@@ -142,7 +142,7 @@
       </div>
       <div class="contenu-a" v-else-if="arr.onglet === 'couleurs'">
         <div class="seg-a"><button v-for="c in CIBLES_C" :key="c.id" :class="{ on: arr.couleur === c.id }" @click="arr.couleur = c.id">{{ c.nom }}</button></div>
-        <div class="nuancier-a"><button v-for="t in NUANCIER" :key="t.id" :class="{ on: maMaison[arr.couleur] === t.id }" :style="{ background: t.c }" :title="t.nom" @click="regler(arr.couleur, t.id)"></button></div>
+        <div class="nuancier-a"><button v-for="t in (arr.couleur === 'menuis' ? NUANCIER : NUANCIER_MAT)" :key="t.id" :class="{ brillant: t.b, on: maMaison[arr.couleur] === t.id }" :style="{ background: t.c }" :title="t.nom" @click="regler(arr.couleur, t.id)"></button></div>
         <template v-if="arr.couleur === 'toitT'">
           <h4>Couverture</h4>
           <div class="seg-a"><button v-for="(nom, id) in TOITS" :key="id" :class="{ on: maMaison.toit === id }" @click="regler('toit', id)">{{ nom }}<em class="prix-a" v-if="prix('toit:' + id)">{{ prix('toit:' + id) }}</em></button></div>
@@ -183,7 +183,7 @@
           </div>
           <template v-if="objetPlace && MEUBLES[objetPlace.m]">
             <h4>Teinte</h4>
-            <div class="nuancier-a"><button v-for="t in NUANCIER" :key="t.id" :class="{ on: (objetPlace.t || MEUBLES[objetPlace.m].t) === t.id }" :style="{ background: t.c }" @click="teinter(t.id)"></button></div>
+            <div class="nuancier-a"><button v-for="t in NUANCIER" :key="t.id" :class="{ brillant: t.b, on: (objetPlace.t || MEUBLES[objetPlace.m].t) === t.id }" :style="{ background: t.c }" @click="teinter(t.id)"></button></div>
           </template>
         </template>
       </div>
@@ -288,7 +288,7 @@
           feteId: fe && fe.id !== 'anniversaire' ? fe.id : null,
           CROIX: [{ c: 'hg', d: [-1, 0], ico: 'fl-hg' }, { c: 'hd', d: [0, -1], ico: 'fl-hd' }, { c: 'bg', d: [0, 1], ico: 'fl-bg' }, { c: 'bd', d: [1, 0], ico: 'fl-bd' }],
           pos: { i: -1, j: QQ.RUE0 + 1 }, gauche: false, chemin: [], dirTenue: null,
-          arr: null, NUANCIER: CPM.NUANCIER, MEUBLES: CPM.MEUBLES, TOITS: QQ.TOITS, CLOTURES: QQ.CLOTURES, OBJETS_J: OBJETS_J,
+          arr: null, NUANCIER: CPM.NUANCIER, NUANCIER_MAT: CPM.NUANCIER_MAT, MEUBLES: CPM.MEUBLES, TOITS: QQ.TOITS, CLOTURES: QQ.CLOTURES, OBJETS_J: OBJETS_J,
           ONGLETS_A: [{ id: 'maison', nom: 'Maison' }, { id: 'couleurs', nom: 'Couleurs' }, { id: 'cloture', nom: 'Clôture' }, { id: 'jardin', nom: 'Jardin' }, { id: 'fetes', nom: 'Fêtes' }, { id: 'place', nom: 'Place' }],
           CIBLES_C: [{ id: 'mur', nom: 'Murs' }, { id: 'toitT', nom: 'Toit' }, { id: 'menuis', nom: 'Portes, volets' }],
           vignettes: (function () { var r = {}; Object.keys(QQ.STYLES).forEach(function (id) { r[id] = QQ.vignetteMaison({ style: id }, 76, 70); }); return r; })(),

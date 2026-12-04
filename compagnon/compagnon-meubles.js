@@ -26,7 +26,9 @@ var CPM = (function () {
   function hex(c) { c = c.replace('#', ''); return [parseInt(c.substr(0, 2), 16), parseInt(c.substr(2, 2), 16), parseInt(c.substr(4, 2), 16)]; }
   function nuance(c, f) {
     var r = hex(c), cible = f > 0 ? 255 : 0, k = Math.abs(f);
-    return '#' + r.map(function (v) { var n = Math.round(v + (cible - v) * k); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
+    var res = '#' + r.map(function (v) { var n = Math.round(v + (cible - v) * k); return (n < 16 ? '0' : '') + n.toString(16); }).join('');
+    if (SUIVI && SUIVI[String(c).toLowerCase()]) SUIVI[res] = SUIVI[String(c).toLowerCase()];   // nuance d'une teinte brillante : brillante aussi
+    return res;
   }
   // Nuancier commun : des teintes choisies pour aller ensemble (murs, sols, meubles), rangées par couleur.
   // 4.50 : douze teintes de plus (demande d'une joueuse : plus de choix de couleurs).
@@ -39,10 +41,59 @@ var CPM = (function () {
     { id: 'ardoise', nom: 'Bleu gris', c: '#7f9bb0' }, { id: 'nuit', nom: 'Bleu nuit', c: '#3d5378' }, { id: 'canard', nom: 'Bleu canard', c: '#3f7b80' },
     { id: 'menthe', nom: 'Menthe', c: '#a9d3bd' }, { id: 'sauge', nom: 'Sauge', c: '#8faa86' },
     { id: 'foret', nom: 'Forêt', c: '#4f6e4a' }, { id: 'gris', nom: 'Gris perle', c: '#b5b0a8' }, { id: 'anthracite', nom: 'Anthracite', c: '#4a4846' },
-    { id: 'chocolat', nom: 'Chocolat', c: '#6b4a35' }
+    { id: 'chocolat', nom: 'Chocolat', c: '#6b4a35' },
+    // 4.93 : douze teintes mates de plus (demande de l'utilisateur), mises après les autres
+    { id: 'abricot', nom: 'Abricot', c: '#f2a65a' }, { id: 'orange', nom: 'Orange', c: '#e07b2e' }, { id: 'rouge', nom: 'Rouge', c: '#c8372d' },
+    { id: 'bordeaux', nom: 'Bordeaux', c: '#7a2a35' }, { id: 'fuchsia', nom: 'Fuchsia', c: '#cf4f8e' }, { id: 'violet', nom: 'Violet', c: '#5e4a8a' },
+    { id: 'bleuroi', nom: 'Bleu roi', c: '#3a62b5' }, { id: 'turquoise', nom: 'Turquoise', c: '#4fb3b0' }, { id: 'pistache', nom: 'Pistache', c: '#b9cc7a' },
+    { id: 'olive', nom: 'Olive', c: '#8a8a3e' }, { id: 'taupe', nom: 'Taupe', c: '#8c7b6b' }, { id: 'noir', nom: 'Noir', c: '#2e2b2a' },
+    // 4.93 : teintes brillantes (b : 'metal' ou 'laque') : reflets en bandes obliques sur les parties teintes (voir reflets)
+    { id: 'or', nom: 'Or', c: '#d6a92c', b: 'metal' }, { id: 'argent', nom: 'Argent', c: '#b8c0c7', b: 'metal' }, { id: 'cuivre', nom: 'Cuivre', c: '#c46c3c', b: 'metal' },
+    { id: 'bronze', nom: 'Bronze', c: '#9a6a32', b: 'metal' }, { id: 'orrose', nom: 'Or rose', c: '#d9998a', b: 'metal' }, { id: 'nacre', nom: 'Nacre', c: '#e3dbe4', b: 'laque' },
+    { id: 'laquerouge', nom: 'Laque rouge', c: '#b3212c', b: 'laque' }, { id: 'laquenoire', nom: 'Laque noire', c: '#2a2629', b: 'laque' }, { id: 'emeraude', nom: 'Émeraude', c: '#1f8a5b', b: 'laque' },
+    { id: 'saphir', nom: 'Saphir', c: '#2a5fae', b: 'laque' }, { id: 'amethyste', nom: 'Améthyste', c: '#7b4bb0', b: 'laque' }, { id: 'lagon', nom: 'Lagon', c: '#22a3a0', b: 'laque' }
   ];
-  var TEINTES = {}; NUANCIER.forEach(function (t) { TEINTES[t.id] = t.c; });
+  var TEINTES = {}, BRILLANTES = {}; NUANCIER.forEach(function (t) { TEINTES[t.id] = t.c; if (t.b) BRILLANTES[t.c] = t.b; });
+  var NUANCIER_MAT = NUANCIER.filter(function (t) { return !t.b; });
   function teinte(t) { return TEINTES[t] || t || '#c08a52'; }
+  function estBrillant(t) { return !!(t && BRILLANTES[teinte(t)]); }
+  // ---------- Reflets des teintes brillantes (4.93) ----------
+  // Pendant un dessin, SUIVI garde les couleurs tirées d'une teinte brillante (la teinte et toutes ses nuances) ;
+  // ensuite, chaque fill="<couleur suivie>" devient un motif à bandes claires obliques, posé dans le repère de la scène
+  // (les reflets vont dans le même sens sur tous les objets). Le reste de l'objet (bois, autre couleur) reste mat.
+  var SUIVI = null;
+  function motifReflet(c, genre) {
+    var s = '<pattern id="rf-' + c.slice(1) + '" width="38" height="38" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="38" height="38" fill="' + c + '"/>' +
+      '<rect x="5" width="6" height="38" fill="' + nuance(c, 0.42) + '"/><rect x="14" width="1.8" height="38" fill="' + nuance(c, 0.62) + '"/>';
+    if (genre === 'metal') s += '<rect x="22" width="9" height="38" fill="' + nuance(c, -0.16) + '"/>';
+    return s + '</pattern>';
+  }
+  function reflets(teintes, dessin) {
+    var br = (teintes || []).filter(estBrillant);
+    if (!br.length) return dessin();
+    var avant = SUIVI, vus = Object.assign({}, avant || {}), s;
+    br.forEach(function (t) { vus[teinte(t).toLowerCase()] = BRILLANTES[teinte(t)]; });
+    SUIVI = vus;
+    try { s = dessin(); } finally { SUIVI = avant; }
+    if (avant) { Object.assign(avant, vus); return s; }   // dessin imbriqué : le dessin englobant pose les reflets
+    function poser(x) {
+      var defs = {};
+      var r = x.replace(/fill="(#[0-9a-fA-F]{6})"/g, function (m, c) {
+        c = c.toLowerCase(); if (!vus[c]) return m;
+        defs[c] = defs[c] || motifReflet(c, vus[c]);
+        return 'fill="url(#rf-' + c.slice(1) + ')"';
+      });
+      var d = Object.keys(defs).map(function (c) { return defs[c]; }).join('');
+      return (d ? '<defs>' + d + '</defs>' : '') + r;
+    }
+    if (Array.isArray(s)) return s.map(function (e) { if (e && typeof e.s === 'string') e.s = poser(e.s); return e; });
+    return poser(s);
+  }
+  // Murs et sol brillants (dessinés par motifs) : un voile de reflets clairs par-dessus, dans le repère à plat de la face
+  function lustre(id) {
+    return '<pattern id="' + id + '" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">' +
+      '<rect x="8" width="11" height="64" fill="#fff" opacity="0.26"/><rect x="24" width="2.5" height="64" fill="#fff" opacity="0.38"/></pattern>';
+  }
 
   // ---------- Projection et calcul inverse ----------
   function proj(i, j, z) { return [(i - j) * TW, (i + j) * TH - (z || 0) * ZU]; }
@@ -1361,8 +1412,10 @@ var CPM = (function () {
     var t = teinte(ob.t || m.t), k;
     if (m.plan === 'mur') k = ob.o ? contexte(0, ob.j, 1, ob.z, H, env) : contexte(ob.i, 0, 0, ob.z, H, env);
     else k = contexte(ob.i, ob.j, sens(ob), 0, H, env, m.w, m.d);
-    var s = m.dessin(k, t, ob);
-    return k.tri ? trier(s) : s;
+    return reflets([ob.t || m.t, ob.m === 'fenetre' && env && env.cadre], function () {
+      var s = m.dessin(k, t, ob);
+      return k.tri ? trier(s) : s;
+    });
   }
   // Valeurs par défaut de l'habillage (une pièce d'avant n'a pas tous les champs)
   function habillage(piece) {
@@ -1373,7 +1426,8 @@ var CPM = (function () {
     };
   }
   // Plinthes et corniche d'un mur, dans le repère à plat du mur (40 unités par case, y vers le bas depuis le haut du mur)
-  function finitions(lon, Hu, tm, hb, ech) {
+  function finitions(lon, Hu, tm, hb, ech) { return reflets([hb.plinthe.teinte], function () { return finitions0(lon, Hu, tm, hb, ech); }); }
+  function finitions0(lon, Hu, tm, hb, ech) {
     var pl = hb.plinthe, c = pl.teinte ? teinte(pl.teinte) : nuance(tm, pl.type === 'lambris' ? -0.3 : -0.35), s = '', E = ech || 1;
     if (pl.type === 'simple') {
       var hs = 5.2 * E;
@@ -1408,6 +1462,7 @@ var CPM = (function () {
     // contour de la pièce (sert à poser la nuit et les lumières seulement sur elle) ; dehors, il monte jusqu'en haut du ciel
     var contour = [proj(-e, -e, Hc), proj(l, -e, Hc), proj(l, -e, 0), [proj(l, 0)[0], proj(l, 0)[1] + BORD], [proj(l, p)[0], proj(l, p)[1] + BORD], [proj(0, p)[0], proj(0, p)[1] + BORD], proj(-e, p, 0), proj(-e, p, Hc)];
     s += '<defs>' + motifMur(id + '-murg', mG.motif, tg) + motifMur(id + '-mur', mD.motif, td) + motifSol(id + '-sol', hb.sol.type, ts) +
+      (estBrillant(mG.teinte) || estBrillant(mD.teinte) || estBrillant(hb.sol.teinte) ? lustre(id + '-lustre') : '') +
       '<clipPath id="' + id + '-piece"><path d="' + chemin(contour) + '"/></clipPath>';
     // halos des lampes (dégradés : un seul jeu d'identifiants par scène)
     var lampes = [];
@@ -1447,6 +1502,7 @@ var CPM = (function () {
     s += poly([A, B, [B[0], B[1] + BORD], [A[0], A[1] + BORD]], dehors ? '#6b4a32' : '#5c4532') + poly([B, C, [C[0], C[1] + BORD], [B[0], B[1] + BORD]], dehors ? '#4f3424' : '#3f3026');
     // sol
     s += '<g transform="' + matrice(proj(0, 0), proj(1, 0), proj(0, 1)) + '"><rect width="' + l * U + '" height="' + p * U + '" fill="url(#' + id + '-sol)"/>' +
+      (estBrillant(hb.sol.teinte) ? '<rect width="' + l * U + '" height="' + p * U + '" fill="url(#' + id + '-lustre)"/>' : '') +
       '<rect width="' + l * U + '" height="' + p * U + '" fill="none" stroke="' + O + '" stroke-width="2"/>';
     s += '<path d="M0 0 H' + l * U + ' L' + (l * U - 10) + ' 10 H10 V' + (p * U - 10) + ' L0 ' + p * U + 'Z" fill="#000" opacity="0.14"/>';
     if (op.grille) {
@@ -1459,8 +1515,10 @@ var CPM = (function () {
     // murs (gauche plus clair, droit plus sombre), finitions
     var Hu = H * U;
     s += '<g transform="' + matrice(proj(0, 0, H), proj(0, 1, H), proj(0, 0, H - 1)) + '"><rect width="' + p * U + '" height="' + Hu + '" fill="url(#' + id + '-murg)"/>' +
+      (estBrillant(mG.teinte) ? '<rect width="' + p * U + '" height="' + Hu + '" fill="url(#' + id + '-lustre)"/>' : '') +
       finitions(p * U, Hu, tg, hb, false) + '<rect width="' + p * U + '" height="' + Hu + '" fill="none" stroke="' + O + '" stroke-width="2"/></g>';
     s += '<g transform="' + matrice(proj(0, 0, H), proj(1, 0, H), proj(0, 0, H - 1)) + '"><rect width="' + l * U + '" height="' + Hu + '" fill="url(#' + id + '-mur)"/>' +
+      (estBrillant(mD.teinte) ? '<rect width="' + l * U + '" height="' + Hu + '" fill="url(#' + id + '-lustre)"/>' : '') +
       finitions(l * U, Hu, td, hb, true) + '<rect width="' + l * U + '" height="' + Hu + '" fill="#1b130e" opacity="0.2"/>' +
       '<rect width="' + l * U + '" height="' + Hu + '" fill="none" stroke="' + O + '" stroke-width="2"/></g>';
     s += ligne([proj(0, 0, 0), proj(0, 0, H)], nuance(tg, -0.3), 1.6);
@@ -1562,19 +1620,20 @@ var CPM = (function () {
       if (m.plan === 'plafond') { y1 = proj(1, 1, H - 1.05)[1]; ob.z = 0; }
     }
     var w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2, tl = taille || 64;
-    var corps = m.plan === 'plafond' ? MEUBLES[mid].dessin(contexte(0, 0, 0, 0, H), teinte(t || m.t), ob).replace(/<ellipse[^>]*opacity="0.12"\/>/, '') : dessinObjet(ob, H);
+    var corps = m.plan === 'plafond' ? reflets([t || m.t], function () { return MEUBLES[mid].dessin(contexte(0, 0, 0, 0, H), teinte(t || m.t), ob); }).replace(/<ellipse[^>]*opacity="0.12"\/>/, '') : dessinObjet(ob, H);
     return '<svg viewBox="' + [n1(x0 - pad), n1(y0 - pad), n1(w), n1(h)].join(' ') + '" width="' + tl + '" height="' + tl + '" preserveAspectRatio="xMidYMid meet">' + corps + '</svg>';
   }
   // Petite tuile d'habillage : losange de sol, ou coin de mur
   function tuile(genre, motif, t, taille, id) {
     var tl = taille || 46, tt = teinte(t), pid = id || ('tu-' + genre + '-' + motif + '-' + String(t).replace('#', ''));
+    var br = estBrillant(t), lu = br ? '<rect width="40" height="40" fill="url(#' + pid + '-l)"/>' : '';
     if (genre === 'sol') {
-      return '<svg viewBox="-36 -4 72 40" width="' + tl + '" height="' + n1(tl * 40 / 72) + '"><defs>' + motifSol(pid, motif, tt) + '</defs>' +
-        '<g transform="' + matrice(proj(0, 0), proj(1, 0), proj(0, 1)) + '"><rect width="40" height="40" fill="url(#' + pid + ')" stroke="' + O + '" stroke-width="2.4"/></g></svg>';
+      return '<svg viewBox="-36 -4 72 40" width="' + tl + '" height="' + n1(tl * 40 / 72) + '"><defs>' + motifSol(pid, motif, tt) + (br ? lustre(pid + '-l') : '') + '</defs>' +
+        '<g transform="' + matrice(proj(0, 0), proj(1, 0), proj(0, 1)) + '"><rect width="40" height="40" fill="url(#' + pid + ')" stroke="' + O + '" stroke-width="2.4"/>' + lu + '</g></svg>';
     }
-    return '<svg viewBox="-36 -36 72 70" width="' + tl + '" height="' + n1(tl * 70 / 72) + '"><defs>' + motifMur(pid, motif, tt) + '</defs>' +
-      '<g transform="' + matrice(proj(0, 0, 1), proj(0, 1, 1), proj(0, 0, 0)) + '"><rect width="40" height="40" fill="url(#' + pid + ')" stroke="' + O + '" stroke-width="2.4"/></g>' +
-      '<g transform="' + matrice(proj(0, 0, 1), proj(1, 0, 1), proj(0, 0, 0)) + '"><rect width="40" height="40" fill="url(#' + pid + ')"/><rect width="40" height="40" fill="#1b130e" opacity="0.2" stroke="' + O + '" stroke-width="2.4"/></g></svg>';
+    return '<svg viewBox="-36 -36 72 70" width="' + tl + '" height="' + n1(tl * 70 / 72) + '"><defs>' + motifMur(pid, motif, tt) + (br ? lustre(pid + '-l') : '') + '</defs>' +
+      '<g transform="' + matrice(proj(0, 0, 1), proj(0, 1, 1), proj(0, 0, 0)) + '"><rect width="40" height="40" fill="url(#' + pid + ')" stroke="' + O + '" stroke-width="2.4"/>' + lu + '</g>' +
+      '<g transform="' + matrice(proj(0, 0, 1), proj(1, 0, 1), proj(0, 0, 0)) + '"><rect width="40" height="40" fill="url(#' + pid + ')"/>' + lu + '<rect width="40" height="40" fill="#1b130e" opacity="0.2" stroke="' + O + '" stroke-width="2.4"/></g></svg>';
   }
 
   // Petite tuile des finitions : un coin de mur avec ses plinthes (et sa corniche)
@@ -1600,7 +1659,7 @@ var CPM = (function () {
     // Bibelots qu'on peut teindre et leur teinte de départ : le pot des plantes, l'écharpe du bonhomme de neige
     teinteDeco: function (aid) { return PLANTES_POT[aid] ? 'terracotta' : aid === 'bonhomme' || aid === 'sapin' ? 'brique' : null; },
     PLINTHES: PLINTHES, AMBIANCES: AMBIANCES, VUES: VUES, vueOuverte: vueOuverte, vueFenetre: vueFenetre, habillage: habillage, saisonDe: saisonDe, tuileFinition: tuileFinition, tuileVue: tuileVue,
-    proj: proj, versSol: versSol, versMur: versMur, nuance: nuance, teinte: teinte,
+    proj: proj, versSol: versSol, versMur: versMur, nuance: nuance, teinte: teinte, NUANCIER_MAT: NUANCIER_MAT, estBrillant: estBrillant, reflets: reflets,
     emprise: emprise, sens: sens, tourner: tourner, placeLibre: placeLibre, caseOccupee: caseOccupee,
     bornes: bornes, camera: camera, scene: scene, vignette: vignette, tuile: tuile,
     objetDeco: objetDeco, nomObjet: nomObjet, nomDeco: nomDeco, PICTO_DECO: PICTO_DECO,
