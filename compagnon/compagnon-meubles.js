@@ -1130,7 +1130,7 @@ var CPM = (function () {
   // ob = { m: 'bibelot' | 'cadre' | 'couchage', a: identifiant de l'article, i, j, o, z, t }. Son icône est dessinée (vallee-pictos.js).
   // Quelques décos ont un vrai meuble qui leur ressemble : elles deviennent ce meuble.
   var DECO_MEUBLE = { plante: 'plante', tableau: 'tableau', horloge: 'horloge', lampe: 'lampadaire', balle: 'ballon', peluche: 'nounours', miroir: 'miroir' };
-  var DECO_MUR = { 'val-carte': 1, 'val-banniere': 1, etendard: 1, blason: 1 };
+  var DECO_MUR = { 'val-carte': 1, 'val-banniere': 1, etendard: 1, blason: 1, chaussette: 1 };   // 4.95 : la chaussette de Noël se pend au mur
   var COUCHAGES = { coussin: 1, panier: 1, niche: 1, chateau: 1 };
   // Article → icône (même table que le livre des trésors de la Vallée, plus les décos de la boutique et des fêtes)
   var PICTO_DECO = { clap: 'clap', popcorn: 'popcorn', bobine: 'bobine', projecteur: 'projecteur', microscope: 'microscope', eprouvettes: 'fiole', telescope: 'longuevue', aimant: 'aimant',
@@ -1227,6 +1227,20 @@ var CPM = (function () {
     s += '<ellipse cx="' + n1(x) + '" cy="' + n1(y - 62) + '" rx="5.2" ry="1.7" fill="#4b5157" stroke="' + O + '" stroke-width="1"/>';
     return s;
   }
+  // 4.95 (demandé par l'utilisateur : « la déco chaussette doit aller au mur ») : la chaussette de Noël pendue à un clou, pointe vers la gauche
+  function chaussetteMur(rouge) {
+    var r2 = nuance(rouge, -0.22), B = '#f8f4ec';
+    var s = '<path d="M21 4 q-3 -3 -6 0" stroke="#8a6a4a" stroke-width="1.2" fill="none"/><circle cx="18" cy="2.6" r="1.4" fill="#8d959c" stroke="' + O + '" stroke-width="0.7"/>';
+    s += '<path d="M12.5 11 H28.5 V27 Q28.5 34 21.5 36.5 L12 40 Q6 41.6 4.6 37 Q3.6 32.6 8.6 30.6 L12.5 28.6Z" fill="#000" opacity="0.18" transform="translate(1.4 1.6)"/>';
+    s += '<path d="M12.5 11 H28.5 V27 Q28.5 34 21.5 36.5 L12 40 Q6 41.6 4.6 37 Q3.6 32.6 8.6 30.6 L12.5 28.6Z" fill="' + rouge + '" stroke="' + O + '" stroke-width="1.4" stroke-linejoin="round"/>';
+    s += '<path d="M22 13 V26.5 Q22 31.5 17 34" stroke="' + r2 + '" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.6"/>';
+    s += '<path d="M5.2 37.8 Q4.2 33.4 8.6 31.2 L10 30.5 Q11 35.5 14 38.6 L12 39.6 Q6.6 41.6 5.2 37.8Z" fill="' + B + '" stroke="' + O + '" stroke-width="1.1" stroke-linejoin="round"/>';
+    s += '<path d="M28.5 26.5 Q28 32 24 35 Q22 31 23.5 27Z" fill="' + B + '" stroke="' + O + '" stroke-width="1" stroke-linejoin="round"/>';
+    s += '<rect x="10.8" y="5" width="19.4" height="8" rx="2.6" fill="' + B + '" stroke="' + O + '" stroke-width="1.3"/>';
+    s += '<path d="M13.5 7.5 h3 M19 8.8 h2.5 M24 7.2 h3" stroke="#d9d0c0" stroke-width="1" stroke-linecap="round"/>';
+    s += '<path d="M20.5 17 v7 M17.5 18.7 l6 3.6 M17.5 22.3 l6 -3.6" stroke="' + B + '" stroke-width="1" stroke-linecap="round"/>';
+    return s;
+  }
   // 4.81 : le sapin de Noël aussi tient debout au sol (le petit sapin sur socle passait inaperçu) ; ses boules prennent la teinte choisie
   function sapinNoel(k, boule) {
     var c = k.P(0.5, 0.5, 0), x = c[0], y = c[1], V = '#2f7d4f', Vf = '#22603b', Vc = '#3f9a62';
@@ -1271,6 +1285,7 @@ var CPM = (function () {
     cadre: { nom: 'Cadre', rayon: 'deco', plan: 'mur', w: 1, h: 0.85, z: 1.25, t: 'chocolat', deco: true,
       dessin: function (k, t, ob) {
         var s = '<g transform="' + plan(k, [0, 0, k.z + 0.85], [1, 0, 0], [0, 0, -1]) + '">';
+        if (ob && ob.a === 'chaussette') return s + chaussetteMur(ob.t ? t : '#d0312d') + '</g>';
         s += '<rect x="4" y="1.5" width="32" height="31" rx="2" fill="' + t + '" stroke="' + O + '" stroke-width="1.6"/><rect x="7.5" y="5" width="25" height="24" rx="1" fill="#fbf3e6" stroke="' + O + '" stroke-width="0.9"/>';
         s += '<path d="M8 5.5 h24" stroke="' + nuance(t, 0.35) + '" stroke-width="1"/>' + icone(ob && ob.a, 20, 17, 20);
         return s + '</g>';

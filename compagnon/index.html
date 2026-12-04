@@ -2241,6 +2241,18 @@
         // de neige posé tout seul derrière un meuble est remis là où on le voit ; le bonhomme va au jardin s'il est ouvert
         ressortirNoel: function() {
           var iso = this.iso;
+          // 4.95 : une déco posée en bibelot qui va maintenant au mur (la chaussette de Noël) y est raccrochée, sinon elle part dans la malle
+          Object.keys(iso.pieces).forEach(id => {
+            var p = iso.pieces[id];
+            p.objets.slice().forEach(ob => {
+              if (ob.m !== 'bibelot' || !ob.a) return;
+              var o = CPM.objetDeco(ob.a); if (!o || o.m === 'bibelot') return;
+              p.objets.splice(p.objets.indexOf(ob), 1);
+              if (ob.t) o.t = ob.t;
+              if (this.poserAuMieux(p, o)) return;
+              var c = this.cleStock(o); this.$set(iso.stock, c, (iso.stock[c] || 0) + 1);
+            });
+          });
           // 4.82 : à chaque chargement, une déco qui ne va que dehors (le bonhomme de neige) et se trouve à l'intérieur
           // part au jardin s'il est construit, sinon dans la malle
           Object.keys(iso.pieces).forEach(id => {
