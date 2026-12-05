@@ -718,6 +718,19 @@
     .depart-dj .tuiles-dep { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid rgba(255,214,140,0.18); }
     .tuiles-dep button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: none; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.08); padding: 10px 12px; font: inherit; color: #2c3e50; text-align: left; cursor: pointer; min-width: 0; }
     .tuiles-dep .t { font-weight: 900; font-size: 0.95em; }
+    .tuiles-dep .defi-t { grid-column: 1 / -1; }
+    .classement-defi { margin-top: 8px; border-radius: 10px; overflow: hidden; border: 1px solid #d9b88a; text-align: left; }
+    .classement-defi > div { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 0.88em; background: rgba(107,79,54,0.06); }
+    .classement-defi > div:nth-child(even) { background: rgba(107,79,54,0.12); }
+    .classement-defi > div.moi { background: #ffd8a8; }
+    .classement-defi b { width: 2em; text-align: center; }
+    .classement-defi .p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+    .classement-defi .e { font-weight: 900; color: #8a4b08; }
+    .fen-dep .classement-defi { border-color: rgba(255,214,140,0.25); }
+    .fen-dep .classement-defi > div { background: rgba(255,255,255,0.04); }
+    .fen-dep .classement-defi > div:nth-child(even) { background: rgba(255,255,255,0.08); }
+    .fen-dep .classement-defi > div.moi { background: rgba(232,89,12,0.25); }
+    .fen-dep .classement-defi .e { color: #ffe3a8; }
     .tuiles-dep .s { font-size: 0.85em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .tuiles-dep .s2 { font-size: 0.75em; font-weight: 700; color: #7f8c8d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .depart-dj .tuiles-dep button { background: linear-gradient(rgba(255,255,255,0.07), rgba(255,255,255,0.02)); border: 1px solid rgba(255,214,140,0.3); border-radius: 14px;
@@ -904,10 +917,28 @@
                 <span class="s">{{ sem.hero ? '🃏 ' + sem.hero.paquet.length + ' · ' + sem.hero.reliques.map(r => D.RELIQUES[r] ? D.RELIQUES[r].ico : '').join('') : 'Héros neuf' }}</span>
                 <span class="s2">💠 {{ sem.eclats }} éclat{{ sem.eclats > 1 ? 's' : '' }} · 📖 {{ grimTerres }}/{{ D.LEGENDAIRES.length }}<template v-if="sem.hero && sem.hero.classe !== maClasse"> · ⚠️ autre classe</template></span>
               </button>
+              <button class="defi-t" @click="fenPartie = 'defi'">
+                <span class="t">🏆 Défi de la semaine</span>
+                <span class="s">{{ defiEnCours ? '⚔️ En cours : étage ' + defiEnCours : recordDefi.n ? 'Ton record : étage ' + recordDefi.n + (rangDefi ? ' · ' + (rangDefi === 1 ? '1er' : rangDefi + 'e') + ' du groupe' : '') : 'Sans fin : jusqu\'où iras-tu ?' }}</span>
+              </button>
             </div>
         </section>
 
         <!-- Fenêtres de l'onglet Partie (3.78) -->
+        <!-- Défi de la semaine (5.05) -->
+        <div class="voile-dj fen-dep" v-if="fenPartie === 'defi'" @click.self="fenPartie = null">
+          <div class="boite-dj">
+            <div class="titre">🏆 Défi de la semaine</div>
+            <div class="aide" style="margin-top:0">Le même donjon pour tout le groupe, tiré le lundi. Il ne finit jamais : après le 3e étage, un nouveau cycle commence, avec des monstres plus forts. Héros neuf, en Normal, sans rien emporter. Essais illimités : ton meilleur étage compte.</div>
+            <div class="record-sem"><b>{{ recordDefi.n ? 'Ton record : étage ' + recordDefi.n : 'Pas encore d\'essai cette semaine' }}</b><template v-if="recordDefi.essais"> · {{ recordDefi.essais }} essai{{ recordDefi.essais > 1 ? 's' : '' }}</template></div>
+            <div class="classement-defi" v-if="classementDefi.length">
+              <div v-for="(x, i) in classementDefi" :key="x.id" :class="{ moi: x.moi }"><b>{{ i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + 'e' }}</b><span class="p">{{ x.pseudo }}</span><span class="e">étage {{ x.n }}</span></div>
+            </div>
+            <div class="aide" v-else>Personne du groupe ne l'a encore tenté cette semaine.</div>
+            <button class="btn principal" @click="allerDefi">{{ defiEnCours ? '▶️ Reprendre (étage ' + defiEnCours + ')' : '⚔️ Relever le défi' }}</button>
+            <button class="btn" @click="fenPartie = null">Fermer</button>
+          </div>
+        </div>
         <div class="voile-dj fen-dep" v-if="fenPartie === 'semaine'" @click.self="fenPartie = null">
           <div class="boite-dj">
             <div class="titre">📅 Ma semaine</div>
@@ -1090,7 +1121,7 @@
             <div class="fiche-l2">
               <button v-if="liaison" class="puce-dj liaison-dj" :class="liaison.c" @click="info(liaison.detail)" aria-label="Liaison avec les amis"><i></i>{{ liaison.court }}</button>
               <button class="puce-dj diff-dj" :class="'d-' + difPartie" @click="info(etageInfo)">{{ D.DIFFICULTES[difPartie].ico }}<template v-if="partie.peril"> +{{ partie.peril }}</template></button>
-              <button class="puce-dj" @click="info(etageInfo)">{{ etageIco }} {{ partie.faille ? 'faille' : partie.etage + '/' + DJ.NB_ETAGES }}</button>
+              <button class="puce-dj" @click="info(etageInfo)">{{ etageIco }} {{ etageTxt }}</button>
               <button class="puce-dj or" @click="info('🪙 Or : pour le marchand (cartes, fioles, reliques, retirer une carte).')">🪙 {{ monJ.or }}</button>
               <button class="puce-dj" @click="info('🗝️ Petites clés : ouvrent les portes 🔒. ' + (partie.grandeCle ? '🔑 Tu as la grande clé du boss !' : '🔑 La grande clé du boss est chez l\'élite ⭐.'))">🗝️ {{ partie.cles }}<template v-if="partie.grandeCle"> 🔑</template></button>
               <button class="puce-dj" @click="info('✨ Poussières d\'étoile : 5 = 1 ⭐ à la fin du donjon.')">✨ {{ partie.poussiere }}</button>
@@ -1173,7 +1204,7 @@
           <template v-else>
           <div class="zone-explo">
           <div class="plan-dj" :class="{ 'avec-regle': regle }" v-if="immersif" @click="info(etageInfo + ' · ' + objectif)">
-            <div class="plan-titre">{{ etageIco }} {{ lieu.nom }}<small>{{ partie.faille ? 'faille' : partie.etage + ' / ' + DJ.NB_ETAGES }}</small>
+            <div class="plan-titre">{{ etageIco }} {{ lieu.nom }}<small>{{ etageTxt }}</small>
               <span class="diff-dj" :class="'d-' + difPartie">{{ D.DIFFICULTES[difPartie].ico }} {{ D.DIFFICULTES[difPartie].nom }}<template v-if="partie.peril"> +{{ partie.peril }}</template></span></div>
             <div class="plan-svg" v-html="planSvg"></div>
             <div v-if="regle" class="plan-regle">{{ regle.ico }} <b>{{ regle.nom }}</b> · {{ regle.court }}</div>
@@ -1274,7 +1305,7 @@
           <div class="boite-dj">
             <div class="grand">{{ lieu.ico }}</div>
             <div class="titre">{{ lieu.nom }}</div>
-            <div class="aide" style="font-size:0.9em">{{ partie.faille ? partie.faille.nom : 'Étage ' + partie.etage + ' sur ' + DJ.NB_ETAGES }} · le boss : {{ DJ.MONSTRES[lieu.boss].nom }}</div>
+            <div class="aide" style="font-size:0.9em">{{ partie.faille ? partie.faille.nom : partie.defi ? 'Défi, étage ' + partie.defi.n : 'Étage ' + partie.etage + ' sur ' + DJ.NB_ETAGES }} · le boss : {{ DJ.MONSTRES[lieu.boss].nom }}</div>
             <div class="regle-entree grande"><b>{{ regle.ico }} Règle du lieu : {{ regle.nom }}</b>{{ regle.texte }}</div>
             <button class="btn principal" @click="fermerLieu">Compris !</button>
           </div>
@@ -1411,7 +1442,7 @@
             </div>
             <div class="sac-chiffres">
               <span>❤️ {{ monJ.pv }} / {{ monJ.pvMax }}</span><span>🪙 {{ monJ.or }}</span><span>🗝️ {{ partie.cles }}{{ partie.grandeCle ? ' + 🔑' : '' }}</span>
-              <span>✨ {{ partie.poussiere }}</span><span>{{ etageIco }} {{ partie.faille ? 'faille' : 'étage ' + partie.etage + '/' + DJ.NB_ETAGES }}</span>
+              <span>✨ {{ partie.poussiere }}</span><span>{{ etageIco }} {{ partie.faille ? 'faille' : 'étage ' + (partie.defi ? partie.defi.n : partie.etage + '/' + DJ.NB_ETAGES) }}</span>
             </div>
             <div class="sac-titre">Fioles ({{ monJ.fioles.length }} / {{ monJ.fiolesMax }})</div>
             <div v-for="(f, i) in monJ.fioles" :key="'sf' + i + f" class="sac-ligne sac-fiole"><span class="ico">{{ D.FIOLES[f].ico }}</span>
@@ -1444,14 +1475,21 @@
         <div class="voile-dj" v-if="partie && partie.phase === 'fin' && gains">
           <div class="boite-dj">
             <div class="grand">{{ partie.fin.gagne ? '🏆' : '👻' }}</div>
-            <div class="titre">{{ partie.fin.gagne ? (partie.faille ? (partie.faille.sanct ? 'Le gardien du sanctuaire est vaincu !' : 'La faille est refermée !') : 'Le donjon est vaincu !') : 'Tout le groupe est KO…' }}</div>
+            <div class="titre" v-if="partie.defi">🏆 Défi : étage {{ partie.defi.n }} atteint</div>
+            <div class="titre" v-else>{{ partie.fin.gagne ? (partie.faille ? (partie.faille.sanct ? 'Le gardien du sanctuaire est vaincu !' : 'La faille est refermée !') : 'Le donjon est vaincu !') : 'Tout le groupe est KO…' }}</div>
             <div class="aide" v-if="partie.faille">{{ partie.faille.nom }}{{ partie.fin.gagne ? ' : ta récompense t\'attend dans la Vallée.' : partie.faille.sanct ? ' : le gardien t\'attend encore, tu pourras revenir.' : ' reste ouverte : tu pourras y redescendre.' }}</div>
             <div class="rares-fin" v-if="gains.rares">
               <div class="titre-tr">📖 {{ gains.rareChoisie ? 'Ta carte rare, rangée dans ton Grimoire :' : 'Choisis une carte rare pour ton Grimoire des Terres' }}</div>
               <div class="cartes-gr"><carte-dj v-for="id in gains.rares" :key="'rf' + id" :id="id" v-show="!gains.rareChoisie || gains.rareChoisie === id" :class="{ choisie: gains.rareChoisie === id }" @click.native="choisirRare(id)"></carte-dj></div>
               <div class="aide">{{ gains.rareChoisie ? 'Tu pourras l\'emporter au départ de chaque donjon (onglet Partie).' : 'Une carte que tu as déjà revient améliorée. Touche celle que tu veux garder.' }}</div>
             </div>
-            <div class="aide" v-if="!partie.fin.gagne">Arrivé à l'étage {{ partie.fin.etage || partie.etage }} : {{ DJ.lieu(partie, partie.fin.etage || partie.etage).nom }}.</div>
+            <template v-if="partie.defi">
+              <div class="aide">{{ gains.defi && gains.defi.record ? '🎉 Nouveau record de la semaine !' : 'Ton record de la semaine : étage ' + recordDefi.n + '.' }} {{ partie.defi.m }} monstre{{ partie.defi.m > 1 ? 's' : '' }} vaincu{{ partie.defi.m > 1 ? 's' : '' }}.</div>
+              <div class="classement-defi" v-if="classementDefi.length">
+                <div v-for="(x, i) in classementDefi.slice(0, 6)" :key="x.id" :class="{ moi: x.moi }"><b>{{ i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + 'e' }}</b><span class="p">{{ x.pseudo }}</span><span class="e">étage {{ x.n }}</span></div>
+              </div>
+            </template>
+            <div class="aide" v-if="!partie.fin.gagne && !partie.defi">Arrivé à l'étage {{ partie.fin.etage || partie.etage }} : {{ DJ.lieu(partie, partie.fin.etage || partie.etage).nom }}.</div>
             <ul>
               <li>✨ {{ gains.poussieres != null ? gains.poussieres : partie.poussiere }} poussière{{ (gains.poussieres != null ? gains.poussieres : partie.poussiere) > 1 ? 's' : '' }} d'étoile<small v-if="gains.mult && gains.mult !== 1"> ({{ partie.poussiere }} × {{ String(gains.mult).replace('.', ',') }}, {{ D.DIFFICULTES[gains.difficulte].nom }})</small><span v-if="gains.etoiles"> → +{{ gains.etoilesDonnees }} ⭐</span> (en réserve : {{ gains.reste }} / 5)</li>
               <li v-if="gains.partie">⭐ {{ gains.partie }}</li>
@@ -1480,9 +1518,11 @@
             </div>
             <button v-if="!solo && role === 'hote'" class="btn principal" @click="envoyerJeu({ type: 'NOUVELLE' })">🔁 Nouveau donjon</button>
             <button v-if="solo && partie.faille" class="btn principal" @click="rentrerFaille">🌀 Retour à la Vallée</button>
-            <button v-if="solo && !partie.faille" class="btn principal" @click="nouveauSolo">🔁 Nouveau donjon</button>
+            <button v-if="solo && partie.defi" class="btn principal" @click="relancerDefi">🔁 Retenter le défi</button>
+            <button v-if="solo && partie.defi" class="btn" @click="quitterDefi">↩ Retour au Donjon</button>
+            <button v-if="solo && !partie.faille && !partie.defi" class="btn principal" @click="nouveauSolo">🔁 Nouveau donjon</button>
             <div v-if="!solo && role !== 'hote'" class="aide">L'hôte peut relancer un nouveau donjon.</div>
-            <button v-if="!partie.faille" class="btn" @click="rentrer">{{ monCp ? '🏠 Rentrer à la maison' : '🏠 Retour à l\'accueil' }}</button>
+            <button v-if="!partie.faille && !partie.defi" class="btn" @click="rentrer">{{ monCp ? '🏠 Rentrer à la maison' : '🏠 Retour à l\'accueil' }}</button>
           </div>
         </div>
       </template>
@@ -1594,7 +1634,11 @@
       var f = lireStockage('vallee-faille');
       return f && typeof f.id === 'string' && f.etage >= 1 && f.etage <= DJ.NB_ETAGES ? f : null;
     })();
-    const CLE_SOLO = FAILLE ? 'donjon-faille' : 'donjon-solo';
+    // Défi de la semaine (5.05) : donjon/?defi ; le même donjon pour tout le groupe, tiré le lundi, sans fin ; sauvegardé à part (`donjon-defi`)
+    const DEFI = !FAILLE && /[?&]defi\b/.test(location.search) ? { s: lundiDe(Date.now()) } : null;
+    const CLE_SOLO = FAILLE ? 'donjon-faille' : DEFI ? 'donjon-defi' : 'donjon-solo';
+    // Mon record du défi de la semaine : `donjon-defi-record` = { s: lundi, n: meilleur étage, m: monstres vaincus à ce moment-là, essais, dernier }
+    function lireRecordDefi() { var r = lireStockage('donjon-defi-record'); return r && r.s === lundiDe(Date.now()) ? r : { s: lundiDe(Date.now()), n: 0, m: 0, essais: 0, dernier: 0 }; }
     // Le prochain donjon (3.82, demandé par l'utilisateur : « réfléchir avant de partir ») : ses 3 lieux sont tirés à l'avance
     // et montrés dans l'onglet Partie ; `donjon-prochain` = { l: [identifiants], n: [noms] } (les noms servent à l'accueil)
     function tirerProchain() {
@@ -1721,6 +1765,7 @@
         trSel: null, choixRel: [], msgRel: '', atelier: false, carteAt: null,
         RARETES_REL: { c: 'Commune', u: 'Peu commune', r: 'Rare', boss: 'De boss' },
         emporter: null,       // fenêtre « Que veux-tu emporter ? » (3.88) : 'solo', 'faille' ou 'salon'
+        DEFI: DEFI, recordDefi: lireRecordDefi(), fichesDefi: [],   // défi de la semaine (5.05)
         fenPartie: null,      // fenêtre de l'onglet Partie (3.78) : 'semaine', 'hero' ou 'salon'
         infoClasse: false,    // texte du pouvoir et de la classe, sous le compagnon (3.78)
         prochain: lireProchain(),   // les 3 lieux du prochain donjon (3.82)
@@ -1783,6 +1828,16 @@
           return { titre: titre, liste: liste, enCours: !!etage };
         },
         lieuChoisi: function() { var L = this.lieuxDep; return L ? L.liste.find(v => v.cle === this.lieuInfo) || null : null; },
+        // Défi de la semaine (5.05) : classement du groupe (fiches du registre de cette semaine), mon défi en cours
+        classementDefi: function() {
+          var s = this.recordDefi.s, l = (this.fichesDefi || []).map(f => { var x = f.scores && f.scores['r:defi'], d = x && x.d || {}; return x && d.s === s && x.v > 0 ? { id: f.id, pseudo: f.pseudo, cp: f.profil && f.profil.cp, n: x.v, m: d.m || 0, essais: d.e || 0, moi: typeof Joueur !== 'undefined' && Joueur.estMoi(f.id) } : null; }).filter(Boolean);
+          if (this.recordDefi.n && !l.some(x => x.moi)) l.push({ id: 'moi', pseudo: pseudoPortail() || 'Moi', n: this.recordDefi.n, m: this.recordDefi.m, essais: this.recordDefi.essais, moi: true });
+          l.forEach(x => { if (x.moi) { x.n = Math.max(x.n, this.recordDefi.n); x.essais = Math.max(x.essais, this.recordDefi.essais); } });
+          return l.sort((a, b) => b.n - a.n || b.m - a.m);
+        },
+        rangDefi: function() { var i = this.classementDefi.findIndex(x => x.moi); return i >= 0 ? i + 1 : 0; },
+        defiEnCours: function() { this.soloV; var s = lireStockage('donjon-defi'); return s && s.phase === 'jeu' && s.defi && s.defi.s === this.recordDefi.s ? s.defi.n : 0; },
+        etageTxt: function() { var p = this.partie; return !p ? '' : p.faille ? 'faille' : p.defi ? 'étage ' + p.defi.n : p.etage + '/' + DJ.NB_ETAGES; },
         soloEnCours: function() { this.soloV; if (this.solo && this.partie && this.partie.phase === 'jeu') return true; var s = lireStockage(CLE_SOLO); return !!(s && s.phase === 'jeu'); },
         // Difficulté du salon (choisie par l'hôte) ; une partie lancée garde la sienne
         difficulteSalon: function() {
@@ -2021,7 +2076,7 @@
         },
         cleLieu: function() { var p = this.partie; return p && p.phase === 'jeu' && this.regle ? p.id + ':' + p.etage + ':' + this.lieu.id : ''; },
         etageIco: function() { var E = this.lieu; return E ? E.ico : '🗝️'; },
-        etageInfo: function() { var p = this.partie, E = this.lieu, R = p && DJ.regleLieu(p); return E ? (R ? R.ico + ' Règle du lieu, ' + R.nom + ' : ' + R.texte + ' · ' : '') + E.ico + (p.faille ? ' ' + p.faille.nom + ' (un seul étage)' : ' Étage ' + p.etage + ' sur ' + DJ.NB_ETAGES) + ' : ' + E.nom + ' · ' + DJ.D.DIFFICULTES[DJ.D.DIFFICULTES[p.difficulte] ? p.difficulte : 'heroique'].nom + (p.peril ? ' · clé +' + p.peril : '') : ''; },
+        etageInfo: function() { var p = this.partie, E = this.lieu, R = p && DJ.regleLieu(p); return E ? (R ? R.ico + ' Règle du lieu, ' + R.nom + ' : ' + R.texte + ' · ' : '') + E.ico + (p.faille ? ' ' + p.faille.nom + ' (un seul étage)' : p.defi ? ' Défi de la semaine, étage ' + p.defi.n + ' (cycle ' + (p.defi.cycle + 1) + ')' : ' Étage ' + p.etage + ' sur ' + DJ.NB_ETAGES) + ' : ' + E.nom + ' · ' + DJ.D.DIFFICULTES[DJ.D.DIFFICULTES[p.difficulte] ? p.difficulte : 'heroique'].nom + (p.peril ? ' · clé +' + p.peril : '') : ''; },
         objectif: function() {
           var p = this.partie;
           if (!p) return '';
@@ -2145,7 +2200,8 @@
         window.addEventListener('desdale-profil', () => { if (!this.role) this.pseudoInput = pseudoPortail(); });
         if (!ACCES.cleSalon) return;
         this.restaurer();
-        if (FAILLE && !this.role) this.$nextTick(() => this.explorer());   // descendu par une faille de la Vallée : on y entre tout de suite
+        if ((FAILLE || DEFI) && !this.role) this.$nextTick(() => this.explorer());   // faille de la Vallée ou défi de la semaine : on y entre tout de suite
+        if (!DEFI && !FAILLE && typeof Registre !== 'undefined') Registre.lire(false).then(f => { this.fichesDefi = f; }).catch(() => {});   // descendu par une faille de la Vallée : on y entre tout de suite
         setInterval(() => this.battement(), 4000);
         setInterval(() => { if (!this.solo && this.role && this.partie) this.diagT = Date.now(); }, 1000);
         setInterval(() => this.boucle(), 100);
@@ -2501,8 +2557,9 @@
           this.panne = false; this._erreurs = 0;
           if (s && !DJ.compatible(s)) { ecrireStockage(CLE_SOLO, null); s = null; }   // exploration d'une ancienne version : on repart de zéro
           if (s && FAILLE && !(s.faille && s.faille.id === FAILLE.id)) s = null;   // une autre faille : on repart de zéro
-          var neuf = !(s && s.phase === 'jeu') && !FAILLE;
-          partieHote = s && s.phase === 'jeu' ? s : FAILLE ? DJ.nouvelle(Math.floor(Math.random() * 1e9), { Moi: this.monCp }, nouvelId(), { difficulte: FAILLE.difficulte && DJ.D.DIFFICULTES[FAILLE.difficulte] ? FAILLE.difficulte : 'normal', avantages: { Moi: this.avSemaine }, faille: FAILLE }) : DJ.nouvelle(Math.floor(Math.random() * 1e9), { Moi: this.monCp }, nouvelId(), { peril: this.peril, difficulte: this.difficulte, avantages: { Moi: this.avSemaine }, lieux: this.lieuxDepart() });
+          if (s && DEFI && !(s.defi && s.defi.s === DEFI.s)) s = null;   // le défi d'une autre semaine : on repart de zéro
+          var neuf = !(s && s.phase === 'jeu') && !FAILLE && !DEFI;
+          partieHote = s && s.phase === 'jeu' ? s : DEFI ? DJ.nouvelle(Math.floor(Math.random() * 1e9), { Moi: this.monCp }, nouvelId(), { defi: DEFI }) : FAILLE ? DJ.nouvelle(Math.floor(Math.random() * 1e9), { Moi: this.monCp }, nouvelId(), { difficulte: FAILLE.difficulte && DJ.D.DIFFICULTES[FAILLE.difficulte] ? FAILLE.difficulte : 'normal', avantages: { Moi: this.avSemaine }, faille: FAILLE }) : DJ.nouvelle(Math.floor(Math.random() * 1e9), { Moi: this.monCp }, nouvelId(), { peril: this.peril, difficulte: this.difficulte, avantages: { Moi: this.avSemaine }, lieux: this.lieuxDepart() });
           if (neuf) this.prochain = tirerProchain();   // le donjon suivant se tire dès maintenant
           if (partieHote.joueurs.Moi) { partieHote.joueurs.Moi.cp = this.monCp; partieHote.joueurs.Moi.surnom = 'L\'explorateur'; }
           this.sel = null;
@@ -2527,6 +2584,7 @@
         explorer: function() {
           var s = lireStockage(CLE_SOLO);
           var reprise = s && DJ.compatible(s) && s.phase === 'jeu' && (!FAILLE || (s.faille && s.faille.id === FAILLE.id));
+          if (DEFI) return this.demarrerSolo();   // défi : héros neuf, on n'emporte rien
           if (reprise || !this.aEmporter) return this.demarrerSolo();
           this.emporter = FAILLE ? 'faille' : 'solo';
         },
@@ -2710,6 +2768,7 @@
           var deja = lireStockage('donjon-recompense');
           if (deja && deja.id === p.id) { this.gains = deja.gains; this.choixRel = (deja.gains && deja.gains.choixRel) || []; return; }
           if (p.faille) return this.finirFaille(p, gagne);
+          if (p.defi) return this.finirDefi(p);
           // Poussières d'étoile multipliées selon la difficulté (3.23)
           var dif = DJ.D.DIFFICULTES[p.difficulte] ? p.difficulte : 'heroique', mult = DJ.D.DIFFICULTES[dif].poussieres;
           var pous = Math.round((p.poussiere || 0) * mult);
@@ -2801,6 +2860,28 @@
           if (gagne) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100, 60, 250]); } else this.vibre(200);
           this.sauvegarderPartie();
         },
+        // Fin du défi de la semaine (5.05) : poussières comme en Normal, record de la semaine, fiche du registre (classement du groupe)
+        finirDefi: function(p) {
+          var pous = Math.round((p.poussiere || 0) * DJ.D.DIFFICULTES.normal.poussieres);
+          var conv = EX.convertirPoussiere(lireStockage('expedition-poussiere'), pous);
+          ecrireStockage('expedition-poussiere', conv.reste);
+          var avant = Etoiles.gagneesAujourdhui();
+          Etoiles.recompenseJeu(conv.etoiles, 'Donjon des compagnons · défi de la semaine');
+          Etoiles.finDePartie('Donjon', false, false, p.id, { lieu: 'defi' });
+          var n = p.defi.n || 1, m = p.defi.m || 0, r = lireRecordDefi(), mieux = n > r.n || (n === r.n && m > r.m);
+          r.essais = (r.essais || 0) + 1; r.dernier = n;
+          if (mieux) { r.n = n; r.m = m; }
+          ecrireStockage('donjon-defi-record', r); this.recordDefi = r;
+          var g = { etoiles: conv.etoiles, etoilesDonnees: Etoiles.gagneesAujourdhui() - avant, reste: conv.reste, partie: '', souvenir: null, peril: 0, poussieres: pous, mult: 1, difficulte: 'normal', defi: { n: n, m: m, record: mieux } };
+          ecrireStockage('donjon-recompense', { id: p.id, gains: g });
+          this.gains = g;
+          if (mieux) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100, 60, 250]); } else this.vibre(200);
+          this.sauvegarderPartie();
+          if (typeof Registre !== 'undefined') Registre.publier(true).catch(() => {}).then(() => Registre.lire(true)).then(f => { this.fichesDefi = f; }).catch(() => {});
+        },
+        relancerDefi: function() { ecrireStockage(CLE_SOLO, null); partieHote = null; this.gains = null; this.demarrerSolo(); },
+        quitterDefi: function() { if (this.partie && this.partie.phase !== 'jeu') ecrireStockage(CLE_SOLO, null); location.replace('donjon/'); },
+        allerDefi: function() { location.href = 'donjon/?defi'; },
         // Retour à la Vallée après une faille
         rentrerFaille: function() {
           if (this.gains && this.gains.rares && !this.gains.rareChoisie) this.choisirRare(this.gains.rares[0]);   // jamais perdue

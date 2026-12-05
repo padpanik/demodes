@@ -93,6 +93,7 @@ function valeurCarte(e, p, id, ms, besoin) {
   return v / Math.max(0.6, cout);
 }
 // Pacte de sang : valeur des cartes de la main jouables avec n ⚡ de plus (choix glouton par valeur), moins celle jouable sans
+var ARG_DEFI = process.argv.indexOf('defi') >= 0;   // 5.05 : défi de la semaine (étages sans fin)
 var ARG_FAM = process.argv.indexOf('famille') >= 0;   // 5.04 : choix des cartes selon les familles
 var ARG_GAIN = +((process.argv.find(x => /^gain=/.test(x)) || '').slice(5)) || 4;
 function gainEnergie(e, p, id, ms, besoin, n) {
@@ -239,10 +240,11 @@ function partie(classe, graine, peril, nb, diff, av, risque, faille) {   // fail
     js[nom] = ESPECE[cl] ? { e: ESPECE[cl], c: '#c8915a', n: nom, p: {} } : null;
   }
   var avs = {}; if (av) Object.keys(js).forEach(n => { avs[n] = av; });
-  var e = DJ.nouvelle(graine, js, 'sim' + graine, { peril: peril, difficulte: diff || 'heroique', avantages: avs, lieux: LIEUX_FORCES, faille: faille });
+  var semaineDefi = ARG_DEFI ? new Date(Date.UTC(2026, 10, 9) + 7 * 86400000 * graine).toISOString().slice(0, 10) : null;
+  var e = DJ.nouvelle(graine, js, 'sim' + graine, { peril: peril, difficulte: diff || 'heroique', avantages: avs, lieux: LIEUX_FORCES, faille: faille, defi: semaineDefi ? { s: semaineDefi } : null });
   var ps = Object.keys(e.joueurs).map(n => e.joueurs[n]), p = ps[0], combats = 0;
   if (ARG_DEPART.length) ps.forEach(q => { q.paquet = q.paquet.concat(ARG_DEPART); });
-  var resultat = (g, mort) => ({ joueur: p, gagne: g, etage: e.etage, combats: combats, pv: ps.reduce((t, q) => t + (q.fantome ? 0 : q.pv), 0) / nb, paquet: p.paquet.length, mort: mort });
+  var resultat = (g, mort) => ({ defi: e.defi ? e.defi.n : 0, joueur: p, gagne: g, etage: e.etage, combats: combats, pv: ps.reduce((t, q) => t + (q.fantome ? 0 : q.pv), 0) / nb, paquet: p.paquet.length, mort: mort });
   var RISQUE = { defi: 1, tresor: 1, maudit: 1 };
   function combattre(S) {
     combats++;
@@ -253,7 +255,7 @@ function partie(classe, graine, peril, nb, diff, av, risque, faille) {   // fail
     }
     return !(e.combats[S.id] || ps.every(q => q.fantome));
   }
-  for (var et = 1; et <= DJ.NB_ETAGES; et++) {
+  for (var et = 1; et <= (e.defi ? 60 : DJ.NB_ETAGES); et++) {
     var ordre = Object.keys(e.salles).sort((a, b) => e.salles[a].prof - e.salles[b].prof || (e.salles[a].boss ? 1 : 0) - (e.salles[b].boss ? 1 : 0));
     for (var i = 0; i < ordre.length; i++) {
       var S = e.salles[ordre[i]];
@@ -347,6 +349,16 @@ if (require.main === module && process.argv[2] === 'semaine') {
       '| réussite', Object.keys(ess).map(k => k.slice(0, 3) + (k.match(/\d/) || [''])[0] + ' ' + Math.round(100 * ess[k][1] / ess[k][0]) + '%').join(' '));
   });
   console.log('Toutes classes :', Object.keys(tousEssais).map(k => k + ' ' + Math.round(100 * tousEssais[k][1] / tousEssais[k][0]) + '% (' + tousEssais[k][0] + ')').join(' | '));
+} else if (require.main === module && ARG_DEFI) {
+  // Défi de la semaine (5.05) : étage atteint par un héros neuf (une semaine différente par essai)
+  var nd = +process.argv[2] || 100;
+  ['ronces', 'force', 'bond', 'flair', 'aucune'].forEach(cl => {
+    var l = [];
+    for (var i = 0; i < nd; i++) l.push(partie(cl, i + 1, 0, 1, 'normal').defi);
+    l.sort((a, b) => a - b);
+    var moy = l.reduce((t, x) => t + x, 0) / l.length, q = f => l[Math.min(l.length - 1, Math.floor(f * l.length))];
+    console.log(cl.padEnd(7), 'étage atteint : moyenne ' + moy.toFixed(1) + ' | médiane ' + q(0.5) + ' | 90 % ' + q(0.9) + ' | max ' + l[l.length - 1] + ' | 4+ : ' + Math.round(100 * l.filter(x => x >= 4).length / l.length) + ' % | 7+ : ' + Math.round(100 * l.filter(x => x >= 7).length / l.length) + ' %');
+  });
 } else if (require.main === module) {
   // 3e argument facultatif : nombre de joueurs (même classe pour tous, ou duo mixte avec « mixte »)
   // 4e argument : difficulté (normal, heroique, mythique ; héroïque par défaut)

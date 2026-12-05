@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.04';
+const VERSION = '5.05';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.05', 'Donjon', 'Défi de la semaine : un donjon sans fin, le même pour tout le groupe. Jusqu\'à quel étage iras-tu ?'],
   ['5.04', 'Donjon', '32 nouvelles cartes : trois façons de jouer par classe. Et « Que veux-tu emporter ? » est plus clair.'],
   ['5.03', 'Sauvegarde', 'Sauvegarde en ligne : en changeant d\'appareil, ta partie la plus récente est reprise toute seule.'],
   ['5.02', 'Profil', 'Boutons toujours visibles : c\'est maintenant une appli à part, à installer depuis Chrome.'],
@@ -684,6 +685,9 @@ var Registre = (function () {
     Object.keys(br).forEach(function (n) { if (/^[1-9]$/.test(n) && br[n] > 0) s['r:brilliant-' + n] = { v: br[n], d: { t: brd[n] || 0 } }; });
     var dj = lireStockage('donjon-stats');
     if (dj && dj.parties) s['r:donjon'] = { v: dj.gagnes || 0, d: { p: dj.parties, e: dj.record || 0 } };
+    // Défi de la semaine du Donjon (5.05) : le meilleur étage de la semaine (d.s = le lundi : un ancien record ne compte plus)
+    var df = lireStockage('donjon-defi-record');
+    if (df && df.n > 0 && /^\d{4}-\d{2}-\d{2}$/.test(df.s || '')) s['r:defi'] = { v: df.n, d: { s: df.s, m: df.m || 0, e: df.essais || 0 } };
     return s;
   }
   // Ma fiche, telle que les amis la verront (null : pas encore de pseudo)

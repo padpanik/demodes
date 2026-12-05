@@ -265,10 +265,14 @@ var DJ = (function () {
   function nbGroupe(e) { return Math.max(e.nbJ || 1, Object.keys(e.joueurs || {}).length); }
   // Difficulté de la partie (une partie d'avant 3.23 n'en a pas : Héroïque, comme avant)
   function difficulte(e) { return D.DIFFICULTES[e.difficulte] || D.DIFFICULTES.heroique; }
+  // Défi de la semaine (5.05) : e.defi = { s: lundi, n: étage atteint (1, 2, … sans fin), cycle (0 aux étages 1 à 3, 1 aux étages 4 à 6…), m: monstres vaincus }
+  function cycleDefi(e) { return e.defi ? e.defi.cycle || 0 : 0; }
+  function graineEtage(e) { return e.defi ? (e.graine + cycleDefi(e) * 104729) | 0 : e.graine; }
+  function graineDefi(s) { var h = 2166136261; String(s).split('').forEach(ch => { h = Math.imul(h ^ ch.charCodeAt(0), 16777619); }); return (h >>> 0) % 1000000000; }
   // Dégâts de base d'une attaque de monstre (péril 4 : +1 ; seul : selon la difficulté ; à plusieurs : selon le nombre de joueurs du combat)
   // nbCombat = joueurs vivants du combat ; un coup de zone (i.tous) frappe déjà chacun : pas de bonus de groupe (3.26, l'Écrasement faisait 40 à chacun à deux)
   function attaqueMonstre(e, i, nbCombat) {
-    var d = difficulte(e), n = (i.att + (e.peril >= 3 ? 1 : 0) + (e.peril >= 5 ? 1 : 0)) * (d.base ? d.base.deg : 1) * (1 + D.CLE_PAR_NIVEAU.deg * (e.peril || 0));
+    var d = difficulte(e), n = (i.att + (e.peril >= 3 ? 1 : 0) + (e.peril >= 5 ? 1 : 0)) * (d.base ? d.base.deg : 1) * (1 + D.CLE_PAR_NIVEAU.deg * (e.peril || 0)) * Math.pow(1 + D.DEFI.deg, cycleDefi(e));
     if (nbGroupe(e) <= 1) return n * d.solo.deg;
     if (i.tous) return n;
     return n * (1 + d.groupe.deg * Math.max(0, (nbCombat || 1) - 1));
@@ -293,6 +297,7 @@ var DJ = (function () {
     if (e.peril >= 1 && r === 'normal') pv *= 1.15;
     if (e.peril >= 2 && r !== 'normal') pv *= 1.15;
     if (e.peril >= 4) pv *= 1.1;
+    pv *= Math.pow(1 + D.DEFI.pv, cycleDefi(e));   // Défi de la semaine (5.05) : plus solides à chaque cycle de 3 étages
     pv *= ((difficulte(e).base || {}).pv || 1) * (1 + D.CLE_PAR_NIVEAU.pv * (e.peril || 0));   // 3.30 : Héroïque et Mythique taillés pour un paquet construit pendant la semaine
     var f = facteurPv(e, nbGroupe(e)), base = pv;
     pv = Math.round(base * f);
@@ -330,6 +335,11 @@ var DJ = (function () {
               nbJ: noms.length, salles: {}, depart: null, bossSalle: null, carteV: 1, ennemis: [], seq: 0, joueurs: {}, cles: 0, grandeCle: false,
               poussiere: 0, objets: [], effets: [], annonces: [], vues: {}, fin: null, debut: 0, maintenant: 0, pouvoirs: pouvoirs, combats: {},
               lieux: tirerLieux(graine, options.lieux) };
+    // Défi de la semaine : la graine vient du lundi (le même donjon pour tout le groupe), en Normal, sans clé
+    if (options.defi && /^\d{4}-\d{2}-\d{2}$/.test(options.defi.s || '')) {
+      e.defi = { s: options.defi.s, n: 0, cycle: 0, m: 0 };
+      e.graine = graineDefi('defi:' + options.defi.s); e.difficulte = 'normal'; e.peril = 0; e.lieux = tirerLieux(e.graine);
+    }
     // Une faille des Terres de la Vallée (3.60) : un seul étage, au lieu imposé ; vaincre son boss referme la faille
     if (options.faille && options.faille.etage >= 1 && options.faille.etage <= NB_ETAGES) {
       var F = options.faille;
@@ -348,7 +358,7 @@ var DJ = (function () {
   // Traits des monstres (4.54) : chaque élite en a un ; une rencontre ordinaire d'au moins 2 monstres, parfois (sur l'un d'eux).
   // Leur propre tirage (la graine et l'étage) : le reste de l'étage ne change pas.
   function donnerTraits(e) {
-    var h = hasard(((e.graine | 0) ^ 0x5bd1e995) + e.etage * 7919), T = D.TRAITS, seul = Object.keys(T).filter(t => !T[t].groupe);
+    var h = hasard(((graineEtage(e) | 0) ^ 0x5bd1e995) + e.etage * 7919), T = D.TRAITS, seul = Object.keys(T).filter(t => !T[t].groupe);
     var parSalle = {};
     e.ennemis.forEach(m => { (parSalle[m.salle] = parSalle[m.salle] || []).push(m); });
     Object.keys(parSalle).sort().forEach(s => {
@@ -362,10 +372,13 @@ var DJ = (function () {
   }
   function valTrait(e, m) { var T = m && m.trait && D.TRAITS[m.trait]; return T ? T.n[Math.min(2, Math.max(0, (e.etage || 1) - 1))] : 0; }
   // Le dernier étage : le 3e, ou celui de la faille
-  function dernierEtage(e) { return !!e.faille || e.etage >= NB_ETAGES; }
+  function dernierEtage(e) { return !e.defi && (!!e.faille || e.etage >= NB_ETAGES); }   // le défi de la semaine ne s'arrête jamais
   function etageSuivant(e) {
+    // Défi : après le 3e étage, un nouveau cycle (étage 1 du cycle suivant, d'autres lieux tirés, monstres plus forts)
+    if (e.defi && e.etage >= NB_ETAGES) { e.etage = 0; e.defi.cycle++; e.lieux = tirerLieux(graineEtage(e)); }
     e.etage++;
-    var c = e.faille && e.faille.sanct ? genererSanctuaire(e.graine, e.nbJ, e.etage, lieuDe(e), e.faille.boss) : generer(e.graine, e.pouvoirs, e.nbJ, e.etage, lieuDe(e));
+    if (e.defi) e.defi.n++;
+    var c = e.faille && e.faille.sanct ? genererSanctuaire(e.graine, e.nbJ, e.etage, lieuDe(e), e.faille.boss) : generer(graineEtage(e), e.pouvoirs, e.nbJ, e.etage, lieuDe(e));
     e.salles = c.salles; e.depart = c.depart; e.bossSalle = c.boss; e.carteV++;
     e.ennemis = []; e.cles = 0; e.grandeCle = false; e.objets = []; e.vues = {}; e.combats = {};
     c.ennemis.forEach(m => {
@@ -380,13 +393,13 @@ var DJ = (function () {
       p.salle = e.depart; p.x = d[0]; p.y = d[1]; p.d = null; p.unPas = null;
       p.armure = 0; p.etats = {}; p.main = []; p.glace = []; p.gardees = []; p.marque = null; p.garderTout = false; p.pioche = []; p.defausse = []; p.epuisees = []; p.energie = 0; p.tourCombat = 0;
       p.menus = (p.menus || []).filter(m => m.type === 'butin' || m.type === 'reliqueBoss' || m.type === 'choix');
-      if (e.etage > 1) {
+      if (e.etage > 1 || (e.defi && e.defi.n > 1)) {
         if (p.fantome) { p.fantome = false; p.pv = 1; }
         p.pv += Math.floor((p.pvMax - p.pv) / 2);
       }
     });
     var L = lieuDe(e), R = regleLieu(e);
-    if (e.etage > 1) annonce(e, L.ico + ' Étage ' + e.etage + ' : ' + L.nom + '. Le repos du voyage rend la moitié des PV perdus.');
+    if (e.defi ? e.defi.n > 1 : e.etage > 1) annonce(e, L.ico + ' Étage ' + (e.defi ? e.defi.n : e.etage) + ' : ' + L.nom + '. Le repos du voyage rend la moitié des PV perdus.' + (e.defi && e.etage === 1 ? ' Nouveau cycle : les monstres sont plus forts !' : ''));
     if (R) annonce(e, R.ico + ' ' + L.nom + ' : ' + R.court + '.');
   }
   function compatible(e) {
@@ -1331,6 +1344,7 @@ var DJ = (function () {
     // Le gobelin rend ce qu'il a volé
     Object.keys(m.mem.vol || {}).forEach(n => { var q = e.joueurs[n]; if (q) { q.or += m.mem.vol[n]; journal(c, '🪙 ' + nomCp(q) + ' récupère ' + m.mem.vol[n] + ' or.'); } });
     c.poussiere += M.rang === 'boss' ? 4 + e.etage : M.rang === 'elite' ? 2 : 1;
+    if (e.defi) e.defi.m = (e.defi.m || 0) + 1;
     // Ce qu'il laisse en mourant (le Sporion éclate : Vulnérable). Les durées ne s'ajoutent pas : trois sporions d'un coup ne font pas 3 tours.
     if (M.mort && M.mort.deb) vivantsDe(e, c).forEach(q => { var manque = M.mort.deb.n - (q.etats[M.mort.deb.e] || 0); if (manque > 0) affaiblir(e, c, q, M.mort.deb.e, manque); });
     // Trophée de chasse : pour ceux dont c'est encore le tour
@@ -1851,7 +1865,7 @@ var DJ = (function () {
       } else {
         var S = e.salles[c.salle];
         poser(S, CENTRE[0], CENTRE[1], 'E'); e.carteV++;
-        annonce(e, '🎉 ' + MONSTRES[lieuDe(e).boss].nom + ' est vaincu ! Un escalier 🪜 descend vers l\'étage ' + (e.etage + 1) + '.');
+        annonce(e, '🎉 ' + MONSTRES[lieuDe(e).boss].nom + ' est vaincu ! Un escalier 🪜 descend vers l\'étage ' + ((e.defi ? e.defi.n : e.etage) + 1) + '.');
       }
     } else annonce(e, rang === 'elite' ? '⭐ L\'élite est vaincu !' : '🎉 Victoire ! La pièce est libre.');
   }
@@ -1902,7 +1916,7 @@ var DJ = (function () {
       }
     });
     // Tout le monde KO : fin
-    if (joueurs.length && joueurs.every(p => p.fantome)) { e.phase = 'fin'; e.fin = { gagne: false, t: maintenant, etage: e.etage }; annonce(e, 'Tout le groupe est KO…'); }
+    if (joueurs.length && joueurs.every(p => p.fantome)) { e.phase = 'fin'; e.fin = { gagne: false, t: maintenant, etage: e.defi ? e.defi.n : e.etage }; annonce(e, 'Tout le groupe est KO…'); }
     e.effets = e.effets.filter(f => maintenant - f.t < 600);
     e.annonces = e.annonces.filter(a => maintenant - a.t < 5000);
   }
@@ -1928,7 +1942,7 @@ var DJ = (function () {
     return calculer(p, m || { etats: {} }, f.deg) + (p.dentPrete ? 8 : 0);
   }
 
-  return { encaisse: encaisse, mauxDe: mauxDe, W: W, H: H, GX: GX, GY: GY, PAS: PAS, DX: DX, PORTE: PORTE, MARCHABLE: MARCHABLE, POUVOIRS: POUVOIRS, ESPECES: ESPECES, MONSTRES: MONSTRES,
+  return { encaisse: encaisse, mauxDe: mauxDe, graineDefi: graineDefi, cycleDefi: cycleDefi, W: W, H: H, GX: GX, GY: GY, PAS: PAS, DX: DX, PORTE: PORTE, MARCHABLE: MARCHABLE, POUVOIRS: POUVOIRS, ESPECES: ESPECES, MONSTRES: MONSTRES,
            D: D, NB_ETAGES: NB_ETAGES, nettoyerAvantages: nettoyerAvantages, heroSemaine: heroSemaine, reliquesParDefaut: reliquesParDefaut, paquetDepart: paquetDepart, carte: carte, ameliorable: ameliorable, prixRetrait: prixRetrait, soinFeu: soinFeu,
            pouvoirDe: pouvoirDe, carrefour: carrefour, cout: coutCarte, manquePv: manquePv, hasard: hasard, generer: generer, lieu: lieuDe, regleLieu: regleLieu, tirerLieux: tirerLieux, nouvelle: nouvelle, ajouterJoueur: ajouterJoueur, entree: entree,
            jouerCarte: jouerCarte, relancerDe: relancerDe, finTour: finTour, marquer: marquer, utiliserFiole: utiliserFiole, jeterFiole: jeterFiole, choisir: choisir, demarrerCombat: demarrerCombat,

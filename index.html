@@ -773,6 +773,7 @@
             if (k === 'r:yams') r.choix.push({ cle: k, jeu: 'yams', nom: 'Record Yams', ordre: 0, titre: 'Meilleur score au Yams' });
             else if ((m = k.match(/^r:brilliant-(\d)$/))) r.choix.push({ cle: k, jeu: 'brilliant', nom: 'Record Brilliant ' + m[1], ordre: 1, titre: 'Meilleur score à Brilliant, niveau ' + m[1] });
             else if (k === 'r:donjon') r.choix.push({ cle: k, jeu: 'donjon', nom: 'Donjon', ordre: 2, titre: 'Donjons vaincus' });
+            else if (k === 'r:defi') r.choix.push({ cle: k, jeu: 'donjon', nom: 'Défi du Donjon', ordre: 2, titre: 'Défi de la semaine : étage atteint' });
             else if ((m = k.match(/^p:(.+)$/)) && !(m[1] === 'donjon' && vus['r:donjon']))
               r.choix.push({ cle: k, jeu: m[1], nom: noms[m[1]] || m[1], ordre: 3, poids: poids[k], titre: 'Parties gagnées à ' + (noms[m[1]] || m[1]) });
           });
@@ -780,10 +781,12 @@
           var c = r.choix.find(x => x.cle === this.amis.cle) || r.choix[0];
           if (!c) return r;
           r.cle = c.cle; r.titre = c.titre;
-          var lignes = fiches.filter(f => f.scores && f.scores[c.cle]).map(f => {
+          var lundi = (function () { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+          var lignes = fiches.filter(f => f.scores && f.scores[c.cle] && (c.cle !== 'r:defi' || (f.scores[c.cle].d || {}).s === lundi)).map(f => {
             var s = f.scores[c.cle], d = s.d || {}, detail, valeur;
             if (c.cle.indexOf('p:') === 0) { valeur = d.g || 0; detail = 'sur ' + s.v + ' partie' + (s.v > 1 ? 's' : ''); }
             else if (c.cle === 'r:donjon') { valeur = s.v; detail = 'sur ' + (d.p || 0) + ' · record : étage ' + (d.e || 1); }
+            else if (c.cle === 'r:defi') { valeur = s.v; detail = 'étage ' + s.v + ' · ' + (d.e || 1) + ' essai' + ((d.e || 1) > 1 ? 's' : ''); }
             else { valeur = s.v; detail = d.t ? 'le ' + new Date(d.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; }
             return Object.assign({ id: f.id, pseudo: f.pseudo, moi: f.id === moi, valeur: valeur, n: s.v, detail: detail }, this.avatarFiche(f));
           }).sort((a, b) => b.valeur - a.valeur || a.n - b.n);

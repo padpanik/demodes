@@ -958,6 +958,9 @@ var DJD = (function () {
   // gagner un Mythique à sa clé donne la suivante (+1 à +5). Le PAQUET de la fin d'un donjon (gagné ou perdu) devient le paquet de
   // départ du suivant, avec ses reliques (une seule de boss) et ses PV max gagnés : le « héros de la semaine ». Chaque boss vaincu donne des éclats,
   // qui achètent des bonus de départ ou travaillent le paquet entre deux donjons (améliorer, retirer une carte).
+  // Défi de la semaine (5.05, demandé par l'utilisateur : « un donjon à progression infinie, on voit l'étage maximum atteint », essais illimités) :
+  // le même donjon pour tout le groupe, tiré le lundi ; héros neuf, en Normal ; après le 3e étage, un nouveau cycle de 3 lieux, monstres renforcés à chaque cycle
+  var DEFI = { pv: 0.6, deg: 0.4 };
   var SEMAINE = {
     reliquesMax: 4,            // reliques qu'on garde d'un donjon à l'autre (on choisit lesquelles à la fin)
     bossMax: 1,                // dont une seule relique de boss
@@ -985,6 +988,6 @@ var DJD = (function () {
 
   return { ETATS: ETATS, CLASSES: CLASSES, CARTES: CARTES, FIOLES: FIOLES, RELIQUES: RELIQUES, MONSTRES: MONSTRES,
            ETAGES: ETAGES, LIEUX: LIEUX, REGLES_LIEU: REGLES_LIEU, PERILS: PERILS, TRAITS: TRAITS, TRAITS_CHANCE: TRAITS_CHANCE, CACHE: CACHE, TRAIT_PV: TRAIT_PV, DIFFICULTES: DIFFICULTES, ORDRE_DIFFICULTES: ORDRE_DIFFICULTES, POISON_GROUPE: POISON_GROUPE, SOIN_GROUPE: SOIN_GROUPE, SEMAINE: SEMAINE, CLE_PAR_NIVEAU: CLE_PAR_NIVEAU, EVENEMENTS: EVENEMENTS, RISQUES: RISQUES, PRIX: PRIX,
-           LEGENDAIRES: LEGENDAIRES, SANCTUAIRE: SANCTUAIRE, BOSS_SANCTUAIRE: BOSS_SANCTUAIRE, ESPECES: ESPECES, SOUVENIRS: SOUVENIRS, FAMILLES: FAMILLES };
+           LEGENDAIRES: LEGENDAIRES, SANCTUAIRE: SANCTUAIRE, BOSS_SANCTUAIRE: BOSS_SANCTUAIRE, ESPECES: ESPECES, SOUVENIRS: SOUVENIRS, FAMILLES: FAMILLES, DEFI: DEFI };
 })();
 if (typeof module !== 'undefined') module.exports = DJD;

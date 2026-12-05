@@ -121,6 +121,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - **Lettres croisées** (`notes/lettres.md`), **7 piliers** (`notes/piliers.md`), **Expédition** (`notes/expedition.md`).
 - **Donjon des compagnons** (`notes/donjon.md`) : donjon à cartes en solo, lieux à règle propre. **Après toute retouche de chiffres :
   `node donjon/donjon-simulation.js 200 0`.** Essai d'une carte : `depart=<id>` (au paquet de départ), `sans=<id>` (référence sans elle). Idées en attente : `claude/carnet-desdale.md` (projet claude.ai).
+  **Défi de la semaine** (5.05) : `donjon/?defi`, même graine pour le groupe (lundi), sans fin par cycles de 3 étages (`DJD.DEFI`), record `donjon-defi-record`, classement par le score `r:defi` du registre.
   **Familles de cartes** (5.04) : 3 par classe (`DJD.FAMILLES`, champ `fam`), écrites sur la carte touchée ; mesurer une famille par `depart=` (6 cartes d'une famille contre un mélange).
 - **Mon compagnon** (`notes/compagnon.md`) : maison en isométrique au trait du Donjon (pièces en donnée, positions en cases, caméra par viewBox, kit `CPM`),
   boutique de Pipa. Choix de l'utilisateur : `claude/maison-compagnon.md` (projet claude.ai).
@@ -130,7 +131,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - **Calendrier de l'Avent** (`compagnon/compagnon-avent.js`, `notes/compagnon.md`) : article de la boutique de Noël, fenêtre à lui ; cartes de fête du Donjon (`fete`) hors de `LEGENDAIRES`.
 - **Compagnon obligatoire** pour entrer dans la Vallée ou au Donjon : `exigerCompagnon()` (`commun.js`) envoie vers l'adoption (`compagnon/?puis=`), qui propose d'y repartir.
 
-**Choix pris par Claude, encore à confirmer avec l'utilisateur** : cartes et chiffres des familles de cartes du Donjon (5.04) ; Dominos 4.96 (points de couleur par défaut, mots Capicúa et Chucha) ; calendrier de l'Avent (4.94 : 15 ⭐, contenu des poches, carte Étoile de Noël) ; Tripot des gobelins (4.86 : un 1 = moitié des dégâts, relance à 2 PV, 4e lieu de l'étage 2) ; réglages, dispositions et pénalités du Mahjong (4.75) ; prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
+**Choix pris par Claude, encore à confirmer avec l'utilisateur** : cartes et chiffres des familles de cartes du Donjon (5.04) ; défi de la semaine (5.05 : ×1,6 PV et ×1,4 dégâts par cycle, héros neuf en Normal sans rien emporter) ; Dominos 4.96 (points de couleur par défaut, mots Capicúa et Chucha) ; calendrier de l'Avent (4.94 : 15 ⭐, contenu des poches, carte Étoile de Noël) ; Tripot des gobelins (4.86 : un 1 = moitié des dégâts, relance à 2 PV, 4e lieu de l'étage 2) ; réglages, dispositions et pénalités du Mahjong (4.75) ; prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
 toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 30 novembre 2026 : Braises des Forges 1 / 3, chiffres des failles du jour, choix maison d'Harmonie.)
 
 ## Jeux envisagés et idées en attente (liste tenue à la demande de l'utilisateur ; retirer la ligne quand c'est fait)
