@@ -900,6 +900,16 @@ var SalonGlobal = (function () {
       '<div style="margin-top:6px"><button class="sg-btn" data-reseau>' + (f ? 'Revenir au serveur de Désdale' : 'Utiliser le serveur public') + '</button></div>' +
       '<div style="margin-top:4px">En cas de souci de connexion. La page se recharge.</div></div>';
   }
+  // 5.00 : Boutons du téléphone toujours visibles (pour quitter facilement ; personnes âgées). Réglage de CE téléphone.
+  function vueEcran() {
+    var on = false; try { on = JSON.parse(localStorage.getItem('desdale-barres')) === true; } catch (e) {}
+    return '<div style="margin-top:14px;padding-top:10px;border-top:1px solid #edf1f4">' +
+      '<div style="font-weight:700;font-size:13px;color:#5b6b78;margin-bottom:6px">Écran</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:#1d2b36"><input type="checkbox" data-barres id="sg-barres" style="width:22px;height:22px;flex:none"' + (on ? ' checked' : '') + '>' +
+      '<span onclick="document.getElementById(\'sg-barres\').click()">📱 Boutons du téléphone toujours visibles</span></div>' +
+      '<div style="font-size:12px;color:#8a97a1;margin-top:5px;line-height:1.4">Les boutons du téléphone restent affichés en bas de l\'écran : on quitte Désdale avec celui du milieu. ' +
+      'Pour l\'appli installée, le changement se fait à sa prochaine mise à jour ; pour l\'avoir tout de suite, supprime l\'appli de l\'écran d\'accueil puis réinstalle-la depuis Chrome.</div></div>';
+  }
   function vueProfil(corps) {
     var p = profil();
     corps.innerHTML = '<div class="sg-profil">' +
@@ -911,8 +921,15 @@ var SalonGlobal = (function () {
       '<div style="margin-top:10px;display:flex;gap:8px"><button class="sg-btn" data-photo>📷 Ma photo</button>' + (p.image ? '<button class="sg-btn" data-oter>Retirer la photo</button>' : '') + '</div>' +
       '<input type="file" accept="image/*" style="display:none">' +
       '<div style="font-size:12px;color:#8a97a1;margin-top:10px">Ta photo est réduite et partagée seulement avec les joueurs connectés au salon global.</div>' +
-      vueReseau() + '</div>';
+      vueEcran() + vueReseau() + '</div>';
     corps.querySelector('[data-invisible]').onclick = basculerInvisible;
+    var cBarres = corps.querySelector('[data-barres]');
+    cBarres.onchange = () => {
+      try { localStorage.setItem('desdale-barres', JSON.stringify(cBarres.checked)); } catch (e) {}
+      var l = document.querySelector('link[rel=manifest]');
+      if (l && /(^|\/)index\.html$|\/$/.test(location.pathname)) l.href = cBarres.checked ? 'manifest-barres.webmanifest' : 'manifest.webmanifest';
+      if (cBarres.checked) { var f = document.exitFullscreen || document.webkitExitFullscreen; if (f && (document.fullscreenElement || document.webkitFullscreenElement)) try { f.call(document); } catch (e) {} }
+    };
     var bReseau = corps.querySelector('[data-reseau]');
     if (bReseau) bReseau.onclick = () => { Reseau.forcerPublic(!Reseau.forcePublic()); location.reload(); };
     var champ = corps.querySelector('input[type=text]');

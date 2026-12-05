@@ -2417,7 +2417,7 @@
         // Le donjon couvre l'écran (CSS) ; en plus, on demande au navigateur de cacher ses barres (Android ; pas sur iPhone)
         pleinEcranNavigateur: function() {
           var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
-          if (!f || !this.barresCachees || document.fullscreenElement || document.webkitFullscreenElement || appliPleinEcran()) return;   // appli installée : déjà sans barres
+          if (!f || !this.barresCachees || barresVisibles() || document.fullscreenElement || document.webkitFullscreenElement || appliPleinEcran()) return;   // appli installée : déjà sans barres
           try { var p = f.call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => { this._fsDemande = false; }); } catch (e) { this._fsDemande = false; }   // refusé : on réessaiera au toucher suivant
         },
         sortirPleinEcranNavigateur: function() {

@@ -1385,7 +1385,7 @@
         // ---------- Barres du téléphone cachées à la table ----------
         pleinEcran: function() {
           var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
-          if (!f || document.fullscreenElement || document.webkitFullscreenElement || appliPleinEcran()) return;   // appli installée : déjà sans barres
+          if (!f || barresVisibles() || document.fullscreenElement || document.webkitFullscreenElement || appliPleinEcran()) return;   // appli installée : déjà sans barres ; barres voulues (profil)
           try { var p = f.call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => { this._fsDemande = false; }); } catch (x) { this._fsDemande = false; }   // refusé : nouvel essai au toucher suivant
         },
         sortirPleinEcran: function() {

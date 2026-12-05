@@ -5,7 +5,7 @@
 //   version mise en ligne est donc visible dès le prochain lancement.
 // Pensez à changer VERSION à chaque mise en ligne (même numéro que dans commun.js et brilliant/index.html).
 
-const VERSION = '4.99';
+const VERSION = '5.00';
 const CACHE = 'desdale-' + VERSION;
 // Au-delà de ce délai sans réponse du réseau, on sert la copie gardée (réseau faible)
 const DELAI_RESEAU = 3000;
@@ -92,7 +92,7 @@ const FICHIERS = [
   './icon-maskable-512.png',
   './apple-touch-icon.png',
   './favicon.png',
-  './manifest-cf.webmanifest', './icon-cf-192.png', './icon-cf-512.png', './icon-cf-maskable-512.png', './apple-touch-icon-cf.png', './favicon-cf.png',
+  './manifest-cf.webmanifest', './manifest-barres.webmanifest', './icon-cf-192.png', './icon-cf-512.png', './icon-cf-maskable-512.png', './apple-touch-icon-cf.png', './favicon-cf.png',
   'https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js',
   'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
 ];

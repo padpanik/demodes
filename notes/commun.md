@@ -225,7 +225,9 @@ geste retour, déblocage audio, service worker) sont retirées, ainsi que son é
 Il gagne au passage le registre (fiche republiée après une partie), la sauvegarde en ligne et les futures nouveautés communes.
 Testé : solo, reprise après rechargement, salon à deux et reconnexion d'un joueur rechargé.
 
-- **Bouton Quitter de l'accueil (4.98, demandé par l'utilisateur)** : rond rouge tout à droite de l'en-tête, `quitterAppli()` (`index.html`) appelle `window.close()`
-  (permis quand l'accueil est la seule page de l'historique, ce que garantit le geste retour) ; si la page est encore là 0,4 s après, une grande fenêtre illustrée (4.99, pour les personnes âgées) montre le geste : glisser du bas de l'écran vers le haut,
-  puis le bouton du milieu. Chrome Android refuse `window.close()` dès que l'historique a plus d'une entrée : le retour d'un jeu laisse l'entrée de garde
-  en avant de l'accueil (`partir` : `history.back()` puis `location.replace`), on ne peut pas l'effacer. Piste proposée : manifeste en `standalone` (barres du téléphone visibles).
+- **Boutons du téléphone toujours visibles (5.00, demandé par l'utilisateur pour les personnes âgées ; remplace le bouton Quitter des 4.98-4.99,
+  retiré : Chrome Android refuse `window.close()` dès que l'historique a plus d'une entrée)** : case du profil (salon global, Moi › Écran, `vueEcran`),
+  clé `desdale-barres` (par téléphone, défaut : non = plein écran comme avant). L'accueil donne alors `manifest-barres.webmanifest`
+  (copie de `manifest-cf` en `standalone`, même `id`) par un script en tête d'`index.html` ; l'appli installée change à la mise à jour de sa WebAPK,
+  ou tout de suite si on la réinstalle. `barresVisibles()` (`commun.js`) bloque toute demande de plein écran : `PleinEcran.entrer`, Donjon, Poker
+  (sauf le paysage du Poker, demandé exprès), bouton « Cacher les barres » de la Vallée masqué. À revoir avec le futur mode simple.

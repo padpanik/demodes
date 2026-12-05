@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.99';
+const VERSION = '5.00';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.00', 'Profil', 'Nouvelle option « Boutons du téléphone toujours visibles » (Moi › Écran) ; le bouton Quitter est retiré.'],
   ['4.99', 'Accueil', 'Quitter : si le téléphone refuse, une aide illustrée montre le geste pour sortir.'],
   ['4.98', 'Accueil', 'Bouton Quitter en haut à droite.'],
   ['4.97', 'Tarot', 'Pause « Prêt » aussi sur le dernier pli avant le score ; chien montré en grand.'],
@@ -1034,6 +1035,9 @@ function adresseRetour() { return depuisVallee() ? 'vallee/' : 'index.html?choix
 // PleinEcran.suivre(actif) : actif() dit si on le veut maintenant. PleinEcran.entrer() / sortir() pour un bouton.
 // 4.42 : l'appli installée s'ouvre en plein écran (manifeste en « fullscreen ») : le téléphone cache lui-même ses barres,
 // sans le message du navigateur. On ne demande alors plus jamais le plein écran du navigateur, qui afficherait ce message.
+// 5.00 : réglage du profil « Boutons du téléphone toujours visibles » (desdale-barres) : l'appli installée reçoit alors un manifeste
+// sans plein écran (manifest-barres.webmanifest, posé par l'accueil), et aucune page ne redemande le plein écran du navigateur
+function barresVisibles() { return lireStockage('desdale-barres') === true; }
 function appliPleinEcran() {
   try { return window.matchMedia('(display-mode: fullscreen)').matches && !(document.fullscreenElement || document.webkitFullscreenElement); } catch (e) { return false; }
 }
@@ -1041,7 +1045,7 @@ var PleinEcran = (function () {
   var demande = false, hFs = 0, actif = function () { return false; };
   function dedans() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
   function entrer() {
-    if (typeof document === 'undefined' || dedans() || appliPleinEcran()) return;
+    if (typeof document === 'undefined' || dedans() || appliPleinEcran() || barresVisibles()) return;
     var el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
     if (!f) return;
     demande = true;

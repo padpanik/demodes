@@ -86,6 +86,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
   Sur l'accueil, le retour ferme l'appli : **ne pas ajouter de `pushState` sur l'accueil**, les départs se font en `location.replace`.
 - **Plein écran** : l'appli installée s'ouvre en `display: fullscreen` (manifestes) ; si `appliPleinEcran()` (`commun.js`), ne jamais appeler `requestFullscreen`
   (son message reviendrait) ni montrer d'option « barres du téléphone ». Dans Chrome, `PleinEcran` (`commun.js`) garde l'ancien fonctionnement.
+  Profil « Boutons du téléphone toujours visibles » (`barresVisibles()`, 5.00) : manifeste `standalone` donné par l'accueil, aucune demande de plein écran.
 - Onglet Jouer dans Chrome (barres affichées, pas de plein écran hors Vallée, Donjon, Poker) : plateau à la taille de son contenu, hauteur dispo mesurée en `100svh`.
 - Toutes les pages Vue : `<div id="app" v-cloak>`. Penser **générique et commun** quand c'est possible (principe de l'utilisateur).
 
