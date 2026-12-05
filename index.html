@@ -7,8 +7,12 @@
   <!-- Page privée entre amis : on demande aux moteurs de recherche de ne pas la référencer -->
   <meta name="robots" content="noindex, nofollow, noarchive">
   <link rel="manifest" href="manifest.webmanifest">
-  <!-- 5.00 : « Boutons du téléphone toujours visibles » (profil) : ce téléphone reçoit le manifeste sans plein écran -->
-  <script>try { if (JSON.parse(localStorage.getItem('desdale-barres')) === true) document.querySelector('link[rel=manifest]').href = 'manifest-barres.webmanifest'; } catch (e) {}</script>
+  <!-- 5.00 : « Boutons du téléphone toujours visibles » (profil) : ce téléphone reçoit le manifeste sans plein écran.
+       5.02 : c'est une appli à part (id « ./?barres », ouverte sur index.html?barres) : Chrome ne la confond plus avec l'appli en plein écran. -->
+  <script>try {
+    if (/[?&]barres\b/.test(location.search)) localStorage.setItem('desdale-barres', 'true');
+    if (JSON.parse(localStorage.getItem('desdale-barres')) === true) document.querySelector('link[rel=manifest]').href = 'manifest-barres.webmanifest';
+  } catch (e) {}</script>
   <meta name="theme-color" content="#f3f5f7">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">

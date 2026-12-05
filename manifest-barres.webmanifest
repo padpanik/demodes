@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "./?barres",
   "name": "Désdale",
   "short_name": "Désdale",
   "description": "Jeux et aventures à partager entre amis, chacun sur son téléphone.",
   "lang": "fr",
-  "start_url": "./index.html",
+  "start_url": "./index.html?barres",
   "scope": "./",
   "display": "standalone",
   "display_override": [

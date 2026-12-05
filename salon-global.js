@@ -908,9 +908,8 @@ var SalonGlobal = (function () {
       '<div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:#1d2b36"><input type="checkbox" data-barres id="sg-barres" style="width:22px;height:22px;flex:none"' + (on ? ' checked' : '') + '>' +
       '<span onclick="document.getElementById(\'sg-barres\').click()">📱 Boutons du téléphone toujours visibles</span></div>' +
       '<div style="font-size:12px;color:#8a97a1;margin-top:5px;line-height:1.4">Les boutons du téléphone restent affichés en bas de l\'écran : on quitte Désdale avec celui du milieu. ' +
-      'Pour l\'appli installée, le changement se fait à sa prochaine mise à jour. Pour l\'avoir tout de suite : <b>désinstalle</b> l\'appli ' +
-      '(Réglages du téléphone › Applications › Désdale › Désinstaller ; « Supprimer » de l\'écran d\'accueil ne suffit pas toujours), ' +
-      'puis ouvre l\'accueil de Désdale dans Chrome et choisis « Installer l\'application » dans le menu ⋮.</div>' +
+      'C\'est une appli à part : une fois la case cochée, ouvre l\'accueil de Désdale <b>dans Chrome</b> et choisis « Installer l\'application » dans le menu ⋮. ' +
+      'Une seconde icône Désdale apparaît : c\'est elle qu\'il faut utiliser (tu peux ensuite désinstaller l\'ancienne).</div>' +
       '<div style="font-size:12px;margin-top:6px;padding:6px 9px;border-radius:9px;background:#f3f5f7;color:#3b4b57">En ce moment : <b>' + modeEcran() + '</b></div></div>';
   }
   // 5.01 : ce que fait vraiment ce téléphone (pour vérifier que le réglage a été pris par l'appli installée)

@@ -233,4 +233,6 @@ Testé : solo, reprise après rechargement, salon à deux et reconnexion d'un jo
   (sauf le paysage du Poker, demandé exprès), bouton « Cacher les barres » de la Vallée masqué. À revoir avec le futur mode simple.
   5.01 : premier essai de l'utilisateur raté (toujours plein écran après « suppression » et réinstallation ; Samsung à trois boutons). Cause probable :
   « Supprimer » de l'écran d'accueil n'enlève que l'icône, la WebAPK reste. Le texte dit de **désinstaller** (Réglages › Applications) puis « Installer l'application »
-  depuis l'accueil dans Chrome ; ligne « En ce moment » (`modeEcran()`, `display-mode`) pour vérifier. Si ça échoue encore : piste d'un second manifeste à `id` distinct.
+  depuis l'accueil dans Chrome ; ligne « En ce moment » (`modeEcran()`, `display-mode`) pour vérifier. Échec encore (« En ce moment » : plein écran).
+  **5.02 : appli à part** : `manifest-barres` a son propre `id` (`./?barres`) et `start_url` `index.html?barres` (qui pose `desdale-barres`) ;
+  on l'installe depuis l'accueil dans Chrome, une seconde icône apparaît, l'ancienne peut être désinstallée. Résultat sur téléphone : à confirmer.
