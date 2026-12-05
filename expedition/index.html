@@ -531,8 +531,8 @@
           if (r.repondu !== null) return;
           r.repondu = i; e.questions++;
           var stats = this.stats;
-          if (i === r.question.bonne) { e.sac += r.gain; e.bonnes++; stats.bonnes++; this.son('toc'); this.vibre(30); }
-          else { e.coeurs--; this.son('choc'); this.vibre([60, 60, 60]); }
+          if (i === r.question.bonne) { e.sac += r.gain; e.bonnes++; stats.bonnes++; this.son('gain'); this.vibre(30); }
+          else { e.coeurs--; this.son('erreur'); this.vibre([60, 60, 60]); }
           ecrireStockage('expedition-stats', stats);
           this.sauver();
         },

@@ -478,7 +478,7 @@
           this.sauvegarder();
         },
         reagir: function(a, p) {
-          if (p.partieId === a.partieId && p.coups.length > a.coups.length) { this.son('toc'); this.vibre(15); }
+          if (p.partieId === a.partieId && p.coups.length > a.coups.length) { this.son('tuile'); this.vibre(15); }
           if (p.phase === 'jeu' && p.tour === this.monNumero && (a.tour !== p.tour || a.partieId !== p.partieId) && p.joueurs[2 - p.tour] !== ORDI) this.vibre([30, 40, 30]);
           if (p.phase === 'fin' && a.phase !== 'fin') {
             if (this.monNumero && !this.boss) Etoiles.finDePartie('Quatre en ligne', p.resultat.gagnant === this.monNumero, !this.solo, p.partieId, this.solo ? { niveau: p.niveau } : {});

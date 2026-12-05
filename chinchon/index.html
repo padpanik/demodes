@@ -657,6 +657,7 @@
           if (mienneA && ea.manche === e.manche && mienne.length > mienneA.length) this.nouvelle = mienne.filter(c => mienneA.indexOf(c) === -1)[0] || null;
           else if (!mienneA || mienne.length <= mienneA.length) this.nouvelle = null;
           if (ea && ea.manche === e.manche && ea.nbDefausse !== e.nbDefausse) { this.son('carte'); this.vibre(15); }
+          if (ea && ea.manche !== e.manche) this.son('melange');   // une nouvelle manche (5.09)
           if (e.phase === 'jeu' && e.joueurs[e.tour] === moi && (!ea || ea.tour !== e.tour || ea.manche !== e.manche)) this.vibre([30, 40, 30]);
           if (e.phase !== 'jeu' && (!ea || ea.phase === 'jeu') && e.resultat && e.resultat.fermeur === moi) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100]); }
           // Fin de partie : les étoiles du compagnon (une seule fois par partie)

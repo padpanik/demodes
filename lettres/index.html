@@ -807,7 +807,7 @@
           this.apresPose();
         },
         apresPose: function() {
-          this.son('toc');
+          this.son('tuile');
           this.choisi = -1;
         },
         reprendre: function() { this.poses = []; this.choisi = -1; },
@@ -1039,7 +1039,7 @@
           // Mot refusé au vote : mes lettres reviennent à leur place, prêtes à être corrigées
           if (memePartie && ea.phase === 'verif' && ea.verif && ea.verif.j === moi && e.phase === 'jeu' && e.nbCoups === ea.nbCoups) {
             this.poses = copie(ea.verif.poses).map(x => x.l ? x : { i: x.i, c: x.c });
-            this.vibre([60, 40, 60]);
+            this.son('erreur'); this.vibre([60, 40, 60]);
           }
           if (e.phase === 'verif' && (!ea || ea.phase !== 'verif') && e.verif.j !== moi && e.joueurs.indexOf(moi) !== -1) this.vibre([30, 40, 30]);
           // Vote tranché : je retiens le résultat dans mon lexique (si l'option est cochée)

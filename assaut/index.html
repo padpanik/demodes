@@ -1207,11 +1207,11 @@
           this.$nextTick(() => {
             t(() => { s.etape = 'face'; t(() => {
               s.etape = 'choc';
-              this.son('toc'); this.vibre(30);
+              this.son('lame'); this.vibre(30);
               t(() => {
                 s.etape = 'issue';
                 if (s.gagneMoi) { this.son('zone', true); this.vibre(40); }
-                else { this.son('toc'); this.vibre(s.gagneMoi === false ? [80, 40, 80] : 50); }
+                else { this.son(s.gagneMoi === false ? 'coup' : 'choc'); this.vibre(s.gagneMoi === false ? [80, 40, 80] : 50); }
                 // On laisse le résultat affiché jusqu'au bouton « Continuer » (le temps de mémoriser)
               }, 700);
             }, 650); }, 40);

@@ -1705,7 +1705,7 @@
           }
           if (data.fin && !this.finPartie) {
             this.recompenserFin(data.fin);
-            if (this.sonActif) Sons.jouer('victoire');
+            if (this.sonActif && (data.fin.solo || !this.scores || this.scores[this.monPseudoAffiche] === undefined || (data.fin.gagnants || []).indexOf(this.monPseudoAffiche) !== -1)) Sons.jouer('victoire');   // perdu : l'air de la défaite (Etoiles)
             this.vibre([100, 60, 100, 60, 250]);
             this.finPartie = data.fin;
             this.finMasquee = false;

@@ -1941,6 +1941,7 @@
         acheter: function(a) {
           if (Etoiles.solde() < a.prix) return;
           Etoiles.ajouter(-a.prix, 'Achat : ' + a.nom, true);
+          if (typeof Sons !== 'undefined' && lireStockage('brillant-son') !== false) try { Sons.jouer('or'); } catch (e) {}   // le tintement des pièces (5.09)
           this.$set(this.animal.possede, a.id, (this.animal.possede[a.id] || 0) + 1);
           if (a.avent) { this.etoiles = Etoiles.solde(); this.majJournal(); this.sauver(); this.ouvrirAvent(); return; }
           if (!a.conso) this.porter(a, true);

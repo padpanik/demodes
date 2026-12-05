@@ -1253,7 +1253,8 @@
             var ctx = Sons.obtenir();
             if (!ctx || ctx.state !== 'running') return;
             var t0 = ctx.currentTime + 0.01, g = ctx.createGain(); g.connect(ctx.destination);
-            if ((nom === 'jetons' || nom === 'carte') && Sons.fichier(ctx, nom, t0, 1)) return;   // 5.06 : vrais sons enregistrés
+            if ((nom === 'jetons' || nom === 'carte' || nom === 'melange') && Sons.fichier(ctx, nom, t0, 1)) return;   // 5.06 : vrais sons enregistrés
+            if (nom === 'melange') nom = 'carte';
             if (nom === 'jetons' || nom === 'carte') {
               var n = nom === 'jetons' ? 3 : 1;
               for (var i = 0; i < n; i++) {
@@ -1679,7 +1680,7 @@
             m.tableau.forEach(c => { if (ma.tableau.indexOf(c) === -1) nouv[c] = true; });
             if (Object.keys(nouv).length) { this.nouvellesCartes = nouv; this.son('carte'); setTimeout(() => { this.nouvellesCartes = {}; }, 700); }
             if (PK.pot(e) > PK.pot(ea)) this.son('jetons');
-          } else if (!ma || ma.n !== m.n) { this.son('carte'); }
+          } else if (!ma || ma.n !== m.n) { this.son('melange'); }   // une nouvelle main : on mélange (5.09)
           if (m.fini && (!ma || !ma.fini || ma.n !== m.n) && m.resultat && !m.annulee && this.bilanActif) this.bilan = this.faireBilan(e);
           else if (this.bilan && m.fini && m.resultat && this.bilan.n === m.n) this.bilan = this.faireBilan(e);   // quelqu'un vient de montrer ses cartes
           if (m.fini && (!ma || !ma.fini || ma.n !== m.n) && m.resultat && m.resultat.gains[this.moiJ] > 0) { this.vibre([60, 50, 60]); setTimeout(() => this.son('gagne'), 250); }

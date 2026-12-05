@@ -579,7 +579,7 @@
           if (p.phase === 'devine' && a.phase !== 'devine' && monEq === p.tour && p.chefs[monEq] !== this.moi) { this.vibre([40, 40, 40]); this.son('zone', true); }
           // Révélations : bon son pour un agent de son équipe
           if (p.partieId === a.partieId) p.revelees.forEach((c, i) => {
-            if (c && !a.revelees[i]) { if (c === monEq) this.son('zone', false); else this.son('toc'); this.ajouterLog(p.journal[p.journal.length - 1] || ''); }
+            if (c && !a.revelees[i]) { if (c === monEq) this.son('zone', false); else this.son('carte'); this.ajouterLog(p.journal[p.journal.length - 1] || ''); }
           });
           if (p.phase === 'fin' && a.phase !== 'fin') {
             if (monEq) Etoiles.finDePartie('Agents secrets', p.gagnant === monEq, true, p.partieId);

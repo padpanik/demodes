@@ -58,6 +58,8 @@ const Etoiles = {
     Object.keys(vus).filter(k => t - vus[k] < 7 * 86400000).forEach(k => { garder[k] = vus[k]; });
     ecrireStockage('compagnon-parties', garder);
     this.evenement(jeu, gagne, aPlusieurs, info);
+    // Une partie perdue : le petit air qui descend (5.09), pour tous les jeux d'un coup (une page qui joue le sien pose `Etoiles.defaiteMuette`)
+    if (!gagne && !this.defaiteMuette && typeof Sons !== 'undefined' && lireStockage('brillant-son') !== false) setTimeout(() => { try { Sons.jouer('defaite'); } catch (e) {} }, 300);
     var b = this.BAREME, n = aPlusieurs ? (gagne ? b.victoirePlusieurs : b.partiePlusieurs) : (gagne ? b.victoireSeul : 0);
     this.recompenseJeu(n, (gagne ? 'Victoire' : 'Partie') + ' · ' + jeu + (aPlusieurs ? ' entre amis' : ''));
   },

@@ -961,6 +961,7 @@
         reagir: function(a, p) {
           var ea = a && a.e, e = p.e, moi = this.moiJ;
           if (!e) return;
+          if (ea && ea.donne !== e.donne) this.son('melange');   // une nouvelle donne (5.09)
           if (!ea || ea.donne !== e.donne || ea.phase !== e.phase) { this.selection = null; if (e.phase !== 'ecart') this.ecartSel = []; this.poigneeNiv = -1; }
           // Une carte posée sur le tapis
           var nA = ea && ea.donne === e.donne ? ea.plis.length * e.n + ea.pli.length : 0, nB = e.plis.length * e.n + e.pli.length;

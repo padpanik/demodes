@@ -1402,7 +1402,7 @@
         },
         actionDuel: function(a) {
           this.selDuel = null;
-          this.son('toc'); this.vibre(15);
+          this.son('carte'); this.vibre(15);
           if (this.solo) {
             var err = SD.jouer(etatSolo, this.moiSolo(), a);
             if (err) { this.vibre(60); return alert(err); }
@@ -1461,7 +1461,7 @@
           this.selection = -1;
           this.voletOuvert = false;   // choix fait : on regarde la table pendant que les autres choisissent
           var action = { i: i, type: type };
-          this.son('toc'); this.vibre(15);
+          this.son('carte'); this.vibre(15);
           if (this.solo) {
             var err = SJ.choisir(etatSolo, etatSolo.joueurs[0], action);
             if (err) { this.vibre(60); return alert(err); }
@@ -1601,13 +1601,13 @@
             if (ea && e.journal.length && (ea.journal.length !== e.journal.length || ea.journal[ea.journal.length - 1] !== e.journal[e.journal.length - 1])) {
               this.son('toc');
               if (e.phase !== 'fin' && SD.qui(e) === moi) this.vibre([30, 40, 30]);
-              if (ea.age !== e.age) setTimeout(() => this.son('choc', 0.8), 250);
+              if (ea.age !== e.age) setTimeout(() => this.son('melange'), 250);
             }
           }
           // Nouveau tour : les cartes ont été révélées
           else if (ea && (ea.tour !== e.tour || ea.age !== e.age || ea.phase !== e.phase)) {
             this.son('toc'); this.vibre([30, 40, 30]);
-            if (ea.age !== e.age || e.phase === 'fin') setTimeout(() => this.son('choc', 0.8), 250);
+            if (ea.age !== e.age) setTimeout(() => this.son('melange'), 250);
           }
           // Fin de partie : les étoiles du compagnon (une seule fois par partie)
           if (e.phase === 'fin' && (!ea || ea.phase !== 'fin') && e.joueurs.indexOf(moi) !== -1) {

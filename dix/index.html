@@ -795,8 +795,9 @@
           if (juge) { if (x.derniere.ok) this.son('zone'); else this.vibre(80); }
           if (this.role && x.phase === 'theme' && x.tour !== a.tour && this.monEquipeSalon === x.tour) this.vibre([30, 40, 30]);
           if (x.phase === 'fin' && a.phase !== 'fin') {
-            this.son('victoire'); this.vibre([60, 60, 120]);
             var mon = this.role ? this.monEquipeSalon : x.equipes.findIndex(q => q.moi);
+            if (mon < 0 || mon === x.gagnant) this.son('victoire');   // perdu : l'air de la défaite (Etoiles)
+            this.vibre([60, 60, 120]);
             if (mon >= 0) { try { Etoiles.finDePartie(NOM_JEU, mon === x.gagnant, true, x.id); } catch (err) {} }
           }
         },

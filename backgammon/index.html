@@ -678,7 +678,7 @@
               if (this.sonActif) Sons.jouer('zone', ev.c === this.maC);
               this.vibre(ev.c === this.maC ? 40 : [80, 40, 80]);
               this.ajouterLog(qui + ' prend un pion !');
-            } else if (this.sonActif) Sons.jouer('toc');
+            } else if (this.sonActif) Sons.jouer('tuile');   // un pion qui avance
           } else if (ev.type === 'valider') {
             if (ev.c !== this.maC) this.vibre([30, 40, 30]);
           } else if (ev.type === 'double') {
@@ -689,7 +689,7 @@
           } else if (ev.type === 'fin') {
             var f = this.etat.fin;
             if (couleurDe(this.etat, this.moi)) Etoiles.finDePartie('Backgammon', f.gagnant === this.moi, true, this.etat.partieId);
-            if (this.sonActif) Sons.jouer('victoire');
+            if (this.sonActif && (!couleurDe(this.etat, this.moi) || f.gagnant === this.moi)) Sons.jouer('victoire');   // perdu : l'air de la défaite (Etoiles)
             this.vibre([100, 60, 100, 60, 250]);
             this.finMasquee = false;
             this.ajouterLog(f.gagnant + ' gagne ' + f.points + ' point' + (f.points > 1 ? 's' : '') + ' (' + this.texteFin + ').', true);

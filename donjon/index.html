@@ -1739,6 +1739,9 @@
         '<span class="cc-rar" v-if="GEMMES[k.rar]" :title="RAR_CARTES[k.rar]" v-html="GEMMES[k.rar]"></span></div>'
     });
 
+    // Le son d'une fenêtre de l'aventure qui s'ouvre (5.09)
+    Etoiles.defaiteMuette = true;   // le Donjon joue lui-même son son de défaite
+    const SONS_MENU = { butin: 'coffre', marchand: 'or', feu: 'page', evenement: 'page', carrefour: 'page', choix: 'gain' };
     new Vue({
       el: '#app',
       data: {
@@ -2642,6 +2645,14 @@
           if (moi && avant && moi.fantome && !avant.fantome) { this.son('ko'); this.vibre([220, 90, 420]); }
           else if (coup) { this.son('coup'); this.vibre(coup >= 15 ? [150, 50, 150, 50, 220] : coup >= 6 ? [110, 45, 110] : [80]); }
           else if (pare) this.vibre(30);
+          // Les sons de l'aventure (5.09) : nouvel étage, coffre, marchand, feu, carte à choisir, or, paquet remélangé
+          if (a && a.id === p.id && moi && avant && !moi.fantome) {
+            var mN = moi.menus && moi.menus[0], mA = avant.menus && avant.menus[0], nb = x => Array.isArray(x) ? x.length : (x | 0);
+            if (p.etage !== a.etage || (p.defi && a.defi && p.defi.n !== a.defi.n)) this.son('porte');
+            else if (mN && (!mA || mN.type !== mA.type) && SONS_MENU[mN.type]) this.son(SONS_MENU[mN.type]);
+            else if ((moi.or | 0) !== (avant.or | 0)) this.son('or');
+            if (nb(avant.defausse) > 0 && nb(moi.defausse) === 0 && nb(moi.pioche) > nb(avant.pioche)) this.son('melange');
+          }
           this.suivreALire(p);
           if (a && p.annonces.length && (!a.annonces.length || p.annonces[p.annonces.length - 1].id !== a.annonces[a.annonces.length - 1].id)) {
             var der = p.annonces[p.annonces.length - 1];
