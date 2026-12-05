@@ -883,7 +883,7 @@
           var ea = a && a.e, e = p.e;
           if (!e) return;
           var n = x => x ? (x.jeu === 'domino' ? x.chaine.length : Object.keys(x.cases).length) : 0, moi0 = this.moiJ;
-          if (ea && ea.manche === e.manche && n(e) > n(ea)) { if (e.jeu === 'domino') this.son('choc', 1); else this.son('toc'); this.vibre(15); }
+          if (ea && ea.manche === e.manche && n(e) > n(ea)) { this.son('tuile'); this.vibre(15); }
           // Boudé (dominos) : un joueur passe faute de pièce → bulle sur lui, et l'on frappe deux fois sur la table
           if (ea && e.jeu === 'domino' && ea.manche === e.manche && e.phase === 'jeu' && (e.passes || 0) > (ea.passes || 0)) {
             this.boude = { nom: ea.joueurs[ea.tour], n: Date.now() };

@@ -964,7 +964,7 @@
           if (!ea || ea.donne !== e.donne || ea.phase !== e.phase) { this.selection = null; if (e.phase !== 'ecart') this.ecartSel = []; this.poigneeNiv = -1; }
           // Une carte posée sur le tapis
           var nA = ea && ea.donne === e.donne ? ea.plis.length * e.n + ea.pli.length : 0, nB = e.plis.length * e.n + e.pli.length;
-          if (nB > nA) { this.son('toc'); this.vibre(12); }
+          if (nB > nA) { this.son('carte'); this.vibre(12); }
           // À moi de jouer
           if (this.enDonne && e.joueurs[e.tour] === moi && (!ea || ea.tour !== e.tour || ea.phase !== e.phase || ea.donne !== e.donne)) this.vibre([30, 40, 30]);
           // Fin de donne : mon camp gagne ?

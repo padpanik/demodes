@@ -2416,7 +2416,7 @@
           if (!s) return;
           this.sel = null;
           this.envoyerJeu({ type: s.k === 'carte' ? 'CARTE' : 'FIOLE', i: s.i, cible: cible });
-          this.vibre(15); this.son('toc');
+          this.vibre(15); this.son(s.k === 'carte' ? 'carte' : 'toc');
         },
         choisirMonstre: function(id) { if (this.cibleAttendue === 'monstre') this.jouerSel(id); },
         // Toucher la barre d'un ami : le viser avec la carte choisie, sinon dire où il en est
@@ -2639,8 +2639,8 @@
           });
           this._fxVu = maxFx;
           if (!coup && !paye && moi && avant && moi.pv < avant.pv) coup = avant.pv - moi.pv;
-          if (moi && avant && moi.fantome && !avant.fantome) { this.son('choc'); this.vibre([220, 90, 420]); }
-          else if (coup) { this.son('choc'); this.vibre(coup >= 15 ? [150, 50, 150, 50, 220] : coup >= 6 ? [110, 45, 110] : [80]); }
+          if (moi && avant && moi.fantome && !avant.fantome) { this.son('ko'); this.vibre([220, 90, 420]); }
+          else if (coup) { this.son('coup'); this.vibre(coup >= 15 ? [150, 50, 150, 50, 220] : coup >= 6 ? [110, 45, 110] : [80]); }
           else if (pare) this.vibre(30);
           this.suivreALire(p);
           if (a && p.annonces.length && (!a.annonces.length || p.annonces[p.annonces.length - 1].id !== a.annonces[a.annonces.length - 1].id)) {
@@ -2649,12 +2649,12 @@
           }
           var cA = a && moi && a.combats && a.combats[moi.salle], cP = moi && p.combats && p.combats[moi.salle];
           if (cP && !cA) {
-            this.son('choc'); this.vibre([40, 40, 40]); this.direction(null);
+            this.son('lame'); this.vibre([40, 40, 40]); this.direction(null);
             var noms = p.ennemis.filter(m => m.salle === cP.salle).map(m => (DJ.MONSTRES[m.type] || {}).nom).filter(Boolean);
             this.entreeCombat = { id: cP.id, rang: cP.rang, noms: noms.filter((n, k) => noms.indexOf(n) === k).join(', '), t: Date.now() };
           }
           if (!cP) this.entreeCombat = null;
-          if (cP && cA && cP.tour !== cA.tour) { this.son('des', 3); this.sel = null; }
+          if (cP && cA && cP.tour !== cA.tour) { this.son('pioche'); this.sel = null; }
           if (!cP) this.sel = null;
           if (cP && (!cA || cP.journal.length !== cA.journal.length || JSON.stringify(cP.journal[cP.journal.length - 1]) !== JSON.stringify(cA.journal[cA.journal.length - 1]))) this.$nextTick(() => { var j = this.$refs.journal; if (j) j.scrollTop = j.scrollHeight; });
           // Doigt toujours sur la croix mais direction oubliée par le donjon (après un combat, une reprise) : on la redonne
@@ -2831,7 +2831,7 @@
           ecrireStockage('donjon-stats', this.stats);
           ecrireStockage('donjon-recompense', { id: p.id, gains: g });
           this.gains = g;
-          if (gagne) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100, 60, 250]); } else this.vibre(200);
+          if (gagne) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100, 60, 250]); } else { this.son('defaite'); this.vibre(200); }
           if (this.solo) this.sauvegarderPartie(); else this.sauvegarder();
         },
         // Fin d'une faille (3.60) : poussières comme d'habitude, le héros de la semaine garde son paquet ; rien pour la semaine du Donjon
@@ -2857,7 +2857,7 @@
           ecrireStockage('vallee-faille-resultat', { id: p.faille.id, gagne: gagne, difficulte: dif });
           ecrireStockage('donjon-recompense', { id: p.id, gains: g });
           this.gains = g;
-          if (gagne) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100, 60, 250]); } else this.vibre(200);
+          if (gagne) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100, 60, 250]); } else { this.son('defaite'); this.vibre(200); }
           this.sauvegarderPartie();
         },
         // Fin du défi de la semaine (5.05) : poussières comme en Normal, record de la semaine, fiche du registre (classement du groupe)
@@ -2875,7 +2875,7 @@
           var g = { etoiles: conv.etoiles, etoilesDonnees: Etoiles.gagneesAujourdhui() - avant, reste: conv.reste, partie: '', souvenir: null, peril: 0, poussieres: pous, mult: 1, difficulte: 'normal', defi: { n: n, m: m, record: mieux } };
           ecrireStockage('donjon-recompense', { id: p.id, gains: g });
           this.gains = g;
-          if (mieux) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100, 60, 250]); } else this.vibre(200);
+          if (mieux) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100, 60, 250]); } else { this.son('defaite'); this.vibre(200); }
           this.sauvegarderPartie();
           if (typeof Registre !== 'undefined') Registre.publier(true).catch(() => {}).then(() => Registre.lire(true)).then(f => { this.fichesDefi = f; }).catch(() => {});
         },

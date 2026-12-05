@@ -1253,6 +1253,7 @@
             var ctx = Sons.obtenir();
             if (!ctx || ctx.state !== 'running') return;
             var t0 = ctx.currentTime + 0.01, g = ctx.createGain(); g.connect(ctx.destination);
+            if ((nom === 'jetons' || nom === 'carte') && Sons.fichier(ctx, nom, t0, 1)) return;   // 5.06 : vrais sons enregistrés
             if (nom === 'jetons' || nom === 'carte') {
               var n = nom === 'jetons' ? 3 : 1;
               for (var i = 0; i < n; i++) {

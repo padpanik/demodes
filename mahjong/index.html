@@ -463,7 +463,7 @@
           if (this.choisie === i) { this.choisie = -1; return; }
           if (this.choisie >= 0 && MJ.vontEnsemble(j.tuiles[this.choisie], j.tuiles[i])) return this.retirer(this.choisie, i);
           this.choisie = i;
-          this.son('toc'); this.vibre(10);
+          this.son('tuile'); this.vibre(10);
         },
         retirer: function(a, b) {
           var j = this.jeu, pr = j.present.slice();
@@ -471,7 +471,7 @@
           j.hist.push([a, b]);
           j.present = pr;
           this.choisie = -1; this.indice = [];
-          this.son('mjPaire'); this.vibre(20);
+          this.son(Sons.FICHIERS.tuile ? 'tuile' : 'mjPaire'); setTimeout(() => this.son('tuile'), 70); this.vibre(20);
           if (!MJ.reste(pr)) this.gagner();
           else if (!MJ.coups(this.pos, j.tuiles, pr).length) this.montrer('Plus de paire : mélange !');
           this.sauverJeu();

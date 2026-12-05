@@ -5,7 +5,7 @@
 //   version mise en ligne est donc visible dès le prochain lancement.
 // Pensez à changer VERSION à chaque mise en ligne (même numéro que dans commun.js et brilliant/index.html).
 
-const VERSION = '5.05';
+const VERSION = '5.06';
 const CACHE = 'desdale-' + VERSION;
 // Au-delà de ce délai sans réponse du réseau, on sert la copie gardée (réseau faible)
 const DELAI_RESEAU = 3000;
@@ -13,6 +13,44 @@ const DELAI_RESEAU = 3000;
 let lentJusqua = 0;
 
 const FICHIERS = [
+  // Sons (5.06, packs Kenney CC0)
+  './sons/carte1.mp3',
+  './sons/carte2.mp3',
+  './sons/carte3.mp3',
+  './sons/carte4.mp3',
+  './sons/choc1.mp3',
+  './sons/choc2.mp3',
+  './sons/choc3.mp3',
+  './sons/coffre.mp3',
+  './sons/coup1.mp3',
+  './sons/coup2.mp3',
+  './sons/coup3.mp3',
+  './sons/defaite.mp3',
+  './sons/des1.mp3',
+  './sons/des2.mp3',
+  './sons/des3.mp3',
+  './sons/erreur.mp3',
+  './sons/gain.mp3',
+  './sons/jetons1.mp3',
+  './sons/jetons2.mp3',
+  './sons/jetons3.mp3',
+  './sons/ko.mp3',
+  './sons/lame1.mp3',
+  './sons/lame2.mp3',
+  './sons/melange.mp3',
+  './sons/or.mp3',
+  './sons/page.mp3',
+  './sons/pioche1.mp3',
+  './sons/pioche2.mp3',
+  './sons/pioche3.mp3',
+  './sons/porte.mp3',
+  './sons/toc.mp3',
+  './sons/tuile1.mp3',
+  './sons/tuile2.mp3',
+  './sons/tuile3.mp3',
+  './sons/victoire1.mp3',
+  './sons/victoire2.mp3',
+  './sons/zone.mp3',
   // Une page par dossier (jeu/), les fichiers communs à la racine
   './',
   './brilliant/',

@@ -114,7 +114,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
   Dominos et Triominos, Chinchón, Cieljo, Combien sur 10 ? (questions maison), Harmonie (version maison de Serenity, tout le monde joue en même temps),
   Tarot (règles officielles à 3, 4 et 5, primes désactivables, ordinateurs à 4 niveaux : `node tarot/tarot-simulation.js` après retouche),
   Mahjong solitaire (seul, partie du jour, course en salon ; `node mahjong/mahjong-test.js` après retouche d'une disposition).
-- Sons fabriqués par le code (sauf la Bataille navale) ; annonce vocale du tour seulement sur le téléphone du joueur concerné.
+- **Sons** : `Sons.jouer(nom)` (`commun.js`) joue un vrai son de `sons/` (packs Kenney, CC0, MP3 courts, liste `Sons.FICHIERS`, un nom = une sorte de son partagée par tous les jeux), sinon le son fabriqué par le code ; nouveau fichier = l'ajouter aussi à `FICHIERS` de `sw.js`. Annonce vocale du tour seulement sur le téléphone du joueur concerné.
 
 **Les grands chantiers** (note plus longue, qui fait foi pour les règles comme pour le code) :
 - **Poker** (`notes/poker.md`) : Texas Hold'em d'abord (une règle = une entrée de `PK.VARIANTES`), tournoi gratuit ou en ⭐, cash game en poussières.

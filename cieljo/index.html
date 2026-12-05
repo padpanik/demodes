@@ -700,7 +700,7 @@
         reagir: function(a, p) {
           var ea = a && a.e, e = p.e, moi = this.moiJ;
           if (!e) return;
-          if (ea && ea.manche === e.manche && ea.nbDefausse !== e.nbDefausse) { this.son('toc'); this.vibre(15); }
+          if (ea && ea.manche === e.manche && ea.nbDefausse !== e.nbDefausse) { this.son('carte'); this.vibre(15); }
           // Une colonne vient de partir
           var d = e.dernier;
           if (ea && d && d.colonnes && d.colonnes.length && JSON.stringify(ea.dernier) !== JSON.stringify(d)) { setTimeout(() => this.son('toc'), 120); this.vibre([40, 40, 40]); }

@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.05';
+const VERSION = '5.06';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.06', 'Tous les jeux', 'De vrais sons : cartes, dés, jetons, tuiles, coups du Donjon, fanfares de victoire.'],
   ['5.05', 'Donjon', 'Défi de la semaine : un donjon sans fin, le même pour tout le groupe. Jusqu\'à quel étage iras-tu ?'],
   ['5.04', 'Donjon', '32 nouvelles cartes : trois façons de jouer par classe. Et « Que veux-tu emporter ? » est plus clair.'],
   ['5.03', 'Sauvegarde', 'Sauvegarde en ligne : en changeant d\'appareil, ta partie la plus récente est reprise toute seule.'],
@@ -1033,16 +1034,73 @@ const ACCES = {
   }
 };
 
-// ---------- Sons (fabriqués par le code, aucun fichier) ----------
+// ---------- Sons ----------
+// 5.06 : de vrais sons enregistrés (packs Kenney, domaine public CC0, dans sons/, MP3 courts gardés hors ligne par sw.js) ;
+// les sons fabriqués par le code restent en secours (fichier pas encore chargé, navigateur sans décodage).
+// Un nom = une sorte de son, partagé par tous les jeux ; plusieurs fichiers = des variantes tirées au hasard (jamais deux fois la même de suite).
 const Sons = {
   ctx: null,
   tamponBruit: null,
+  FICHIERS: {
+    toc: { f: ['toc'], v: 0.35 },                          // toucher, choix, petite confirmation
+    zone: { f: ['zone'], v: 0.55 },                        // à toi de jouer, notification
+    erreur: { f: ['erreur'], v: 0.4 },
+    victoire: { f: ['victoire1', 'victoire2'], v: 0.6 },   // partie gagnée, quête rendue
+    defaite: { f: ['defaite'], v: 0.55 },
+    gain: { f: ['gain'], v: 0.55 },                        // petite récompense
+    choc: { f: ['choc1', 'choc2', 'choc3'], v: 0.6 },      // un choc sourd (domino posé, obstacle, cœur perdu…)
+    coup: { f: ['coup1', 'coup2', 'coup3'], v: 0.7 },      // un coup reçu en combat
+    ko: { f: ['ko'], v: 0.8 },
+    des: { f: ['des1', 'des2', 'des3'], v: 0.8 },
+    carte: { f: ['carte1', 'carte2', 'carte3', 'carte4'], v: 0.7 },   // une carte posée
+    pioche: { f: ['pioche1', 'pioche2', 'pioche3'], v: 0.55 },        // une carte qui glisse, nouvelle main
+    melange: { f: ['melange'], v: 0.6 },
+    jetons: { f: ['jetons1', 'jetons2', 'jetons3'], v: 0.7 },
+    tuile: { f: ['tuile1', 'tuile2', 'tuile3'], v: 0.7 },             // tuile de mahjong, domino
+    or: { f: ['or'], v: 0.6 },
+    porte: { f: ['porte'], v: 0.55 },
+    page: { f: ['page'], v: 0.55 },
+    lame: { f: ['lame1', 'lame2'], v: 0.55 },             // entrée en combat
+    coffre: { f: ['coffre'], v: 0.6 }
+  },
+  tampons: {},      // nom du fichier → AudioBuffer décodé
+  dernier: {},      // nom → dernière variante jouée
+  _charge: false,
   obtenir: function() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!this.ctx) this.ctx = new AC();
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(function () {});
+    this.charger();
     return this.ctx;
+  },
+  // Charge et décode tous les fichiers une fois (quelques centaines de Ko, déjà en cache hors ligne)
+  charger: function() {
+    if (this._charge || !this.ctx || !window.fetch) return;
+    this._charge = true;
+    var ctx = this.ctx, T = this.tampons, vus = {};
+    Object.keys(this.FICHIERS).forEach(function (nom) {
+      Sons.FICHIERS[nom].f.forEach(function (f) {
+        if (vus[f]) return; vus[f] = 1;
+        fetch('sons/' + f + '.mp3').then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+          .then(function (ab) { return new Promise(function (ok, ko) { var pr = ctx.decodeAudioData(ab, ok, ko); if (pr && pr.then) pr.then(ok, ko); }); })
+          .then(function (b) { T[f] = b; }).catch(function () {});
+      });
+    });
+  },
+  // Joue un fichier du nom (une variante prête, pas la même que la dernière fois) ; faux s'il n'y en a pas encore
+  fichier: function(ctx, nom, t, vol) {
+    var F = this.FICHIERS[nom], T = this.tampons;
+    if (!F) return false;
+    var prets = F.f.filter(function (f) { return T[f]; });
+    if (!prets.length) return false;
+    if (prets.length > 1) prets = prets.filter(function (f) { return f !== Sons.dernier[nom]; });
+    var f = prets[Math.floor(Math.random() * prets.length)];
+    this.dernier[nom] = f;
+    var src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = T[f]; g.gain.value = Math.max(0, Math.min(1.5, F.v * (vol == null ? 1 : vol)));
+    src.connect(g); g.connect(ctx.destination); src.start(t);
+    return true;
   },
   bruit: function(ctx) {
     if (!this.tamponBruit || this.tamponBruit.sampleRate !== ctx.sampleRate) {
@@ -1107,8 +1165,18 @@ const Sons = {
   jouer: function(nom, arg) {
     var ctx = this.obtenir();
     if (!ctx || ctx.state !== 'running') return;
+    var t = ctx.currentTime + 0.02;
+    // Avec un fichier : arg = volume relatif (choc), « moi » (zone : plus discret pour les autres), nombre de dés
+    var vol = nom === 'zone' ? (arg ? 1 : 0.5) : nom === 'choc' && typeof arg === 'number' ? arg : 1;
+    if (this.fichier(ctx, nom, t, vol)) {
+      if (nom === 'des' && arg >= 3) this.fichier(ctx, nom, t + 0.09, 0.7);   // plus de dés, plus de bruit
+      return;
+    }
+    // Secours : le son fabriqué par le code (s'il existe pour ce nom)
+    var secours = { coup: 'choc', ko: 'choc', carte: 'toc', pioche: 'toc', tuile: 'toc', jetons: 'toc', or: 'toc', page: 'toc', porte: 'toc', coffre: 'toc', lame: 'choc', erreur: 'toc', gain: 'zone', melange: 'toc' }[nom] || nom;
+    if (typeof this[secours] !== 'function' || secours === 'jouer') return;
     var master = ctx.createGain(); master.gain.value = 1.4; master.connect(ctx.destination);
-    this[nom](ctx, master, ctx.currentTime + 0.02, arg);
+    this[secours](ctx, master, t, secours === 'zone' && nom === 'gain' ? true : arg);
   }
 };
 
