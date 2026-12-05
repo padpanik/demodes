@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.00';
+const VERSION = '5.01';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.01', 'Profil', 'Option « Boutons toujours visibles » : la marche à suivre est plus claire, et le mode actuel s\'affiche.'],
   ['5.00', 'Profil', 'Nouvelle option « Boutons du téléphone toujours visibles » (Moi › Écran) ; le bouton Quitter est retiré.'],
   ['4.99', 'Accueil', 'Quitter : si le téléphone refuse, une aide illustrée montre le geste pour sortir.'],
   ['4.98', 'Accueil', 'Bouton Quitter en haut à droite.'],

@@ -231,3 +231,6 @@ Testé : solo, reprise après rechargement, salon à deux et reconnexion d'un jo
   (copie de `manifest-cf` en `standalone`, même `id`) par un script en tête d'`index.html` ; l'appli installée change à la mise à jour de sa WebAPK,
   ou tout de suite si on la réinstalle. `barresVisibles()` (`commun.js`) bloque toute demande de plein écran : `PleinEcran.entrer`, Donjon, Poker
   (sauf le paysage du Poker, demandé exprès), bouton « Cacher les barres » de la Vallée masqué. À revoir avec le futur mode simple.
+  5.01 : premier essai de l'utilisateur raté (toujours plein écran après « suppression » et réinstallation ; Samsung à trois boutons). Cause probable :
+  « Supprimer » de l'écran d'accueil n'enlève que l'icône, la WebAPK reste. Le texte dit de **désinstaller** (Réglages › Applications) puis « Installer l'application »
+  depuis l'accueil dans Chrome ; ligne « En ce moment » (`modeEcran()`, `display-mode`) pour vérifier. Si ça échoue encore : piste d'un second manifeste à `id` distinct.
