@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.98';
+const VERSION = '4.99';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.99', 'Accueil', 'Quitter : si le téléphone refuse, une aide illustrée montre le geste pour sortir.'],
   ['4.98', 'Accueil', 'Bouton Quitter en haut à droite.'],
   ['4.97', 'Tarot', 'Pause « Prêt » aussi sur le dernier pli avant le score ; chien montré en grand.'],
   ['4.96', 'Dominos', 'Nouveau tapis : la chaîne tourne en serpentin, dominos ivoire à points de couleur (réglable), compagnons des joueurs, « Boudé ! » et « Domino ! ».'],

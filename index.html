@@ -76,8 +76,15 @@
     .btn-quitter { align-self: flex-start; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; border: none; padding: 0; cursor: pointer;
                    background: #fdecea; color: #c0392b; display: flex; align-items: center; justify-content: center; }
     .btn-quitter:active { background: #f8d4cf; }
-    .quit-info { position: absolute; right: 0; top: 50px; z-index: 950; max-width: 260px; background: #1d2b36; color: #fff; border-radius: 12px; padding: 9px 12px;
-                 font-size: 0.85em; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 22px rgba(0,0,0,0.25); }
+    .voile-quitter { position: fixed; inset: 0; z-index: 1000; background: rgba(15,20,30,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .quitter-aide { background: #fff; border-radius: 20px; padding: 18px 18px 16px; width: 100%; max-width: 340px; box-shadow: 0 12px 36px rgba(0,0,0,0.3); text-align: center; }
+    .qa-titre { font-size: 1.35em; font-weight: 900; color: #1d2b36; }
+    .qa-dessin { width: 104px; height: 148px; display: block; margin: 10px auto 6px; }
+    .qa-doigt { animation: qa-glisse 2.2s ease-in-out infinite; }
+    @keyframes qa-glisse { 0%, 12% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 70% { transform: translateY(-104px); opacity: 1; } 85%, 100% { transform: translateY(-104px); opacity: 0; } }
+    .qa-etapes { text-align: left; margin: 6px 0 8px; padding-left: 26px; font-size: 1.08em; line-height: 1.45; color: #1d2b36; }
+    .qa-etapes li { margin-bottom: 4px; }
+    .qa-note { margin: 0 0 12px; color: #5b6b78; font-size: 0.92em; line-height: 1.35; }
     .menu-compte-voile { position: fixed; inset: 0; z-index: 900; }
     .menu-compte { position: absolute; right: 2px; top: 54px; z-index: 901; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.22); padding: 6px; min-width: 210px; }
     .menu-compte .mc-tete { font-weight: 900; padding: 8px 12px 6px; color: #1d2b36; border-bottom: 1px solid #edf1f4; margin-bottom: 4px; }
@@ -265,7 +272,6 @@
         <button class="btn-quitter" @click="quitterAppli" aria-label="Quitter Désdale">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
         </button>
-        <div v-if="quitInfo" class="quit-info" @click="quitInfo = false">Ton téléphone ne laisse pas Désdale se fermer tout seul : fais le geste retour, ou balaie l'appli dans la liste des applis ouvertes.</div>
         <div v-if="menuCompte" class="menu-compte-voile" @click="menuCompte = false"></div>
         <div v-if="menuCompte" class="menu-compte" role="menu">
           <div class="mc-tete">{{ profilAff.pseudo || 'Pas encore de pseudo' }}</div>
@@ -300,6 +306,28 @@
           <button class="btn" style="width:100%;margin-top:6px" @click="copierLien"><span v-html="icoTrait(copie ? 'coche' : 'copier')"></span>{{ copie ? 'Lien copié' : 'Copier le lien' }}</button>
           <div class="aide-partage ligne-ico" style="margin-top:10px"><span v-html="icoTrait('cadenas', 16)"></span><span>Le code d'accès n'est pas dans le lien : donne-le-lui toi-même.</span></div>
           <button class="btn" style="width:100%;margin-top:8px" @click="partage = false">Fermer</button>
+        </div>
+      </div>
+
+      <!-- Quitter refusé par le téléphone (4.99) : grande aide illustrée, pensée pour les personnes âgées -->
+      <div v-if="quitInfo" class="voile-quitter" @click.self="quitInfo = false">
+        <div class="quitter-aide">
+          <div class="qa-titre">Pour quitter Désdale</div>
+          <svg class="qa-dessin" viewBox="0 0 120 170" aria-hidden="true">
+            <rect x="22" y="6" width="76" height="152" rx="13" fill="#fff" stroke="#1d2b36" stroke-width="3"/>
+            <rect x="29" y="16" width="62" height="118" rx="5" fill="#e7f1fc"/>
+            <rect x="40" y="142" width="40" height="5" rx="2.5" fill="#c3ccd4"/>
+            <path d="M60 128 V44" stroke="#2f8a5b" stroke-width="3" stroke-dasharray="6 6" fill="none"/>
+            <path d="M51 54 L60 42 L69 54" stroke="#2f8a5b" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <g class="qa-doigt"><circle cx="60" cy="150" r="11" fill="#f4c59a" stroke="#c98a55" stroke-width="2"/><circle cx="60" cy="150" r="17" fill="none" stroke="#f0b429" stroke-width="2.5" opacity=".7"/></g>
+          </svg>
+          <ol class="qa-etapes">
+            <li>Pose ton doigt <b>tout en bas de l'écran</b>.</li>
+            <li><b>Glisse-le vers le haut</b>, d'un geste franc.</li>
+            <li>Si des boutons apparaissent en bas, touche celui <b>du milieu</b>.</li>
+          </ol>
+          <p class="qa-note">Désdale garde tout : tu retrouveras ton compagnon et tes parties en revenant.</p>
+          <button class="btn principal" style="width:100%" @click="quitInfo = false">J'ai compris</button>
         </div>
       </div>
 
@@ -926,7 +954,7 @@
         quitterAppli: function() {
           this.menuCompte = false;
           try { window.close(); } catch (e) {}
-          setTimeout(() => { if (!window.closed) { this.quitInfo = true; clearTimeout(this._tQuit); this._tQuit = setTimeout(() => { this.quitInfo = false; }, 6000); } }, 400);
+          setTimeout(() => { if (!window.closed) this.quitInfo = true; }, 400);
         },
         fermerNouveautes: function() {
           nouveautesVues();

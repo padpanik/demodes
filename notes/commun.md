@@ -226,4 +226,6 @@ Il gagne au passage le registre (fiche republiée après une partie), la sauvega
 Testé : solo, reprise après rechargement, salon à deux et reconnexion d'un joueur rechargé.
 
 - **Bouton Quitter de l'accueil (4.98, demandé par l'utilisateur)** : rond rouge tout à droite de l'en-tête, `quitterAppli()` (`index.html`) appelle `window.close()`
-  (permis quand l'accueil est la seule page de l'historique, ce que garantit le geste retour) ; si la page est encore là 0,4 s après, une bulle explique de faire le geste retour ou de balayer l'appli.
+  (permis quand l'accueil est la seule page de l'historique, ce que garantit le geste retour) ; si la page est encore là 0,4 s après, une grande fenêtre illustrée (4.99, pour les personnes âgées) montre le geste : glisser du bas de l'écran vers le haut,
+  puis le bouton du milieu. Chrome Android refuse `window.close()` dès que l'historique a plus d'une entrée : le retour d'un jeu laisse l'entrée de garde
+  en avant de l'accueil (`partir` : `history.back()` puis `location.replace`), on ne peut pas l'effacer. Piste proposée : manifeste en `standalone` (barres du téléphone visibles).
