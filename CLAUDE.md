@@ -101,6 +101,7 @@ mode invisible 👻, chat « Tous » et « Ce salon », état de la connexion su
 - `Sauvegarde.creer()` / `restaurer` prennent toutes nos clés (préfixes dans `NOTRES`) sauf `brillant-acces`, `brillant-client-id`, `desdale-admin`
   et les parties en salon. **Nouvelle clé = l'ajouter à `NOTRES` si son préfixe est nouveau.**
 - Sauvegarde en ligne facultative (`Nuage`) : chiffrée sur le téléphone, elle **ne remplace pas une sauvegarde locale** ; rester dans le gratuit.
+  Plusieurs appareils, **un à la fois** : version en ligne vérifiée à l'ouverture, reprise auto ou choix ; envoi en retard refusé (409).
 - Registre des joueurs (`Registre`, D1) : une fiche publique par personne, activée par défaut ; la façade de la maison y est publiée.
 
 ## Les jeux (règles = choix de l'utilisateur, à ne pas changer sans lui)

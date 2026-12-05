@@ -2,10 +2,13 @@
 // Le téléphone chiffre tout avant l'envoi (AES-GCM, clé tirée du code de récupération du joueur) :
 // ce Worker ne reçoit et ne garde qu'un texte illisible. Il ne connaît ni le code, ni la clé.
 // Une sauvegarde = une entrée KV : clé = identifiant (32 caractères hexadécimaux, tiré du code),
-// valeur = le paquet chiffré, métadonnées = { j: empreinte du jeton d'écriture, t: heure d'envoi }.
+// valeur = le paquet chiffré, métadonnées = { j: empreinte du jeton d'écriture, t: heure d'envoi,
+//   n: numéro de version (augmenté à chaque envoi), a: appareil qui a fait l'envoi }.
+// Plusieurs appareils, un seul à la fois : l'appli envoie le numéro de la version dont elle part (en-tête X-Base) ;
+// si quelqu'un a envoyé entre-temps depuis un autre appareil, l'envoi est refusé (409) et l'appli reprend d'abord la plus récente.
 
 const TAILLE_MAX = 1024 * 1024;       // 1 Mo par sauvegarde (une sauvegarde compressée fait quelques dizaines de Ko)
-const ECART_MIN = 60 * 1000;          // au plus un envoi par minute pour un même joueur
+const ECART_MIN = 30 * 1000;          // au plus un envoi toutes les 30 s pour un même joueur
 const ID = /^[0-9a-f]{32}$/;
 const JETON = /^[0-9a-f]{32}$/;
 
@@ -19,7 +22,8 @@ function entetes(origine, env) {
   if (origine && ok.indexOf(origine) !== -1) {
     h['Access-Control-Allow-Origin'] = origine;
     h['Access-Control-Allow-Methods'] = 'GET, PUT, DELETE, OPTIONS';
-    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
+    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type, X-Base, X-Appareil';
+    h['Access-Control-Expose-Headers'] = 'X-Version';
     h['Access-Control-Max-Age'] = '86400';
   }
   return h;
@@ -53,8 +57,13 @@ export default {
     const { value, metadata } = await env.SAUVEGARDES.getWithMetadata(id);
     if (value !== null && (!metadata || metadata.j !== ej)) return reponse(403, { erreur: 'jeton' }, h);
 
+    const version = metadata && typeof metadata.n === 'number' ? metadata.n : 0;   // sauvegardes d'avant les versions : 0
+    const qui = { n: version, t: metadata && metadata.t || 0, a: metadata && metadata.a || '' };
+
     if (req.method === 'GET') {
       if (value === null) return reponse(404, { erreur: 'absente' }, h);
+      if (url.searchParams.has('etat')) return reponse(200, qui, h);   // seulement le numéro de version (vérification à l'ouverture)
+      h['X-Version'] = String(version);
       return reponse(200, value, h);
     }
 
@@ -64,10 +73,15 @@ export default {
       let paquet;
       try { paquet = JSON.parse(corps); } catch (e) { return reponse(400, { erreur: 'format' }, h); }
       if (!paquet || paquet.v !== 1 || typeof paquet.d !== 'string' || typeof paquet.iv !== 'string') return reponse(400, { erreur: 'format' }, h);
+      // Parti d'une vieille version : un autre appareil a envoyé entre-temps (sans en-tête : ancienne appli, acceptée)
+      const base = req.headers.get('X-Base');
+      if (value !== null && base !== null && base !== '' && Number(base) !== version) return reponse(409, Object.assign({ erreur: 'version' }, qui), h);
       const maintenant = Date.now();
       if (metadata && metadata.t && maintenant - metadata.t < ECART_MIN) return reponse(429, { erreur: 'trop tôt' }, h);
-      await env.SAUVEGARDES.put(id, corps, { metadata: { j: ej, t: maintenant } });
-      return reponse(200, { ok: true, t: maintenant, taille: corps.length }, h);
+      const appareil = (req.headers.get('X-Appareil') || '').replace(/[^0-9a-z]/gi, '').slice(0, 40);
+      const n = value === null ? 1 : version + 1;
+      await env.SAUVEGARDES.put(id, corps, { metadata: { j: ej, t: maintenant, n: n, a: appareil } });
+      return reponse(200, { ok: true, t: maintenant, taille: corps.length, n: n }, h);
     }
 
     if (req.method === 'DELETE') {

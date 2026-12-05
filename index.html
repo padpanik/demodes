@@ -500,7 +500,7 @@
                 <div class="aide-partage" style="margin-top:6px">
                   <template v-if="nuage.dernier">Dernier envoi : {{ depuisSv(nuage.dernier) }}<span v-if="nuage.taille"> ({{ Math.max(1, Math.round(nuage.taille / 1024)) }} Ko)</span>.</template>
                   <template v-else>Pas encore envoyée.</template>
-                  <span v-if="nuage.actif"> Envoi automatique au plus toutes les 15 min, seulement si quelque chose a changé.</span>
+                  <span v-if="nuage.actif"> Envoi automatique quand quelque chose a changé. Sur un autre appareil avec le même code, ta partie la plus récente est reprise toute seule (un appareil à la fois).</span>
                 </div>
                 <div class="erreur-sv" v-if="nuage.actif && nuage.erreur && !nuageVue.msg" style="margin-top:6px">{{ nuage.erreur }}</div>
                 <div class="aide-partage" v-if="nuageVue.msg" style="margin-top:6px;font-weight:700">{{ nuageVue.msg }}</div>
@@ -1088,7 +1088,8 @@
         restaurerSauvegarde: function() {
           Sauvegarde.restaurer(this.sauvegarde.brute);
           // Récupérée en ligne : ce téléphone continue la sauvegarde en ligne avec le même code
-          if (this.sauvegarde.codeNuage) ecrireStockage('desdale-nuage', { code: this.sauvegarde.codeNuage, actif: true });
+          // (à jour : il connaît la version reprise et ce qu'elle contient, voir Nuage.adopter)
+          if (this.sauvegarde.codeNuage) Nuage.adopter(this.sauvegarde.codeNuage, this.sauvegarde.brute);
           location.replace('index.html?choix');
         },
         dateSv: function(iso) {

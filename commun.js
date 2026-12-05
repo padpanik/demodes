@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.02';
+const VERSION = '5.03';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.03', 'Sauvegarde', 'Sauvegarde en ligne : en changeant d\'appareil, ta partie la plus récente est reprise toute seule.'],
   ['5.02', 'Profil', 'Boutons toujours visibles : c\'est maintenant une appli à part, à installer depuis Chrome.'],
   ['5.01', 'Profil', 'Option « Boutons toujours visibles » : la marche à suivre est plus claire, et le mode actuel s\'affiche.'],
   ['5.00', 'Profil', 'Nouvelle option « Boutons du téléphone toujours visibles » (Moi › Écran) ; le bouton Quitter est retiré.'],
@@ -319,15 +320,23 @@ var Sauvegarde = (function () {
 //   le serveur (Worker « desdale-sauvegarde », voir serveur-sauvegarde/) ne garde qu'un texte illisible ;
 // - le code n'est gardé que sur ce téléphone (`desdale-nuage`, jamais dans le fichier de sauvegarde) ;
 // - il peut tout arrêter et effacer la copie en ligne quand il veut.
-// Envoi automatique à l'ouverture d'une page et quand l'appli passe en arrière-plan,
-// au plus toutes les 15 min et seulement si quelque chose a changé (quota gratuit de Cloudflare : 1 000 écritures par jour).
+// Envoi automatique : au plus toutes les 15 min pendant qu'on joue, et à chaque passage en arrière-plan,
+// seulement si quelque chose a changé (quota gratuit de Cloudflare : 1 000 écritures par jour).
+// Plusieurs appareils, un seul à la fois (5.03, demandé par l'utilisateur) : la copie en ligne porte un numéro de version.
+// À l'ouverture de chaque page (et au retour après une minute en arrière-plan), l'appareil regarde si un autre a envoyé
+// depuis : si rien n'a été joué ici entre-temps, il reprend tout seul la copie en ligne ; sinon il demande laquelle garder.
+// Un envoi parti d'une vieille version est refusé par le serveur : un appareil en retard n'écrase jamais le travail d'un autre.
 // Ne remplace pas une sauvegarde locale (fichier) : le serveur peut perdre ses données ou fermer.
 var Nuage = (function () {
   var ADRESSE = 'https://desdale-sauvegarde.desdale.workers.dev';
-  var CLE = 'desdale-nuage';                       // { code, actif, dernier, emp, erreur }
+  var CLE = 'desdale-nuage';                       // { code, actif, dernier, emp, h, n, taille, erreur }
   var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 signes, sans I, O, 0, 1 (faciles à confondre)
-  var INTERVALLE = 15 * 60 * 1000;
-  var derives = {}, enCours = null;
+  var INTERVALLE = 15 * 60 * 1000, ECART = 35 * 1000;   // le serveur refuse plus d'un envoi toutes les 30 s
+  var A_POSER = 'desdale-nuage-a-poser', REPRIS = 'desdale-nuage-repris';   // sessionStorage : reprise à poser au prochain chargement
+  var APPAREIL = window.Joueur ? Joueur.appareil : '';
+  // Clés qui changent toutes seules (chat, carnet des pseudos, derniers salons…) : elles ne comptent pas comme « joué sur cet appareil »
+  var SANS_IMPORTANCE = /^(desdale-noms|desdale-chat|desdale-chat-lus|desdale-bulle-y|desdale-dernier-jeu|desdale-nouveaux-vus)$|-dernier-salon$/;
+  var derives = {}, enCours = null, bloque = false;
 
   function adresse() { var a = lireStockage('desdale-nuage-adresse'); return typeof a === 'string' && a ? a : ADRESSE; }   // essais : serveur local
   function etat() { return lireStockage(CLE) || {}; }
@@ -379,48 +388,71 @@ var Nuage = (function () {
     var flux = new Blob([octets]).stream().pipeThrough(new DecompressionStream('gzip'));
     return new Response(flux).text();
   }
-  function empreinte(texte) {
-    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte)).then(function (b) { return hex(new Uint8Array(b)).slice(0, 24); });
+  // Empreinte de chaque clé (FNV-1a, rapide et synchrone) : pour savoir ce qui a changé ici depuis la dernière synchronisation
+  function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return ('0000000' + (h >>> 0).toString(16)).slice(-8); }
+  function empreintes(donnees) { var h = {}; Object.keys(donnees).sort().forEach(function (k) { h[k] = fnv(String(donnees[k])); }); return h; }
+  function resumeEmp(h) { return fnv(JSON.stringify(h)); }
+  function ici() { return empreintes(Sauvegarde.creer().donnees); }
+  // Clés qui comptent, changées sur cet appareil depuis la dernière synchronisation (envoi ou reprise)
+  function changeesIci(h, e) {
+    var ref = e.h || {}, l = [];
+    Object.keys(h).forEach(function (k) { if (ref[k] !== h[k]) l.push(k); });
+    Object.keys(ref).forEach(function (k) { if (!(k in h)) l.push(k); });
+    return l.filter(function (k) { return !SANS_IMPORTANCE.test(k); });
   }
 
-  function requete(methode, d, corps) {
-    return fetch(adresse() + '/s/' + d.id, {
-      method: methode, cache: 'no-store',
-      headers: corps ? { 'Authorization': 'Bearer ' + d.jeton, 'Content-Type': 'application/json' } : { 'Authorization': 'Bearer ' + d.jeton },
-      body: corps
+  // methode 'ETAT' : seulement le numéro de version de la copie en ligne
+  function requete(methode, d, corps, extra) {
+    var h = { 'Authorization': 'Bearer ' + d.jeton };
+    if (corps) h['Content-Type'] = 'application/json';
+    if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+    return fetch(adresse() + '/s/' + d.id + (methode === 'ETAT' ? '?etat' : ''), {
+      method: methode === 'ETAT' ? 'GET' : methode, cache: 'no-store', headers: h, body: corps
     }).then(function (r) {
-      if (r.ok) return r.text();
-      var e = new Error(r.status === 404 ? 'Aucune sauvegarde en ligne pour ce code.' : r.status === 403 ? 'Ce code ne donne pas accès à cette sauvegarde.'
-        : r.status === 429 ? 'Envoi trop rapproché, nouvel essai plus tard.' : r.status === 413 ? 'Sauvegarde trop grande pour le serveur.' : 'Le serveur de sauvegarde ne répond pas (' + r.status + ').');
-      e.statut = r.status; throw e;
+      if (r.ok) return r.text().then(function (t) { return { texte: t, version: r.headers.get('X-Version') }; });
+      return r.json().catch(function () { return {}; }).then(function (info) {
+        var e = new Error(r.status === 404 ? 'Aucune sauvegarde en ligne pour ce code.' : r.status === 403 ? 'Ce code ne donne pas accès à cette sauvegarde.'
+          : r.status === 409 ? 'Une version plus récente vient d\'un autre appareil.'
+          : r.status === 429 ? 'Envoi trop rapproché, nouvel essai plus tard.' : r.status === 413 ? 'Sauvegarde trop grande pour le serveur.' : 'Le serveur de sauvegarde ne répond pas (' + r.status + ').');
+        e.statut = r.status; e.info = info; throw e;
+      });
     }, function () { throw new Error('Pas de connexion au serveur de sauvegarde.'); });
   }
 
-  // Envoie la sauvegarde de ce téléphone. force = sans attendre les 15 min ni un changement.
-  function envoyer(force) {
+  // Envoie la sauvegarde de ce téléphone. force = sans attendre ni un changement ; sortie = passage en arrière-plan
+  // (on n'attend pas les 15 min : c'est peut-être le moment où l'on change d'appareil).
+  function envoyer(force, sortie) {
     var e = etat();
     if (!e.actif || !e.code || !possible()) return Promise.resolve(false);
-    if (!force && e.dernier && Date.now() - e.dernier < INTERVALLE) return Promise.resolve(false);
+    if (bloque) return Promise.resolve(false);           // une version plus récente attend : on ne l'écrase pas
+    if (!force && e.dernier && Date.now() - e.dernier < (sortie ? ECART : INTERVALLE)) return Promise.resolve(false);
     if (enCours) return enCours;
-    var s = Sauvegarde.creer(), texte = JSON.stringify(s);
-    enCours = empreinte(JSON.stringify(s.donnees)).then(function (emp) {
-      if (!force && emp === e.emp) return false;          // rien n'a changé depuis le dernier envoi
-      return deriver(e.code).then(function (d) {
-        return compresser(texte).then(function (c) {
-          var iv = crypto.getRandomValues(new Uint8Array(12));
-          return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, d.cle, c.o).then(function (chiffre) {
-            var paquet = JSON.stringify({ v: 1, z: c.z, iv: b64(iv), d: b64(chiffre) });
-            return requete('PUT', d, paquet).then(function () {
-              var e2 = etat();
-              if (e2.code !== e.code) return false;           // arrêté ou changé pendant l'envoi
-              e2.dernier = Date.now(); e2.emp = emp; e2.taille = paquet.length; delete e2.erreur; ecrire(e2);
-              return true;
-            });
+    var s = Sauvegarde.creer(), texte = JSON.stringify(s), h = empreintes(s.donnees), emp = resumeEmp(h);
+    if (!force && emp === e.emp) return Promise.resolve(false);   // rien n'a changé depuis le dernier envoi
+    enCours = deriver(e.code).then(function (d) {
+      return compresser(texte).then(function (c) {
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, d.cle, c.o).then(function (chiffre) {
+          var paquet = JSON.stringify({ v: 1, z: c.z, iv: b64(iv), d: b64(chiffre) });
+          return requete('PUT', d, paquet, { 'X-Base': e.n == null ? '' : String(e.n), 'X-Appareil': APPAREIL }).then(function (r) {
+            var e2 = etat(), j = {};
+            if (e2.code !== e.code) return false;           // arrêté ou changé pendant l'envoi
+            try { j = JSON.parse(r.texte) || {}; } catch (x) {}
+            if (typeof j.n === 'number') e2.n = j.n;
+            e2.dernier = Date.now(); e2.emp = emp; e2.h = h; e2.taille = paquet.length; delete e2.erreur; ecrire(e2);
+            return true;
           });
         });
       });
     }).catch(function (err) {
-      var e2 = etat();
+      var e2 = etat(), i = err.info || {};
+      if (err.statut === 409 && e2.code === e.code) {
+        // Réponse de notre propre envoi perdue (réseau coupé) : c'est bien notre version, on reprend son numéro
+        if (i.a && i.a === APPAREIL && i.n === (e.n || 0) + 1) { e2.n = i.n; ecrire(e2); enCours = null; return envoyer(true); }
+        bloque = true;
+        resoudre(i, empreintes(s.donnees));
+        return false;
+      }
       if (e2.code === e.code && e2.actif && err.statut !== 429) { e2.erreur = err.message || String(err); e2.erreurT = Date.now(); ecrire(e2); }
       throw err;
     }).then(function (r) { enCours = null; return r; }, function (err) { enCours = null; throw err; });
@@ -432,14 +464,123 @@ var Nuage = (function () {
     if (!possible()) return Promise.reject(new Error('Ce navigateur ne permet pas la sauvegarde en ligne.'));
     if (!codeValide(code)) return Promise.reject(new Error('Le code doit avoir 20 signes (4 groupes de 5).'));
     return deriver(code).then(function (d) {
-      return requete('GET', d).then(function (texte) {
-        var p = JSON.parse(texte);
+      return requete('GET', d).then(function (r) {
+        var p = JSON.parse(r.texte), n = r.version === null || r.version === '' ? null : Number(r.version);
         return crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(p.iv) }, d.cle, deb64(p.d))
           .catch(function () { throw new Error('Impossible de déchiffrer : le code ne correspond pas.'); })
           .then(function (o) { return decompresser(new Uint8Array(o), p.z); })
-          .then(function (t) { return Sauvegarde.lireFichier(t); });
+          .then(function (t) { var s = Sauvegarde.lireFichier(t); s.nuageN = isNaN(n) ? null : n; return s; });
       });
     });
+  }
+
+  // Après avoir remplacé les données de ce téléphone par la copie en ligne : il continue avec le même code, à jour
+  function adopter(code, s) {
+    var h = ici();
+    ecrire({ code: formater(code), actif: true, n: s.nuageN == null ? undefined : s.nuageN, h: h, emp: resumeEmp(h), dernier: Date.now() });
+    bloque = false;
+  }
+  // Reprend la copie en ligne : posée au prochain chargement, avant que la page ne lise (ou réécrive en partant) ses données
+  function reprendreEnLigne() {
+    var e = etat();
+    return lire(e.code).then(function (s) {
+      try { sessionStorage.setItem(A_POSER, JSON.stringify({ code: e.code, s: s })); }
+      catch (x) { Sauvegarde.restaurer(s); adopter(e.code, s); try { sessionStorage.setItem(REPRIS, '1'); } catch (y) {} }
+      location.reload();
+      return true;
+    });
+  }
+  function poserReprise() {
+    var t = null;
+    try { t = sessionStorage.getItem(A_POSER); sessionStorage.removeItem(A_POSER); } catch (x) {}
+    if (!t) return;
+    try {
+      var o = JSON.parse(t);
+      Sauvegarde.restaurer(o.s); adopter(o.code, o.s);
+      sessionStorage.setItem(REPRIS, '1');
+    } catch (x) {}
+  }
+
+  // Une autre version est en ligne (srv = { n, t, a }) : on la reprend si rien n'a été joué ici depuis, sinon on demande
+  function resoudre(srv, h) {
+    var e = etat();
+    if (!changeesIci(h, e).length) return reprendreEnLigne().catch(function () { bloque = false; return false; });
+    return lire(e.code).then(function (s) { demander(srv, s); return false; }, function () { bloque = false; return false; });
+  }
+  // Vérifie la version en ligne (à l'ouverture d'une page, et au retour d'un passage en arrière-plan)
+  function verifier(h) {
+    var e = etat();
+    if (!e.actif || !e.code || !possible() || bloque) return Promise.resolve(false);
+    return deriver(e.code).then(function (d) { return requete('ETAT', d); }).then(function (r) {
+      var srv = null;
+      try { srv = JSON.parse(r.texte); } catch (x) {}
+      if (!srv || typeof srv.n !== 'number') return false;   // ancien serveur
+      var e2 = etat();
+      if (e2.code !== e.code) return false;
+      var connue = e2.n == null ? 0 : e2.n;
+      if (srv.n === connue) { if (e2.n == null) { e2.n = 0; ecrire(e2); } return false; }
+      // Notre propre envoi dont la réponse s'est perdue
+      if (srv.a && srv.a === APPAREIL && srv.n === connue + 1) { e2.n = srv.n; ecrire(e2); return false; }
+      bloque = true;
+      return resoudre(srv, h);
+    }, function () { return false; });   // hors ligne, aucune copie en ligne : rien à faire
+  }
+
+  // Fenêtre « laquelle garder ? » (même habillage que la fenêtre du geste retour)
+  function demander(srv, s) {
+    if (document.querySelector('.dsd-nuage')) return;
+    var autre = Sauvegarde.resume(s), moi = Sauvegarde.resume(Sauvegarde.creer());
+    var date = function (iso) { try { return new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch (x) { return ''; } };
+    var ligne = function (r) { return [r.pseudo, r.compagnon, r.etoiles + ' ⭐'].filter(Boolean).map(echapper).join(' · '); };
+    var st = document.createElement('style');
+    st.textContent = '.dsd-nuage{position:fixed;inset:0;z-index:100001;background:rgba(15,20,30,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}' +
+      '.dsd-nuage>div{background:#fff;color:#1f2937;border-radius:16px;padding:16px 14px 12px;width:100%;max-width:330px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center;max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box}' +
+      '.dsd-nuage b{display:block;font-size:1.08em;margin-bottom:4px}.dsd-nuage p{margin:0 0 10px;color:#6b7280;font-size:.88em;line-height:1.35}' +
+      '.dsd-nuage .v{border:1px solid #e5e7eb;border-radius:12px;padding:9px 10px;margin-top:8px;text-align:left;font-size:.86em;color:#4b5563}' +
+      '.dsd-nuage .v strong{display:block;color:#1f2937;font-size:1.05em}' +
+      '.dsd-nuage button{display:block;width:100%;margin-top:7px;padding:11px;border-radius:12px;border:1px solid #d1d5db;background:#f3f4f6;font:inherit;font-weight:700;color:#1f2937;cursor:pointer}' +
+      '.dsd-nuage button.p{background:#2d3a4b;color:#fff;border-color:#2d3a4b}.dsd-nuage button.l{border:none;background:none;color:#6b7280;font-weight:600;padding:8px;margin-top:4px}';
+    var d = document.createElement('div');
+    d.className = 'dsd-nuage';
+    d.innerHTML = '<div><b>☁️ Ta partie a avancé ailleurs</b>' +
+      '<p>Un autre appareil a envoyé une version plus récente, et celui-ci a aussi des changements qui ne sont pas en ligne. Laquelle garder ?</p>' +
+      '<div class="v"><strong>📲 L\'autre appareil</strong>' + echapper(date(s.date)) + '<br>' + ligne(autre) +
+      '<button class="p" data-a="autre">Reprendre celle-ci</button></div>' +
+      '<div class="v"><strong>📱 Cet appareil</strong>' + ligne(moi) +
+      '<button data-a="ici">Garder celle de cet appareil</button></div>' +
+      '<p style="margin:8px 0 0">L\'autre version sera remplacée.</p>' +
+      '<button class="l" data-a="">Décider plus tard</button></div>';
+    d.appendChild(st);
+    d.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b) return;
+      var a = b.getAttribute('data-a');
+      d.remove();
+      if (a === 'autre') {
+        try { sessionStorage.setItem(A_POSER, JSON.stringify({ code: etat().code, s: s })); location.reload(); }
+        catch (x) { Sauvegarde.restaurer(s); adopter(etat().code, s); location.reload(); }
+      } else if (a === 'ici') {
+        var e = etat(); e.n = srv.n; ecrire(e); bloque = false;
+        var essai = function (fois) {
+          envoyer(true).catch(function (err) { if (err && err.statut === 429 && fois < 3) setTimeout(function () { essai(fois + 1); }, ECART); });
+        };
+        essai(0);
+      }   // plus tard : rien n'est envoyé d'ici, la question revient à la prochaine ouverture
+    });
+    (document.body || document.documentElement).appendChild(d);
+  }
+  function echapper(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // Petit message après une reprise automatique
+  function annoncerReprise() {
+    var ok = false;
+    try { ok = sessionStorage.getItem(REPRIS) === '1'; sessionStorage.removeItem(REPRIS); } catch (x) {}
+    if (!ok) return;
+    var m = document.createElement('div');
+    m.textContent = '☁️ Partie reprise depuis ton autre appareil';
+    m.setAttribute('style', 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100002;background:#2d3a4b;color:#fff;padding:10px 16px;border-radius:99px;font:600 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:90vw;text-align:center;transition:opacity .5s');
+    document.body.appendChild(m);
+    setTimeout(function () { m.style.opacity = '0'; }, 3500);
+    setTimeout(function () { m.remove(); }, 4200);
   }
 
   // Activer : nouveau code (ou celui d'une sauvegarde récupérée), puis premier envoi
@@ -458,17 +599,25 @@ var Nuage = (function () {
   }
   function ecrire0() { try { window.dispatchEvent(new CustomEvent('desdale-nuage')); } catch (x) {} }
 
-  // Envoi automatique : à l'ouverture (après 20 s, pour ne pas gêner le chargement) et en arrière-plan
+  // Au chargement : reprise en attente posée, puis vérification de la version en ligne (avec l'état d'avant la page) ;
+  // envoi automatique après 20 s (pour ne pas gêner le chargement) et en arrière-plan ; nouvelle vérification au retour
   function demarrer() {
+    poserReprise();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', annoncerReprise); else annoncerReprise();
     if (!possible()) return;
+    var e = etat();
+    if (e.actif && e.code) verifier(ici());
+    var cachee = 0;
     setTimeout(function () { envoyer(false).catch(function () {}); }, 20000);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden') envoyer(false).catch(function () {});
+      if (document.visibilityState === 'hidden') { cachee = Date.now(); envoyer(false, true).catch(function () {}); }
+      else if (cachee && Date.now() - cachee > 60000) verifier(ici());
     });
   }
 
   return { etat: etat, possible: possible, nouveauCode: nouveauCode, formater: formater, codeValide: codeValide,
-    envoyer: envoyer, lire: lire, activer: activer, reprendre: reprendre, suspendre: suspendre, effacer: effacer, demarrer: demarrer };
+    envoyer: envoyer, lire: lire, activer: activer, reprendre: reprendre, suspendre: suspendre, effacer: effacer, demarrer: demarrer,
+    adopter: adopter, verifier: function () { return verifier(ici()); }, enRetard: function () { return bloque; } };
 })();
 if (typeof document !== 'undefined') { try { Nuage.demarrer(); } catch (e) {} }
 
