@@ -44,6 +44,9 @@
   (centre à 33 %) ; ma carte posée 2 px plus haut. 4.72 : le roi appelé sur une troisième ligne du titre, en doré (ligne toujours réservée, la table ne bouge pas).
 - **4.73 (demandé par l'utilisateur)** : poignée (et atouts écartés) en fenêtre au centre de la table, une à la fois, fermée par « OK » sur chaque téléphone
   (`montresVues`, local), sinon jusqu'à la fin de la donne.
+- **4.97 (demandé par l'utilisateur)** : pause « Prêt » aussi après le **dernier pli** : `finirPli` pose `e.aCompter` au lieu de compter,
+  `pret` lance `compter` quand la pause se lève (titre « Dernier pli pour… »). Sans humain, compte immédiat comme avant.
+  **Chien en grand** : 3 cartes par rangée (62 px ; 56 px pour 6 cartes), centre à 49 % à 4 et 5 joueurs avec 6 cartes, 40 % sinon (à 3, personne en haut).
 - **Cartes** : atouts sur fond bleu nuit à filet et chiffres dorés (4.66, demandé par l'utilisateur pour les distinguer ; pas de dégradé à identifiant dans les SVG, ils disparaissaient), couleurs au dessin classique, honneurs en médaillon (couronne, diadème, cheval, toque à plume) avec ruban, atouts dans une arche :
   1 le Petit (renardeau), 2 la Plume, 3 le Dé, 4 la Lanterne, 5 la Clé, 6 la Boussole, 7 le Pont, 8 la Maison, 9 l'Arbre, 10 la Faille, 11 le Coffre,
   12 l'Épée, 13 la Lune, 14 le Moulin, 15 le Dragon, 16 la Tour, 17 l'Étoile, 18 le Navire, 19 le Soleil, 20 la Couronne, 21 le Monde, Excuse le Vagabond.

@@ -101,7 +101,7 @@ var TA = (function () {
     e.preneur = null; e.contrat = null; e.appel = null; e.partenaire = null; e.partenaireRevele = false;
     e.chienVu = false; e.ecart = []; e.ecartAtouts = [];
     e.plis = []; e.pli = []; e.entameur = null;
-    e.excuse = null; e.poignees = []; e.chelem = null; e.pause = false; e.prets = {};
+    e.excuse = null; e.poignees = []; e.chelem = null; e.pause = false; e.prets = {}; delete e.aCompter;
     e.resultat = null;
     e.journal = [];
   }
@@ -309,9 +309,10 @@ var TA = (function () {
     e.plis.push({ cartes: pli.slice(), gagnant: g, entameur: pli[0].j });
     e.pli = [];
     e.tour = idx(e, g);
+    // Pause après chaque pli (demandé par l'utilisateur) : le jeu reprend quand chaque joueur humain a dit « Prêt ».
+    // 4.97 : aussi après le dernier pli, le compte attend que chacun l'ait vu (e.aCompter)
+    if (e.humains && e.humains.length) { e.pause = true; e.prets = {}; if (dernier) e.aCompter = true; return; }
     if (dernier) return compter(e);
-    // Pause après chaque pli (demandé par l'utilisateur) : le jeu reprend quand chaque joueur humain a dit « Prêt »
-    if (e.humains && e.humains.length) { e.pause = true; e.prets = {}; }
   }
   // Prêt : { type: 'pret' } d'un joueur ; { type: 'pret', tous: true } pour reprendre sans attendre (absents)
   function pret(e, j, act) {
@@ -321,7 +322,7 @@ var TA = (function () {
       e.prets[j] = true;
       if (e.humains.every(function (h) { return e.prets[h]; })) e.pause = false;
     }
-    if (!e.pause) e.prets = {};
+    if (!e.pause) { e.prets = {}; if (e.aCompter) { delete e.aCompter; compter(e); } }
     return null;
   }
 

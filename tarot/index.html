@@ -96,8 +96,11 @@
                   box-shadow: 0 6px 18px rgba(0,0,0,0.4); animation: ta-monte 0.35s ease-out; max-width: 100%; }
     .ta-annonce small { display: block; color: #f1e6da; font-weight: 600; font-size: 0.86em; margin-top: 1px; }
     @keyframes ta-monte { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
-    .ta-chien { display: flex; gap: 3px; }
-    .ta-chien span { width: 38px; line-height: 0; }
+    /* 4.97 (demandé par l'utilisateur) : chien en grand, 3 cartes par rangée */
+    .ta-chien { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 198px; }
+    .ta-chien span { width: 62px; line-height: 0; animation: ta-monte 0.35s ease-out; }
+    .ta-chien.six { max-width: 180px; }
+    .ta-chien.six span { width: 56px; }
     .ta-chien svg { width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
     .ta-montres { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 360px); z-index: 30; }
     .ta-montre .ok { width: 100%; height: 44px; margin-top: 8px; }
@@ -357,10 +360,10 @@
         <div class="ta-rail"><div class="ta-feutre"><div class="ta-marque serif-ta">DÉSDALE<small>TAROT</small></div></div></div>
 
         <!-- Au centre : le chien, l'annonce du moment -->
-        <div class="ta-centre" :style="e.phase === 'ecart' ? { top: '33%' } : null">
+        <div class="ta-centre" :style="e.phase === 'ecart' ? { top: e.chien.length > 3 && e.n > 3 ? '49%' : '40%' } : null">
           <template v-if="e.phase === 'ecart' && e.chien.length">
             <div class="ta-annonce">Le chien<small>{{ pause ? (e.preneur === moiJ ? 'Il va dans ta main' : 'Pour ' + court(e.preneur)) : e.preneur === moiJ ? 'Il est dans ta main : fais ton écart' : court(e.preneur) + ' le prend et fait son écart' }}</small></div>
-            <div class="ta-chien"><span v-for="c in e.chien" :key="c" v-html="svgCarte(c)"></span></div>
+            <div class="ta-chien" :class="{ six: e.chien.length > 3 }"><span v-for="c in e.chien" :key="c" v-html="svgCarte(c)"></span></div>
           </template>
           <div v-else-if="annonceCentre" class="ta-annonce" :key="annonceCentre.cle">{{ annonceCentre.titre }}<small v-if="annonceCentre.sous">{{ annonceCentre.sous }}</small>
             <div v-if="annonceCentre.cartes" class="ta-mini"><span v-for="c in annonceCentre.cartes" :key="c" v-html="svgCarte(c)"></span></div>
@@ -612,7 +615,7 @@
           if (e.phase === 'encheres') return { cle: 'enc', titre: 'Enchères', sous: e.meilleure ? NOMS_ENCHERE(e.meilleure.e) + ' ' + qui(e.meilleure.j) : 'Personne n\'a encore pris' };
           if (e.phase === 'appel') return { cle: 'app', titre: NOMS_ENCHERE(e.contrat) + ' ' + qui(e.preneur), sous: 'Appel d\'un roi…' };
           if (e.phase === 'annonce') return { cle: 'ann', titre: NOMS_ENCHERE(e.contrat) + ' ' + qui(e.preneur), sous: 'Chelem ou pas ?' };
-          if (this.pause && d) return { cle: 'p' + e.plis.length, titre: 'Pli pour ' + (d.gagnant === this.moiJ ? 'toi' : court(d.gagnant)), sous: this.jeSuisPret ? 'On attend ' + this.attendus.map(court).join(', ') : '' };
+          if (this.pause && d) return { cle: 'p' + e.plis.length, titre: (e.aCompter ? 'Dernier pli pour ' : 'Pli pour ') + (d.gagnant === this.moiJ ? 'toi' : court(d.gagnant)), sous: this.jeSuisPret ? 'On attend ' + this.attendus.map(court).join(', ') : '' };
           if (e.pli.length) return null;
           if (e.chelem && e.plis.length === 0) return { cle: 'ch', titre: 'Chelem annoncé', sous: e.chelem === this.moiJ ? 'par toi' : 'par ' + court(e.chelem) };
           return null;
