@@ -71,6 +71,13 @@
     .btn-compte { align-self: flex-start; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; border: 2.5px solid #fff; padding: 0; overflow: hidden; cursor: pointer;
                   box-shadow: 0 2px 8px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center; color: #fff; font: inherit; font-weight: 900; font-size: 18px; }
     .btn-compte img { width: 100%; height: 100%; object-fit: cover; }
+    /* Quitter : bouton rond tout à droite (4.98) */
+    .hero { gap: 8px; }
+    .btn-quitter { align-self: flex-start; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; border: none; padding: 0; cursor: pointer;
+                   background: #fdecea; color: #c0392b; display: flex; align-items: center; justify-content: center; }
+    .btn-quitter:active { background: #f8d4cf; }
+    .quit-info { position: absolute; right: 0; top: 50px; z-index: 950; max-width: 260px; background: #1d2b36; color: #fff; border-radius: 12px; padding: 9px 12px;
+                 font-size: 0.85em; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 22px rgba(0,0,0,0.25); }
     .menu-compte-voile { position: fixed; inset: 0; z-index: 900; }
     .menu-compte { position: absolute; right: 2px; top: 54px; z-index: 901; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.22); padding: 6px; min-width: 210px; }
     .menu-compte .mc-tete { font-weight: 900; padding: 8px 12px 6px; color: #1d2b36; border-bottom: 1px solid #edf1f4; margin-bottom: 4px; }
@@ -254,6 +261,11 @@
           <img v-if="profilAff.image" :src="profilAff.image" alt="">
           <span v-else>{{ profilAff.emoji || profilAff.initiale }}</span>
         </button>
+        <!-- Quitter (4.98, demandé par l'utilisateur) : ferme l'appli si le téléphone le permet, sinon explique comment faire -->
+        <button class="btn-quitter" @click="quitterAppli" aria-label="Quitter Désdale">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
+        </button>
+        <div v-if="quitInfo" class="quit-info" @click="quitInfo = false">Ton téléphone ne laisse pas Désdale se fermer tout seul : fais le geste retour, ou balaie l'appli dans la liste des applis ouvertes.</div>
         <div v-if="menuCompte" class="menu-compte-voile" @click="menuCompte = false"></div>
         <div v-if="menuCompte" class="menu-compte" role="menu">
           <div class="mc-tete">{{ profilAff.pseudo || 'Pas encore de pseudo' }}</div>
@@ -668,6 +680,7 @@
         maj: 0,
         partage: false,    // fenêtre « Inviter un ami »
         menuCompte: false, // menu du badge « Mon compte »
+        quitInfo: false,   // message quand le téléphone refuse de fermer l'appli
         profilV: 0,        // change quand le profil change (événement desdale-profil)
         stats: null,       // fenêtre « Mes statistiques » : { periode, date (référence), calA, calM }
         amis: null,        // fenêtre « Mes amis » : { onglet, cle (classement choisi), charge, occupe, erreur }
@@ -907,6 +920,13 @@
         estNouveau: function(j) {
           var t = this.nouveauxVus[j.id];
           return !!j.nouveau && (!t || Date.now() - t < DUREE_NOUVEAU);
+        },
+        // Quitter : window.close() marche dans l'appli installée (l'accueil est toujours la première page, voir geste retour dans commun.js) ;
+        // si la page est encore là un instant après, le téléphone a refusé : on explique comment fermer
+        quitterAppli: function() {
+          this.menuCompte = false;
+          try { window.close(); } catch (e) {}
+          setTimeout(() => { if (!window.closed) { this.quitInfo = true; clearTimeout(this._tQuit); this._tQuit = setTimeout(() => { this.quitInfo = false; }, 6000); } }, 400);
         },
         fermerNouveautes: function() {
           nouveautesVues();

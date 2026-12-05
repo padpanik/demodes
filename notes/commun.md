@@ -224,3 +224,6 @@ Demandé par l'utilisateur : que Brilliant soit géré comme n'importe quel autr
 geste retour, déblocage audio, service worker) sont retirées, ainsi que son écran de code (sans code : retour à l'accueil, comme ailleurs).
 Il gagne au passage le registre (fiche republiée après une partie), la sauvegarde en ligne et les futures nouveautés communes.
 Testé : solo, reprise après rechargement, salon à deux et reconnexion d'un joueur rechargé.
+
+- **Bouton Quitter de l'accueil (4.98, demandé par l'utilisateur)** : rond rouge tout à droite de l'en-tête, `quitterAppli()` (`index.html`) appelle `window.close()`
+  (permis quand l'accueil est la seule page de l'historique, ce que garantit le geste retour) ; si la page est encore là 0,4 s après, une bulle explique de faire le geste retour ou de balayer l'appli.
