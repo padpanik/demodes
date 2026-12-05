@@ -83,6 +83,32 @@
     .ecran-vl .mto { z-index: 3; }
     .mto-txt { display: block; font-weight: 600; font-size: 0.8em; opacity: 0.8; }
     .mto-credit { font-size: 0.78em; opacity: 0.8; margin: 8px 2px 0; }
+    /* 5.07 : l'écran suivant glisse depuis le côté où l'on sort (plus de fondu au noir) */
+    .ecran-vl > svg.fond.gl-d { animation: vl-gl-d 0.34s ease-out; } .ecran-vl > svg.fond.gl-g { animation: vl-gl-g 0.34s ease-out; }
+    .ecran-vl > svg.fond.gl-h { animation: vl-gl-h 0.34s ease-out; } .ecran-vl > svg.fond.gl-b { animation: vl-gl-b 0.34s ease-out; }
+    .ecran-vl > svg.fond.gl-f { animation: vl-gl-f 0.4s ease-out; }
+    @keyframes vl-gl-d { from { transform: translateX(26%); opacity: 0.35; } to { transform: none; opacity: 1; } }
+    @keyframes vl-gl-g { from { transform: translateX(-26%); opacity: 0.35; } to { transform: none; opacity: 1; } }
+    @keyframes vl-gl-h { from { transform: translateY(-26%); opacity: 0.35; } to { transform: none; opacity: 1; } }
+    @keyframes vl-gl-b { from { transform: translateY(26%); opacity: 0.35; } to { transform: none; opacity: 1; } }
+    @keyframes vl-gl-f { from { opacity: 0.4; } to { opacity: 1; } }
+    .ecran-vl { overflow: hidden; }
+    /* La petite vie des écrans (5.07) : papillons, oiseaux qui s'envolent quand on approche */
+    .faune-vl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+    .faune-vl .pap { animation: vl-pap var(--d, 9s) ease-in-out infinite; animation-delay: var(--r, 0s); }
+    .faune-vl .pap .ail { transform-box: fill-box; transform-origin: center; animation: vl-aile 0.22s ease-in-out infinite alternate; }
+    @keyframes vl-pap { 0% { transform: translate(0, 0); } 25% { transform: translate(38px, -16px); } 50% { transform: translate(64px, 10px); } 75% { transform: translate(24px, 22px); } 100% { transform: translate(0, 0); } }
+    @keyframes vl-aile { from { transform: scaleX(1); } to { transform: scaleX(0.25); } }
+    .faune-vl .ois { transition: transform 1.1s ease-in, opacity 1.1s ease-in; }
+    .faune-vl .ois .tete { transform-box: fill-box; transform-origin: bottom; animation: vl-picore 3.2s ease-in-out infinite; animation-delay: var(--r, 0s); }
+    @keyframes vl-picore { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(28deg) translateY(2px); } 86% { transform: none; } }
+    .faune-vl .ois.envol { transform: translate(var(--fx, 120px), -170px); opacity: 0; }
+    .faune-vl .ois.envol .ailes { animation: vl-aile 0.12s linear infinite alternate; transform-box: fill-box; transform-origin: center; }
+    .trouv-c { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 6px 0 10px; }
+    .trouv-c span { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: rgba(107,79,54,0.12); border: 1.5px dashed rgba(107,79,54,0.35); font-size: 1.25em; cursor: pointer; }
+    .trouv-c span b { font-weight: 900; color: rgba(107,79,54,0.55); }
+    .trouv-c span.vu { background: #fff6e0; border: 1.5px solid #c99a4b; }
+    .trouv-c span i { position: absolute; right: -3px; bottom: -4px; font-style: normal; font-size: 0.6em; }
     .fondu-vl { position: absolute; inset: 0; background: #000; pointer-events: none; z-index: 5; animation: vl-fondu 0.45s ease-out forwards; }
     @keyframes vl-fondu { from { opacity: 0.85; } to { opacity: 0; } }
     .lieu-vl { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 6; white-space: nowrap; pointer-events: none;
@@ -109,7 +135,7 @@
     .vl-braise { animation: vl-scintille 0.9s ease-in-out infinite; }
     .vl-yeux { animation: vl-yeux 4.5s infinite; }
     @keyframes vl-yeux { 0%, 44%, 50%, 100% { opacity: 1; } 47% { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .vl-respire, .vl-bulle, .vl-fumee, .vl-vague, .vl-fleche, .vl-scintille, .vl-brille, .vl-lueur, .vl-yeux, .vl-cible, .vl-moi, .vl-fanion, .vl-faille, .fondu-vl, .ent.marche .sp { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .ecran-vl > svg.fond, .faune-vl .pap, .faune-vl .pap .ail, .faune-vl .ois .tete, .vl-respire, .vl-bulle, .vl-fumee, .vl-vague, .vl-fleche, .vl-scintille, .vl-brille, .vl-lueur, .vl-yeux, .vl-cible, .vl-moi, .vl-fanion, .vl-faille, .fondu-vl, .ent.marche .sp { animation: none; } }
 
     /* Commandes : la croix du Donjon, et un panneau pour les annonces */
     .commandes-vl { flex: none; display: flex; align-items: center; gap: 8px; }
@@ -385,9 +411,9 @@
 
       <!-- Le lieu où je suis -->
       <div class="ecran-vl" ref="ecran">
-        <svg class="fond" :class="{ bande: vue.defile }" :view-box.camel="vue.defile ? '0 0 1056 288' : '0 0 352 288'" preserveAspectRatio="none" :style="vue.defile ? { transform: 'translateX(' + (-vue.cam * 100 / 33) + '%)' } : null" v-html="ecranSvg"></svg>
+        <svg class="fond" :key="'s' + ecranCle" :class="[{ bande: vue.defile }, vue.defile ? '' : 'gl-' + (glisse || 'f')]" :view-box.camel="vue.defile ? '0 0 1056 288' : '0 0 352 288'" preserveAspectRatio="none" :style="vue.defile ? { transform: 'translateX(' + (-vue.cam * 100 / 33) + '%)' } : null" v-html="ecranSvg"></svg>
         <div class="voile-bande" v-if="vue.defile"></div>
-        <div class="fondu-vl" :key="'f' + ecranCle"></div>
+        <svg class="faune-vl" v-if="faune.length" viewBox="0 0 352 288" preserveAspectRatio="none" :key="'fa' + ecranCle"><g v-for="b in faune" :key="b.k" :class="[b.t, { envol: envoles[b.k] }]" :style="b.st" v-html="b.d"></g></svg>
         <div class="mto" v-html="calqueMeteo"></div>
         <div v-for="a in amisIci" :key="a.id" class="ent ami" :class="{ gauche: a.d === 'g', saut: saut, 'bord-g': a.lx <= 1, 'bord-d': a.lx >= 9 }" :style="a.pos" @click="ouvrirAmi(a)">
           <span class="sp" v-if="a.dessin" v-html="a.dessin"></span>
@@ -463,6 +489,13 @@
     <div class="voile-vl" v-if="fenetre === 'carnet'" @click.self="fermer">
       <div class="fen-vl carnet-vl">
         <h2><i class="pi" v-html="pic('carnet')"></i> Mon carnet de voyage</h2>
+        <template v-if="animal">
+          <h3>🔎 Les trouvailles de {{ animal.nom }} · {{ trouvVue.nb }} / {{ trouvVue.total }}</h3>
+          <p class="sous">Cette saison ({{ { hiver: 'hiver', printemps: 'printemps', ete: 'été', automne: 'automne' }[trouvVue.saison] }}), en te promenant : {{ trouvVue.max }} par jour au plus ({{ trouvVue.aujourdhui }} aujourd'hui). Certaines ne se trouvent que la nuit 🌙, sous la pluie ou la neige 🌧️, ou le matin 🌅.</p>
+          <div class="trouv-c">
+            <span v-for="o in trouvVue.liste" :key="o.id" :class="{ vu: o.vu }" @click="o.vu ? annoncer(o.ico + ' ' + o.nom + ' : ' + o.texte) : annoncer('Pas encore trouvé' + (o.c ? ' (' + { nuit: 'seulement la nuit', pluie: 'seulement sous la pluie ou la neige', matin: 'seulement le matin' }[o.c] + ')' : '') + '.')"><b>{{ o.vu ? o.ico : '?' }}</b><i v-if="!o.vu && o.c">{{ { nuit: '🌙', pluie: '🌧️', matin: '🌅' }[o.c] }}</i></span>
+          </div>
+        </template>
         <h3><i class="pi" v-html="pic('rumeur')"></i> Rumeurs de la semaine</h3>
         <p class="sous">Jusqu'au {{ dateCourte(new Date(carnetVue.semaine.fin.getTime() - 864e5)) }} : de nouvelles rumeurs chaque lundi. Trouve le repère dans les Terres, compte tes pas, marche sur la case.</p>
         <div v-for="R in carnetVue.semaine.rumeurs" :key="R.id" class="rumeur-c" :class="{ trouve: R.trouve }">
@@ -645,7 +678,7 @@
           <button class="tuile-m" @click="fenetre = 'quetes'"><span class="ic" v-html="pic('quete', 34)"></span>Mes quêtes</button>
           <button class="tuile-m" @click="fenetre = 'sac'"><span class="ic" v-html="pic('sac', 34)"></span>Mon sac</button>
           <button class="tuile-m" @click="ouvrirLivre"><span class="ic" v-html="pic('coffre', 34)"></span>Trésors<small>{{ livre.n }}/{{ livre.total }}</small></button>
-          <button class="tuile-m" @click="fenetre = 'carnet'"><span class="ic" v-html="pic('carnet', 34)"></span>Carnet de voyage<span v-if="rumeursAFaire" class="pastille-m">{{ rumeursAFaire }}</span></button>
+          <button class="tuile-m" @click="ouvrirCarnet"><span class="ic" v-html="pic('carnet', 34)"></span>Carnet de voyage<span v-if="rumeursAFaire" class="pastille-m">{{ rumeursAFaire }}</span></button>
           <button class="tuile-m" @click="entrer('compagnon/')"><span class="ic" v-html="pic('maison', 34)"></span>{{ animal ? 'Chez ' + animal.nom : 'Adopter' }}</button>
           <button class="tuile-m" @click="versAccueil"><span class="ic" v-html="pic('accueil', 34)"></span>Accueil de Désdale</button>
           <button class="tuile-m" @click="fenetre = 'aide'"><span class="ic" v-html="pic('aide', 34)"></span>Comment jouer</button>
@@ -754,7 +787,7 @@
         EMOTES: EMOTES, amis: [], presentsJ: {}, voisins: VL.nettoyerVoisins(lireStockage('vallee-voisins')), ami: null, bulles: {},
         VL: VL, DJD: DJD, POUVOIRS: VL.POUVOIRS, QUETES: VL.QUETES, ETOILE: ETOILE, LIBELLES: LIBELLES,
         v: 0,                       // monte à chaque changement de l'état (le dessin se recalcule)
-        dir: null, sens: etat.dir === 'g' ? 'g' : 'd', saut: false, ecranCle: 0, lieuMontre: null,
+        dir: null, sens: etat.dir === 'g' ? 'g' : 'd', saut: false, ecranCle: 0, lieuMontre: null, glisse: null, envoles: {}, _pasN: 0,
         animal: lireStockage('compagnon-animal'), etoiles: Etoiles.solde(), nonLus: 0, livreSel: null,
         meteoT: Date.now(), meteoActive: Meteo.etat().actif,
         fenetre: null, dialogue: null, aLire: null, achat: null, sortie: false, fabOu: null, fabChoix: null, jour: VL.jourDe(),
@@ -770,6 +803,7 @@
         ambiance: function() { this.meteoT; return Meteo.ambiance(Date.now()); },
         calqueMeteo: function() { return Meteo.calque(this.ambiance, { voileNuit: true }); },
         e: function() { this.v; return etat; },
+        trouvVue: function() { this.v; this.fenetre; return VL.trouvailles(etat); },
         pouvoir: function() { return this.animal && VL.POUVOIR_ESPECE[this.animal.espece] || null; },
         ctx: function() { this.v; return { pouvoir: this.pouvoir, bossTotal: (lireStockage('donjon-stats') || {}).boss | 0, nom: this.animal ? this.animal.nom : '', jour: this.jour,
                                            compagnon: !!(this.animal && this.animal.espece), possede: (this.animal && this.animal.possede) || {} }; },
@@ -879,6 +913,35 @@
         explore: function() { this.v; return Math.round((this.dansTerres ? VL.partVueTerres(etat) : VL.partVue(etat)) * 100); },
         dansTerres: function() { this.v; return VL.dansTerres(etat.x, etat.y); },
         infoTerres: function() { this.v; return VL.infoTerres(); },
+        // La petite vie de l'écran (5.07) : papillons le jour (pas l'hiver, pas sous la pluie), oiseaux qui picorent (pas la nuit, pas sous l'averse)
+        faune: function() {
+          this.ecranCle; this.jour;
+          if (this.vue.defile) return [];
+          var c = VL.ecranDe(etat.x, etat.y), E = VL.ecran(etat.x, etat.y), a = this.ambiance;
+          if (!E || !E.l) return [];
+          var cases = [];
+          for (var y = 1; y < VL.H - 1; y++) for (var x = 1; x < VL.W - 1; x++) if ((E.l[y][x] === '.' || E.l[y][x] === ',') && VL.libre(etat, c.ex * VL.W + x, c.ey * VL.H + y)) cases.push([x, y]);
+          if (cases.length < 6) return [];
+          var g = Math.floor(VL.hash(c.ex, c.ey, (parseInt(String(this.jour).replace(/\D/g, ''), 10) || 0) % 100003) * 4294967296) >>> 0, h = () => { g = (g * 1103515245 + 12345) >>> 0; return (g >>> 8) / 16777216; }, l = [], pris = {};
+          var place = () => { for (var k = 0; k < 20; k++) { var q = cases[Math.floor(h() * cases.length)], kk = q.join(); if (!pris[kk]) { pris[kk] = 1; return q; } } return cases[0]; };
+          var hiver = a.saison === 'hiver', mouille = a.pluie >= 0.3 || a.neige >= 0.5 || a.orage;
+          if (!a.nuit && !mouille && !hiver && !E.brume) {
+            var COUL = [['#ffd43b', '#f08c00'], ['#ffffff', '#adb5bd'], ['#74c0fc', '#1c7ed6'], ['#ffa8a8', '#e03131']];
+            for (var i = 0, nb = 1 + Math.floor(h() * 2); i < nb; i++) {
+              var q = place(), co = COUL[Math.floor(h() * COUL.length)];
+              l.push({ k: 'p' + i, t: 'pap', st: { '--d': (7 + h() * 5).toFixed(1) + 's', '--r': (-h() * 6).toFixed(1) + 's' },
+                d: '<g transform="translate(' + (q[0] * 32 + 6) + ',' + (q[1] * 32 - 4) + ')"><ellipse class="ail" cx="-3" cy="0" rx="4" ry="5" fill="' + co[0] + '" stroke="' + co[1] + '" stroke-width="1"/><ellipse class="ail" cx="3" cy="0" rx="4" ry="5" fill="' + co[0] + '" stroke="' + co[1] + '" stroke-width="1"/><rect x="-0.8" y="-4" width="1.6" height="8" rx="0.8" fill="#3b2a1e"/></g>' });
+            }
+          }
+          if (!a.nuit && a.pluie < 0.6 && !a.orage) {
+            for (var j = 0, no = 1 + Math.floor(h() * 2); j < no; j++) {
+              var p = place(), x0 = p[0] * 32 + 16, y0 = p[1] * 32 + 22, ventre = hiver ? '#e8590c' : '#d9b88a', dos = hiver ? '#6b4f36' : '#8a6a4a', sg = h() < 0.5 ? -1 : 1;
+              l.push({ k: 'o' + j, t: 'ois', cx: p[0], cy: p[1], st: { '--r': (-h() * 3).toFixed(1) + 's', '--fx': (sg * (90 + h() * 80)).toFixed(0) + 'px' },
+                d: '<g transform="translate(' + x0 + ',' + y0 + ') scale(' + (sg * 1.35) + ',1.35)"><ellipse cx="0" cy="3" rx="6" ry="1.6" fill="rgba(0,0,0,0.18)"/><path d="M-6 -2 L-10 -4 L-8 0 Z" fill="' + dos + '"/><ellipse cx="0" cy="-2" rx="6" ry="4.5" fill="' + dos + '" stroke="#3b2a1e" stroke-width="0.8"/><ellipse cx="1" cy="-0.5" rx="3.6" ry="2.8" fill="' + ventre + '"/><path class="ailes" d="M-3 -4 Q-1 -1 3 -3" stroke="#3b2a1e" stroke-width="0.8" fill="' + dos + '"/><g class="tete"><circle cx="5" cy="-5" r="3" fill="' + dos + '" stroke="#3b2a1e" stroke-width="0.8"/><circle cx="6" cy="-5.6" r="0.7" fill="#111"/><path d="M7.6 -5 L10 -4.4 L7.6 -3.8 Z" fill="#f59f00"/></g><path d="M-1 2 L-1 4 M1.5 2 L1.5 4" stroke="#5c3d1e" stroke-width="0.7"/></g>' });
+            }
+          }
+          return l;
+        },
         posMoi: function() {
           this.v; var V = this.vue;
           return { left: ((etat.x - V.x0) * 100 / VL.W) + '%', top: ((etat.y - V.y0) * 100 / VL.H) + '%' };
@@ -1049,11 +1112,36 @@
         pic: function(nom, t) { return VLP.svg(nom, t || 20); },
         // Un trésor du livre : son icône dessinée (le hibou en bois : le portrait du hibou), grisée tant qu'on ne l'a pas
         dessinTresor: function(T) { return T.pic === 'hibou' ? VLP.riche('🦉', 40) : T.pic ? VLP.svg(T.pic, 40) : VLP.riche(T.ico, 40); },
+        ouvrirCarnet: function() { this.fenetre = 'carnet'; this.son('page'); },
         ouvrirLivre: function() { this.animal = lireStockage('compagnon-animal'); this.livreSel = null; this.fenetre = 'livre'; },
         riche: function(t, taille) { return VLP.riche(t, taille); },
         // Comme riche, mais « 2 + icône » ne se coupe jamais en fin de ligne (insécable avant l'icône)
         richeLie: function(t) { return VLP.riche(t).replace(/(\d+)\u00a0(<svg[\s\S]*?<\/svg>)/g, '<span style="white-space:nowrap">$1 $2</span>'); },
         portrait: function(qui) { var H = VL.HABITANTS[qui]; return H ? VLD.habitant(H.espece, 58) : ''; },
+        // ---------- La balade (5.07) ----------
+        // Le compagnon trouve parfois une petite chose de la saison en arrivant sur un écran (VL.trouvaille)
+        chercherTrouvaille: function() {
+          if (!this.animal || VL.defile(etat.x, etat.y)) return;
+          var a = this.ambiance, tr = VL.trouvaille(etat, { nuit: !!a.nuit, pluie: !!(a.pluie || a.neige), heure: new Date().getHours() });
+          if (!tr) return;
+          Etoiles.ajouter(tr.etoiles, 'Vallée : trouvaille de ' + this.animal.nom, true); this.etoiles = Etoiles.solde();
+          setTimeout(() => { this.son(tr.complet ? 'victoire' : 'gain'); this.vibre([20, 30, 40]); }, 350);
+          var t = '🔎 ' + this.animal.nom + ' renifle… et trouve : ' + tr.objet.ico + ' ' + tr.objet.nom + ' ! ' + tr.objet.texte + ' (+1 ⭐, ' + tr.nb + ' / ' + tr.total + ')';
+          if (tr.complet) return this.lire({ ico: '🔎', titre: 'Toutes les trouvailles de la saison !', texte: this.animal.nom + ' a trouvé les ' + tr.total + ' trésors de la saison. +' + tr.etoiles + ' ⭐. À la saison prochaine, d\'autres choses à découvrir !' });
+          setTimeout(() => this.annoncer(t), 600);
+        },
+        // Les oiseaux s'envolent quand on s'approche (2 cases)
+        effrayerOiseaux: function() {
+          var c = VL.ecranDe(etat.x, etat.y), lx = etat.x - c.ex * VL.W, ly = etat.y - c.ey * VL.H, ch = false, n = Object.assign({}, this.envoles);
+          this.faune.forEach(b => { if (b.t === 'ois' && !n[b.k] && Math.abs(b.cx - lx) + Math.abs(b.cy - ly) <= 2) { n[b.k] = 1; ch = true; } });
+          if (ch) { this.envoles = n; this.son('page'); }
+        },
+        // Bruit de pas discret (un pas sur deux ; dans la neige en montagne ou sous un sol enneigé)
+        bruitPas: function() {
+          if (!this.sonActif || (this._pasN = (this._pasN + 1) % 2)) return;
+          var E = VL.ecran(etat.x, etat.y), neige = (E && E.sol === 'neige') || (this.ambiance.solNeige >= 0.6 && !(E && E.zone === 'terres' && E.brume));
+          try { Sons.jouer(neige ? 'pasNeige' : 'pas'); } catch (e) {}
+        },
         montrerLieu: function(neuf) {
           var E = VL.ecran(etat.x, etat.y);
           this.lieuMontre = { ico: E.ico, nom: E.nom, neuf: neuf };
@@ -1108,13 +1196,16 @@
           if (r.bouge) {
             if (r.ecran && dansQuartier && VL.defile(etat.x, etat.y)) r.ecran = false;   // le quartier défile : ni fondu ni nom du lieu
             if (r.ecran) {
+              this.glisse = d; this.envoles = {};
               this.saut = true; this.ecranCle++;
               var E = VL.ecran(etat.x, etat.y), vus = lireStockage('vallee-lieux') || [];
               var neuf = vus.indexOf(E.id) < 0;
               if (neuf) { vus.push(E.id); ecrireStockage('vallee-lieux', vus); this.son('toc'); }
               this.montrerLieu(neuf);
               this.finirSaut();
-            }
+              this.chercherTrouvaille();
+            } else this.effrayerOiseaux();
+            this.bruitPas();
             if (r.ramasse === 'champignon') {
               this.son('toc'); this.vibre(30);
               if (VL.etatQuete(etat, 'herbes') === 'rendre') this.annoncer('🍄 Cinq champignons ! Retourne voir Mme Sauge.');
@@ -1224,7 +1315,7 @@
           if (id === 'parcelle') return this.porteAmi(r && r.p);
           if (id === 'maison') return this.entrer('compagnon/');
           if (id === 'marchand') { this.fenetre = 'marchand'; this.son('toc'); return; }
-          if (id === 'tableau') { this.fenetre = 'tableau'; this.son('toc'); return; }
+          if (id === 'tableau') { this.fenetre = 'tableau'; this.son('page'); return; }
           if (id === 'crypte') {
             var s = lireStockage('donjon-solo'), enCours = s && s.phase === 'jeu';
             return this.lire({ ico: '🗝️', titre: 'La vieille crypte', texte: enCours ? 'Ton exploration t\'attend à l\'étage ' + (s.etage | 0 || 1) + '. Tu descends ?'
@@ -1297,7 +1388,7 @@
           }
           if (id === 'chaumiere') return this.annoncer(r && r.p === 1 ? '🗺️ La chaumière de Mlle Taupinette. Des cartes sèchent à la fenêtre, et la porte est couverte de terre.' : '🦡 La chaumière de Barnabé. Ça sent le cuir et le bois verni ; sa hotte attend devant la porte.');
           if (id === 'coffreT') {
-            var rc = VL.ouvrirCoffreT(etat, r.x, r.y);
+            var rc = VL.ouvrirCoffreT(etat, r.x, r.y); this.son('coffre');
             this.sauver(); this.v++;
             if (rc.etoiles) { Etoiles.ajouter(rc.etoiles, 'Vallée : coffre des Terres', true); this.etoiles = Etoiles.solde(); }
             if (rc.etoiles || rc.n) { this.son('victoire'); this.vibre([50, 40, 90]); return this.lire({ ico: rc.etoiles ? '⭐' : '🧰', titre: 'Un coffre des Terres', texte: rc.texte }); }
@@ -1319,6 +1410,7 @@
           if (id === 'rainette') return this.annoncer(VL.etatQuete(etat, 'lucioles') === 'finie' ? '🐸 La maison de Rainette. Sa lanterne brille au bout de sa perche.' : '🐸 La maison de Rainette, perchée sur pilotis. Un filet de pêche sèche au soleil.');
           if (id === 'saule') { this._saule = ((this._saule | 0) + 1) % SAULE.length; return this.annoncer(SAULE[this._saule]); }
           if (id === 'coffre' || id === 'chene' || id === 'coffreM') {
+            this.son('coffre');
             var r = VL.fouiller(etat, id, c), titre = { coffre: 'Le coffre du bosquet', chene: 'Le vieux chêne', coffreM: 'Le coffre de l\'îlot' }[id];
             this.sauver(); this.v++;
             if (r.etoiles) { Etoiles.ajouter(r.etoiles, 'Vallée : ' + titre.toLowerCase(), true); this.etoiles = Etoiles.solde(); }
@@ -1566,7 +1658,7 @@
         },
         // On entre quelque part (maison, crypte, boutique) : au retour, on revient dans la Vallée, devant la porte
         entrer: function(url) {
-          this.sauver();
+          this.sauver(); this.son('porte');
           try { sessionStorage.setItem('desdale-vallee', '1'); } catch (e) {}
           ecrireStockage('desdale-dernier-jeu', 'vallee');
           this.fenetre = null; this.sortie = true; this.dir = null;

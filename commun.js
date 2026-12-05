@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.06';
+const VERSION = '5.07';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.07', 'Vallée', 'La balade : ton compagnon trouve des choses de saison, papillons et oiseaux, bruits de pas, l\'écran glisse au lieu de passer au noir.'],
   ['5.06', 'Tous les jeux', 'De vrais sons : cartes, dés, jetons, tuiles, coups du Donjon, fanfares de victoire.'],
   ['5.05', 'Donjon', 'Défi de la semaine : un donjon sans fin, le même pour tout le groupe. Jusqu\'à quel étage iras-tu ?'],
   ['5.04', 'Donjon', '32 nouvelles cartes : trois façons de jouer par classe. Et « Que veux-tu emporter ? » est plus clair.'],
@@ -1061,7 +1062,9 @@ const Sons = {
     porte: { f: ['porte'], v: 0.55 },
     page: { f: ['page'], v: 0.55 },
     lame: { f: ['lame1', 'lame2'], v: 0.55 },             // entrée en combat
-    coffre: { f: ['coffre'], v: 0.6 }
+    coffre: { f: ['coffre'], v: 0.6 },
+    pas: { f: ['pas1', 'pas2', 'pas3'], v: 0.13 },        // pas dans l'herbe (Vallée, 5.07), très discret
+    pasNeige: { f: ['neige1', 'neige2'], v: 0.13 }
   },
   tampons: {},      // nom du fichier → AudioBuffer décodé
   dernier: {},      // nom → dernière variante jouée
@@ -1173,7 +1176,7 @@ const Sons = {
       return;
     }
     // Secours : le son fabriqué par le code (s'il existe pour ce nom)
-    var secours = { coup: 'choc', ko: 'choc', carte: 'toc', pioche: 'toc', tuile: 'toc', jetons: 'toc', or: 'toc', page: 'toc', porte: 'toc', coffre: 'toc', lame: 'choc', erreur: 'toc', gain: 'zone', melange: 'toc' }[nom] || nom;
+    var secours = { coup: 'choc', ko: 'choc', carte: 'toc', pioche: 'toc', tuile: 'toc', jetons: 'toc', or: 'toc', page: 'toc', porte: 'toc', coffre: 'toc', lame: 'choc', erreur: 'toc', gain: 'zone', melange: 'toc', pas: 'aucun', pasNeige: 'aucun' }[nom] || nom;
     if (typeof this[secours] !== 'function' || secours === 'jouer') return;
     var master = ctx.createGain(); master.gain.value = 1.4; master.connect(ctx.destination);
     this[secours](ctx, master, t, secours === 'zone' && nom === 'gain' ? true : arg);

@@ -128,6 +128,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - **La Vallée de Désdale** (`notes/vallee.md`) : monde ouvert, quêtes, récolte, saisons ; quartier des amis en isométrique derrière un portail
   (`vallee/quartier.html`). **Après toute retouche de la carte ou des quêtes : `node vallee/vallee-test.js`.**
   Failles du jour (2 par jour, difficulté au choix) → reliques du reliquaire, emportées au Donjon (`av.r`).
+  Balade (5.07) : glissement entre écrans, faune (`faune`), trouvailles du compagnon (`VL.TROUVAILLES`, 12 par vraie saison, 3 par jour). Suite prévue : habitants selon l'heure, potager, commandes du jour.
 - **Calendrier de l'Avent** (`compagnon/compagnon-avent.js`, `notes/compagnon.md`) : article de la boutique de Noël, fenêtre à lui ; cartes de fête du Donjon (`fete`) hors de `LEGENDAIRES`.
 - **Compagnon obligatoire** pour entrer dans la Vallée ou au Donjon : `exigerCompagnon()` (`commun.js`) envoie vers l'adoption (`compagnon/?puis=`), qui propose d'y repartir.
 

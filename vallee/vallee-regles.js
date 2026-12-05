@@ -497,6 +497,11 @@ var VL = (function () {
       Object.keys(s.recolte.pris || {}).forEach(id => { if (points().some(r => r.id === id)) e.recolte.pris[id] = 1; });
     }
     if (s.outils && typeof s.outils === 'object') Object.keys(OUTILS).forEach(o => { if (s.outils[o]) e.outils[o] = 1; });
+    // Les trouvailles du compagnon (5.07) : seulement celles de la saison en cours
+    if (s.trouv && typeof s.trouv === 'object' && s.trouv.k === saisonCal().k && Array.isArray(s.trouv.vus)) {
+      var ids = TROUVAILLES[saisonCal().s].map(o => o.id);
+      e.trouv = { k: s.trouv.k, vus: s.trouv.vus.filter((id, i, l) => ids.indexOf(id) >= 0 && l.indexOf(id) === i), j: typeof s.trouv.j === 'string' ? s.trouv.j : '', n: Math.max(0, Math.min(TROUV_JOUR, s.trouv.n | 0)) };
+    }
     // Les failles du jour et le reliquaire (4.53)
     if (s.fj && typeof s.fj === 'object' && typeof s.fj.j === 'string' && Array.isArray(s.fj.l)) {
       e.fj.j = s.fj.j;
@@ -1697,7 +1702,103 @@ var VL = (function () {
     return { chapitres: chap, n: tous.filter(x => x.trouve).length, total: tous.length };
   }
 
+  // ---------- Les trouvailles du compagnon (5.07, demandé par l'utilisateur : rendre la balade agréable) ----------
+  // En changeant d'écran, le compagnon trouve parfois une petite chose de la saison (vraie saison du calendrier) : 12 par saison,
+  // dont certaines seulement la nuit, sous la pluie (ou la neige) ou le matin. Collection finie, remise à zéro à chaque saison.
+  // c : 'nuit' | 'pluie' | 'matin' (avant 10 h) | absent = n'importe quand. Récompense : 1 ⭐ par nouvelle trouvaille, 10 ⭐ la collection complète.
+  var TROUVAILLES = {
+    hiver: [
+      { id: 'pommepin', ico: '🌲', nom: 'Pomme de pin', texte: 'Bien sèche, elle sent la résine.' },
+      { id: 'geai', ico: '🪶', nom: 'Plume de geai', texte: 'Rayée de bleu vif, comme un bout de ciel.' },
+      { id: 'houx', ico: '🔴', nom: 'Brin de houx', texte: 'Trois baies rouges et des feuilles qui piquent.' },
+      { id: 'gui', ico: '🌿', nom: 'Branche de gui', texte: 'Tombée d\'un vieux pommier. Ça porte bonheur !' },
+      { id: 'glacon', ico: '❄️', nom: 'Glaçon en étoile', texte: 'Il fond déjà dans la patte.', c: 'matin' },
+      { id: 'noisette', ico: '🌰', nom: 'Noisette oubliée', texte: 'Un écureuil l\'a cachée là et ne s\'en souvient plus.' },
+      { id: 'rougegorge', ico: '🐦', nom: 'Un rouge-gorge', texte: 'Il te suit de branche en branche.' },
+      { id: 'bouleau', ico: '🪵', nom: 'Écorce de bouleau', texte: 'Blanche et fine comme du papier.' },
+      { id: 'genievre', ico: '🫐', nom: 'Baies de genièvre', texte: 'Bleu sombre, au parfum poivré.' },
+      { id: 'laine', ico: '🧶', nom: 'Touffe de laine', texte: 'Accrochée à une ronce, toute douce.' },
+      { id: 'flocon', ico: '🌨️', nom: 'Un flocon parfait', texte: 'Six branches, et il ne fond pas tout de suite.', c: 'pluie' },
+      { id: 'chouette', ico: '🦉', nom: 'Une chouette hulotte', texte: '« Hou-hou » dans le noir, puis deux yeux ronds.', c: 'nuit' }
+    ],
+    printemps: [
+      { id: 'perceneige', ico: '🌼', nom: 'Perce-neige', texte: 'La première fleur de l\'année.' },
+      { id: 'oeuf', ico: '🥚', nom: 'Coquille d\'œuf bleu', texte: 'Un petit merle est né ici.' },
+      { id: 'trefle', ico: '🍀', nom: 'Trèfle à quatre feuilles', texte: 'Il fallait bien regarder !' },
+      { id: 'violette', ico: '💜', nom: 'Violette', texte: 'Cachée au pied d\'une haie.' },
+      { id: 'jonquille', ico: '🌻', nom: 'Jonquille', texte: 'Jaune comme un rayon de soleil.' },
+      { id: 'pie', ico: '🪶', nom: 'Plume de pie', texte: 'Noire aux reflets verts.' },
+      { id: 'coccinelle', ico: '🐞', nom: 'Une coccinelle', texte: 'Sept points. Elle s\'envole de ta patte.' },
+      { id: 'chaton', ico: '🌾', nom: 'Chaton de saule', texte: 'Doux comme une petite souris.' },
+      { id: 'escargot', ico: '🐌', nom: 'Un escargot', texte: 'Il sort ses cornes après l\'averse.', c: 'pluie' },
+      { id: 'muguet', ico: '🌸', nom: 'Brin de muguet', texte: 'Des clochettes blanches qui sentent bon.' },
+      { id: 'rosee', ico: '💧', nom: 'Perle de rosée', texte: 'Sur une toile d\'araignée, au petit jour.', c: 'matin' },
+      { id: 'grenouille', ico: '🐸', nom: 'Le chant des grenouilles', texte: 'Tout un concert, quelque part dans le noir.', c: 'nuit' }
+    ],
+    ete: [
+      { id: 'coquelicot', ico: '🌺', nom: 'Coquelicot', texte: 'Rouge vif au bord du chemin.' },
+      { id: 'fraise', ico: '🍓', nom: 'Fraise des bois', texte: 'Minuscule et très sucrée.' },
+      { id: 'buse', ico: '🪶', nom: 'Plume de buse', texte: 'Grande, brune et rayée.' },
+      { id: 'cigale', ico: '🦗', nom: 'Mue de cigale', texte: 'Accrochée à un tronc, vide et dorée.' },
+      { id: 'lavande', ico: '💐', nom: 'Brin de lavande', texte: 'Les abeilles en raffolent.' },
+      { id: 'galet', ico: '🪨', nom: 'Galet tout lisse', texte: 'Poli par l\'eau du ruisseau.' },
+      { id: 'mures', ico: '🫐', nom: 'Mûres', texte: 'Les doigts tout violets !' },
+      { id: 'coquillage', ico: '🐚', nom: 'Coquillage d\'eau douce', texte: 'On entend presque le ruisseau dedans.' },
+      { id: 'ble', ico: '🌾', nom: 'Épi de blé', texte: 'Tombé d\'une charrette.' },
+      { id: 'abeille', ico: '🐝', nom: 'Une abeille', texte: 'Elle butine sans se soucier de toi.', c: 'matin' },
+      { id: 'arcenciel', ico: '🌈', nom: 'Un arc-en-ciel', texte: 'Juste après l\'orage d\'été.', c: 'pluie' },
+      { id: 'etoilefilante', ico: '🌠', nom: 'Une étoile filante', texte: 'Vite, un vœu !', c: 'nuit' }
+    ],
+    automne: [
+      { id: 'chataigne', ico: '🌰', nom: 'Châtaigne', texte: 'Sortie de sa bogue qui pique.' },
+      { id: 'erable', ico: '🍁', nom: 'Feuille d\'érable', texte: 'Rouge comme une braise.' },
+      { id: 'cepe', ico: '🍄', nom: 'Un cèpe', texte: 'Un beau, au pied d\'un chêne.' },
+      { id: 'pomme', ico: '🍎', nom: 'Pomme tombée', texte: 'Un peu cabossée, mais croquante.' },
+      { id: 'noix', ico: '🥜', nom: 'Noix', texte: 'Elle se casse d\'un coup de patte.' },
+      { id: 'faisan', ico: '🪶', nom: 'Plume de faisan', texte: 'Longue et cuivrée.' },
+      { id: 'herisson', ico: '🦔', nom: 'Un hérisson', texte: 'Il ramasse des feuilles pour son nid d\'hiver.' },
+      { id: 'raisin', ico: '🍇', nom: 'Raisin sauvage', texte: 'Acide, mais bon !' },
+      { id: 'courge', ico: '🎃', nom: 'Petite courge', texte: 'Échappée d\'un potager.' },
+      { id: 'toile', ico: '🕸️', nom: 'Toile perlée', texte: 'Couverte de gouttes de brume.', c: 'matin' },
+      { id: 'flaque', ico: '🍂', nom: 'Feuille dans une flaque', texte: 'Elle flotte comme un petit bateau.', c: 'pluie' },
+      { id: 'cerf', ico: '🦌', nom: 'Le brame du cerf', texte: 'Un long appel qui résonne dans la forêt.', c: 'nuit' }
+    ]
+  };
+  var TROUV_JOUR = 3, TROUV_CHANCE = 0.3, TROUV_COMPLET = 10;
+  // La saison du calendrier (même découpage que meteo.js) et sa clé (l'hiver qui commence en décembre 2026 = « hiver-2026 »)
+  function saisonCal(t) {
+    var d = new Date(t || Date.now()), j = (d.getMonth() + 1) * 100 + d.getDate();
+    var s = j >= 1221 || j < 320 ? 'hiver' : j < 621 ? 'printemps' : j < 922 ? 'ete' : 'automne';
+    return { s: s, k: s + '-' + (s === 'hiver' && j < 320 ? d.getFullYear() - 1 : d.getFullYear()) };
+  }
+  function majTrouv(e, t) {
+    var S = saisonCal(t), j = jourDe(t);
+    if (!e.trouv || e.trouv.k !== S.k) e.trouv = { k: S.k, vus: [], j: j, n: 0 };
+    if (e.trouv.j !== j) { e.trouv.j = j; e.trouv.n = 0; }
+    return S;
+  }
+  // ctx = { nuit, pluie (pluie ou neige), heure (0-23) } ; h = hasard. Rend { objet, nouveau, complet, etoiles } ou null
+  function trouvaille(e, ctx, t, h) {
+    ctx = ctx || {}; h = h || Math.random;
+    var S = majTrouv(e, t), L = TROUVAILLES[S.s];
+    if (e.trouv.n >= TROUV_JOUR || h() >= TROUV_CHANCE) return null;
+    var ok = o => !o.c || (o.c === 'nuit' && ctx.nuit) || (o.c === 'pluie' && ctx.pluie) || (o.c === 'matin' && !ctx.nuit && ctx.heure != null && ctx.heure < 10);
+    var l = L.filter(o => e.trouv.vus.indexOf(o.id) < 0 && ok(o));
+    if (!l.length) return null;
+    // une trouvaille rare (nuit, pluie, matin) passe d'abord quand son moment est là
+    var rares = l.filter(o => o.c), pool = rares.length && h() < 0.6 ? rares : l, o = pool[Math.floor(h() * pool.length)] || l[0];
+    e.trouv.vus.push(o.id); e.trouv.n++;
+    var complet = e.trouv.vus.length >= L.length;
+    return { objet: o, saison: S.s, nb: e.trouv.vus.length, total: L.length, complet: complet, etoiles: 1 + (complet ? TROUV_COMPLET : 0) };
+  }
+  // Pour le carnet : la collection de la saison (trouvées ou non, avec le moment des rares)
+  function trouvailles(e, t) {
+    var S = majTrouv(e, t);
+    return { saison: S.s, liste: TROUVAILLES[S.s].map(o => ({ id: o.id, ico: o.ico, nom: o.nom, texte: o.texte, c: o.c || '', vu: e.trouv.vus.indexOf(o.id) >= 0 })), nb: e.trouv.vus.length, total: TROUVAILLES[S.s].length, aujourdhui: e.trouv.n, max: TROUV_JOUR };
+  }
+
   return {
+    TROUVAILLES: TROUVAILLES, trouvaille: trouvaille, trouvailles: trouvailles, saisonCal: saisonCal,
     RESSOURCES: RESSOURCES, ORDRE_RES: ORDRE_RES, SAC_MAX: SAC_MAX, RECOLTE: RECOLTE, OUTILS: OUTILS, FIOLES: FIOLES, BESACE_MAX: BESACE_MAX, DONJON_MAX: DONJON_MAX,
     LIEUX_FAB: LIEUX_FAB, RECETTES: RECETTES, livreTresors: livreTresors, PIC_TRESOR: PIC_TRESOR,
     jourDe: jourDe, pointEn: pointEn, pointOuvert: pointOuvert, pointVisible: pointVisible, prisAujourdhui: prisAujourdhui, gain: gain, recolter: recolter, assezPour: assezPour, besaceTotal: besaceTotal,

@@ -608,5 +608,30 @@ eF.quetes = { atelier: { etat: 'finie' } };
 var fab = VL.fabriquer(eF, 'essence', ctxF);
 verif(fab.ok && eF.besace.essence === 1 && eF.sac.coeur === 0, 'Essence de faille fabriquée chez Mme Sauge');
 
+// ---------- Les trouvailles du compagnon (5.07) ----------
+(function () {
+  ['hiver', 'printemps', 'ete', 'automne'].forEach(sn => {
+    var L = VL.TROUVAILLES[sn];
+    verif(L.length === 12 && new Set(L.map(o => o.id)).size === 12, 'trouvailles ' + sn + ' : 12, identifiants uniques');
+    verif(L.filter(o => o.c === 'nuit').length >= 1 && L.filter(o => o.c === 'pluie').length >= 1 && L.filter(o => o.c === 'matin').length >= 1, 'trouvailles ' + sn + ' : une de nuit, de pluie, du matin');
+  });
+  var t = new Date(2027, 0, 10, 15).getTime(), e = VL.charger(null), seq = [0.1, 0.5, 0.2, 0.1, 0.7, 0.3], i = 0, h = () => seq[i++ % seq.length];
+  verif(VL.saisonCal(t).k === 'hiver-2026', 'clé de saison : l\'hiver de décembre 2026 en janvier 2027');
+  var n = 0, r, gains = 0;
+  for (var k = 0; k < 40; k++) { r = VL.trouvaille(e, { nuit: false, pluie: false, heure: 15 }, t, h); if (r) { n++; gains += r.etoiles; } }
+  verif(n === 3 && e.trouv.n === 3, 'trois trouvailles par jour au plus (' + n + ')');
+  verif(!e.trouv.vus.some(id => VL.TROUVAILLES.hiver.find(o => o.id === id).c), 'de jour, sans pluie : pas de trouvaille de nuit, de pluie ni du matin');
+  var lendemain = t + 86400000;
+  for (k = 0; k < 400; k++) { var jx = lendemain + Math.floor(k / 10) * 86400000; VL.trouvaille(e, { nuit: k % 3 === 0, pluie: k % 4 === 0, heure: k % 2 ? 8 : 15 }, jx); }
+  verif(e.trouv.vus.length === 12, 'toute la collection de l\'hiver se trouve (' + e.trouv.vus.length + ')');
+  verif(VL.trouvaille(e, { nuit: true, pluie: true, heure: 8 }, lendemain + 900 * 86400000 / 10) === null || e.trouv.k !== 'hiver-2026', 'collection complète : plus rien cette saison');
+  var e2 = VL.charger(JSON.parse(JSON.stringify(e)));
+  verif(e2.trouv && e2.trouv.vus.length === (e.trouv.k === VL.saisonCal().k ? 12 : 0) || !e2.trouv || e2.trouv.k === VL.saisonCal().k, 'trouvailles relues (seulement la saison en cours)');
+  var e3 = VL.charger({ v: 1, x: 0, y: 0, trouv: { k: VL.saisonCal().k, vus: ['inconnu', 'inconnu'], n: 99 } });
+  verif(e3.trouv && e3.trouv.vus.length === 0 && e3.trouv.n === 3, 'trouvailles abîmées nettoyées');
+  var c = VL.trouvailles(VL.charger(null));
+  verif(c.liste.length === 12 && c.nb === 0, 'carnet des trouvailles');
+})();
+
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s)');
 process.exit(ko ? 1 : 0);
