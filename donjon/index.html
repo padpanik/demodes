@@ -598,6 +598,26 @@
     .etapes-sem span.ici { border-color: #e8590c; background: #fff4e6; color: #d9480f; }
     .etapes-sem span.cle { border-color: #b197fc; background: #f3f0ff; color: #5f3dc4; }
     .sous-sem { font-weight: 900; margin-top: 12px; color: #2c3e50; font-size: 0.92em; }
+    /* « Que veux-tu emporter ? » (5.04) : un bloc par provenance, des tuiles égales, le détail de ce qui est pris */
+    .emp-dj { padding: 14px 12px; text-align: left; }
+    .emp-dj .titre { text-align: center; font-size: 1.15em; }
+    .emp-dj > .aide { text-align: center; font-size: 0.82em; }
+    .emp-b { margin-top: 8px; padding: 7px 8px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,214,140,0.22); }
+    .emp-t { display: flex; align-items: center; gap: 8px; }
+    .emp-t .ico { font-size: 1.35em; }
+    .emp-t .nom { flex: 1; min-width: 0; font-weight: 900; color: #ffe3a8; font-family: Georgia, serif; font-size: 0.95em; line-height: 1.15; }
+    .emp-t .nom small { display: block; font-family: inherit; font-weight: 400; font-size: 0.78em; color: #b8a88f; }
+    .emp-t .nb { font-size: 0.8em; padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,0.08); color: #c2b39a; white-space: nowrap; }
+    .emp-t .nb.pris { background: #e8590c; color: #fff; }
+    .emp-l { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
+    .emp-l button { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 7px; border-radius: 10px; border: 1.5px solid rgba(255,214,140,0.28); background: rgba(0,0,0,0.25); color: #f1e6d2; font: inherit; font-size: 0.8em; font-weight: 800; text-align: left; cursor: pointer; line-height: 1.15; }
+    .emp-l button .i { font-size: 1.35em; flex: none; }
+    .emp-l button .n { flex: 1; min-width: 0; }
+    .emp-l button .q { font-size: 0.85em; color: #c2b39a; flex: none; }
+    .emp-l button.actif { border-color: #ff922b; background: rgba(232,89,12,0.28); box-shadow: 0 0 0 2px rgba(255,146,43,0.35); }
+    .emp-l button.actif .q { color: #ffd8a8; }
+    .emp-d { margin-top: 6px; font-size: 0.78em; color: #e9dcc5; line-height: 1.3; }
+    .emp-d i { color: #b8a88f; }
     .tuiles-tr { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .tuiles-tr button { border: 2px solid #e3c77a; background: #fff9db; border-radius: 12px; padding: 5px 9px; font: inherit; font-weight: 800; font-size: 0.85em; cursor: pointer; color: #5c3d00; }
     .tuiles-tr button.carte-tr { border-color: #a5d8ff; background: #e7f5ff; color: #1864ab; }
@@ -1491,6 +1511,10 @@
               💪 <strong>Carapace</strong> (panda, tortue, chèvre : rochers) armure, épines et gros coups ·
               🦘 <strong>Vivacité</strong> (lapin, écureuil, singe : trous) cartes à 0 ⚡, coups multiples ·
               👃 <strong>Ruse</strong> (chien, renard, raton laveur : passages secrets) poison et points faibles.</li>
+            <li><strong>Trois façons de jouer par classe</strong> (écrites sur la carte touchée) : 🔥 Feu : <strong>Brûlure</strong>, <strong>Surchauffe</strong> (payer de ses PV pour frapper fort), <strong>Foyer</strong> (le feu qui protège) ·
+              💪 Carapace : <strong>Armure</strong>, <strong>Épines</strong> (piquer qui frappe), <strong>Contre-coup</strong> (rendre ce que ton armure a encaissé) ·
+              🦘 Vivacité : <strong>Vif</strong>, <strong>Enchaînement</strong> (plus tu joues de cartes dans le tour, plus ça frappe), <strong>Esquive</strong> ·
+              👃 Ruse : <strong>Poison</strong>, <strong>Pièges</strong> (⛓️ un collet blesse le monstre quand il frappe), <strong>Affaiblir</strong>. Un paquet qui suit une ou deux familles tire le meilleur de ses cartes : c'est ce qu'on construit en Normal avant de tenter l'Héroïque.</li>
             <li><strong>Combat</strong> : au contact d'un monstre. À chaque tour, tu as <strong>3 ⚡</strong> et tu pioches <strong>5 cartes</strong> ; joue-les dans l'ordre que tu veux (le chiffre jaune = son coût), puis « Fin du tour ». Les cartes non jouées partent à la défausse ; la pioche vide, la défausse est remélangée.</li>
             <li>Une carte <strong>épuisée</strong> quitte le combat une fois jouée (elle revient au combat suivant). 💫 <strong>Assommer</strong> fait perdre au monstre visé son prochain coup, boss compris. 📌 <strong>Prévoyance</strong> fait garder toute sa main pour le tour suivant ; avec la relique 🔖 <strong>Marque-page</strong>, touche une carte puis « Garder » pour la garder au tour suivant.</li>
             <li>Chaque monstre <strong>annonce ce qu'il va faire</strong> : ⚔️ 12 = 12 dégâts, ×2 = deux coups, 🛡️ armure, 💪 force, 😤 grosse attaque au prochain tour… Lis-les pour choisir entre attaquer et te protéger.</li>
@@ -1512,34 +1536,32 @@
       </template>
     </fiche-jeu>
 
-    <!-- À l'entrée du donjon : ce qu'on emporte (3.88) : carte du Grimoire des Terres et fioles de la Vallée, seulement ce qui est disponible -->
+    <!-- À l'entrée du donjon : ce qu'on emporte (3.88, refaite en 5.04 : trois blocs compacts, d'où vient chaque chose, le détail de ce qui est pris) -->
     <div class="voile-dj fen-dep" v-if="emporter" @click.self="emporter = null">
-      <div class="boite-dj">
-        <div class="grand">🎒</div>
-        <div class="titre">Que veux-tu emporter ?</div>
-        <div class="aide" style="margin-top:2px">{{ emporter === 'faille' ? 'Avant de descendre dans la faille' : emporter === 'salon' ? 'Pour le donjon du salon' : 'Avant d\'entrer dans le donjon' }}, choisis ce que tu prends avec toi.</div>
-        <template v-if="grim.c.length">
-          <div class="sous-sem">📖 Une carte rare du Grimoire</div>
-          <div class="cartes-gr">
-            <button class="aucune-gr" :class="{ choisie: !grimChoix }" @click="choisirGrimoire(null)">Aucune</button>
-            <carte-dj v-for="id in grim.c" :key="id" :id="id" :class="{ choisie: grimChoix === id }" @click.native="choisirGrimoire(id)"></carte-dj>
+      <div class="boite-dj emp-dj">
+        <div class="titre">🎒 Que veux-tu emporter ?</div>
+        <div class="aide" style="margin-top:2px">{{ emporter === 'faille' ? 'Avant de descendre dans la faille' : emporter === 'salon' ? 'Pour le donjon du salon' : 'Avant d\'entrer dans le donjon' }} : touche ce que tu prends, touche encore pour le laisser.</div>
+        <div class="emp-b" v-if="grim.c.length">
+          <div class="emp-t"><span class="ico">📖</span><span class="nom">Grimoire des Terres<small>Sanctuaire et failles profondes des Terres</small></span><b class="nb" :class="{ pris: grimChoix }">{{ grimChoix ? 1 : 0 }} / 1</b></div>
+          <div class="emp-l">
+            <button v-for="id in grim.c" :key="id" :class="{ actif: grimChoix === id }" @click="choisirGrimoire(grimChoix === id ? null : id)"><span class="i">{{ DJ.carte(id).ico }}</span><span class="n">{{ DJ.carte(id).nom }}</span></button>
           </div>
-          <div class="aide">Elle rejoint ton paquet pour ce donjon seulement.</div>
-        </template>
-        <template v-if="reliquaireV.length">
-          <div class="sous-sem">🏺 Une relique de ton reliquaire</div>
-          <div class="tuiles-tr">
-            <button v-for="r in reliquaireV" :key="r" :class="{ actif: reliquePrise === r }" @click="choisirRelique(r)">{{ DJ.D.RELIQUES[r].ico }} {{ DJ.D.RELIQUES[r].nom }}<small style="display:block;font-weight:400;font-size:0.78em;opacity:.85">{{ DJ.D.RELIQUES[r].texte }}</small></button>
+          <div class="emp-d" v-if="grimChoix">{{ DJ.carte(grimChoix).cout }} ⚡ · {{ DJ.carte(grimChoix).texte }}. <i>Dans ton paquet pour ce donjon.</i></div>
+        </div>
+        <div class="emp-b" v-if="reliquaireV.length">
+          <div class="emp-t"><span class="ico">🏺</span><span class="nom">Reliquaire<small>Failles du jour de la Vallée</small></span><b class="nb" :class="{ pris: reliquePrise }">{{ reliquePrise ? 1 : 0 }} / 1</b></div>
+          <div class="emp-l">
+            <button v-for="r in reliquaireV" :key="r" :class="{ actif: reliquePrise === r }" @click="choisirRelique(r)"><span class="i">{{ DJ.D.RELIQUES[r].ico }}</span><span class="n">{{ DJ.D.RELIQUES[r].nom }}</span></button>
           </div>
-          <div class="aide">Gagnées dans les failles du jour de la Vallée. Touche-en une pour la prendre ; elle quitte ton reliquaire quand le donjon commence, et ton héros de la semaine pourra la garder.</div>
-        </template>
-        <template v-if="besaceTotal">
-          <div class="sous-sem">🧪 Des fioles de ta besace <small>{{ fiolesPrises.length }} / {{ VL.DONJON_MAX }}</small></div>
-          <div class="tuiles-tr">
-            <button v-for="(n, f) in besaceV" :key="f" :class="{ actif: nbPrises(f) > 0 }" @click="prendreFiole(f)">{{ VL.FIOLES[f].ico }} {{ VL.FIOLES[f].nom }} <b>{{ nbPrises(f) ? nbPrises(f) + ' / ' : '' }}{{ n }}</b></button>
+          <div class="emp-d" v-if="reliquePrise">{{ DJ.D.RELIQUES[reliquePrise].texte }}. <i>Elle quitte le reliquaire ; ton héros pourra la garder.</i></div>
+        </div>
+        <div class="emp-b" v-if="besaceTotal">
+          <div class="emp-t"><span class="ico">🧪</span><span class="nom">Besace<small>Fioles fabriquées chez Mme Sauge</small></span><b class="nb" :class="{ pris: fiolesPrises.length }">{{ fiolesPrises.length }} / {{ VL.DONJON_MAX }}</b></div>
+          <div class="emp-l">
+            <button v-for="(n, f) in besaceV" :key="f" :class="{ actif: nbPrises(f) > 0 }" @click="prendreFiole(f)"><span class="i">{{ VL.FIOLES[f].ico }}</span><span class="n">{{ VL.FIOLES[f].nom }}</span><b class="q">{{ nbPrises(f) ? nbPrises(f) + '/' : '×' }}{{ n }}</b></button>
           </div>
-          <div class="aide">Touche une fiole pour la prendre ({{ VL.DONJON_MAX }} au plus), touche-la encore pour la reposer. Elle quitte ta besace quand le donjon commence.</div>
-        </template>
+          <div class="emp-d" v-if="fiolesPrises.length">{{ fiolesPrises.map(f => VL.FIOLES[f].ico + ' ' + ((DJ.D.FIOLES[f] || {}).texte || VL.FIOLES[f].nom)).join(' · ') }}</div>
+        </div>
         <button v-if="emporter === 'salon'" class="btn principal" @click="emporter = null">✓ C'est prêt</button>
         <template v-else>
           <button class="btn principal" @click="entrerAvecSac">🗝️ {{ emporter === 'faille' ? 'Descendre' : 'Entrer dans le donjon' }}</button>
@@ -1912,7 +1934,7 @@
         descSel: function() {
           var k = this.selDef;
           if (!k) return 'Touche une carte pour la lire, encore une fois pour la jouer.';
-          var t = k.ico + ' ' + k.nom + (k.fiole ? '' : ' (' + (this.savoirGratuit && k.cout > 0 ? '0 ⚡, 📖 gratuite' : k.cout + ' ⚡') + (RAR_CARTES[k.rar] ? ', ' + RAR_CARTES[k.rar].toLowerCase() : '') + ')') + ' : ' + k.texte;
+          var t = k.ico + ' ' + k.nom + (k.fiole ? '' : ' (' + (this.savoirGratuit && k.cout > 0 ? '0 ⚡, 📖 gratuite' : k.cout + ' ⚡') + (RAR_CARTES[k.rar] ? ', ' + RAR_CARTES[k.rar].toLowerCase() : '') + (k.fam && DJ.D.FAMILLES[k.fam] ? ', ' + DJ.D.FAMILLES[k.fam].nom : '') + ')') + ' : ' + k.texte;
           if (!k.fiole && !this.jouable(k.id)) return t + (this.monJ && DJ.manquePv(this.monJ, k.id) ? ' · pas assez de PV' : ' · pas assez de ⚡');
           if (this.cibleAttendue === 'monstre') return t + ' · 👆 touche un monstre';
           if (this.cibleAttendue === 'joueur') return t + ' · 👆 touche toi ou un ami';
@@ -2270,6 +2292,19 @@
             var n = (this.monJ.murs || {})[k.base] || 0;
             if (!n) return null;
             if (k.murit.armure) return '🛡️' + (k.fx[0].armure + n * k.murit.armure);
+          }
+          // Familles de cartes (5.04) : dégâts qui dépendent du moment (armure encaissée, Épines, cartes déjà jouées, maux du monstre)
+          var sp = k && this.monJ && k.fx.find(x => x.special && /^(revanche|aiguillons|enchaine|bouquet|contrepied|coupdetete|sournois|coupmaitre)$/.test(x.special));
+          if (sp) {
+            var J = this.monJ, m1 = this.monstresCombat.length === 1 ? this.monstresCombat[0] : null, mm = m1 || { etats: {} }, j = J.joues || 0, base;
+            if (sp.special === 'bouquet') return j ? DJ.calculer(J, mm, sp.n) + '×' + j : '0';
+            base = sp.special === 'revanche' ? sp.n + DJ.encaisse(this.combat, J) : sp.special === 'aiguillons' ? sp.b + sp.n * (J.etats.epines || 0)
+              : sp.special === 'enchaine' ? sp.n + sp.b * j : sp.special === 'contrepied' ? (J.etats.esquive ? 2 : 1) * sp.n
+              : sp.special === 'coupdetete' ? sp.n + (J.armure >= 10 ? sp.b : 0) : sp.special === 'sournois' ? sp.n + (m1 && m1.etats.faible ? sp.b : 0)
+              : m1 ? sp.n * DJ.mauxDe(m1) : null;
+            if (base === null) return null;
+            var dd = DJ.calculer(J, mm, base);
+            return dd !== sp.n ? dd : null;
           }
           var f = k && this.monJ && DJ.fxMuri(this.monJ, k).find(x => x.deg !== undefined && !x.fixe);
           if (!f || !this.monJ) return null;

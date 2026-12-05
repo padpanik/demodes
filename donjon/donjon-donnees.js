@@ -36,7 +36,26 @@ var DJD = (function () {
     elan: { nom: 'Élan', ico: '✨', dure: true, texte: '+1 ⚡ au début du tour ({n} tour·s)' },
     // Tripot des gobelins (4.86) : dés du joueur (cartes Dés pipés, Bonimenteur et Gobelin tricheur)
     pipe: { nom: 'Dés pipés', ico: '🎲', texte: 'Le prochain dé fera 6' },
-    pipemal: { nom: 'Dés truqués', ico: '😈', texte: 'Le prochain dé fera 1 (la relance peut le sauver)' }
+    pipemal: { nom: 'Dés truqués', ico: '😈', texte: 'Le prochain dé fera 1 (la relance peut le sauver)' },
+    // Familles de cartes (5.04) : pouvoirs et états des nouvelles façons de jouer de chaque classe
+    ardent: { nom: 'Cœur ardent', ico: '❤️‍🔥', texte: 'Chaque fois qu\'une carte te coûte des PV : {n} dégâts à tous les monstres' },
+    cendres: { nom: 'Braises protectrices', ico: '🪵', texte: 'Chaque fois qu\'un monstre perd des PV par la Brûlure : +{n} armure' },
+    eternel: { nom: 'Foyer éternel', ico: '🕯️', texte: 'La Brûlure des monstres baisse de 1 au lieu de moitié' },
+    ferronce: { nom: 'Ronce de fer', ico: '🪢', texte: 'Chaque fois qu\'une carte te donne de l\'armure : +{n} Épines' },
+    rancoeur: { nom: 'Rancœur', ico: '😤', texte: 'Un monstre qui frappe ton armure reçoit autant de dégâts qu\'elle en a pris (au plus {n})' },
+    insaisi: { nom: 'Insaisissable', ico: '🌬️', texte: 'Chaque coup esquivé : {n} dégâts au monstre' },
+    ballet: { nom: 'Ballet', ico: '🩰', texte: 'Chaque coup esquivé : +{n} ⚡ au tour suivant' },
+    collet: { nom: 'Collet', ico: '⛓️', texte: 'Au prochain coup qu\'il porte, il subit {n} dégâts' },
+    mauvaisoeil: { nom: 'Mauvais œil', ico: '🧿', texte: 'Chaque Faible que tu poses : +{n} armure par monstre touché' },
+    maitrepiege: { nom: 'Maître piégeur', ico: '🦝', texte: 'Un collet qui se déclenche pose aussi Vulnérable 2 et Poison {n}' }
+  };
+
+  // Familles de cartes (5.04, demandé par l'utilisateur : « agrandir les classes ») : 3 façons de jouer par classe, écrites sur la carte touchée
+  var FAMILLES = {
+    brulure: { nom: 'Brûlure', cl: 'ronces' }, surchauffe: { nom: 'Surchauffe', cl: 'ronces' }, foyer: { nom: 'Foyer', cl: 'ronces' },
+    armure: { nom: 'Armure', cl: 'force' }, epines: { nom: 'Épines', cl: 'force' }, contre: { nom: 'Contre-coup', cl: 'force' },
+    vif: { nom: 'Vif', cl: 'bond' }, combo: { nom: 'Enchaînement', cl: 'bond' }, esquive: { nom: 'Esquive', cl: 'bond' },
+    poison: { nom: 'Poison', cl: 'flair' }, pieges: { nom: 'Pièges', cl: 'flair' }, affaiblir: { nom: 'Affaiblir', cl: 'flair' }
   };
 
   // ---------- Classes : le pouvoir du compagnon ----------
@@ -164,6 +183,44 @@ var DJD = (function () {
     k('catalyse', 'Catalyse', '⚗️', 'competence', 'flair', 'r', 1, 'monstre', [{ special: 'catalyse', n: 2 }], { fx: [{ special: 'catalyse', n: 3 }] }, { epuise: true, texte: 'Multiplie par {n} le Poison du monstre' }),
     k('fleau', 'Fléau', '🦠', 'pouvoir', 'flair', 'r', 2, 'soi', [{ buff: 'fleau', n: 3 }], { fx: [{ buff: 'fleau', n: 4 }] }),
 
+    // ---------- Familles de cartes (5.04) : 8 cartes de plus par classe, deux nouvelles façons de jouer chacune ----------
+    // 🔥 Feu : Surchauffe (payer de ses PV pour frapper fort) et Foyer (le feu qui protège, tuer pour rebondir)
+    k('brasierint', 'Brasier intérieur', '🫀', 'attaque', 'ronces', 'c', 1, 'monstre', [{ perte: 1 }, { deg: 11 }, { etat: 'brule', n: 3 }], { fx: [{ perte: 1 }, { deg: 14 }, { etat: 'brule', n: 4 }] }),
+    k('combustion', 'Combustion', '🧨', 'competence', 'ronces', 'c', 0, 'soi', [{ perte: 2 }, { energie: 1 }, { pioche: 2 }], { fx: [{ perte: 1 }, { energie: 1 }, { pioche: 2 }] }),
+    k('feujoie', 'Feu de joie', '🎇', 'defense', 'ronces', 'c', 1, 'soi', [{ armure: 4 }, { special: 'feujoie', n: 3 }], { fx: [{ armure: 6 }, { special: 'feujoie', n: 4 }], texte: '+6 armure, +4 par monstre qui brûle' }, { texte: '+4 armure, +3 par monstre qui brûle' }),
+    k('coeurardent', 'Cœur ardent', '❤️‍🔥', 'pouvoir', 'ronces', 'u', 1, 'soi', [{ buff: 'ardent', n: 5 }, { etat: 'brule', n: 2, tous: true }], { fx: [{ buff: 'ardent', n: 7 }, { etat: 'brule', n: 3, tous: true }], texte: 'Brûlure 3 à tous ; puis chaque fois qu\'une carte te coûte des PV : 7 dégâts à tous' }, { texte: 'Brûlure 2 à tous ; puis chaque fois qu\'une carte te coûte des PV : 5 dégâts à tous' }),
+    k('braisesprot', 'Braises protectrices', '🪵', 'pouvoir', 'ronces', 'u', 1, 'soi', [{ buff: 'cendres', n: 1 }, { etat: 'brule', n: 2, tous: true }], { fx: [{ buff: 'cendres', n: 2 }, { etat: 'brule', n: 3, tous: true }], texte: 'Brûlure 3 à tous ; puis chaque fois qu\'un monstre perd des PV par la Brûlure : +2 armure' }, { texte: 'Brûlure 2 à tous ; puis chaque fois qu\'un monstre perd des PV par la Brûlure : +1 armure' }),
+    k('bucher', 'Bûcher', '🪓', 'attaque', 'ronces', 'u', 2, 'monstre', [{ deg: 10 }, { etat: 'brule', n: 3 }, { tue: [{ energie: 1 }, { pioche: 2 }] }], { fx: [{ deg: 14 }, { etat: 'brule', n: 3 }, { tue: [{ energie: 1 }, { pioche: 2 }] }], texte: '14 dégâts, Brûlure 3. S\'il meurt : +1 ⚡, pioche 2' }, { texte: '10 dégâts, Brûlure 3. S\'il meurt : +1 ⚡, pioche 2' }),
+    k('meteore', 'Météore', '☄️', 'attaque', 'ronces', 'r', 1, 'monstre', [{ perte: 3 }, { deg: 24 }], { fx: [{ perte: 3 }, { deg: 31 }] }),
+    k('foyereternel', 'Foyer éternel', '🕯️', 'pouvoir', 'ronces', 'r', 1, 'soi', [{ buff: 'eternel', n: 1 }, { etat: 'brule', n: 4, tous: true }], { fx: [{ buff: 'eternel', n: 1 }, { etat: 'brule', n: 6, tous: true }], texte: 'Brûlure 6 à tous ; puis la Brûlure des monstres baisse de 1 au lieu de moitié' }, { texte: 'Brûlure 4 à tous ; puis la Brûlure des monstres baisse de 1 au lieu de moitié' }),
+    // 💪 Carapace : Épines (piquer qui frappe) et Contre-coup (rendre les coups encaissés)
+    k('herisson', 'Hérisson', '🦔', 'defense', 'force', 'c', 1, 'soi', [{ armure: 5 }, { buff: 'epines', n: 1 }], { fx: [{ armure: 7 }, { buff: 'epines', n: 2 }], texte: '+7 armure, +2 Épines' }, { texte: '+5 armure, +1 Épines' }),
+    k('revanche', 'Revanche', '😠', 'attaque', 'force', 'c', 1, 'monstre', [{ special: 'revanche', n: 3 }], { fx: [{ special: 'revanche', n: 6 }] }, { texte: '{n} dégâts, + ce que ton armure a encaissé au dernier tour des monstres' }),
+    k('coupdetete', 'Coup de tête', '🐏', 'attaque', 'force', 'c', 1, 'monstre', [{ special: 'coupdetete', n: 7, b: 6 }], { fx: [{ special: 'coupdetete', n: 9, b: 8 }], texte: '9 dégâts, +8 si tu as 10 armure ou plus' }, { texte: '7 dégâts, +6 si tu as 10 armure ou plus' }),
+    k('piquants', 'Piquants', '🌰', 'defense', 'force', 'u', 2, 'soi', [{ armure: 8 }, { buff: 'epines', n: 2 }], { fx: [{ armure: 11 }, { buff: 'epines', n: 3 }], texte: '+11 armure, +3 Épines' }, { texte: '+8 armure, +2 Épines' }),
+    k('aiguillons', 'Aiguillons', '📍', 'attaque', 'force', 'u', 1, 'monstre', [{ special: 'aiguillons', n: 3, b: 4 }], { fx: [{ special: 'aiguillons', n: 4, b: 6 }], texte: '6 dégâts, +4 par point d\'Épines' }, { texte: '4 dégâts, +3 par point d\'Épines' }),
+    k('represailles', 'Représailles', '💢', 'attaque', 'force', 'u', 2, 'tous', [{ special: 'revanche', n: 2, tous: true }], { cout: 1 }, { texte: '{n} dégâts à tous, + ce que ton armure a encaissé au dernier tour des monstres' }),
+    k('rancoeur', 'Rancœur', '😤', 'pouvoir', 'force', 'r', 2, 'soi', [{ armure: 5 }, { buff: 'rancoeur', n: 2 }], { cout: 1, fx: [{ armure: 5 }, { buff: 'rancoeur', n: 3 }], texte: '+5 armure ; puis un monstre qui frappe ton armure reçoit autant de dégâts qu\'elle en a pris (au plus 3)' }, { texte: '+5 armure ; puis un monstre qui frappe ton armure reçoit autant de dégâts qu\'elle en a pris (au plus 2)' }),
+    k('ronceder', 'Ronce de fer', '🪢', 'pouvoir', 'force', 'r', 1, 'soi', [{ buff: 'ferronce', n: 1 }], { cout: 0 }),
+    // 🦘 Vivacité : Enchaînement (plus on joue de cartes, plus ça frappe) et Esquive (ne pas être touché, et en profiter)
+    k('feinte', 'Feinte', '🎭', 'defense', 'bond', 'c', 1, 'soi', [{ buff: 'esquive', n: 1 }], { fx: [{ buff: 'esquive', n: 1 }, { pioche: 1 }], texte: 'Esquive le prochain coup reçu, pioche 1' }, { epuise: true, texte: 'Esquive le prochain coup reçu' }),
+    k('enchainement', 'Enchaînement', '🔗', 'attaque', 'bond', 'c', 1, 'monstre', [{ special: 'enchaine', n: 4, b: 2 }], { fx: [{ special: 'enchaine', n: 5, b: 3 }], texte: '5 dégâts, +3 par carte déjà jouée ce tour' }, { texte: '4 dégâts, +2 par carte déjà jouée ce tour' }),
+    k('galipette', 'Galipette', '🤾', 'attaque', 'bond', 'c', 0, 'monstre', [{ special: 'galipette', n: 3 }], { fx: [{ special: 'galipette', n: 5 }] }, { texte: '{n} dégâts ; pioche 1 si c\'est ta 3e carte du tour ou plus' }),
+    k('contrepied', 'Contre-pied', '🦶', 'attaque', 'bond', 'u', 1, 'monstre', [{ special: 'contrepied', n: 7 }], { fx: [{ special: 'contrepied', n: 10 }] }, { texte: '{n} dégâts, le double si tu as Esquive' }),
+    k('insaisissable', 'Insaisissable', '🌬️', 'pouvoir', 'bond', 'u', 0, 'soi', [{ buff: 'insaisi', n: 5 }], { fx: [{ buff: 'insaisi', n: 8 }] }),
+    k('ombre', 'Ombre', '🐾', 'defense', 'bond', 'u', 2, 'soi', [{ armure: 5 }, { buff: 'esquive', n: 1 }], { fx: [{ armure: 8 }, { buff: 'esquive', n: 1 }], texte: '+8 armure, esquive le prochain coup reçu' }, { texte: '+5 armure, esquive le prochain coup reçu' }),
+    k('bouquet', 'Bouquet final', '🎆', 'attaque', 'bond', 'r', 1, 'monstre', [{ special: 'bouquet', n: 4 }], { fx: [{ special: 'bouquet', n: 5 }] }, { texte: 'Un coup de {n} par carte déjà jouée ce tour' }),
+    k('balletc', 'Ballet', '🩰', 'pouvoir', 'bond', 'r', 1, 'soi', [{ buff: 'ballet', n: 1 }], { cout: 0 }),
+    // 👃 Ruse : Pièges (des collets qui se déclenchent quand le monstre frappe) et Affaiblir (punir les monstres affaiblis)
+    k('colletc', 'Collet', '⛓️', 'competence', 'flair', 'c', 1, 'monstre', [{ etat: 'collet', n: 10 }], { fx: [{ etat: 'collet', n: 14 }], texte: 'Pose un collet : 14 dégâts au monstre à son prochain coup' }, { texte: 'Pose un collet : 10 dégâts au monstre à son prochain coup' }),
+    k('chaussetrape', 'Chausse-trape', '📌', 'competence', 'flair', 'c', 1, 'tous', [{ etat: 'collet', n: 5, tous: true }], { fx: [{ etat: 'collet', n: 7, tous: true }], texte: 'Un collet de 7 sous chaque monstre' }, { texte: 'Un collet de 5 sous chaque monstre' }),
+    k('sournois', 'Croc sournois', '🦷', 'attaque', 'flair', 'c', 1, 'monstre', [{ special: 'sournois', n: 6, b: 6 }], { fx: [{ special: 'sournois', n: 8, b: 8 }], texte: '8 dégâts, +8 si le monstre est Faible' }, { texte: '6 dégâts, +6 si le monstre est Faible' }),
+    k('terrier', 'Terrier', '🕳️', 'defense', 'flair', 'u', 1, 'monstre', [{ armure: 4 }, { etat: 'collet', n: 5 }], { fx: [{ armure: 6 }, { etat: 'collet', n: 7 }], texte: '+6 armure, un collet de 7 sous le monstre' }, { texte: '+4 armure, un collet de 5 sous le monstre' }),
+    k('desarmer', 'Désarmer', '🪝', 'competence', 'flair', 'u', 1, 'monstre', [{ etat: 'faible', n: 2 }, { etat: 'fragile', n: 2 }, { pioche: 1 }], { fx: [{ etat: 'faible', n: 3 }, { etat: 'fragile', n: 3 }, { pioche: 1 }] }),
+    k('mauvaisoeil', 'Mauvais œil', '🧿', 'pouvoir', 'flair', 'u', 1, 'soi', [{ buff: 'mauvaisoeil', n: 2 }, { etat: 'faible', n: 1, tous: true }], { fx: [{ buff: 'mauvaisoeil', n: 3 }, { etat: 'faible', n: 1, tous: true }], texte: 'Faible 1 à tous ; puis chaque Faible que tu poses : +3 armure par monstre' }, { texte: 'Faible 1 à tous ; puis chaque Faible que tu poses : +2 armure par monstre' }),
+    k('maitrepiege', 'Maître piégeur', '🦝', 'pouvoir', 'flair', 'r', 1, 'soi', [{ buff: 'maitrepiege', n: 2 }, { etat: 'collet', n: 5, tous: true }], { fx: [{ buff: 'maitrepiege', n: 4 }, { etat: 'collet', n: 5, tous: true }], texte: 'Collet de 5 sous chaque monstre ; tes collets posent aussi Vulnérable 2 et Poison 4' }, { texte: 'Collet de 5 sous chaque monstre ; tes collets posent aussi Vulnérable 2 et Poison 2' }),
+    k('coupmaitre', 'Coup de maître', '🎯', 'attaque', 'flair', 'r', 1, 'monstre', [{ special: 'coupmaitre', n: 5 }], { fx: [{ special: 'coupmaitre', n: 7 }] }, { texte: '{n} dégâts par mal qu\'il porte (Faible, Vulnérable, Fragile, Poison, Brûlure, Collet)' }),
+
     // ---------- Cartes rares des Terres (3.71, rar 'l' : légendaires) ----------
     // On ne les tire jamais au butin ni chez le marchand : on les gagne contre le boss du sanctuaire et dans les failles profondes,
     // on les range dans le Grimoire des Terres (permanent) et l'on en glisse une dans son paquet au départ de chaque donjon.
@@ -189,6 +246,22 @@ var DJD = (function () {
   ];
   var CARTES = {};
   L.forEach(function (c) { CARTES[c.id] = c; });
+  // Famille de chaque carte de classe (5.04) : FAMILLES ; les cartes de base et les neutres n'en ont pas
+  var FAM = {
+    brulure: 'braise flammeche incendie lave attiser explosion fournaise chaleur eruption foyereternel bucher',
+    surchauffe: 'brasierint combustion coeurardent meteore phenix',
+    foyer: 'murfeu cendre feujoie braisesprot',
+    armure: 'roc poing tetu cuirasse bastion eboulement forteresse coupdetete',
+    epines: 'epines herisson piquants aiguillons ronceder',
+    contre: 'secousse rugir colosse revanche represailles rancoeur',
+    vif: 'pirouette acrobatie cabriole sprint frenesie rafale tornade ricochet',
+    combo: 'danse reflexes enchainement galipette bouquet',
+    esquive: 'feinte contrepied insaisissable ombre balletc',
+    poison: 'toxine nuage embuscade glandes catalyse fleau',
+    pieges: 'piege colletc chaussetrape terrier maitrepiege',
+    affaiblir: 'coupbas traque instinct sournois desarmer mauvaisoeil coupmaitre'
+  };
+  Object.keys(FAM).forEach(function (f) { FAM[f].split(' ').forEach(function (id) { if (CARTES[id]) CARTES[id].fam = f; }); });
 
   // ---------- Fioles (une par emplacement ; 2 emplacements) ----------
   var FIOLES = {
@@ -912,6 +985,6 @@ var DJD = (function () {
 
   return { ETATS: ETATS, CLASSES: CLASSES, CARTES: CARTES, FIOLES: FIOLES, RELIQUES: RELIQUES, MONSTRES: MONSTRES,
            ETAGES: ETAGES, LIEUX: LIEUX, REGLES_LIEU: REGLES_LIEU, PERILS: PERILS, TRAITS: TRAITS, TRAITS_CHANCE: TRAITS_CHANCE, CACHE: CACHE, TRAIT_PV: TRAIT_PV, DIFFICULTES: DIFFICULTES, ORDRE_DIFFICULTES: ORDRE_DIFFICULTES, POISON_GROUPE: POISON_GROUPE, SOIN_GROUPE: SOIN_GROUPE, SEMAINE: SEMAINE, CLE_PAR_NIVEAU: CLE_PAR_NIVEAU, EVENEMENTS: EVENEMENTS, RISQUES: RISQUES, PRIX: PRIX,
-           LEGENDAIRES: LEGENDAIRES, SANCTUAIRE: SANCTUAIRE, BOSS_SANCTUAIRE: BOSS_SANCTUAIRE, ESPECES: ESPECES, SOUVENIRS: SOUVENIRS };
+           LEGENDAIRES: LEGENDAIRES, SANCTUAIRE: SANCTUAIRE, BOSS_SANCTUAIRE: BOSS_SANCTUAIRE, ESPECES: ESPECES, SOUVENIRS: SOUVENIRS, FAMILLES: FAMILLES };
 })();
 if (typeof module !== 'undefined') module.exports = DJD;

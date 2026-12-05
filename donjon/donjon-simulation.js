@@ -40,8 +40,10 @@ function valeurCarte(e, p, id, ms, besoin) {
   // Pacte de sang : seulement si ce que les ⚡ de plus permettent de jouer vaut plus que les PV payés (ARG_GAIN = valeur d'1 PV),
   // et si on peut se le permettre ; alors on le joue avant le reste du tour
   var perte = k.fx.reduce((t, f) => t + (f.perte || 0), 0);
-  if (perte) {
-    if (p.pv - perte < Math.max(p.pvMax * 0.35, besoin + 8)) return -1;
+  var avecEnergie = k.fx.some(f => f.energie);
+  if (perte && p.pv - perte < (avecEnergie ? Math.max(p.pvMax * 0.35, besoin + 8) : Math.max(p.pvMax * 0.15, besoin + 4))) return -1;
+  if (perte && !avecEnergie) v -= 2 * perte;   // 5.04 : Brasier intérieur, Météore (des PV contre de gros dégâts)
+  if (perte && avecEnergie) {
     return gainEnergie(e, p, id, ms, besoin, k.fx.reduce((t, f) => t + (f.energie || 0), 0)) >= ARG_GAIN * perte ? 1000 : -1;
   }
   k.fx.forEach(f => {
@@ -71,10 +73,27 @@ function valeurCarte(e, p, id, ms, besoin) {
     if (f.buff === 'esquive') v += Math.min(Math.max(besoin, 0), 12) * f.n + 1;
     if (f.buff === 'echo') v += 8;
     if (f.special === 'invoque') v += f.inv === 'golem' ? f.n * 0.8 : f.n * (f.x || 3) * 0.8;
+    // Familles de cartes (5.04)
+    var c = e.combats[p.salle];
+    if (f.special === 'feujoie') v += Math.min(f.n * ms.filter(m => m.etats.brule).length, Math.max(0, besoin)) * 1.3;
+    if (f.special === 'revanche') v += (f.n + DJ.encaisse(c, p)) * (f.tous ? ms.length : 1);
+    if (f.special === 'coupdetete') v += f.n + (p.armure + k.fx.reduce((t, g) => t + (g.armure || 0), 0) >= 10 ? f.b : 0);
+    if (f.special === 'aiguillons') v += f.b + f.n * (p.etats.epines || 0);
+    if (f.special === 'enchaine') v += f.n + f.b * p.joues;
+    if (f.special === 'galipette') v += f.n + (p.joues >= 2 ? 3 : 0);
+    if (f.special === 'contrepied') v += f.n * (p.etats.esquive ? 2 : 1);
+    if (f.special === 'bouquet') v += f.n * p.joues;
+    if (f.special === 'sournois') v += f.n + (ms.some(m => m.etats.faible) ? f.b : 0);
+    if (f.special === 'coupmaitre') v += f.n * ms.reduce((t, m) => Math.max(t, DJ.mauxDe(m)), 0);
+    if (f.etat === 'collet') v += f.n * 0.9 * (f.tous ? ms.filter(m => m.intention && m.intention.att).length : ms.some(m => m.intention && m.intention.att && !m.etats.collet) ? 1 : 0.3);
+    if (f.etat === 'fragile') v += 2 * f.n;
+    if (f.tue) v += 4;
+    if (f.buff === 'epines') v += 4 * f.n;
   });
   return v / Math.max(0.6, cout);
 }
 // Pacte de sang : valeur des cartes de la main jouables avec n ⚡ de plus (choix glouton par valeur), moins celle jouable sans
+var ARG_FAM = process.argv.indexOf('famille') >= 0;   // 5.04 : choix des cartes selon les familles
 var ARG_GAIN = +((process.argv.find(x => /^gain=/.test(x)) || '').slice(5)) || 4;
 function gainEnergie(e, p, id, ms, besoin, n) {
   var en = p.energie; p.energie = 99;
@@ -100,6 +119,10 @@ function cibleAttaque(ms, k) {
   // le monstre qu'on peut achever, sinon le plus faible
   var tri = ms.slice().sort((a, b) => (a.pv + a.armure) - (b.pv + b.armure));
   if (k.fx.some(f => f.etat === 'vuln' || f.etat === 'poison' || f.special === 'catalyse')) tri = ms.slice().sort((a, b) => b.pv - a.pv);
+  // Familles (5.04) : un collet sous celui qui va frapper, le croc sur un monstre Faible, le coup de maître sur le plus affaibli
+  if (k.fx.some(f => f.etat === 'collet')) tri = ms.slice().sort((a, b) => ((b.intention && b.intention.att || 0) * (b.intention && b.intention.x || 1) - (b.etats.collet ? 99 : 0)) - ((a.intention && a.intention.att || 0) * (a.intention && a.intention.x || 1) - (a.etats.collet ? 99 : 0)));
+  if (k.fx.some(f => f.special === 'sournois')) tri = tri.slice().sort((a, b) => (b.etats.faible ? 1 : 0) - (a.etats.faible ? 1 : 0));
+  if (k.fx.some(f => f.special === 'coupmaitre')) tri = ms.slice().sort((a, b) => DJ.mauxDe(b) - DJ.mauxDe(a));
   return tri[0];
 }
 function jouerTour(e, p, h) {
@@ -156,6 +179,12 @@ function noteCarte(p, id) {
   if (k.type === 'pouvoir') n += 6;
   if (k.cible === 'tous') n += 5;
   if (k.type === 'defense' && p.paquet.filter(x => DJ.carte(x).type === 'defense').length < p.paquet.length * 0.4) n += 4;
+  // Familles (5.04, mode « famille ») : il suit une ou deux familles et préfère ce qui les renforce
+  if (ARG_FAM && k.fam) {
+    var nf = p.paquet.filter(x => (DJ.carte(x) || {}).fam === k.fam).length;
+    var top = Math.max.apply(null, [0].concat(Object.values(p.paquet.reduce((o, x) => { var f = (DJ.carte(x) || {}).fam; if (f) o[f] = (o[f] || 0) + 1; return o; }, {}))));
+    n += Math.min(15, 5 * nf) - (top >= 3 && nf === 0 ? 8 : 0);
+  }
   return n;
 }
 function gererMenus(e, p, h) {

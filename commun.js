@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.03';
+const VERSION = '5.04';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.04', 'Donjon', '32 nouvelles cartes : trois façons de jouer par classe. Et « Que veux-tu emporter ? » est plus clair.'],
   ['5.03', 'Sauvegarde', 'Sauvegarde en ligne : en changeant d\'appareil, ta partie la plus récente est reprise toute seule.'],
   ['5.02', 'Profil', 'Boutons toujours visibles : c\'est maintenant une appli à part, à installer depuis Chrome.'],
   ['5.01', 'Profil', 'Option « Boutons toujours visibles » : la marche à suivre est plus claire, et le mode actuel s\'affiche.'],

@@ -1229,7 +1229,11 @@ var DJ = (function () {
       var np = !estJ && nbGroupe(e) > 1 ? Math.max(1, Math.round(x.etats.poison * D.POISON_GROUPE)) : x.etats.poison;
       perdrePv(e, c, x, np, '☠️'); ajouterEtat(x, 'poison', -1);
     }
-    if (x.etats.brule && (estJ ? !x.fantome : x.pv > 0)) { perdrePv(e, c, x, x.etats.brule, '🔥'); x.etats.brule = Math.floor(x.etats.brule / 2); if (!x.etats.brule) delete x.etats.brule; }
+    if (x.etats.brule && (estJ ? !x.fantome : x.pv > 0)) {
+      var eternel = !estJ && vivantsDe(e, c).some(q => q.etats.eternel);   // Foyer éternel (5.04) : la Brûlure des monstres baisse de 1
+      if (!estJ) vivantsDe(e, c).forEach(q => { if (q.etats.cendres) { q.armure += q.etats.cendres; fx(e, c, q.nom, '+' + q.etats.cendres + ' 🛡️', 'bouclier'); } });   // Braises protectrices
+      perdrePv(e, c, x, x.etats.brule, '🔥'); x.etats.brule = eternel ? x.etats.brule - 1 : Math.floor(x.etats.brule / 2); if (!x.etats.brule) delete x.etats.brule;
+    }
     LIGNE = avant;
   }
   function perdrePv(e, c, x, n, ico) {
@@ -1246,11 +1250,33 @@ var DJ = (function () {
   // Inflige n dégâts déjà calculés : l'armure prend d'abord
   function infliger(e, c, cible, n, source, attaque) {
     if (cible.paquet ? cible.fantome : cible.pv <= 0) return 0;
+    var coupM = attaque && source && !source.paquet && cible.paquet;   // un coup de monstre sur un joueur
+    if (coupM && source.pv <= 0) return 0;   // un monstre tombé (collet, épines) ne frappe plus
     if (attaque && source && source.dentPrete) { n += 8; source.dentPrete = false; }   // Dent de dragon : le premier coup du combat
+    // Collet (5.04, Ruse) : le monstre qui frappe déclenche le collet posé sous lui (avant l'esquive), puis frappe s'il tient encore debout
+    if (coupM && source.etats.collet) {
+      var nc = source.etats.collet; delete source.etats.collet;
+      fx(e, c, source.id, '⛓️ collet', 'etat'); noter(nomMonstre(source), '⛓️ collet', 'etat', source.id);
+      var mp = vivantsDe(e, c).reduce((t, q) => t + (q.etats.maitrepiege || 0), 0);
+      if (mp) { ajouterEtat(source, 'vuln', 2); ajouterEtat(source, 'poison', mp); fx(e, c, source.id, '🎯2 ☠️' + mp, 'etat'); }
+      infliger(e, c, source, nc, null, false);
+      if (source.pv <= 0) return 0;
+    }
     // Esquive (3.71) : un coup de monstre esquivé ne fait rien du tout (ni dégâts, ni épines)
-    if (attaque && source && cible.paquet && cible.etats.esquive > 0 && n > 0) { ajouterEtat(cible, 'esquive', -1); fx(e, c, cible.nom, '💨 esquivé', 'neutre'); return 0; }
+    if (attaque && source && cible.paquet && cible.etats.esquive > 0 && n > 0) {
+      ajouterEtat(cible, 'esquive', -1); fx(e, c, cible.nom, '💨 esquivé', 'neutre');
+      if (cible.etats.ballet) cible.reserve = (cible.reserve || 0) + cible.etats.ballet;   // Ballet : +⚡ au tour suivant
+      if (cible.etats.insaisi && !source.paquet) infliger(e, c, source, cible.etats.insaisi, null, false);   // Insaisissable
+      return 0;
+    }
     var bloque = Math.min(cible.armure || 0, n), reste = n - bloque;
     cible.armure -= bloque;
+    // Contre-coup (5.04, Carapace) : ce que l'armure a encaissé pendant ce tour des monstres (Revanche, Représailles), et Rancœur
+    if (coupM && bloque > 0) {
+      if (!cible.enc || cible.enc.t !== c.tour || cible.enc.c !== c.id) cible.enc = { c: c.id, t: c.tour, n: 0 };
+      cible.enc.n += bloque;
+      if (cible.etats.rancoeur) infliger(e, c, source, Math.min(bloque, cible.etats.rancoeur), null, false);
+    }
     // Golem de pierre (3.71) : après l'armure, il prend les coups à la place de son maître
     var golem = cible.paquet && reste > 0 && (cible.invoc || []).find(v => v.t === 'golem');
     if (golem) {
@@ -1340,14 +1366,19 @@ var DJ = (function () {
       } else if (f.armure) {
         var qui = cible && cible.paquet ? cible : p, n = p.etats.fragile ? Math.floor(f.armure * 0.75) : f.armure;
         qui.armure += n; fx(e, c, qui.nom, '+' + n + ' 🛡️', 'bouclier');
+        if (qui === p && p.etats.ferronce && !fiole) { ajouterEtat(p, 'epines', p.etats.ferronce); fx(e, c, p.nom, '🌵+' + p.etats.ferronce, 'etat'); }   // Ronce de fer
       } else if (f.pioche) { piocher(e, p, f.pioche, h); noter(nomCp(p), '🃏+' + f.pioche, 'etat'); }
       else if (f.energie) { p.energie += f.energie; noter(nomCp(p), '⚡+' + f.energie, 'etat'); }
       // Pacte de sang : perte de PV payée par le joueur (ni armure, ni golem, jamais jusqu'au KO ; « sang » : pas de vibration de coup reçu)
-      else if (f.perte) { var pp = Math.min(f.perte, p.pv - 1); if (pp > 0) { p.pv -= pp; fx(e, c, p.nom, '−' + pp + ' 🩸', 'sang'); } }
+      else if (f.perte) {
+        var pp = Math.min(f.perte, p.pv - 1);
+        if (pp > 0) { p.pv -= pp; fx(e, c, p.nom, '−' + pp + ' 🩸', 'sang'); if (p.etats.ardent) ms().forEach(m => infliger(e, c, m, p.etats.ardent, null, false)); }   // Cœur ardent (5.04)
+      }
       else if (f.etat) {
         (f.tous ? ms() : [cible].filter(m => m && !m.paquet && e.ennemis.indexOf(m) >= 0)).forEach(m => {
           var n = f.n + (f.etat === 'brule' && p.etats.foyer ? p.etats.foyer : 0);
           ajouterEtat(m, f.etat, n); fx(e, c, m.id, ETATS[f.etat].ico + n, 'etat');
+          if (f.etat === 'faible' && p.etats.mauvaisoeil) { p.armure += p.etats.mauvaisoeil; fx(e, c, p.nom, '+' + p.etats.mauvaisoeil + ' 🛡️', 'bouclier'); }   // Mauvais œil (5.04)
         });
       } else if (f.buff) { ajouterEtat(p, f.buff, f.n); fx(e, c, p.nom, ETATS[f.buff].ico + '+' + f.n, 'etat'); }
       else if (f.soin) {
@@ -1355,8 +1386,13 @@ var DJ = (function () {
         if (q.fantome) { q.fantome = false; q.pv = 0; journal(c, '✨ ' + nomCp(q) + ' est ranimé !'); }
         var g = soigner(q, f.soin); fx(e, c, q.nom, '+' + g + ' ❤️', 'soin');
       } else if (f.special) special(e, c, p, f, cible, h);
+      // « S'il meurt » (5.04, Bûcher) : effets donnés si le monstre visé est tombé
+      else if (f.tue) { if (cible && !cible.paquet && cible.pv <= 0) appliquer(e, c, p, f.tue, null, h, fiole); }
     });
   }
+  // Ce que l'armure du joueur a encaissé au dernier tour des monstres (5.04, Revanche) ; les maux d'un monstre (Coup de maître)
+  function encaisse(c, p) { return p.enc && p.enc.c === c.id && p.enc.t === c.tour - 1 ? p.enc.n : 0; }
+  function mauxDe(m) { return ['faible', 'vuln', 'fragile', 'poison', 'brule', 'collet'].filter(x => m.etats[x] > 0).length; }
   function special(e, c, p, f, m, h) {
     var vivant = x => x && e.ennemis.indexOf(x) >= 0;
     switch (f.special) {
@@ -1412,6 +1448,24 @@ var DJ = (function () {
         noter(nomCp(p), nb ? '🌱 ' + nb + ' malédiction' + (nb > 1 ? 's' : '') + ' chassée' + (nb > 1 ? 's' : '') : '🌱 rien à chasser', 'etat');
         break;
       case 'catalyse': if (vivant(m) && m.etats.poison) { m.etats.poison *= f.n; fx(e, c, m.id, '☠️' + m.etats.poison, 'etat'); } break;
+      // Familles de cartes (5.04)
+      case 'feujoie':
+        var nb2 = monstresDe(e, c).filter(x => x.etats.brule).length * f.n, nf = p.etats.fragile ? Math.floor(nb2 * 0.75) : nb2;
+        if (nf) { p.armure += nf; fx(e, c, p.nom, '+' + nf + ' 🛡️', 'bouclier'); }
+        break;
+      case 'revanche':
+        (f.tous ? monstresDe(e, c) : [m].filter(vivant)).forEach(x => infliger(e, c, x, calculer(p, x, f.n + encaisse(c, p)), p, true)); break;
+      case 'coupdetete': if (vivant(m)) infliger(e, c, m, calculer(p, m, f.n + (p.armure >= 10 ? f.b : 0)), p, true); break;
+      case 'aiguillons': if (vivant(m)) infliger(e, c, m, calculer(p, m, f.b + f.n * (p.etats.epines || 0)), p, true); break;
+      case 'enchaine': if (vivant(m)) infliger(e, c, m, calculer(p, m, f.n + f.b * (p.joues || 0)), p, true); break;
+      case 'galipette':
+        if (vivant(m)) infliger(e, c, m, calculer(p, m, f.n), p, true);
+        if ((p.joues || 0) >= 2) { piocher(e, p, 1, h); noter(nomCp(p), '🃏+1', 'etat'); }
+        break;
+      case 'contrepied': if (vivant(m)) infliger(e, c, m, calculer(p, m, p.etats.esquive ? f.n * 2 : f.n), p, true); break;
+      case 'bouquet': for (var bq = 0; bq < (p.joues || 0) && vivant(m); bq++) infliger(e, c, m, calculer(p, m, f.n), p, true); break;
+      case 'sournois': if (vivant(m)) infliger(e, c, m, calculer(p, m, f.n + (m.etats.faible ? f.b : 0)), p, true); break;
+      case 'coupmaitre': if (vivant(m)) infliger(e, c, m, calculer(p, m, f.n * mauxDe(m)), p, true); break;
     }
   }
 
@@ -1874,7 +1928,7 @@ var DJ = (function () {
     return calculer(p, m || { etats: {} }, f.deg) + (p.dentPrete ? 8 : 0);
   }
 
-  return { W: W, H: H, GX: GX, GY: GY, PAS: PAS, DX: DX, PORTE: PORTE, MARCHABLE: MARCHABLE, POUVOIRS: POUVOIRS, ESPECES: ESPECES, MONSTRES: MONSTRES,
+  return { encaisse: encaisse, mauxDe: mauxDe, W: W, H: H, GX: GX, GY: GY, PAS: PAS, DX: DX, PORTE: PORTE, MARCHABLE: MARCHABLE, POUVOIRS: POUVOIRS, ESPECES: ESPECES, MONSTRES: MONSTRES,
            D: D, NB_ETAGES: NB_ETAGES, nettoyerAvantages: nettoyerAvantages, heroSemaine: heroSemaine, reliquesParDefaut: reliquesParDefaut, paquetDepart: paquetDepart, carte: carte, ameliorable: ameliorable, prixRetrait: prixRetrait, soinFeu: soinFeu,
            pouvoirDe: pouvoirDe, carrefour: carrefour, cout: coutCarte, manquePv: manquePv, hasard: hasard, generer: generer, lieu: lieuDe, regleLieu: regleLieu, tirerLieux: tirerLieux, nouvelle: nouvelle, ajouterJoueur: ajouterJoueur, entree: entree,
            jouerCarte: jouerCarte, relancerDe: relancerDe, finTour: finTour, marquer: marquer, utiliserFiole: utiliserFiole, jeterFiole: jeterFiole, choisir: choisir, demarrerCombat: demarrerCombat,
