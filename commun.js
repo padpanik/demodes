@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '4.95';
+const VERSION = '4.96';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['4.96', 'Dominos', 'Nouveau tapis : la chaîne tourne en serpentin, dominos ivoire à points de couleur (réglable), compagnons des joueurs, « Boudé ! » et « Domino ! ».'],
   ['4.95', 'Compagnon', 'La chaussette de Noël du calendrier de l\'Avent se pend au mur.'],
   ['4.94', 'Compagnon', 'Boutique de Noël : un calendrier de l\'Avent, 24 poches à surprises (étoiles, douceurs, décos, une carte de Donjon).'],
   ['4.93', 'Compagnon', 'Maison : douze couleurs de plus et des teintes brillantes (or, argent, cuivre, laques…) pour les meubles, murs et sols.'],

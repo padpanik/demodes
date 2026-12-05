@@ -127,7 +127,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - **Calendrier de l'Avent** (`compagnon/compagnon-avent.js`, `notes/compagnon.md`) : article de la boutique de Noël, fenêtre à lui ; cartes de fête du Donjon (`fete`) hors de `LEGENDAIRES`.
 - **Compagnon obligatoire** pour entrer dans la Vallée ou au Donjon : `exigerCompagnon()` (`commun.js`) envoie vers l'adoption (`compagnon/?puis=`), qui propose d'y repartir.
 
-**Choix pris par Claude, encore à confirmer avec l'utilisateur** : calendrier de l'Avent (4.94 : 15 ⭐, contenu des poches, carte Étoile de Noël) ; Tripot des gobelins (4.86 : un 1 = moitié des dégâts, relance à 2 PV, 4e lieu de l'étage 2) ; réglages, dispositions et pénalités du Mahjong (4.75) ; prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
+**Choix pris par Claude, encore à confirmer avec l'utilisateur** : Dominos 4.96 (points de couleur par défaut, mots Capicúa et Chucha) ; calendrier de l'Avent (4.94 : 15 ⭐, contenu des poches, carte Étoile de Noël) ; Tripot des gobelins (4.86 : un 1 = moitié des dégâts, relance à 2 PV, 4e lieu de l'étage 2) ; réglages, dispositions et pénalités du Mahjong (4.75) ; prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
 toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 30 novembre 2026 : Braises des Forges 1 / 3, chiffres des failles du jour, choix maison d'Harmonie.)
 
 ## Jeux envisagés et idées en attente (liste tenue à la demande de l'utilisateur ; retirer la ligne quand c'est fait)

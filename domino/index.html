@@ -30,32 +30,62 @@
     .panneau-vide { text-align: center; padding: 36px 16px; color: #5b6b78; }
     .panneau-vide .grand { font-size: 2.5em; margin-bottom: 8px; }
 
-    /* Joueurs */
-    .joueurs-dm { display: flex; gap: 5px; margin: 2px 0 6px; }
-    .joueurs-dm .j { flex: 1; min-width: 0; background: #fff; border-radius: 12px; padding: 5px 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); text-align: center; }
-    .joueurs-dm .j.actif { box-shadow: 0 0 0 2.5px #1d2b36; }
-    .joueurs-dm .j.absent { opacity: 0.5; }
-    .joueurs-dm .nom { font-weight: 700; font-size: 0.82em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .joueurs-dm .infos { font-size: 0.78em; color: #5b6b78; }
-    .joueurs-dm .score { font-weight: 900; color: #1d2b36; font-size: 1.05em; }
+    /* Adversaires (4.96) : compagnon en avatar, pièces cachées montrées de dos ; mes infos sont sous ma main */
+    .adv-dm { display: flex; gap: 5px; margin: 2px 0 6px; }
+    .adv-dm .j { position: relative; flex: 1; min-width: 0; background: #fff; border-radius: 14px; padding: 4px 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 6px; }
+    .adv-dm .j.actif { box-shadow: 0 0 0 2.5px #f0b429, 0 0 12px rgba(240,180,41,0.5); }
+    .adv-dm .j.absent { opacity: 0.5; }
+    .av-dm { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #eef4ff; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; font-weight: 900; color: #fff; }
+    .av-dm svg { width: 112%; height: 112%; margin-bottom: -10%; }
+    .av-dm.robot svg { width: 100%; height: 100%; margin: 0; }
+    .av-dm .ini { align-self: center; font-size: 16px; }
+    .actif .av-dm { animation: tour-dm 1.4s ease-in-out infinite; }
+    @keyframes tour-dm { 50% { box-shadow: 0 0 0 3px rgba(240,180,41,0.55); } }
+    .adv-dm .txt { min-width: 0; flex: 1; }
+    .adv-dm.serre .j { gap: 4px; padding: 4px 5px; }
+    .adv-dm.serre .av-dm { width: 28px; height: 28px; }
+    .adv-dm .nom { font-weight: 800; font-size: 0.82em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .adv-dm .sc { font-size: 0.75em; color: #5b6b78; white-space: nowrap; }
+    .adv-dm .sc b { color: #1d2b36; font-size: 1.2em; }
+    .dos-dm { display: flex; align-items: center; height: 14px; margin-top: 1px; }
+    .dos-dm i { width: 7px; height: 13px; border-radius: 2px; background: linear-gradient(#2c4a66, #172b3d); border: 1px solid #0d1b28; margin-right: -2px; flex: none; }
+    .dos-dm span { font-size: 0.68em; font-weight: 800; color: #5b6b78; margin-left: 5px; }
+    .boude-dm { position: absolute; top: -9px; right: -2px; background: #e8590c; color: #fff; font-weight: 900; font-size: 11px; padding: 2px 7px; border-radius: 10px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.25); pointer-events: none; animation: boude-dm 2.6s ease forwards; z-index: 3; }
+    @keyframes boude-dm { 0% { opacity: 0; transform: rotate(6deg) scale(0.4); } 12% { opacity: 1; transform: rotate(6deg) scale(1.15); } 20% { transform: rotate(6deg) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: rotate(6deg); } }
     .statut-dm { text-align: center; font-weight: 700; color: #3b4b57; min-height: 22px; margin-bottom: 5px; font-size: 0.95em; }
-    .statut-dm.moi { color: #2f8a5b; }
+    .statut-dm.moi { color: #2f8a5b; font-weight: 800; }
 
-    /* Tapis de jeu */
-    .tapis { position: relative; background: radial-gradient(ellipse at 50% 40%, var(--tapis), var(--tapis-fonce)); border-radius: 16px; height: 330px; overflow: auto;
-             box-shadow: inset 0 0 0 3px #1c4a35, 0 4px 14px rgba(29,43,54,0.25); -webkit-overflow-scrolling: touch; }
-    .tapis .pioche-info { position: sticky; left: 8px; top: 8px; display: inline-block; background: rgba(0,0,0,0.3); color: #fff; border-radius: 10px; padding: 3px 9px; font-size: 0.78em; font-weight: 700; z-index: 2; }
-    /* Dominos : la chaîne, qui se replie sur plusieurs lignes ; les doubles en travers */
-    .chaine { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 3px; padding: 10px 8px 14px; min-height: calc(100% - 34px); }
-    .chaine .piece { line-height: 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
-    .chaine .piece.dernier { animation: pose 0.5s ease-out; }
-    @keyframes pose { from { transform: scale(1.35); opacity: 0.3; } to { transform: scale(1); opacity: 1; } }
-    .cible { border: 2.5px dashed #ffe082; color: #ffe082; background: rgba(255,224,130,0.15); border-radius: 10px; font: inherit; font-weight: 800; font-size: 0.8em;
-             padding: 0 8px; height: 46px; min-width: 52px; cursor: pointer; animation: appelle 1s ease-in-out infinite alternate; }
-    @keyframes appelle { from { background: rgba(255,224,130,0.1); } to { background: rgba(255,224,130,0.35); } }
-    .bouts { display: flex; justify-content: space-between; font-size: 0.72em; color: rgba(255,255,255,0.75); padding: 0 10px; position: absolute; bottom: 4px; left: 0; right: 0; pointer-events: none; }
+    /* Tapis de jeu (4.96) : feutre dans un cadre de bois */
+    .tapis { position: relative; height: 330px; border-radius: 18px; padding: 7px; box-sizing: border-box;
+             background: linear-gradient(145deg, #9a6a3f, #6d4526); box-shadow: 0 5px 14px rgba(29,43,54,0.3); }
+    .feutre { position: relative; height: 100%; border-radius: 13px; overflow: auto; -webkit-overflow-scrolling: touch;
+              background: radial-gradient(ellipse at 50% 45%, #2f7a56 0%, #24613f 60%, #1b4d31 100%); box-shadow: inset 0 0 18px rgba(0,0,0,0.45); }
+    .tapis .trame { position: absolute; inset: 7px; border-radius: 13px; pointer-events: none; opacity: 0.16;
+                    background-image: radial-gradient(rgba(255,255,255,0.55) 0.6px, transparent 0.7px); background-size: 4px 4px; }
+    .tapis .infos-tapis { position: absolute; left: 14px; top: 14px; display: flex; gap: 5px; z-index: 2; pointer-events: none; }
+    .tapis .infos-tapis span { background: rgba(0,0,0,0.32); color: #fff; border-radius: 10px; padding: 3px 8px; font-size: 0.72em; font-weight: 700; }
+    /* Dominos : la chaîne en serpentin, mise à l'échelle du tapis */
+    .serpent { position: absolute; top: 26px; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+    .serpent svg { display: block; overflow: visible; }
+    .serpent .pose { transform-box: fill-box; transform-origin: center; animation: pose 0.45s cubic-bezier(.2,.8,.3,1.2); }
+    @keyframes pose { from { transform: scale(1.5) translateY(-12px); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .serpent .bout rect { fill: rgba(255,255,255,0.06); stroke: rgba(255,224,130,0.45); stroke-width: 1.6; stroke-dasharray: 5 4; }
+    .serpent .bout circle { fill: rgba(255,224,130,0.8); }
+    .serpent .bout text { font-weight: 900; text-anchor: middle; dominant-baseline: central; fill: #3b2a00; font-family: system-ui, sans-serif; }
+    .serpent .bout.actif { cursor: pointer; }
+    .serpent .bout.actif rect { fill: rgba(255,224,130,0.3); stroke: #ffe082; stroke-width: 2.5; animation: appelle 0.9s ease-in-out infinite alternate; }
+    .serpent .bout.actif circle { fill: #ffe082; }
+    @keyframes appelle { from { fill: rgba(255,224,130,0.12); } to { fill: rgba(255,224,130,0.42); } }
+    .table-vide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.6); font-weight: 700; font-size: 0.9em; }
+    /* Annonce de fin de manche : Domino !, Capicúa !, Chucha !, Partie fermée */
+    .annonce-dm { position: absolute; inset: 7px; border-radius: 13px; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.45), rgba(0,0,0,0.1) 75%); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 4;
+                  animation: annonce-dm 2.6s ease forwards; }
+    .annonce-dm b { font-size: 2.1em; white-space: nowrap; font-weight: 900; color: #ffe082; letter-spacing: 1px; text-shadow: 0 3px 0 #7a4a12, 0 6px 16px rgba(0,0,0,0.55); transform: rotate(-4deg); }
+    .annonce-dm small { margin-top: 6px; background: rgba(0,0,0,0.45); color: #fff; border-radius: 10px; padding: 3px 10px; font-weight: 700; font-size: 0.85em; }
+    @keyframes annonce-dm { 0% { opacity: 0; transform: scale(0.3); } 14% { opacity: 1; transform: scale(1.12); } 22% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
     /* Triominos : plateau triangulaire */
-    .plateau-tri { display: block; margin: 0 auto; }
+    .plateau-tri { display: block; margin: 30px auto 0; }
     .plateau-tri .case { fill: #fffaf0; stroke: #8d7b5c; stroke-width: 1.4; }
     .plateau-tri .case.dernier { stroke: #ff9800; stroke-width: 3; }
     .plateau-tri .cible-tri { fill: rgba(255,224,130,0.28); stroke: #ffe082; stroke-width: 2; stroke-dasharray: 5 4; cursor: pointer; }
@@ -63,12 +93,16 @@
     .plateau-tri .apercu { fill: #fff3d6; stroke: #ff9800; stroke-width: 3; }
     .plateau-tri text { font-weight: 900; text-anchor: middle; dominant-baseline: central; pointer-events: none; font-family: system-ui, sans-serif; }
 
-    /* Main du joueur */
-    .main-dm { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; min-height: 66px; }
-    .main-dm .piece { border: none; background: none; padding: 2px; border-radius: 8px; line-height: 0; cursor: pointer; transition: transform 0.15s; }
-    .main-dm .piece.jouable { box-shadow: 0 0 0 2.5px #2ecc71; }
-    .main-dm .piece.terne { opacity: 0.45; }
-    .main-dm .piece.choisie { transform: translateY(-8px); box-shadow: 0 0 0 3px #ff9800; }
+    /* Main du joueur (4.96) : pièces plus grandes, triables */
+    .main-dm { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; align-items: flex-end; margin-top: 10px; min-height: 66px; }
+    .main-dm .piece { border: none; background: none; padding: 0; border-radius: 8px; line-height: 0; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+    .main-dm .piece.jouable { box-shadow: 0 0 0 2.5px #2ecc71, 0 0 10px rgba(46,204,113,0.55); }
+    .main-dm .piece.terne { filter: grayscale(0.4) brightness(0.84); }
+    .main-dm .piece.choisie { transform: translateY(-12px); box-shadow: 0 0 0 3px #ff9800, 0 8px 14px rgba(0,0,0,0.25); }
+    .moi-dm { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 0.85em; border-radius: 12px; padding: 3px 6px 3px 3px; }
+    .moi-dm.actif { background: #fff7dd; box-shadow: 0 0 0 2px #f0b429; }
+    .moi-dm .av-dm { width: 28px; height: 28px; }
+    .moi-dm .droite { margin-left: auto; color: #5b6b78; }
     .actions-dm { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .actions-dm .btn { flex: 1; min-width: 30%; }
     .journal-dm { font-size: 0.78em; color: #6b7a86; text-align: center; margin-top: 6px; min-height: 1.2em; }
@@ -92,6 +126,10 @@
   </style>
 </head>
 <body>
+  <!-- Dégradé ivoire des dominos (partagé par tous les dessins de la page) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="dm-ivoire" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#fffef8"/><stop offset="1" stop-color="#ebe0c2"/></linearGradient>
+  </defs></svg>
   <div id="app" v-cloak class="app">
 
     <fiche-jeu jeu="domino" nom="Dominos" resume="Désdale · dominos ou triominos, seul ou entre amis" :onglet.sync="onglet" :son.sync="sonActif" :connexion="role ? connexion : ''">
@@ -191,36 +229,51 @@
           <!-- Défi d'un boss d'expédition (3.65, Île aux trésors) -->
           <div v-if="boss && e.phase === 'jeu'" class="bandeau-boss"><span class="ico">{{ boss.ico }}</span><span><b>{{ boss.nom }}</b><small>« {{ boss.defi }} »</small></span></div>
           <div v-if="boss && e.phase !== 'jeu'" class="bandeau-boss"><span class="ico">{{ boss.ico }}</span><span><b>{{ e.vainqueur === moiJ ? 'Tu as battu ' + (boss.court || 'le boss') + ' !' : (boss.court || boss.nom) + ' a gagné la manche…' }}</b><small>{{ e.vainqueur === moiJ ? 'Ta récompense t\'attend à l\'expédition.' : 'Une revanche t\'attend à l\'expédition.' }}</small></span><button class="btn-boss" @click="retourExpedition">🧭 Retour</button></div>
-          <div class="joueurs-dm">
-            <div v-for="j in joueursAff" :key="j.nom" class="j" :class="{ actif: j.actif, absent: j.absent }">
-              <div class="nom">{{ j.nom }}</div>
-              <div class="infos"><span class="score">{{ j.score }}</span> pts · {{ j.nb }} 🀫</div>
+          <!-- Adversaires : compagnon, score, pièces de dos -->
+          <div class="adv-dm" :class="{ serre: adversaires.length > 2 }">
+            <div v-for="j in adversaires" :key="j.nom" class="j" :class="{ actif: j.actif, absent: j.absent }">
+              <div class="av-dm" :class="{ robot: j.robot }" :style="j.fond" v-html="j.av"></div>
+              <div class="txt">
+                <div class="nom">{{ j.aff }}</div>
+                <div class="sc"><b>{{ j.score }}</b> pts</div>
+                <div class="dos-dm"><i v-for="k in Math.min(j.nb, 9)" :key="k"></i><span v-if="j.nb > 9 || e.phase !== 'jeu'">{{ j.nb }}</span></div>
+              </div>
+              <span v-if="boude && boude.nom === j.nom" :key="boude.n" class="boude-dm">Boudé !</span>
             </div>
           </div>
           <div class="statut-dm" :class="{ moi: monTour }">{{ statut }}</div>
 
-          <!-- Plateau -->
-          <div class="tapis" ref="tapis">
-            <span class="pioche-info">Pioche : {{ e.nbPioche }}</span>
-            <template v-if="e.jeu === 'domino'">
-              <div class="chaine">
-                <button v-if="cibles.g" class="cible" @click="poserDomino('g')">{{ e.chaine.length ? '◀ ici' : 'Poser ici' }}</button>
-                <span v-for="(p, k) in chaineAff" :key="k + '-' + p.t.join('')" class="piece" :class="{ dernier: p.dernier }" v-html="p.svg"></span>
-                <button v-if="cibles.d" class="cible" @click="poserDomino('d')">ici ▶</button>
-              </div>
-              <div class="bouts" v-if="e.chaine.length"><span>bout : {{ e.chaine[0][0] }}</span><span>bout : {{ e.chaine[e.chaine.length - 1][1] }}</span></div>
-            </template>
-            <svg v-else class="plateau-tri" :width="plateauTri.w" :height="plateauTri.h" :view-box.camel="plateauTri.vb">
-              <g v-for="c in plateauTri.cases" :key="c.k">
-                <polygon class="case" :class="{ dernier: c.dernier }" :points="c.pts"></polygon>
-                <text v-for="(n, i) in c.nums" :key="i" :x="n.x" :y="n.y" :font-size="plateauTri.fs" :fill="n.coul">{{ n.n }}</text>
-              </g>
-              <polygon v-for="c in plateauTri.cibles" :key="'c' + c.k" class="cible-tri" :class="{ choisie: apercu && apercu.k === c.k }" :points="c.pts" @click="choisirCase(c.k)"></polygon>
-              <g v-if="plateauTri.apercu" style="pointer-events:none">
-                <polygon class="apercu" :points="plateauTri.apercu.pts"></polygon>
-                <text v-for="(n, i) in plateauTri.apercu.nums" :key="'a' + i" :x="n.x" :y="n.y" :font-size="plateauTri.fs" :fill="n.coul">{{ n.n }}</text>
-              </g>
-            </svg>
+          <!-- Plateau : feutre dans un cadre de bois -->
+          <div class="tapis">
+            <div class="feutre" ref="tapis">
+              <template v-if="e.jeu === 'domino'">
+                <div v-if="!e.chaine.length" class="table-vide">{{ monTour ? 'Pose le domino de ton choix.' : 'La table est vide.' }}</div>
+                <div v-else class="serpent">
+                  <svg :width="serpent.w" :height="serpent.h" :view-box.camel="serpent.vb">
+                    <g v-for="p in serpent.pieces" :key="p.cle" :transform="'translate(' + p.x + ',' + p.y + ')'"><g :class="{ pose: p.dernier }" v-html="p.svg"></g></g>
+                    <g v-for="b in serpent.bouts" :key="b.cote" class="bout" :class="{ actif: cibles[b.cote] }" @click="cibles[b.cote] && poserDomino(b.cote)">
+                      <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="6"></rect>
+                      <circle :cx="b.x + b.w / 2" :cy="b.y + b.h / 2" r="9"></circle>
+                      <text :x="b.x + b.w / 2" :y="b.y + b.h / 2 + 0.5" font-size="12">{{ b.v }}</text>
+                    </g>
+                  </svg>
+                </div>
+              </template>
+              <svg v-else class="plateau-tri" :width="plateauTri.w" :height="plateauTri.h" :view-box.camel="plateauTri.vb">
+                <g v-for="c in plateauTri.cases" :key="c.k">
+                  <polygon class="case" :class="{ dernier: c.dernier }" :points="c.pts"></polygon>
+                  <text v-for="(n, i) in c.nums" :key="i" :x="n.x" :y="n.y" :font-size="plateauTri.fs" :fill="n.coul">{{ n.n }}</text>
+                </g>
+                <polygon v-for="c in plateauTri.cibles" :key="'c' + c.k" class="cible-tri" :class="{ choisie: apercu && apercu.k === c.k }" :points="c.pts" @click="choisirCase(c.k)"></polygon>
+                <g v-if="plateauTri.apercu" style="pointer-events:none">
+                  <polygon class="apercu" :points="plateauTri.apercu.pts"></polygon>
+                  <text v-for="(n, i) in plateauTri.apercu.nums" :key="'a' + i" :x="n.x" :y="n.y" :font-size="plateauTri.fs" :fill="n.coul">{{ n.n }}</text>
+                </g>
+              </svg>
+            </div>
+            <div class="trame"></div>
+            <div class="infos-tapis"><span>Pioche {{ e.nbPioche }}</span><span>Manche {{ e.manche }} · en {{ e.but }}</span></div>
+            <div v-if="annonce" :key="annonce.n" class="annonce-dm"><b>{{ annonce.titre }}</b><small v-if="annonce.sous">{{ annonce.sous }}</small></div>
           </div>
 
           <!-- Triominos : tourner / poser la pièce choisie -->
@@ -232,14 +285,20 @@
 
           <!-- Ma main -->
           <div class="main-dm" v-if="estJoueur">
-            <button v-for="(t, i) in maMain" :key="i + '-' + t.join('')" class="piece"
+            <button v-for="i in ordreMain" :key="maMain[i].join('')" class="piece"
                     :class="{ jouable: monTour && jouables[i], terne: monTour && !jouables[i], choisie: selection === i }"
-                    @click="choisir(i)" v-html="svgMain(t)"></button>
+                    @click="choisir(i)" v-html="svgMain(maMain[i])"></button>
+          </div>
+          <div class="moi-dm" v-if="estJoueur" :class="{ actif: monTour }">
+            <div class="av-dm" :class="{ robot: moiAff.robot }" :style="moiAff.fond" v-html="moiAff.av"></div>
+            <span><b>{{ moiJ }}</b> · {{ e.scores[moiJ] }} pts</span>
+            <span class="droite">{{ maMain.length }} en main · {{ pointsMain }} point{{ pointsMain > 1 ? 's' : '' }}</span>
           </div>
           <div class="actions-dm" v-if="e.phase === 'jeu'">
             <button v-if="peutPiocher" class="btn principal" @click="agir({ type: 'piocher' })">🀫 Piocher{{ e.jeu === 'triomino' ? ' (−5)' : '' }}</button>
             <button v-if="peutPasser" class="btn principal" @click="agir({ type: 'passer' })">Passer{{ e.jeu === 'triomino' ? ' (−10)' : '' }}</button>
             <button v-if="!solo && role === 'hote' && joueurDuTourAbsent" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">Jouer à la place de {{ e.joueurs[e.tour] }}</button>
+            <button v-if="estJoueur && maMain.length > 1" class="btn" @click="trier = !trier">{{ trier ? '↕ Ordre d\'arrivée' : '↕ Trier' }}</button>
             <button v-if="solo && !boss" class="btn" @click="quitterSolo">Arrêter</button>
             <button v-if="boss" class="btn" @click="retourExpedition">↩ Plus tard</button>
           </div>
@@ -248,7 +307,7 @@
           <!-- Fin de manche / de partie -->
           <div class="fin-dm" v-if="e.phase !== 'jeu'">
             <div class="titre">{{ e.phase === 'finPartie' ? (e.vainqueur === moiJ ? '🏆 Tu gagnes la partie !' : '🏆 ' + e.vainqueur + ' gagne la partie') : (e.resultat.gagnant === moiJ ? '🎉 Tu gagnes la manche !' : e.resultat.gagnant + ' gagne la manche') }}</div>
-            <div class="aide" style="text-align:center;margin-bottom:6px">{{ e.resultat.bloque ? 'Plus personne ne pouvait jouer. ' : '' }}+{{ e.resultat.points }} points pour {{ e.resultat.gagnant }}.</div>
+            <div class="aide" style="text-align:center;margin-bottom:6px">{{ e.resultat.bloque ? (e.jeu === 'domino' ? 'Partie fermée : plus personne ne pouvait jouer. ' : 'Plus personne ne pouvait jouer. ') : (ANNONCES[e.resultat.annonce] && e.resultat.annonce !== 'domino' ? ANNONCES[e.resultat.annonce].titre + ' ' : '') }}+{{ e.resultat.points }} points pour {{ e.resultat.gagnant }}.</div>
             <table>
               <tr v-for="j in e.joueurs" :key="j">
                 <td>{{ j }}</td>
@@ -274,6 +333,12 @@
         <section class="carte reglages">
           <div class="titre-carte">Réglages</div>
           <reglages-base :son.sync="sonActif" :vibration.sync="vibrationActive"></reglages-base>
+          <div class="petit-titre" style="margin-top:10px">Points des dominos</div>
+          <div class="segment">
+            <button :class="{ actif: couleurs }" @click="couleurs = true">🎨 En couleur</button>
+            <button :class="{ actif: !couleurs }" @click="couleurs = false">⚫ Noirs</button>
+          </div>
+          <div class="aide">En couleur, chaque chiffre a la sienne : on repère les paires d'un coup d'œil.</div>
         </section>
 
       </template>
@@ -287,6 +352,9 @@
             <li>Le plus gros double commence (ensuite, le gagnant de la manche d'avant). On pose un domino à un bout de la chaîne si le chiffre correspond.</li>
             <li>Pas de domino qui va ? On <strong>pioche</strong> jusqu'à pouvoir jouer ; pioche vide : on <strong>passe</strong>.</li>
             <li>Le premier qui n'a plus de dominos gagne la manche et marque les points restant dans les mains des autres. Si plus personne ne peut jouer, c'est celui qui a le moins de points en main qui gagne.</li>
+            <li>Les mots des joueurs : <strong>Boudé !</strong> (on ne peut pas poser, on passe), <strong>Domino !</strong> (dernière pièce posée),
+              <strong>Capicúa !</strong> (la dernière pièce allait aux deux bouts), <strong>Chucha !</strong> (fini sur le double-blanc),
+              <strong>Partie fermée</strong> (plus personne ne peut jouer). Ce sont des annonces pour le plaisir : les points ne changent pas.</li>
           </ul>
         </section>
         <section class="carte regles">
@@ -309,6 +377,7 @@
   <script src="joueur.js"></script>
   <script src="commun.js"></script>
   <script src="etoiles.js"></script>
+  <script src="compagnon/compagnon-commun.js"></script>
   <script src="domino/domino-regles.js"></script>
   <script>
     if (!ACCES.memorise()) location.replace('index.html');
@@ -328,17 +397,72 @@
     // ================== DESSINS (SVG faits par le code) ==================
     const PIPS = { 0: [], 1: [[.5, .5]], 2: [[.27, .27], [.73, .73]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.27, .27], [.73, .27], [.27, .73], [.73, .73]],
                    5: [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], 6: [[.28, .22], [.72, .22], [.28, .5], [.72, .5], [.28, .78], [.72, .78]] };
-    // Un domino ; l : longueur du grand côté en pixels
-    function svgDomino(t, vertical, l) {
-      var w = vertical ? l / 2 : l, h = vertical ? l : l / 2, u = l / 2;
-      var s = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
-        '<rect x="1" y="1" width="' + (w - 2) + '" height="' + (h - 2) + '" rx="' + (u * 0.2) + '" fill="#fffdf6" stroke="#3b3b3b" stroke-width="1.4"/>' +
-        (vertical ? '<path d="M' + (u * 0.15) + ' ' + u + ' H' + (w - u * 0.15) + '"' : '<path d="M' + u + ' ' + (u * 0.15) + ' V' + (h - u * 0.15) + '"') + ' stroke="#3b3b3b" stroke-width="1.4"/>';
+    // Couleur des points selon le chiffre (réglage « En couleur », 4.96) ; sinon noirs
+    const COUL_D = ['#888', '#d64541', '#2c7be5', '#2e9e6b', '#8e44ad', '#e67e22', '#8b5a2b'];
+    let pointsCouleur = lireStockage('domino-couleurs') !== false;
+    // Un domino « ivoire » posé à l'origine : tranche dessous, dégradé, barre gravée, rivet doré, points creusés.
+    // t : [haut ou gauche, bas ou droite] ; l : longueur du grand côté
+    function dessinDomino(t, vertical, l) {
+      var w = vertical ? l / 2 : l, h = vertical ? l : l / 2, u = l / 2, e = Math.max(1.5, l * 0.035), r = u * 0.2;
+      var fh = h - e;                     // hauteur de la face (la tranche dépasse dessous)
+      var s = '<rect x="0.5" y="' + e + '" width="' + (w - 1) + '" height="' + (h - e - 0.5) + '" rx="' + r + '" fill="#b5a47a"/>' +
+        '<rect x="0.5" y="0.5" width="' + (w - 1) + '" height="' + (fh - 0.5) + '" rx="' + r + '" fill="url(#dm-ivoire)" stroke="#a39268" stroke-width="0.8"/>';
+      var mx = vertical ? w / 2 : u, my = vertical ? fh / 2 : fh / 2;
+      s += vertical ? '<path d="M' + (u * 0.18) + ' ' + my + ' H' + (w - u * 0.18) + '" stroke="#b0a077" stroke-width="' + Math.max(1, l * 0.022) + '"/>'
+                    : '<path d="M' + mx + ' ' + (fh * 0.16) + ' V' + (fh * 0.84) + '" stroke="#b0a077" stroke-width="' + Math.max(1, l * 0.022) + '"/>';
+      s += '<circle cx="' + mx + '" cy="' + my + '" r="' + (u * 0.075) + '" fill="#d4a92a" stroke="#8a6a12" stroke-width="0.5"/>';
+      // Chaque moitié : un carré de côté u (en hauteur, fh / 2 ou fh selon le sens)
       [0, 1].forEach(m => {
-        var ox = vertical ? 0 : m * u, oy = vertical ? m * u : 0;
-        PIPS[t[m]].forEach(p => { s += '<circle cx="' + (ox + (vertical ? p[0] : p[1]) * u) + '" cy="' + (oy + (vertical ? p[1] : p[0]) * u) + '" r="' + (u * 0.095) + '" fill="#1d1d1d"/>'; });
+        var ox = vertical ? 0 : m * u, oy = vertical ? m * fh / 2 : 0, cw = u, ch = vertical ? fh / 2 : fh;
+        var coul = pointsCouleur ? COUL_D[t[m]] : '#1d1d1d';
+        PIPS[t[m]].forEach(p => {
+          var cx = ox + (vertical ? p[0] : p[1]) * cw, cy = oy + (vertical ? p[1] : p[0]) * ch;
+          s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (u * 0.1) + '" fill="' + coul + '"/>' +
+               '<circle cx="' + (cx - u * 0.025) + '" cy="' + (cy - u * 0.03) + '" r="' + (u * 0.038) + '" fill="rgba(255,255,255,0.4)"/>';
+        });
       });
-      return s + '</svg>';
+      return s;
+    }
+    function svgDomino(t, vertical, l) {
+      var w = vertical ? l / 2 : l, h = vertical ? l : l / 2;
+      return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + dessinDomino(t, vertical, l) + '</svg>';
+    }
+    // La chaîne en serpentin (4.96), comme sur une vraie table : le premier domino au centre ; le bras droit file vers la droite
+    // et tourne vers le bas au bord, le bras gauche file vers la gauche et tourne vers le haut. Les doubles se posent en travers.
+    // Unités : U = demi-domino ; V = largeur d'un rang. Les colonnes du bord sont réservées aux virages (domino debout).
+    function serpentin(chaine, centre, U) {
+      var V = 15 * U, G = 0.12 * U, P = 2.35 * U, m = 0.1 * U;
+      var xMin = m + U + G, xMax = V - m - U - G, pieces = [], bouts = [];
+      var c = Math.min(Math.max(0, centre || 0), chaine.length - 1), t0 = chaine[c], d0 = t0[0] === t0[1];
+      var w0 = d0 ? U : 2 * U, x0 = V / 2 - w0 / 2;
+      pieces.push({ k: c, t: t0, x: x0, y: d0 ? -U : -U / 2, vert: d0 });
+      var ligne = r => r * P;
+      // sens : +1 bras droit (descend), -1 bras gauche (monte)
+      function bras(indices, sens) {
+        var dir = sens, rang = 0, x = sens > 0 ? x0 + w0 + G : x0 - G, cote = sens > 0 ? 'd' : 'g', dernier = t0[sens > 0 ? 1 : 0];
+        indices.forEach(k => {
+          var t = chaine[k], dbl = t[0] === t[1], a = sens > 0 ? t[0] : t[1], b = sens > 0 ? t[1] : t[0], w = dbl ? U : 2 * U;
+          var tient = dir > 0 ? x + w <= xMax : x - w >= xMin;
+          if (tient) {
+            pieces.push({ k: k, t: dir > 0 ? [a, b] : [b, a], x: dir > 0 ? x : x - w, y: ligne(rang) - (dbl ? U : U / 2), vert: dbl });
+            x += dir * (w + G);
+          } else {
+            // Virage : le domino se met debout dans la colonne du bord, entre ce rang et le suivant
+            var cx = dir > 0 ? V - m - U : m, haut = Math.min(ligne(rang), ligne(rang + sens)) + (P - 2 * U) / 2;
+            pieces.push({ k: k, t: sens > 0 ? [a, b] : [b, a], x: cx, y: haut, vert: true });
+            rang += sens; dir = -dir; x = dir > 0 ? xMin : xMax;
+          }
+          dernier = b;
+        });
+        // Où irait le prochain domino : l'emplacement du bout, à toucher
+        if (dir > 0 ? x + 2 * U <= xMax : x - 2 * U >= xMin) bouts.push({ cote: cote, v: dernier, x: dir > 0 ? x : x - 2 * U, y: ligne(rang) - U / 2, w: 2 * U, h: U });
+        else bouts.push({ cote: cote, v: dernier, x: dir > 0 ? V - m - U : m, y: Math.min(ligne(rang), ligne(rang + sens)) + (P - 2 * U) / 2, w: U, h: 2 * U });
+      }
+      var droite = [], gauche = [];
+      for (var k = c + 1; k < chaine.length; k++) droite.push(k);
+      for (k = c - 1; k >= 0; k--) gauche.push(k);
+      bras(droite, 1); bras(gauche, -1);
+      return { pieces: pieces, bouts: bouts };
     }
     // Un triomino de la main, pointe en haut : t[0] en haut, t[1] en bas à droite, t[2] en bas à gauche (sens horaire)
     function svgTri(t, l) {
@@ -364,6 +488,34 @@
     let pubHote = null;       // chez l'hôte : { ordre, phase, jeu, but, partieId, etat (complet, avec toutes les mains) }
     let salle = { infos: {} };
     let etatSolo = null;      // en solo : l'état complet (mains des ordinateurs comprises)
+    // Les mots des joueurs de dominos (simple décor : les points ne changent pas)
+    const ANNONCES = {
+      domino: { titre: 'Domino !' },
+      capicua: { titre: 'Capicúa !', sous: 'La dernière pièce allait aux deux bouts' },
+      chucha: { titre: 'Chucha !', sous: 'Fini sur le double-blanc' },
+      fermee: { titre: 'Partie fermée', sous: 'Plus personne ne peut jouer' }
+    };
+    function monCompagnon() {
+      var a = lireStockage('compagnon-animal');
+      return a && a.espece ? { e: a.espece, c: a.couleur, p: a.porte || {} } : null;
+    }
+    // Avatar d'un joueur : son compagnon, un petit robot pour l'ordinateur, sinon son initiale sur une teinte
+    const cacheAvatars = {};
+    function teinte(nom) { var h = 0; for (var i = 0; i < nom.length; i++) h = (h * 31 + nom.charCodeAt(i)) % 360; return h; }
+    function avatarDe(nom, cp) {
+      if (estOrdi(nom)) {
+        var h = teinte(nom), c = 'hsl(' + h + ',45%,62%)', f = 'hsl(' + h + ',40%,40%)';
+        return { robot: true, fond: { background: 'hsl(' + h + ',35%,90%)' }, av: '<svg viewBox="0 0 60 60"><line x1="30" y1="10" x2="30" y2="17" stroke="' + f + '" stroke-width="2.5"/><circle cx="30" cy="9" r="3.2" fill="#ffd43b"/>' +
+          '<rect x="13" y="17" width="34" height="27" rx="9" fill="' + c + '" stroke="' + f + '" stroke-width="2"/><rect x="18" y="23" width="24" height="12" rx="6" fill="#132327"/>' +
+          '<circle cx="24.5" cy="29" r="3" fill="#7cf3d0"/><circle cx="35.5" cy="29" r="3" fill="#7cf3d0"/><path d="M18 60 Q18 46 30 46 Q42 46 42 60 Z" fill="' + f + '"/></svg>' };
+      }
+      if (cp && cp.e && typeof CP !== 'undefined') {
+        var cle = nom + JSON.stringify(cp);
+        if (cacheAvatars[cle] === undefined) { try { cacheAvatars[cle] = '<svg viewBox="0 -6 200 216">' + CP.dessin({ espece: cp.e, couleur: cp.c, porte: cp.p || {} }, 'content', false) + '</svg>'; } catch (x) { cacheAvatars[cle] = ''; } }
+        if (cacheAvatars[cle]) return { robot: false, fond: {}, av: cacheAvatars[cle] };
+      }
+      return { robot: false, fond: { background: 'hsl(' + teinte(nom) + ',50%,52%)' }, av: '<span class="ini">' + (nom.trim()[0] || '?').toUpperCase() + '</span>' };
+    }
 
     function pseudoSauvegarde() {
       var cles = ['domino-sauvegarde', 'quatre-sauvegarde', 'agents-sauvegarde', 'petitbac-sauvegarde', 'gribouille-sauvegarde', 'bataille-sauvegarde', 'assaut-sauvegarde', 'bg-sauvegarde', 'yams-sauvegarde', 'brillant-sauvegarde-v1'];
@@ -398,7 +550,13 @@
         sonActif: lireStockage('brillant-son') !== false,
         vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false,
         veilleSupportee: false,
-        soloEnCours: false
+        soloEnCours: false,
+        couleurs: pointsCouleur,
+        trier: lireStockage('domino-tri') === true,
+        tapisL: 326, tapisH: 316,   // taille utile du feutre (mesurée au besoin)
+        boude: null,           // { nom, n } : bulle « Boudé ! » sur un adversaire
+        annonce: null,         // { titre, sous, n } : grande annonce de fin de manche
+        ANNONCES: ANNONCES
       },
       computed: {
         moi: function() { return this.pseudoInput.trim() || 'Moi'; },
@@ -422,10 +580,21 @@
         peutPiocher: function() { return this.monTour && DM.peutPiocher(this.e, this.moiJ); },
         peutPasser: function() { return this.monTour && DM.peutPasser(this.e, this.moiJ); },
         joueurDuTourAbsent: function() { var e = this.e; return !!e && e.phase === 'jeu' && !this.estPresent(e.joueurs[e.tour]); },
-        joueursAff: function() {
-          var e = this.e;
-          return e.joueurs.map((j, k) => ({ nom: j === this.moiJ ? j + ' (moi)' : j, nb: e.nbMains[j], score: e.scores[j],
-                                            actif: e.phase === 'jeu' && e.tour === k, absent: !this.solo && !this.estPresent(j) }));
+        // Compagnons des joueurs : le mien (local) en solo, la table de l'hôte en salon
+        cpTable: function() { var t = Object.assign({}, (this.pub && this.pub.cp) || {}); if (this.solo) { var c = monCompagnon(); if (c) t[this.moiJ] = c; } return t; },
+        // Les autres joueurs (spectateur : tout le monde) ; mes infos sont sous ma main
+        adversaires: function() {
+          var e = this.e, cp = this.cpTable;
+          return e.joueurs.filter(j => j !== this.moiJ || !this.estJoueur).map(j => Object.assign({ nom: j, aff: j.replace(/^🤖\s*/, ''), nb: e.nbMains[j], score: e.scores[j],
+            actif: e.phase === 'jeu' && e.joueurs[e.tour] === j, absent: !this.solo && !this.estPresent(j) }, avatarDe(j, cp[j])));
+        },
+        moiAff: function() { return avatarDe(this.moiJ, this.cpTable[this.moiJ]); },
+        pointsMain: function() { return this.maMain.reduce((s, t) => s + DM.somme(t), 0); },
+        // Ordre d'affichage de ma main (« Trier » : par chiffres croissants) ; les numéros restent ceux de la main
+        ordreMain: function() {
+          var m = this.maMain, l = m.map((t, i) => i);
+          if (this.trier) l.sort((a, b) => Math.min.apply(null, m[a]) - Math.min.apply(null, m[b]) || Math.max.apply(null, m[a]) - Math.max.apply(null, m[b]));
+          return l;
         },
         statut: function() {
           var e = this.e;
@@ -433,15 +602,31 @@
           if (e.phase !== 'jeu') return 'Manche ' + e.manche + ' terminée';
           var j = e.joueurs[e.tour];
           if (this.monTour) {
-            if (this.mesCoups.length) return this.selection < 0 ? 'À toi : touche une pièce en vert.' : (e.jeu === 'domino' ? 'Touche « ici » pour la poser.' : (this.apercu ? 'Tourne-la si besoin, puis pose-la.' : 'Touche un emplacement jaune.'));
+            if (this.mesCoups.length) return this.selection < 0 ? 'À toi : touche une pièce en vert.' : (e.jeu === 'domino' ? 'Touche un bout lumineux pour la poser.' : (this.apercu ? 'Tourne-la si besoin, puis pose-la.' : 'Touche un emplacement jaune.'));
             return this.peutPiocher ? 'Aucune pièce ne va : pioche.' : 'Aucune pièce ne va : passe ton tour.';
           }
           if (estOrdi(j)) return j + ' réfléchit…';
           return this.estPresent(j) ? 'Au tour de ' + j + '…' : 'Au tour de ' + j + ' (absent)…';
         },
-        chaineAff: function() {
-          var e = this.e, n = e.chaine.length, l = n > 14 ? 40 : 46, dern = e.dernier && e.dernier.cote;
-          return e.chaine.map((t, k) => ({ t: t, dernier: (dern === 'g' && k === 0) || (dern === 'd' && k === n - 1), svg: svgDomino(t, t[0] === t[1], l) }));
+        // Le serpentin mis à l'échelle du feutre : grands dominos tant que la chaîne est courte
+        serpent: function() {
+          var e = this.e, n = e.chaine.length, U = 20;
+          this.couleurs;   // redessiner quand le réglage change
+          var r = serpentin(e.chaine, e.gauche || 0, U), dern = e.dernier && e.dernier.cote;
+          var bx = r.pieces.concat(r.bouts.map(b => ({ x: b.x, y: b.y, vert: b.h > b.w, bout: b }))), pad = 6;
+          var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+          bx.forEach(p => { var w = p.bout ? p.bout.w : (p.vert ? U : 2 * U), h = p.bout ? p.bout.h : (p.vert ? 2 * U : U);
+                            x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + w); y1 = Math.max(y1, p.y + h); });
+          x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+          var w = x1 - x0, h = y1 - y0, z = Math.min(1.5, (this.tapisL - 8) / w, (this.tapisH - 32) / h);
+          var gauche = e.gauche || 0;
+          return {
+            w: Math.round(w * z), h: Math.round(h * z), vb: x0 + ' ' + y0 + ' ' + w + ' ' + h,
+            pieces: r.pieces.map(p => ({ cle: e.chaine[p.k].slice().sort().join('') + (p.vert ? 'v' : 'h') + p.x + ',' + p.y, x: p.x, y: p.y,
+              dernier: (dern === 'g' && p.k === 0) || (dern === 'd' && p.k === n - 1) || (!dern && p.k === gauche),
+              svg: dessinDomino(p.t, p.vert, 2 * U) })),
+            bouts: e.phase === 'jeu' ? r.bouts : []
+          };
         },
         // Plateau des triominos : pièces posées, emplacements possibles pour la pièce choisie, aperçu
         plateauTri: function() {
@@ -470,12 +655,16 @@
         sonActif: function(v) { ecrireStockage('brillant-son', v); },
         vibrationActive: function(v) { ecrireStockage('brillant-vibration', v); if (v) vibrer(40); },
         jeuChoisi: function(v) { ecrireStockage('domino-jeu', v); this.majSoloEnCours(); },
+        couleurs: function(v) { pointsCouleur = v; ecrireStockage('domino-couleurs', v); },
+        trier: function(v) { ecrireStockage('domino-tri', v); },
+        onglet: function(v) { if (v === 'play') this.$nextTick(() => this.mesurerTapis()); },
         nbOrdis: function(v) { ecrireStockage('domino-ordis', v); },
         pseudoInput: function() { this.sauvegarder(); },
         // Nouveau tour, nouvelle pièce posée : on oublie la sélection
         'e.tour': function() { this.selection = -1; this.apercu = null; },
         'e.manche': function() { this.selection = -1; this.apercu = null; }
       },
+      mounted: function() { window.addEventListener('resize', () => this.mesurerTapis()); },
       created: function() {
         // Le pseudo se choisit sur le portail (profil du salon global) ; on le suit tant qu'on n'est pas dans un salon
         window.addEventListener('desdale-profil', () => { if (!this.role) this.pseudoInput = pseudoPortail(); });
@@ -504,8 +693,9 @@
           var j = this.joueurs.find(x => x.pseudo === p);
           return !j || j.connecte !== false;
         },
-        svgMain: function(t) { return t.length === 2 ? svgDomino(t, true, 58) : svgTri(t, 58); },
-        svgPetit: function(t) { return t.length === 2 ? svgDomino(t, false, 30) : svgTri(t, 24); },
+        svgMain: function(t) { this.couleurs; return t.length === 2 ? svgDomino(t, true, this.maMain.length > 8 ? 54 : 66) : svgTri(t, 58); },
+        mesurerTapis: function() { var t = this.$refs.tapis; if (t && t.clientWidth) { this.tapisL = t.clientWidth; this.tapisH = t.clientHeight; } },
+        svgPetit: function(t) { this.couleurs; return t.length === 2 ? svgDomino(t, false, 32) : svgTri(t, 24); },
 
         // ================== SOLO ==================
         majSoloEnCours: function() { var s = lireStockage('domino-solo'); this.soloEnCours = !!(s && s.jeu === this.jeuChoisi && s.phase !== 'finPartie'); },
@@ -675,8 +865,11 @@
         },
         // Ce que voit chaque joueur : sa main seulement
         etatPour: function(pseudo) {
+          var cp = {}, mien = monCompagnon();
+          if (mien) cp[monPseudo] = mien;
+          Object.keys(salle.infos).forEach(p => { if (salle.infos[p].cp) cp[p] = salle.infos[p].cp; });
           return { ordre: pubHote.ordre.slice(), phase: pubHote.phase, jeu: pubHote.jeu, but: pubHote.but, partieId: pubHote.partieId,
-                   e: pubHote.etat ? DM.vuePour(pubHote.etat, pseudo) : null };
+                   e: pubHote.etat ? DM.vuePour(pubHote.etat, pseudo) : null, cp: cp };
         },
 
         // ================== RÉCEPTION DE L'ÉTAT ==================
@@ -689,8 +882,21 @@
         reagir: function(a, p) {
           var ea = a && a.e, e = p.e;
           if (!e) return;
-          var n = x => x ? (x.jeu === 'domino' ? x.chaine.length : Object.keys(x.cases).length) : 0;
-          if (ea && ea.manche === e.manche && n(e) > n(ea)) { this.son('toc'); this.vibre(15); }
+          var n = x => x ? (x.jeu === 'domino' ? x.chaine.length : Object.keys(x.cases).length) : 0, moi0 = this.moiJ;
+          if (ea && ea.manche === e.manche && n(e) > n(ea)) { if (e.jeu === 'domino') this.son('choc', 1); else this.son('toc'); this.vibre(15); }
+          // Boudé (dominos) : un joueur passe faute de pièce → bulle sur lui, et l'on frappe deux fois sur la table
+          if (ea && e.jeu === 'domino' && ea.manche === e.manche && e.phase === 'jeu' && (e.passes || 0) > (ea.passes || 0)) {
+            this.boude = { nom: ea.joueurs[ea.tour], n: Date.now() };
+            this.son('choc', 0.9); setTimeout(() => this.son('choc', 0.9), 170);
+            clearTimeout(this._timerBoude); this._timerBoude = setTimeout(() => { this.boude = null; }, 2700);
+          }
+          // Fin de manche : la grande annonce sur le tapis
+          if (e.phase !== 'jeu' && e.resultat && e.resultat.annonce && ANNONCES[e.resultat.annonce] && (!ea || ea.phase === 'jeu' || ea.manche !== e.manche)) {
+            var an = ANNONCES[e.resultat.annonce];
+            this.annonce = { titre: an.titre, sous: an.sous || e.resultat.gagnant + (e.resultat.gagnant === moi0 ? '' : ' a fini'), n: Date.now() };
+            if (e.resultat.annonce === 'domino') this.annonce.sous = e.resultat.gagnant === moi0 ? 'Tu as posé ta dernière pièce' : e.resultat.gagnant + ' a posé sa dernière pièce';
+            clearTimeout(this._timerAnnonce); this._timerAnnonce = setTimeout(() => { this.annonce = null; }, 2700);
+          }
           var moi = this.moiJ;
           if (e.phase === 'jeu' && e.joueurs[e.tour] === moi && (!ea || ea.tour !== e.tour || ea.manche !== e.manche)) this.vibre([30, 40, 30]);
           if (e.phase !== 'jeu' && (!ea || ea.phase === 'jeu' || ea.manche !== e.manche)) {
@@ -922,7 +1128,8 @@
               if (ancienne && ancienne !== conn) { ancienne._remplacee = true; connections = connections.filter(c => c !== ancienne); try { ancienne.close(); } catch (e) {} }
               conn.joueurPseudo = pseudo;
               connParPseudo[pseudo] = conn;
-              salle.infos[pseudo] = { connecte: true, clientId: data.clientId };
+              salle.infos[pseudo] = { connecte: true, clientId: data.clientId,
+                                      cp: data.cp && typeof data.cp === 'object' && typeof data.cp.e === 'string' ? { e: data.cp.e, c: data.cp.c, p: data.cp.p || {} } : null };
               if (pubHote.ordre.indexOf(pseudo) !== -1) this.ajouterLog(pseudo + ' est revenu.', true);
               else {
                 pubHote.ordre.push(pseudo);
@@ -988,7 +1195,7 @@
               this.roomCode = nom;
               this._echecsClient = 0;
               if (!reprise) { this.onglet = 'play'; this.finEntree(true); }
-              conn.send({ action: 'REJOINDRE', pseudo: monPseudo, clientId: clientId });
+              conn.send({ action: 'REJOINDRE', pseudo: monPseudo, clientId: clientId, cp: monCompagnon() });
             });
             conn.on('data', (data) => { if (hostConn !== conn) return; dernierMsgHote = Date.now(); this.recevoirDeHote(data); });
             conn.on('close', () => { if (hostConn === conn) this.perteHote(); });

@@ -66,6 +66,7 @@ var DM = (function () {
     e.joueurs.forEach(j => { e.mains[j] = pieces.splice(0, parJoueur); });
     e.pioche = pieces;
     e.chaine = [];                 // dominos : de gauche à droite, chaque pièce orientée [gauche, droite]
+    e.gauche = 0;                  // dominos : pièces posées à gauche du premier domino (il est en chaine[e.gauche], centre du serpentin)
     e.cases = {};                  // triominos : « x,y,o » → { t: pièce, v: chiffres sur les sommets (sens horaire) }
     e.sommets = {};                // triominos : « x,y » → chiffre
     e.manche++;
@@ -144,10 +145,13 @@ var DM = (function () {
     if (!ok) return 'Ce coup n\'est pas possible.';
     var t = e.mains[j].splice(coup.i, 1)[0], gain = 0, bonus = '';
     if (e.jeu === 'domino') {
+      // Capicúa (simple annonce, 4.96) : la pièce allait aux deux bouts, et les deux bouts étaient différents
+      var bg = e.chaine.length ? e.chaine[0][0] : null, bd = e.chaine.length ? e.chaine[e.chaine.length - 1][1] : null;
+      var capicua = e.chaine.length > 1 && bg !== bd && t.indexOf(bg) !== -1 && t.indexOf(bd) !== -1;
       if (!e.chaine.length) e.chaine.push(t.slice());
-      else if (coup.cote === 'g') { var g = e.chaine[0][0]; e.chaine.unshift(t[1] === g ? [t[0], t[1]] : [t[1], t[0]]); }
+      else if (coup.cote === 'g') { var g = e.chaine[0][0]; e.chaine.unshift(t[1] === g ? [t[0], t[1]] : [t[1], t[0]]); e.gauche = (e.gauche || 0) + 1; }
       else { var d = e.chaine[e.chaine.length - 1][1]; e.chaine.push(t[0] === d ? [t[0], t[1]] : [t[1], t[0]]); }
-      e.dernier = { cote: coup.cote, t: t };
+      e.dernier = { cote: coup.cote, t: t, capicua: capicua };
       noter(e, j + ' pose ' + t[0] + '|' + t[1] + '.');
     } else {
       var premiere = !Object.keys(e.cases).length, v = valeursTri(t, coup.r), sm = sommets(coup.k);
@@ -179,7 +183,7 @@ var DM = (function () {
   function passer(e, j) {
     if (!peutPasser(e, j)) return 'Tu ne peux pas passer.';
     if (e.jeu === 'triomino') { e.scores[j] -= 10; noter(e, j + ' passe (−10).'); }
-    else noter(e, j + ' passe.');
+    else noter(e, 'Boudé ! ' + j + ' passe.');
     e.passes++;
     e.pioches = 0;
     // Partie bloquée : plus de pioche et tout le monde a passé à la suite
@@ -200,8 +204,14 @@ var DM = (function () {
     var points = e.jeu === 'triomino' ? (bloque ? autres - detail[gagnant] : 25 + autres) : autres;
     e.scores[gagnant] += points;
     e.dernierGagnant = gagnant;
-    e.resultat = { gagnant: gagnant, points: points, bloque: !!bloque, detail: detail };
-    noter(e, gagnant + (bloque ? ' gagne la manche bloquée' : ' a posé sa dernière pièce') + ' : +' + points + '.');
+    // Annonce de fin de manche (dominos, simple décor, les points ne changent pas) : partie fermée, Chucha (double-blanc), Capicúa, Domino
+    var annonce = '';
+    if (e.jeu === 'domino') {
+      var der = e.dernier && e.dernier.t;
+      annonce = bloque ? 'fermee' : (der && der[0] === 0 && der[1] === 0 ? 'chucha' : (e.dernier && e.dernier.capicua ? 'capicua' : 'domino'));
+    }
+    e.resultat = { gagnant: gagnant, points: points, bloque: !!bloque, detail: detail, annonce: annonce };
+    noter(e, (bloque ? (e.jeu === 'domino' ? 'Partie fermée : ' + gagnant + ' gagne' : gagnant + ' gagne la manche bloquée') : gagnant + ' a posé sa dernière pièce') + ' : +' + points + '.');
     var meilleur = e.joueurs.slice().sort((a, b) => e.scores[b] - e.scores[a])[0];
     if (e.uneManche) { e.phase = 'finPartie'; e.vainqueur = gagnant; }
     else if (e.scores[meilleur] >= e.but) { e.phase = 'finPartie'; e.vainqueur = meilleur; }

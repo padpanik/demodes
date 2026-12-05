@@ -14,3 +14,19 @@
 - Salon : l'hôte choisit le jeu et les points dans la salle d'attente et lance la partie (2 à 4, les suivants regardent). Joueur absent :
   l'hôte peut « jouer à sa place » (un coup de l'ordinateur). Hôte disparu : un joueur rouvre le salon, mais les mains étaient chez
   l'hôte, donc retour à la salle d'attente. Étoiles du compagnon à la fin de la **partie**.
+
+## 4.96 : nouvel habillage (demandé par l'utilisateur : « inspire-toi des autres applis »)
+
+- **Serpentin** (`serpentin()` dans `domino/index.html`) : le premier domino au centre (`e.gauche` = pièces posées à sa gauche, `chaine[e.gauche]`) ;
+  bras droit vers la droite puis vers le bas, bras gauche vers la gauche puis vers le haut ; virage = domino debout dans une colonne réservée au bord.
+  Unité U = demi-domino (20), rang = 15 U ; le tout mis à l'échelle du feutre (×1,5 au plus). Les deux bouts libres sont dessinés avec leur chiffre,
+  lumineux quand la pièce choisie y va (on les touche pour poser). Ancienne partie sans `e.gauche` : tout part du premier domino.
+- **Pièces ivoire** (`dessinDomino`) : tranche, dégradé `#dm-ivoire` (svg caché en tête de page), rivet doré, points creusés.
+  Points **en couleur** selon le chiffre (`COUL_D`, mêmes teintes que les triominos) par défaut, ou noirs : réglage `domino-couleurs`.
+- **Tapis** : feutre dans un cadre de bois (aussi pour les triominos). Infos Pioche / Manche en pastilles.
+- **Adversaires** en haut (avatar : compagnon, robot pour l'ordinateur, sinon initiale ; pièces de dos) ; mes infos sous ma main
+  (points en main). En salon, le compagnon voyage dans `REJOINDRE` (`cp`) et l'hôte le diffuse (`pub.cp`).
+- **Main** plus grande (66 px, 54 au-delà de 8 pièces), bouton **Trier** (`domino-tri`, affichage seulement : les numéros restent ceux de la main).
+- **Mots des joueurs** (décor, les points ne changent pas) : « Boudé ! » (bulle sur celui qui passe + deux chocs sur la table),
+  annonce de fin de manche `resultat.annonce` : `domino`, `capicua` (la dernière pièce allait aux deux bouts, bouts différents), `chucha` (fini sur 0|0),
+  `fermee` (partie bloquée). Son du domino posé : `choc`.
