@@ -633,5 +633,117 @@ verif(fab.ok && eF.besace.essence === 1 && eF.sac.coeur === 0, 'Essence de faill
   verif(c.liste.length === 12 && c.nb === 0, 'carnet des trouvailles');
 })();
 
+// ---------- La vie du village, le potager et les commandes du jour (5.08) ----------
+(function () {
+  var e = VL.nouvelEtat();
+  // Les lieux des horaires : des cases où l'on marche, sans action ni point de récolte, dans la Vallée ouverte dès le début
+  Object.keys(VL.HORAIRES).forEach(id => VL.HORAIRES[id].forEach(r => {
+    var x = r[1] * VL.W + r[3], y = r[2] * VL.H + r[4], t = VL.tuile(x, y);
+    verif((t === '.' || t === ',') && !VL.ACTIONS[x + ',' + y] && !VL.pointEn(x, y) && !VL.habitantFixeEn(x, y), 'horaire de ' + id + ' à ' + r[0] + ' h : case ' + x + ',' + y);
+    verif(!VL.ecran(x, y).zone, 'horaire de ' + id + ' : hors des zones fermées');
+  }));
+  // Au chargement, chacun est à sa place de l'heure
+  [3, 8, 12, 15, 20, 23].forEach(h => {
+    VL.placerHabitants(e, h);
+    Object.keys(VL.HORAIRES).forEach(id => { var A = VL.ancre(id, h), H = VL.HABITANTS[id]; verif(H.x === A.x && H.y === A.y, id + ' à sa place à ' + h + ' h'); });
+    verif(VL.HABITANTS.tortue.x === VL.HABITANTS.tortue.depart.x, 'Papi Tortue chez lui');
+  });
+  verif(VL.dortIl('bubo', 23) && VL.dortIl('bubo', 6) && !VL.dortIl('bubo', 7) && !VL.dortIl('tortue', 23), 'la nuit, le village somnole');
+  verif(/clairière/.test(VL.occupation('sauge', 9)) && /forge|enclume/.test(VL.occupation('bruno', 15)), 'ce que fait chacun selon l\'heure');
+  // On regarde Mme Sauge rentrer de la clairière à midi, depuis la place du village : elle marche, sans jamais venir sur moi
+  var moi = VL.nouvelEtat(); moi.x = VL.W + 5; moi.y = VL.H + 3;
+  VL.placerHabitants(moi, 11.9);
+  var S = VL.HABITANTS.sauge, A = VL.ancre('sauge', 12.5), n = 0, sur = false, saut = false, avant = { x: S.x, y: S.y }, r = 0, hasard = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  while (n < 80 && Math.abs(S.x - A.x) + Math.abs(S.y - A.y) > 1) {
+    VL.vieHabitants(moi, 12.5, hasard); n++;
+    if (Math.abs(S.x - moi.x) + Math.abs(S.y - moi.y) <= 1) sur = true;
+    if (Math.abs(S.x - avant.x) + Math.abs(S.y - avant.y) > 1 && VL.ecranDe(S.x, S.y).ex === 1) saut = true;
+    avant = { x: S.x, y: S.y };
+  }
+  verif(n < 80, 'Mme Sauge rentre de la clairière (' + n + ' battements)');
+  verif(!sur, 'elle ne vient jamais sur moi');
+  verif(!saut, 'sous mes yeux, elle marche case par case');
+  // Elle flâne ensuite à une case de sa place, et ne bouge pas quand on est tout près
+  var loin = 0;
+  for (var k = 0; k < 300; k++) { VL.vieHabitants(moi, 13, hasard); if (Math.abs(S.x - A.x) + Math.abs(S.y - A.y) > 1) loin++; }
+  verif(!loin, 'elle flâne près de sa hutte');
+  moi.x = S.x + 2; moi.y = S.y; if (!VL.libre(moi, moi.x, moi.y)) { moi.x = S.x; moi.y = S.y + 2; }
+  var fige = { x: S.x, y: S.y };
+  for (k = 0; k < 50; k++) VL.vieHabitants(moi, 13, hasard);
+  verif(S.x === fige.x && S.y === fige.y, 'on s\'approche : elle nous attend');
+  // Moi debout sur sa place : elle se pose à côté, pas sur moi
+  var m2 = VL.nouvelEtat(), B = VL.ancre('bubo', 9); m2.x = B.x; m2.y = B.y;
+  VL.placerHabitants(m2, 9);
+  verif(VL.HABITANTS.bubo.x > -900 && Math.abs(VL.HABITANTS.bubo.x - B.x) + Math.abs(VL.HABITANTS.bubo.y - B.y) > 1, 'sa place est prise : M. Bubo se pose plus loin');
+  // Une journée entière qui passe, moi ailleurs : chacun finit toujours à sa place
+  var m3 = VL.nouvelEtat(); m3.x = 2 * VL.W + 5; m3.y = 2 * VL.H + 4;
+  VL.placerHabitants(m3, 0);
+  for (var hh = 0; hh < 24; hh += 0.25) VL.vieHabitants(m3, hh, hasard);
+  Object.keys(VL.HORAIRES).forEach(id => { var A2 = VL.ancre(id, 23.9); verif(Math.abs(VL.HABITANTS[id].x - A2.x) + Math.abs(VL.HABITANTS[id].y - A2.y) <= 1, id + ' rentré pour la nuit'); });
+  // Les failles du jour ne dépendent pas de là où se promènent les habitants
+  var f1 = JSON.stringify(VL.casesFaille(VL.nouvelEtat())); VL.placerHabitants(m3, 15); var f2 = JSON.stringify(VL.casesFaille(VL.nouvelEtat()));
+  verif(f1 === f2, 'mêmes cases de failles quelle que soit l\'heure');
+  VL.placerHabitants(VL.nouvelEtat(), 12);
+
+  // Le potager : 6 carrés au ruisseau, qu'on atteint en marchant
+  verif(VL.CARRES.length === 6 && VL.CARRES.every(C => VL.tuile(C.x, C.y) === 'j' && VL.ACTIONS[C.x + ',' + C.y].id === 'potager'), 'six carrés de potager');
+  var p = VL.nouvelEtat(), C0 = VL.CARRES[0]; p.x = C0.x - 1; p.y = C0.y;
+  var rp = VL.pas(p, 'd', {});
+  verif(rp.action === 'potager' && rp.p === 0, 'on fonce dans un carré : le potager s\'ouvre');
+  var J1 = '2027-03-01', J2 = '2027-03-02', J3 = '2027-03-03', J4 = '2027-03-04';
+  verif(VL.planter(p, 0, 'salade') && !VL.planter(p, 0, 'carotte') && !VL.planter(p, 1, 'cactus') && VL.planter(p, 1, 'carotte'), 'planter : un légume par carré');
+  verif(VL.carre(p, 0, J1).soif && VL.carre(p, 0, J1).stade === 0, 'une graine a soif');
+  verif(VL.arroser(p, J1) === 2 && VL.arroser(p, J1) === 0, 'on arrose une fois par jour');
+  verif(!VL.carre(p, 0, J1).pret && VL.carre(p, 0, J1).dans === 1, 'la salade : prête demain');
+  verif(VL.carre(p, 0, J2).pret && !VL.carre(p, 1, J2).pret && VL.carre(p, 1, J2).soif, 'le lendemain : salade prête, les carottes ont soif');
+  var c1 = VL.cueillir(p, J2);
+  verif(c1.n === 1 && p.pot.pan.salade === 2 && p.pot.c[0] === null, 'on cueille la salade : 2 dans le panier');
+  verif(!VL.carre(p, 1, J3).pret && VL.carre(p, 1, J3).a === 1, 'sans eau, les carottes attendent');
+  VL.arroser(p, J3); verif(VL.carre(p, 1, J4).pret, 'arrosées deux jours : carottes prêtes');
+  VL.cueillir(p, J4); verif(p.pot.pan.carotte === 3, '3 carottes');
+  p.pot.pan.tomate = 19; VL.planter(p, 2, 'tomate'); p.pot.c[2].a = 3; var c2 = VL.cueillir(p, J4);
+  verif(p.pot.pan.tomate === 20 && c2.perdu === 2, 'panier plein : 20 au plus');
+  // Rechargement, et sauvegarde abîmée
+  var p2 = VL.charger(JSON.parse(JSON.stringify(p)));
+  verif(p2.pot.pan.carotte === 3 && p2.pot.pan.tomate === 20, 'panier relu');
+  var p3 = VL.charger({ v: 1, x: 0, y: 0, pot: { c: [{ l: 'cactus', a: 9 }, { l: 'potiron', a: 99, d: 5 }, 'x'], pan: { salade: 999, bidule: 4 }, cmd: { j: '1999-1-1', ok: { 0: 1 } } } });
+  verif(p3.pot.c[0] === null && p3.pot.c[1].a === 4 && p3.pot.c[1].d === '' && p3.pot.pan.salade === 20 && !p3.pot.pan.bidule && !p3.pot.cmd.ok[0], 'potager abîmé nettoyé');
+  verif(VL.charger({ v: 1, x: 0, y: 0 }).pot.c.length === 6, 'ancienne sauvegarde : potager vide');
+
+  // Les commandes du jour
+  var cj = VL.commandesDuJour(J1);
+  verif(JSON.stringify(cj) === JSON.stringify(VL.commandesDuJour(J1)), 'mêmes commandes pour tous le même jour');
+  var difs = 0, sem = {};
+  for (var d = 1; d <= 60; d++) {
+    var jd = '2027-' + (1 + Math.floor(d / 28)) + '-' + (1 + d % 28), l = VL.commandesDuJour(jd);
+    sem[JSON.stringify(l)] = 1;
+    verif(l.length === 3 && new Set(l.map(c => c.qui)).size === 3, 'trois habitants différents (' + jd + ')');
+    verif(l.every(c => Object.keys(c.b).every(x => VL.LEGUMES[x] && c.b[x] > 0)), 'des légumes du potager');
+    verif(l[2].cadeau && !l[0].cadeau, 'la grosse commande a un cadeau');
+  }
+  verif(Object.keys(sem).length > 40, 'les commandes changent d\'un jour à l\'autre');
+  var e5 = VL.nouvelEtat(), lc = VL.commandes(e5, J1), C = lc[0];
+  verif(!C.possible && !C.faite && C.texte.indexOf(C.nom) === 0, 'commande : panier vide, pas encore possible');
+  verif(VL.livrer(e5, 0, J1).erreur, 'on ne livre pas sans les légumes');
+  Object.keys(C.b).forEach(x => { e5.pot.pan[x] = C.b[x] + 1; });
+  verif(VL.commandes(e5, J1)[0].possible, 'avec le panier : possible');
+  var lv = VL.livrer(e5, 0, J1);
+  verif(lv.etoiles === VL.CMD_ETOILES[0] && Object.keys(C.b).every(x => e5.pot.pan[x] === 1) && VL.commandes(e5, J1)[0].faite, 'livrée : étoiles, panier vidé d\'autant');
+  verif(VL.livrer(e5, 0, J1).erreur, 'une seule fois par jour');
+  verif(!VL.commandes(e5, J2)[0].faite, 'le lendemain : nouvelles commandes');
+  var G = VL.commandesDuJour(J1)[2], e6 = VL.nouvelEtat(); Object.keys(G.b).forEach(x => { e6.pot.pan[x] = G.b[x]; });
+  var avantR = e6.sac[G.cadeau.res]; VL.livrer(e6, 2, J1);
+  verif(e6.sac[G.cadeau.res] === avantR + G.cadeau.n, 'la grosse commande : son cadeau dans le sac');
+  // La conversation : la commande et le bouton pour livrer
+  var e7 = VL.nouvelEtat(), C7 = VL.commandes(e7)[0];
+  var d7 = VL.parler(e7, C7.qui, { heure: 10 });
+  verif(d7.commande && d7.commande.k === 0 && !d7.boutons.some(b => /^commande/.test(b.a)), 'on parle : la commande, sans bouton tant qu\'il manque des légumes');
+  Object.keys(C7.b).forEach(x => { e7.pot.pan[x] = 9; });
+  d7 = VL.parler(e7, C7.qui, { heure: 10 });
+  verif(d7.boutons[0].a === 'commande:0' && d7.boutons[0].principal && VL.marque(e7, C7.qui) !== '', 'on peut livrer : bouton en tête, « ? » au-dessus de lui');
+  verif(VL.agir(e7, 'commande:0').livre, 'livrer depuis la conversation');
+  verif(VL.tableau(e7).commandes.length === 3, 'les commandes au tableau');
+})();
+
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s)');
 process.exit(ko ? 1 : 0);

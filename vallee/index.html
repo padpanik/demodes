@@ -308,6 +308,28 @@
     /* Les amis dans la Vallée (3.51) */
     .ent.joueur, .ent.ami { pointer-events: auto; cursor: pointer; }
     .ent.ami { transition: left 0.32s linear, top 0.32s linear; z-index: 1; }
+    /* Les habitants qui se promènent (5.08) : dessinés à part, ils glissent d'une case à l'autre */
+    .ent.hab { pointer-events: auto; cursor: pointer; transition: left 0.75s linear, top 0.75s linear; z-index: 1; }
+    .ent.hab .sp { left: -21.9%; top: -93.75%; bottom: auto; width: 143.75%; height: 196.9%; }
+    .ent.hab.marche .sp { animation: vl-trot 0.38s ease-in-out infinite alternate; }
+    .vl-zz { animation: vl-zz 2.6s ease-in-out infinite; }
+    @keyframes vl-zz { 0%, 100% { opacity: 0.35; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-2px); } }
+    /* Le potager (5.08) */
+    .pot-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+    .pot-carre { border: 2px solid #8a6a46; border-radius: 10px; background: #f3e2c2; padding: 4px 2px 5px; text-align: center; font: 700 0.78em/1.2 system-ui, sans-serif; color: #5c3a1f; cursor: pointer; }
+    .pot-carre svg { width: 46px; height: 46px; display: block; margin: 0 auto; }
+    .pot-carre.choisi { border-color: #e67700; box-shadow: 0 0 0 2px #ffd43b; }
+    .pot-carre.pret { background: #fff3bf; }
+    .pot-carre small { display: block; font-weight: 600; color: #6d5a44; }
+    .graines { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 6px 0; }
+    .graines button { display: flex; align-items: center; gap: 6px; text-align: left; border: 2px solid #8a6a46; border-radius: 10px; background: #fff8e7; padding: 6px; font: 700 0.85em/1.2 system-ui, sans-serif; color: #3b2a1e; }
+    .graines button .i { font-size: 1.5em; }
+    .graines button small { display: block; font-weight: 600; color: #6d5a44; font-size: 0.85em; }
+    .panier-l { display: flex; flex-wrap: wrap; gap: 4px 10px; font-weight: 700; color: #5c3a1f; margin: 4px 0; }
+    .cmd-l { border: 2px dashed #b08a5a; border-radius: 10px; padding: 6px 8px; margin: 6px 0; background: #fbf0da; }
+    .cmd-l.faite { opacity: 0.6; border-style: solid; }
+    .cmd-l b { color: #3b2a1e; } .cmd-l small { display: block; color: #6d5a44; }
+    .dial-occupe { font-style: italic; color: #6d5a44; font-size: 0.88em; margin: 2px 0 6px; }
     .ent.ami:before { content: ''; position: absolute; left: 12%; right: 12%; bottom: 4%; height: 22%; border-radius: 50%; background: rgba(0,0,0,0.25); }
     .ent .nom-ami { position: absolute; left: 50%; bottom: 168%; transform: translateX(-50%); white-space: nowrap; font: 800 10px/1.2 system-ui, sans-serif; color: #fff;
                     padding: 1px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
@@ -421,6 +443,7 @@
           <span class="nom-ami" v-if="!bulles[a.id]" :style="{ background: a.couleur }">{{ a.pseudo }}</span>
           <span class="bulle-ent" v-if="bulles[a.id]" :key="bulles[a.id].k"><span class="i" v-html="riche(bulles[a.id].ico)"></span>{{ bulles[a.id].txt }}</span>
         </div>
+        <div v-for="h in habitantsIci" :key="'h' + h.id + '-' + ecranCle" class="ent hab" :class="{ marche: h.marche }" :style="h.pos" @click="toucherHabitant(h.id)"><span class="sp" v-html="h.d"></span></div>
         <div class="ent joueur" :class="{ gauche: sens === 'g', saut: saut, marche: !!dir, 'bord-g': e.x - vue.x0 <= 1, 'bord-d': e.x - vue.x0 >= 9 }" :style="posMoi" @click="ouvrirEmotes">
           <span class="sp" v-if="animal" v-html="'<svg viewBox=&quot;0 -6 200 216&quot;>' + dessinMoi + '</svg>'"></span>
           <span class="sp boussole" v-else v-html="pic('boussole', 24)"></span>
@@ -455,6 +478,9 @@
           <div><b>{{ dialogue.nom }}</b><small>{{ dialogue.titre }}</small></div>
         </div>
         <div class="dial-texte" v-html="riche(dialogue.texte)"></div>
+        <div class="dial-occupe" v-if="dialogue.occupe">({{ dialogue.occupe }})</div>
+        <div class="cmd-l" v-if="dialogue.commande"><b>🧺 Commande du jour : {{ dialogue.commande.texteCourt }}</b>
+          <small>{{ dialogue.commande.etoiles }} ⭐{{ dialogue.commande.cadeau ? ' et un petit cadeau' : '' }}. {{ dialogue.commande.possible ? 'Tu as tout dans ton panier !' : 'Il te manque ' + VL.enMots(dialogue.commande.manque, true) + ' : ça pousse dans ton potager, derrière ta maison.' }}</small></div>
         <div class="boutons-vl">
           <button v-for="(b, k) in dialogue.boutons" :key="k" class="btn-vl" :class="{ principal: b.principal }" :disabled="b.off" @click="choisir(b.a)" v-html="riche(b.t)"></button>
         </div>
@@ -468,6 +494,12 @@
         <div class="avis-vl" v-html="riche(tableauVue.avis)"></div>
         <div class="boutons-vl" v-if="tableauVue.boutons.length">
           <button v-for="(b, k) in tableauVue.boutons" :key="k" class="btn-vl" :class="{ principal: b.principal }" @click="choisir(b.a, true)" v-html="riche(b.t)"></button>
+        </div>
+        <div class="rumeurs-tab" v-if="tableauVue.commandes">
+          <b>🧺 Les commandes du jour</b>
+          <div v-for="C in tableauVue.commandes" :key="'c' + C.k" class="cmd-l" :class="{ faite: C.faite }"><b>{{ C.faite ? '✓ ' : '' }}{{ C.texte }}</b>
+            <small>{{ C.etoiles }} ⭐{{ C.cadeau ? ' et un petit cadeau' : '' }} · {{ C.faite ? 'Livrée, merci !' : C.possible ? 'Tout est dans ton panier : va le voir !' : 'Il manque ' + VL.enMots(C.manque, true) }}</small></div>
+          <small>Les légumes poussent dans ton potager, derrière ta maison, au bord du ruisseau. Nouvelles commandes chaque matin.</small>
         </div>
         <div class="rumeurs-tab">
           <b><i class="pi" v-html="pic('rumeur')"></i> Les rumeurs de la semaine</b>
@@ -607,6 +639,9 @@
         <h2><i class="pi" v-html="pic('sac')"></i> Mon sac</h2>
         <div class="res-l"><span v-for="r in VL.ORDRE_RES" :key="r"><i class="pi" v-html="riche(VL.RESSOURCES[r].ico)"></i> {{ VL.RESSOURCES[r].nom }} : {{ e.sac[r] }} / {{ VL.SAC_MAX }}</span></div>
         <p style="color:#6d5a44;font-size:0.9em;margin:6px 0">{{ aujourdhui }}</p>
+        <div class="sac-titre">🧺 Panier du potager</div>
+        <div class="panier-l" v-if="panier.length"><span v-for="p in panier" :key="p.l">{{ p.ico }} {{ p.nom }} : {{ p.n }}</span></div>
+        <p v-else style="color:#6d5a44;font-size:0.9em;margin:4px 0">Vide. Ton potager est derrière ta maison, au bord du ruisseau.</p>
         <div class="sac-titre"><i class="pi" v-html="pic('fiole')"></i> Besace ({{ besace }} / {{ VL.BESACE_MAX }})</div>
         <p v-if="!besace" style="color:#6d5a44;font-size:0.9em;margin:4px 0">Pas encore de fiole. Mme Sauge en prépare avec tes plantes{{ VL.ouvertFab(e, 'hutte') ? '' : ', une fois l\'établi de Bruno réparé' }}.</p>
         <div v-for="(n, f) in e.besace" :key="f" class="article-vl"><span class="ico" v-html="riche(VL.FIOLES[f].ico)"></span><div><b>{{ VL.FIOLES[f].nom }} × {{ n }}</b><small>{{ VL.FIOLES[f].texte }}</small></div></div>
@@ -618,6 +653,31 @@
         <div class="sac-titre"><i class="pi" v-html="pic('outils')"></i> Outils</div>
         <div v-for="(o, k) in VL.OUTILS" :key="k" class="article-vl" :class="{ fait: !e.outils[k] }"><span class="ico" v-html="riche(o.ico)"></span><div><b>{{ o.nom }}</b><small>{{ o.texte }}</small></div><span class="raison">{{ e.outils[k] ? '✓ À toi' : 'À la forge' }}</span></div>
         <div class="boutons-vl"><button class="btn-vl" @click="fermer">Fermer</button></div>
+      </div>
+    </div>
+
+    <!-- Mon potager (5.08) -->
+    <div class="voile-vl" v-if="fenetre === 'potager'" @click.self="fermer">
+      <div class="fen-vl">
+        <h2>🌱 Mon potager</h2>
+        <p style="margin:0;color:#6d5a44;font-size:0.9em">Plante, arrose une fois par jour (la pluie arrose aussi), et récolte quand c'est prêt. {{ potChoix != null ? 'Que plantes-tu ?' : 'Touche un carré vide pour planter.' }}</p>
+        <div class="pot-grille">
+          <div v-for="c in potagerVue" :key="c.k" class="pot-carre" :class="{ choisi: potChoix === c.k, pret: c.pret }" @click="toucherCarre(c)">
+            <svg viewBox="0 0 32 32" v-html="dessinCarre(c)"></svg>
+            <template v-if="c.vide">＋ Planter</template>
+            <template v-else>{{ c.nom }}<small>{{ c.pret ? '✨ Prêt !' : c.soif ? '💧 A soif' : c.dans > 1 ? 'Prêt dans ' + c.dans + ' jours' : 'Prêt demain' }}</small></template>
+          </div>
+        </div>
+        <div class="graines" v-if="potChoix != null">
+          <button v-for="l in VL.ORDRE_LEG" :key="l" @click="planterIci(l)"><span class="i">{{ VL.LEGUMES[l].ico }}</span><span>{{ VL.LEGUMES[l].nom }}<small>{{ VL.LEGUMES[l].jours }} jour{{ VL.LEGUMES[l].jours > 1 ? 's' : '' }} d'eau · donne {{ VL.LEGUMES[l].recolte }}</small></span></button>
+        </div>
+        <div class="panier-l"><span>🧺 Panier :</span><span v-for="p in panier" :key="p.l">{{ p.n }} {{ p.ico }}</span><span v-if="!panier.length" style="font-weight:600;color:#6d5a44">vide</span></div>
+        <div class="boutons-vl">
+          <button class="btn-vl principal" v-if="potSoif" @click="arroserTout">💧 Arroser ({{ potSoif }})</button>
+          <button class="btn-vl principal" v-if="potPrets" @click="cueillirTout">🧺 Récolter ({{ potPrets }})</button>
+          <button class="btn-vl" v-if="potChoix != null" @click="potChoix = null">Annuler</button>
+          <button class="btn-vl" @click="fermer">Fermer</button>
+        </div>
       </div>
     </div>
 
@@ -768,6 +828,7 @@
     var etat = VL.charger(lireStockage(CLE));
     // Le quartier des amis a sa propre page (4.35) : une ancienne position dans l'ancien quartier revient à l'entrée, dans la clairière
     if (VL.defile(etat.x, etat.y)) { etat.x = 32; etat.y = 13; etat.dir = 'g'; }
+    VL.placerHabitants(etat);   // les habitants à leur place de l'heure (5.08)
     // Les émotions des jeux (même liste et même ordre que compagnons-jeu.js : le numéro voyage sur le réseau)
     const EMOTES = [
       { ico: '👍', txt: 'Bien joué !' }, { ico: '😂', txt: 'Ha ha !' }, { ico: '😮', txt: 'Oh !' }, { ico: '😅', txt: 'Oups…' },
@@ -787,6 +848,7 @@
         EMOTES: EMOTES, amis: [], presentsJ: {}, voisins: VL.nettoyerVoisins(lireStockage('vallee-voisins')), ami: null, bulles: {},
         VL: VL, DJD: DJD, POUVOIRS: VL.POUVOIRS, QUETES: VL.QUETES, ETOILE: ETOILE, LIBELLES: LIBELLES,
         v: 0,                       // monte à chaque changement de l'état (le dessin se recalcule)
+        habV: 0, habMarche: {}, potChoix: null,   // les habitants qui se promènent, le carré où planter (5.08)
         dir: null, sens: etat.dir === 'g' ? 'g' : 'd', saut: false, ecranCle: 0, lieuMontre: null, glisse: null, envoles: {}, _pasN: 0,
         animal: lireStockage('compagnon-animal'), etoiles: Etoiles.solde(), nonLus: 0, livreSel: null,
         meteoT: Date.now(), meteoActive: Meteo.etat().actif,
@@ -805,7 +867,7 @@
         e: function() { this.v; return etat; },
         trouvVue: function() { this.v; this.fenetre; return VL.trouvailles(etat); },
         pouvoir: function() { return this.animal && VL.POUVOIR_ESPECE[this.animal.espece] || null; },
-        ctx: function() { this.v; return { pouvoir: this.pouvoir, bossTotal: (lireStockage('donjon-stats') || {}).boss | 0, nom: this.animal ? this.animal.nom : '', jour: this.jour,
+        ctx: function() { this.v; this.meteoT; return { heure: VL.heureDe(), pouvoir: this.pouvoir, bossTotal: (lireStockage('donjon-stats') || {}).boss | 0, nom: this.animal ? this.animal.nom : '', jour: this.jour,
                                            compagnon: !!(this.animal && this.animal.espece), possede: (this.animal && this.animal.possede) || {} }; },
         parcelles: function() { return VL.parcelles(this.voisins, this.presentsJ); },
         // Les amis sur le même écran que moi
@@ -816,6 +878,20 @@
             dessin: a.cp && a.cp.e ? '<svg viewBox="0 -6 200 216">' + dessinCp(a.cp) + '</svg>' : '',
             pos: { left: ((a.x - V.x0) * 100 / VL.W) + '%', top: ((a.y - V.y0) * 100 / VL.H) + '%' } }));
         },
+        // Les habitants qui se promènent (5.08), sur l'écran où je suis
+        habitantsIci: function() {
+          this.habV; this.v; var V = this.vue, m = this.marques, h = VL.heureDe(this.maintenant - this.maintenant % 60000);
+          if (V.defile) return [];
+          return Object.keys(VL.HABITANTS).filter(id => { var H = VL.HABITANTS[id]; return VL.mobile(id) && H.x >= V.x0 && H.x < V.x0 + VL.W && H.y >= V.y0 && H.y < V.y0 + VL.H; }).map(id => {
+            var H = VL.HABITANTS[id];
+            return { id: id, marche: !!this.habMarche[id], pos: { left: ((H.x - V.x0) * 100 / VL.W) + '%', top: ((H.y - V.y0) * 100 / VL.H) + '%' },
+                     d: VLD.habitantMobile(H.espece, m[id], VL.dortIl(id, h), H.dir === 'g') };
+          });
+        },
+        potagerVue: function() { this.v; return VL.potager(etat, this.jour); },
+        potSoif: function() { return this.potagerVue.filter(c => c.soif).length; },
+        potPrets: function() { return this.potagerVue.filter(c => c.pret).length; },
+        panier: function() { this.v; return VL.ORDRE_LEG.filter(l => etat.pot.pan[l]).map(l => ({ l: l, n: etat.pot.pan[l], ico: VL.LEGUMES[l].ico, nom: VL.LEGUMES[l].nom })); },
         sacVisible: function() { this.v; return VL.etatQuete(etat, 'atelier') !== 'dispo' || VL.ORDRE_RES.some(r => etat.sac[r] > 0); },
         besace: function() { this.v; return VL.besaceTotal(etat); },
         aujourdhui: function() {
@@ -857,11 +933,11 @@
           var atelier = VL.ouvertFab(etat, 'etabli');
           var defile = VL.defile(etat.x, etat.y);
           var cle = [defile ? 'q' : c.ex, c.ey, JSON.stringify(etat.ouverts), JSON.stringify(etat.pris), etat.coffre, etat.coffreM, VL.ORDRE_QUETES.map(id => VL.etatQuete(etat, id)).join(), JSON.stringify(this.marques), this.tableauMarque, this.animal && this.animal.nom,
-                     JSON.stringify(etat.recolte), JSON.stringify(etat.terres), this.jour, atelier, defile ? JSON.stringify(this.parcelles) : ''].join('|');
+                     JSON.stringify(etat.recolte), JSON.stringify(etat.terres), this.jour, atelier, defile ? JSON.stringify(this.parcelles) : '', JSON.stringify(etat.pot.c)].join('|');
           if (cle === this._cleEcran) return this._svgEcran;
           this._cleEcran = cle;
           var ctx = { flair: this.pouvoir === 'flair', plaque: this.animal ? 'Chez ' + this.animal.nom : 'Ma maison', marques: this.marques, tableauMarque: this.tableauMarque, atelier: atelier, jour: this.jour, parcelles: this.parcelles,
-                      lanterneRainette: VL.etatQuete(etat, 'lucioles') === 'finie' };
+                      lanterneRainette: VL.etatQuete(etat, 'lucioles') === 'finie', potager: VL.potager(etat, this.jour) };
           // Le quartier : ses 3 écrans côte à côte, en une bande que la page fait glisser
           if (defile) return this._svgEcran = [3, 4, 5].map((ex, i) => '<g transform="translate(' + (i * 352) + ' 0)">' + VLD.ecranSvg(etat, ex, c.ey, Object.assign({ sansVoile: true }, ctx)) + '</g>').join('');
           return this._svgEcran = VLD.ecranSvg(etat, c.ex, c.ey, ctx);
@@ -870,11 +946,13 @@
         quetesDispo: function() { this.v; return VL.ORDRE_QUETES.filter(id => VL.prenable(etat, id)).length; },
         carteSvg: function() {
           this.v;
-          var cle = [JSON.stringify(etat.brume), JSON.stringify(etat.ouverts), JSON.stringify(this.marques), this.tableauMarque, JSON.stringify(etat.recolte), this.jour, this.pouvoir, JSON.stringify(this.parcelles.map(p => p && p.couleur)), JSON.stringify(etat.terres), this.carteK].join('|');
+          var cle = [JSON.stringify(etat.brume), JSON.stringify(etat.ouverts), JSON.stringify(this.marques), this.tableauMarque, JSON.stringify(etat.recolte), this.jour, this.pouvoir, JSON.stringify(this.parcelles.map(p => p && p.couleur)), JSON.stringify(etat.terres), this.carteK, this.ancresCle].join('|');
           if (cle === this._cleCarte) return this._svgCarte;
           this._cleCarte = cle;
-          return this._svgCarte = VLD.carteSvg(etat, { marques: this.marques, tableauMarque: this.tableauMarque, flair: this.pouvoir === 'flair', jour: this.jour, parcelles: this.parcelles, k: this.carteK });
+          return this._svgCarte = VLD.carteSvg(etat, { marques: this.marques, tableauMarque: this.tableauMarque, flair: this.pouvoir === 'flair', jour: this.jour, parcelles: this.parcelles, k: this.carteK, heure: VL.heureDe() });
         },
+        // Là où vont les habitants à cette heure (la carte les montre à leur destination)
+        ancresCle: function() { this.meteoT; var h = VL.heureDe(); return Object.keys(VL.HORAIRES).map(id => { var a = VL.ancre(id, h); return a.x + ',' + a.y; }).join(' '); },
         // La partie de la carte du monde montrée : le quartier et le marais en bande, ailleurs les 3 × 3 écrans de l'ouest
         // (sur un écran peu haut, la carte est plus large : on montre plus de monde au lieu de déborder d'un seul côté)
         carteVue: function() {
@@ -903,7 +981,7 @@
         },
         // Position du compagnon : la carte de près se recentre dès qu'il bouge (3.95)
         posCarte: function() { this.v; return etat.x + ',' + etat.y; },
-        carteDessus: function() { this.v; return VLD.carteDessus(etat, { cible: VL.cible(etat, this.queteSuivie, this.ctx), amis: this.amis, x0: this.vue.x0, k: this.carteK }); },
+        carteDessus: function() { this.v; this.habV; return VLD.carteDessus(etat, { cible: VL.cible(etat, this.queteSuivie, this.ctx), amis: this.amis, x0: this.vue.x0, k: this.carteK }); },
         // Taille des repères sur la carte : plus grands quand on voit toute la région
         carteK: function() {
           if (!this.carteLarge) return 1;
@@ -968,6 +1046,8 @@
         posCarte: function() { this.recentrerCarte(); },
         carteLarge: function() { this.recentrerCarte(true); },
         sonActif: function(v) { ecrireStockage('brillant-son', v); },
+        meteoT: function() { this.pluieSurPotager(); },
+        jour: function() { this.pluieSurPotager(); },
         fenetre: function(f) { if (f) { this.dir = null; this._bloque = true; this._fenT = Date.now(); } this.achat = null; this.fabChoix = null; }
       },
       created: function() {
@@ -983,6 +1063,11 @@
           if (this.maintenant - (this._jourT || 0) > 30000) { this._jourT = this.maintenant; var j = VL.jourDe(); if (j !== this.jour) this.jour = j; }   // minuit : tout repousse
           if (this.dir && !this.fenetre && !this.sortie && Date.now() - this._dernierPas >= 190) this.avancer(this.dir);
         }, 40);
+        setInterval(() => this.vieVillage(), 800);   // les habitants vivent selon l'heure (5.08)
+        setTimeout(() => {
+          this.pluieSurPotager();
+          if (!etat.pot.vu) this.annoncer('🌱 Nouveau : ton potager t\'attend derrière ta maison, au bord du ruisseau !');
+        }, 1500);
         setInterval(() => {
           this.etoiles = Etoiles.solde();
           try { this.nonLus = SalonGlobal.nonLus(); } catch (e) {}
@@ -1260,6 +1345,52 @@
         },
 
         // ---------- Conversations et lieux ----------
+        // Toucher un habitant qui se promène : on lui parle (5.08)
+        toucherHabitant: function(id) { if (this.fenetre || this.sortie) return; this.dir = null; this.parler(id); },
+        // Un battement de la vie du village (toutes les 0,8 s)
+        vieVillage: function() {
+          if (document.hidden || this.fenetre || this.sortie) return;
+          var avant = {};
+          Object.keys(VL.HABITANTS).forEach(id => { if (VL.mobile(id)) avant[id] = VL.HABITANTS[id].x + ',' + VL.HABITANTS[id].y; });
+          if (!VL.vieHabitants(etat)) { if (Object.keys(this.habMarche).length) this.habMarche = {}; return; }
+          var m = {};
+          Object.keys(avant).forEach(id => { if (avant[id] !== VL.HABITANTS[id].x + ',' + VL.HABITANTS[id].y) m[id] = 1; });
+          this.habMarche = m; this.habV++;
+        },
+        // ---------- Le potager (5.08) ----------
+        ouvrirPotager: function(k) {
+          var c = VL.carre(etat, k, this.jour);
+          this.potChoix = c.vide ? k : null;
+          if (!etat.pot.vu) { etat.pot.vu = 1; this.sauver(); }
+          this.fenetre = 'potager'; this.son('toc');
+        },
+        dessinCarre: function(c) { return VLD.carrePotager(0, 0, c); },
+        toucherCarre: function(c) { if (c.vide) { this.potChoix = this.potChoix === c.k ? null : c.k; this.son('toc'); } else if (c.pret) this.cueillirTout(); else if (c.soif) this.arroserTout(); },
+        planterIci: function(l) {
+          if (this.potChoix == null || !VL.planter(etat, this.potChoix, l)) return;
+          var L = VL.LEGUMES[l];
+          this.potChoix = null; this.sauver(); this.v++; this.son('pioche'); this.vibre(20);
+          this.annoncer(L.ico + ' ' + L.nom + ' : planté ! N\'oublie pas de l\'arroser.');
+        },
+        arroserTout: function() {
+          var n = VL.arroser(etat, this.jour);
+          if (!n) return;
+          this.sauver(); this.v++; this.son('page'); this.vibre([20, 30, 20]);
+          this.annoncer('💧 Tu arroses ' + (n > 1 ? 'tes ' + n + ' carrés' : 'ton carré') + '. Ça poussera cette nuit !');
+        },
+        cueillirTout: function() {
+          var r = VL.cueillir(etat, this.jour);
+          if (!r.n) return;
+          this.sauver(); this.v++; this.son('gain'); this.vibre([30, 40, 60]);
+          this.annoncer('🧺 Dans ton panier : ' + VL.enMots(r.l, true) + (r.perdu ? ' (panier plein : ' + VL.PANIER_MAX + ' de chaque au plus)' : '') + '.');
+        },
+        // La pluie arrose le potager (la météo de la Vallée)
+        pluieSurPotager: function() {
+          var a = this.ambiance;
+          if (!a || !(a.pluie >= 0.3) || a.neige >= 0.5) return;
+          var n = VL.arroser(etat, this.jour);
+          if (n) { this.sauver(); this.v++; this.annoncer('🌧️ La pluie a arrosé ton potager (' + n + ' carré' + (n > 1 ? 's' : '') + ').'); }
+        },
         parler: function(qui) {
           var H = VL.HABITANTS[qui], d = VL.parler(etat, qui, this.ctx);
           this.dialogue = Object.assign({ nom: H.nom, titre: H.titre }, d);
@@ -1277,6 +1408,13 @@
             return;
           }
           if (r.reponse) { this.fermer(); this.annoncer('✉️ Tu as la réponse de Papi Tortue. Retourne voir M. Bubo !'); return; }
+          if (r.livre) {   // une commande du jour livrée (5.08)
+            var C = r.livre;
+            Etoiles.ajouter(r.etoiles, 'Vallée : commande de ' + C.nom, true); this.etoiles = Etoiles.solde();
+            this.son('victoire'); this.vibre([40, 40, 80]);
+            var cad = r.cadeau ? ' Et en plus : ' + r.cadeau.n + ' ' + VL.RESSOURCES[r.cadeau.res].ico + ' dans ton sac.' : '';
+            return this.lire({ ico: C.ico, titre: 'Commande livrée !', texte: C.nom + ' est ravi' + (C.qui === 'sauge' ? 'e' : '') + ' : « Merci, c\'est tout frais du jardin ! » Tu gagnes ' + r.etoiles + ' ⭐.' + cad });
+          }
           if (r.erreur) { this.fermer(); return this.annoncer(r.erreur); }
           if (r.troc) { this.son('toc'); this.vibre(30); this.fermer(); return this.annoncer('🦡 ' + r.texte); }
           if (r.carte != null) { this.son('victoire'); this.vibre([40, 40, 80]); this.carteLarge = true;
@@ -1316,6 +1454,7 @@
           if (id === 'maison') return this.entrer('compagnon/');
           if (id === 'marchand') { this.fenetre = 'marchand'; this.son('toc'); return; }
           if (id === 'tableau') { this.fenetre = 'tableau'; this.son('page'); return; }
+          if (id === 'potager') return this.ouvrirPotager(r.p);
           if (id === 'crypte') {
             var s = lireStockage('donjon-solo'), enCours = s && s.phase === 'jeu';
             return this.lire({ ico: '🗝️', titre: 'La vieille crypte', texte: enCours ? 'Ton exploration t\'attend à l\'étage ' + (s.etage | 0 || 1) + '. Tu descends ?'

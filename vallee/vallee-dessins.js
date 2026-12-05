@@ -961,6 +961,75 @@ var VLD = (function () {
     return '<g class="vl-bulle"><circle cx="' + X + '" cy="' + Y + '" r="7.5" fill="#fff8e7" stroke="' + OLB + '" stroke-width="2.6"/><circle cx="' + X + '" cy="' + Y + '" r="6.2" fill="#fff8e7" stroke="' + c + '" stroke-width="1.6"/><text x="' + X + '" y="' + (Y + 4) + '" text-anchor="middle" font-size="11" font-weight="900" fill="' + c + '" font-family="system-ui,sans-serif">' + m + '</text></g>';
   }
 
+  // ---------- Mon potager (5.08) : un carré de terre, et ce qui y pousse ----------
+  // c = VL.carre(…) : { vide } ou { l, stade 0..3, arrose, soif, pret }
+  function plantePot(l, X, Y, stade) {
+    var cx = X + 16, cy = Y + 22, s = [];
+    var feuille = (x, y, r, c) => '<path d="M' + f(x) + ' ' + f(y) + 'q' + f(-r) + ' ' + f(-r * 0.4) + ' ' + f(-r * 0.6) + ' ' + f(-r * 1.3) + 'q' + f(r * 0.9) + ' ' + f(r * 0.1) + ' ' + f(r * 0.6) + ' ' + f(r * 1.3) + 'z" fill="' + (c || '#5fae45') + '" stroke="' + OL + '" stroke-width=".7"/>';
+    var touffe = (x, y, r, c) => feuille(x, y, r, c) + '<g transform="scale(-1 1) translate(' + f(-2 * x) + ' 0)">' + feuille(x, y, r * 0.9, c) + '</g>';
+    if (stade === 0) return '<circle cx="' + (cx - 4) + '" cy="' + cy + '" r="1.2" fill="#3b2a1e"/><circle cx="' + (cx + 3) + '" cy="' + (cy - 2) + '" r="1.2" fill="#3b2a1e"/><circle cx="' + cx + '" cy="' + (cy + 2) + '" r="1.1" fill="#3b2a1e"/>';
+    if (stade === 1) return touffe(cx, cy, 4.5, '#7bc95a');
+    var grand = stade === 2;
+    if (l === 'tournesol') {
+      s.push('<path d="M' + cx + ' ' + cy + 'V' + (cy - (grand ? 14 : 20)) + '" stroke="#3f7d2a" stroke-width="2"/>' + touffe(cx, cy - 5, 5));
+      if (grand) s.push('<circle cx="' + cx + '" cy="' + (cy - 15) + '" r="2.6" fill="#7bc95a" stroke="' + OL + '" stroke-width=".7"/>');
+      else { for (var i = 0; i < 10; i++) { var a = i * Math.PI / 5; s.push('<ellipse cx="' + f(cx + Math.cos(a) * 5) + '" cy="' + f(cy - 21 + Math.sin(a) * 5) + '" rx="2.6" ry="1.4" transform="rotate(' + f(a * 180 / Math.PI) + ' ' + f(cx + Math.cos(a) * 5) + ' ' + f(cy - 21 + Math.sin(a) * 5) + ')" fill="#ffd43b" stroke="#c98a00" stroke-width=".5"/>'); }
+             s.push('<circle cx="' + cx + '" cy="' + (cy - 21) + '" r="3.6" fill="#7a4a1e" stroke="' + OL + '" stroke-width=".7"/>'); }
+      return s.join('');
+    }
+    if (l === 'tomate') {
+      s.push('<path d="M' + (cx + 5) + ' ' + (cy + 1) + 'V' + (cy - 17) + '" stroke="#a87a4a" stroke-width="1.6"/>' + touffe(cx, cy, 6) + touffe(cx + 1, cy - 7, 5));
+      if (!grand) [[-3, -8], [3, -4], [-1, -13]].forEach(q => s.push('<circle cx="' + (cx + q[0]) + '" cy="' + (cy + q[1]) + '" r="2.8" fill="#e8402a" stroke="#8a1c10" stroke-width=".7"/><circle cx="' + (cx + q[0] - 0.9) + '" cy="' + (cy + q[1] - 1) + '" r=".8" fill="#fff" opacity=".7"/>'));
+      return s.join('');
+    }
+    if (l === 'potiron') {
+      s.push(touffe(cx - 5, cy, 6) + touffe(cx + 6, cy - 1, 5));
+      if (!grand) s.push('<ellipse cx="' + cx + '" cy="' + (cy - 3) + '" rx="8.5" ry="6" fill="#f08c00" stroke="#8a4a00" stroke-width="1"/><path d="M' + (cx - 3) + ' ' + (cy - 8) + 'q-1.5 5 0 10M' + (cx + 3) + ' ' + (cy - 8) + 'q1.5 5 0 10" stroke="#c96a00" stroke-width=".9" fill="none"/><path d="M' + cx + ' ' + (cy - 8.5) + 'l1-2.5" stroke="#3f7d2a" stroke-width="1.8" stroke-linecap="round"/>');
+      return s.join('');
+    }
+    if (l === 'fraise') {
+      s.push(touffe(cx - 4, cy, 5, '#4c9a3c') + touffe(cx + 4, cy, 5, '#4c9a3c'));
+      if (!grand) [[-6, -2], [1, 0], [6, -3]].forEach(q => s.push('<path d="M' + (cx + q[0] - 2.4) + ' ' + (cy + q[1] - 2) + 'q2.4 7 4.8 0z" fill="#e03131" stroke="#8a1c10" stroke-width=".6"/><path d="M' + (cx + q[0] - 1.6) + ' ' + (cy + q[1] - 2.3) + 'h3.2" stroke="#3f7d2a" stroke-width="1"/>'));
+      return s.join('');
+    }
+    if (l === 'salade') {
+      return '<ellipse cx="' + cx + '" cy="' + (cy - 3) + '" rx="' + (grand ? 6 : 8.5) + '" ry="' + (grand ? 4.5 : 6) + '" fill="#8ce06a" stroke="' + OL + '" stroke-width=".9"/>' +
+        '<path d="M' + (cx - 5) + ' ' + (cy - 3) + 'q5-6 10 0M' + (cx - 3) + ' ' + (cy - 1) + 'q3-4 6 0" stroke="#4c9a3c" stroke-width="1" fill="none"/>';
+    }
+    // Carottes et pommes de terre : des fanes ; prêtes, on voit le haut de la récolte dépasser
+    s.push(touffe(cx, cy - 2, l === 'carotte' ? 6.5 : 5.5, l === 'carotte' ? '#69c04a' : '#4f9a38'));
+    if (!grand && l === 'carotte') [-5, 5].forEach(d => s.push('<path d="M' + (cx + d - 2.5) + ' ' + (cy - 1) + 'h5l-2.5 5z" fill="#f76707" stroke="#8a3a00" stroke-width=".6"/>'));
+    if (!grand && l === 'patate') [[-6, 1], [5, 2]].forEach(q => s.push('<ellipse cx="' + (cx + q[0]) + '" cy="' + (cy + q[1]) + '" rx="3.2" ry="2.3" fill="#c49a5a" stroke="#6b4a20" stroke-width=".7"/>'));
+    return s.join('');
+  }
+  function carrePotager(X, Y, c) {
+    var mouille = c && c.arrose;
+    var s = '<rect x="' + (X + 2) + '" y="' + (Y + 3) + '" width="28" height="27" rx="5" fill="' + (mouille ? '#5a3a22' : '#8a5f3a') + '" stroke="' + OLB + '" stroke-width="1.6"/>' +
+      '<path d="M' + (X + 6) + ' ' + (Y + 12) + 'h20M' + (X + 6) + ' ' + (Y + 20) + 'h20" stroke="' + (mouille ? '#3e2716' : '#6e4a2a') + '" stroke-width="1.6" stroke-linecap="round"/>';
+    if (mouille) s += '<ellipse cx="' + (X + 22) + '" cy="' + (Y + 25) + '" rx="3" ry="1" fill="#9ccbe8" opacity=".55"/>';
+    if (!c || c.vide) return s;
+    s += plantePot(c.l, X, Y, c.stade);
+    if (c.pret) s += '<g class="vl-scintille"><path d="M' + (X + 27) + ' ' + (Y + 3) + 'l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#fff3bf" stroke="#f59f00" stroke-width=".6"/></g>';
+    else if (c.soif) s += '<path d="M' + (X + 26) + ' ' + (Y + 4) + 'q-3 4.5 0 6.5q3-2 0-6.5z" fill="#74c0fc" stroke="#1864ab" stroke-width=".7"/>';
+    return s;
+  }
+  // La clôture du potager (autour des 3 × 2 carrés), et sa petite pancarte
+  function cloturePotager(X, Y) {
+    var s = [], w = 96, h = 64, piquet = (x, y) => '<rect x="' + f(x - 1.6) + '" y="' + f(y - 7) + '" width="3.2" height="9" rx="1" fill="#c08a4e" stroke="' + OLB + '" stroke-width="1"/>';
+    s.push('<path d="M' + (X - 2) + ' ' + (Y + 2) + 'h' + (w + 4) + 'M' + (X - 2) + ' ' + (Y + h + 1) + 'h' + (w + 4) + 'M' + (X - 2) + ' ' + (Y + 2) + 'v' + (h - 1) + '" stroke="' + OLB + '" stroke-width="3.6" fill="none"/>' +
+           '<path d="M' + (X - 2) + ' ' + (Y + 2) + 'h' + (w + 4) + 'M' + (X - 2) + ' ' + (Y + h + 1) + 'h' + (w + 4) + 'M' + (X - 2) + ' ' + (Y + 2) + 'v' + (h - 1) + '" stroke="#c08a4e" stroke-width="1.8" fill="none"/>');
+    for (var i = 0; i <= 6; i++) { s.push(piquet(X - 2 + i * (w + 4) / 6, Y + 2)); s.push(piquet(X - 2 + i * (w + 4) / 6, Y + h + 1)); }
+    s.push(piquet(X - 2, Y + 33));
+    // la pancarte, sur le piquet du milieu, à gauche
+    s.push('<rect x="' + (X - 15) + '" y="' + (Y + 22) + '" width="26" height="12" rx="2" fill="#e9c88f" stroke="' + OLB + '" stroke-width="1.2"/><path d="M' + (X - 10) + ' ' + (Y + 30) + 'q2-5 4 0q2-5 4 0" stroke="#4c9a3c" stroke-width="1.4" fill="none"/><circle cx="' + (X + 4) + '" cy="' + (Y + 28) + '" r="2.4" fill="#f76707" stroke="#8a3a00" stroke-width=".6"/>');
+    return s.join('');
+  }
+  // Un habitant qui se promène (5.08), dessiné à part par la page : viewBox de la case (32 × 32) élargie autour de lui
+  function habitantMobile(espece, m, dort, gauche) {
+    return '<svg viewBox="-7 -30 46 63"><ellipse cx="16" cy="30" rx="12" ry="3.4" fill="rgba(10,20,5,.32)"/><g' + (gauche ? ' transform="translate(32 0) scale(-1 1)"' : '') + '><g class="vl-respire"><svg x="-7" y="-20" width="46" height="53" viewBox="0 0 40 46">' + (HABITANTS[espece] ? HABITANTS[espece]() : '') + '</svg></g></g>' +
+      (m ? bulleQuete(16, -24, m) : dort ? '<g class="vl-zz"><text x="24" y="-12" font-size="9" font-weight="900" fill="#fff8e7" stroke="#2b1a0e" stroke-width="2.2" paint-order="stroke">z</text><text x="30" y="-19" font-size="7" font-weight="900" fill="#fff8e7" stroke="#2b1a0e" stroke-width="2" paint-order="stroke">z</text></g>' : '') + '</svg>';
+  }
+
   // ---------- Un écran du monde ----------
   // ctx = { flair, plaque, marques: { habitant: '!' | '?' }, tableauMarque, gardien }
   // Lanternes aux portes du village (posées sur la haie, de chaque côté des passages)
@@ -1137,6 +1206,7 @@ var VLD = (function () {
       else if (t === 'N') poser(y + 0.2, sanctuaire(X, Y, VL.sanctVaincu(e)));
       else if (t === 'Y') poser(y - 0.2, faille(X, Y, VL.failleFermee(e, VL.failleEn(gx2, gy2))));
       else if (t === 'e') poser(y, etabli(X, Y, ctx.atelier));
+      else if (t === 'j') { var kc = VL.carreEn(gx2, gy2); if (kc === 0) poser(y - 0.6, cloturePotager(X, Y)); poser(y - 0.3, carrePotager(X, Y, ctx.potager ? ctx.potager[kc] : null)); }
       else if (VL.OBSTACLES[t]) poser(y - 0.1, obstacle(t, X, Y, VL.ouvert(e, gx2, gy2), ctx.flair));
       if (t === 'm' && tu(gx2 - 1, gy2) !== 'm') poser(y, etal(X, Y) + bulleQuete(X + 32, Y - 26, ctx.marques && ctx.marques.pipa));
     }
@@ -1184,7 +1254,7 @@ var VLD = (function () {
     }
     Object.keys(VL.HABITANTS).forEach(id => {
       var H = VL.HABITANTS[id], k = VL.ecranDe(H.x, H.y);
-      if (H.etal || k.ex !== ex || k.ey !== ey) return;
+      if (H.etal || VL.mobile(id) || k.ex !== ex || k.ey !== ey) return;   // ceux qui se promènent (5.08) : dessinés par la page, par-dessus
       var hx = (H.x - x0) * T, hy = (H.y - y0) * T;
       poser(H.y - y0 + 0.1, '<ellipse cx="' + (hx + 16) + '' + '" cy="' + (hy + 30) + '" rx="12" ry="3.4" fill="rgba(10,20,5,.32)"/><g class="vl-respire"><svg x="' + (hx - 7) + '" y="' + (hy - 20) + '" width="46" height="53" viewBox="0 0 40 46">' + HABITANTS[H.espece]() + '</svg></g>' +
         bulleQuete(hx + 16, hy - 24, ctx.marques && ctx.marques[id]));
@@ -1217,7 +1287,7 @@ var VLD = (function () {
   // ---------- La carte du monde, sous le brouillard (10 unités par case) ----------
   var COUL = { '.': '#a9d18e', ',': '#b8dc96', ':': '#e7cf9b', '=': '#c08a4e', T: '#5d9b4c', S: '#4b8650', b: '#77b35f', h: '#6aa653', o: '#a9d18e',
                '~': '#7fbde8', x: '#c98a6a', e: '#b07a45', m: '#e8590c', Q: '#b07a45', F: '#9ab', c: '#a9d18e', r: '#3d7a3a', R: '#9e9e9e', v: '#6b5040', s: '#3f7a35',
-               y: '#7d9a4a', '-': '#c08a4e', P: '#a07a52', p: '#9e9e9e', C: '#97b07a', k: '#8a857c', G: '#d7e9f7', B: '#e9c46a', O: '#9775fa', Z: '#a9d18e', f: '#e8590c', W: '#8d5a2b', Y: '#5f3dc4', X: '#e8590c' };
+               y: '#7d9a4a', '-': '#c08a4e', P: '#a07a52', p: '#9e9e9e', C: '#97b07a', k: '#8a857c', G: '#d7e9f7', B: '#e9c46a', O: '#9775fa', Z: '#a9d18e', j: '#8a5f3a', f: '#e8590c', W: '#8d5a2b', Y: '#5f3dc4', X: '#e8590c' };
   var COUL_BRUME = { '.': '#8fb987', ',': '#98c190', T: '#467a44', S: '#3d6e46' };
   var COUL_MARAIS = { '.': '#97b47a', ',': '#a3bd86', ':': '#c9b07e', '~': '#5f9a8a', T: '#4f7d3c' };
   var COUL_SOL = { colline: { '.': '#c3d68a', ',': '#cbdc94', T: '#5d9b4c' }, roche: { '.': '#bdb6a6', ',': '#c4bdad', ':': '#d6c49c' }, alpage: { '.': '#a2d47c', ',': '#aedb88', ':': '#e2cf9b' },
@@ -1268,7 +1338,7 @@ var VLD = (function () {
     });
     // Habitants et tableau : « ! » ou « ? » s'ils attendent quelque chose
     Object.keys(VL.HABITANTS).forEach(id => {
-      var H = VL.HABITANTS[id], m = ctx.marques && ctx.marques[id];
+      var H = VL.mobile(id) ? VL.ancre(id, ctx.heure) : VL.HABITANTS[id], m = ctx.marques && ctx.marques[id];   // ceux qui se promènent : là où ils vont à cette heure
       if (!VL.estVu(e, H.x, H.y, b)) return;
       s.push('<circle cx="' + (H.x * U + 5) + '" cy="' + (H.y * U + 5) + '" r="4" fill="#fff" stroke="#6d4520" stroke-width="1.2"/>');
       if (m) s.push('<text x="' + (H.x * U + 5) + '" y="' + (H.y * U - 1) + '" text-anchor="middle" font-size="10" font-weight="900" fill="' + (m === '?' ? '#2f9e44' : '#e67700') + '" stroke="#fff" stroke-width="2.5" paint-order="stroke">' + m + '</text>');
@@ -1341,5 +1411,5 @@ var VLD = (function () {
     return t.join('');
   }
 
-  return { habitant: habitant, ecranSvg: ecranSvg, carteSvg: carteSvg, carteDessus: carteDessus, sceneAccueil: sceneAccueil, HABITANTS: HABITANTS };
+  return { habitant: habitant, habitantMobile: habitantMobile, carrePotager: carrePotager, ecranSvg: ecranSvg, carteSvg: carteSvg, carteDessus: carteDessus, sceneAccueil: sceneAccueil, HABITANTS: HABITANTS };
 })();

@@ -128,11 +128,12 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - **La Vallée de Désdale** (`notes/vallee.md`) : monde ouvert, quêtes, récolte, saisons ; quartier des amis en isométrique derrière un portail
   (`vallee/quartier.html`). **Après toute retouche de la carte ou des quêtes : `node vallee/vallee-test.js`.**
   Failles du jour (2 par jour, difficulté au choix) → reliques du reliquaire, emportées au Donjon (`av.r`).
-  Balade (5.07) : glissement entre écrans, faune (`faune`), trouvailles du compagnon (`VL.TROUVAILLES`, 12 par vraie saison, 3 par jour). Suite prévue : habitants selon l'heure, potager, commandes du jour.
+  Balade (5.07) : glissement entre écrans, faune (`faune`), trouvailles du compagnon (`VL.TROUVAILLES`, 12 par vraie saison, 3 par jour).
+  Vie du village (5.08) : habitants selon l'heure (`VL.HORAIRES`, `vieHabitants`, dessinés par la page), potager au ruisseau (`VL.CARRES`, `e.pot`), commandes du jour (`commandesDuJour`, mêmes pour tous).
 - **Calendrier de l'Avent** (`compagnon/compagnon-avent.js`, `notes/compagnon.md`) : article de la boutique de Noël, fenêtre à lui ; cartes de fête du Donjon (`fete`) hors de `LEGENDAIRES`.
 - **Compagnon obligatoire** pour entrer dans la Vallée ou au Donjon : `exigerCompagnon()` (`commun.js`) envoie vers l'adoption (`compagnon/?puis=`), qui propose d'y repartir.
 
-**Choix pris par Claude, encore à confirmer avec l'utilisateur** : cartes et chiffres des familles de cartes du Donjon (5.04) ; défi de la semaine (5.05 : ×1,6 PV et ×1,4 dégâts par cycle, héros neuf en Normal sans rien emporter) ; Dominos 4.96 (points de couleur par défaut, mots Capicúa et Chucha) ; calendrier de l'Avent (4.94 : 15 ⭐, contenu des poches, carte Étoile de Noël) ; Tripot des gobelins (4.86 : un 1 = moitié des dégâts, relance à 2 PV, 4e lieu de l'étage 2) ; réglages, dispositions et pénalités du Mahjong (4.75) ; prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
+**Choix pris par Claude, encore à confirmer avec l'utilisateur** : horaires des habitants, légumes et commandes du jour de la Vallée (5.08) ; cartes et chiffres des familles de cartes du Donjon (5.04) ; défi de la semaine (5.05 : ×1,6 PV et ×1,4 dégâts par cycle, héros neuf en Normal sans rien emporter) ; Dominos 4.96 (points de couleur par défaut, mots Capicúa et Chucha) ; calendrier de l'Avent (4.94 : 15 ⭐, contenu des poches, carte Étoile de Noël) ; Tripot des gobelins (4.86 : un 1 = moitié des dégâts, relance à 2 PV, 4e lieu de l'étage 2) ; réglages, dispositions et pénalités du Mahjong (4.75) ; prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
 toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 30 novembre 2026 : Braises des Forges 1 / 3, chiffres des failles du jour, choix maison d'Harmonie.)
 
 ## Jeux envisagés et idées en attente (liste tenue à la demande de l'utilisateur ; retirer la ligne quand c'est fait)

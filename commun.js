@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.07';
+const VERSION = '5.08';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.08', 'Vallée', 'Les habitants vivent selon l\'heure, un potager derrière ta maison et les commandes du jour des habitants.'],
   ['5.07', 'Vallée', 'La balade : ton compagnon trouve des choses de saison, papillons et oiseaux, bruits de pas, l\'écran glisse au lieu de passer au noir.'],
   ['5.06', 'Tous les jeux', 'De vrais sons : cartes, dés, jetons, tuiles, coups du Donjon, fanfares de victoire.'],
   ['5.05', 'Donjon', 'Défi de la semaine : un donjon sans fin, le même pour tout le groupe. Jusqu\'à quel étage iras-tu ?'],

@@ -19,6 +19,7 @@ var VL = (function () {
   // .  herbe   ,  fleurs   :  chemin   =  pont         (on y marche)
   // T  arbre   S  sapin    b  buisson  h  haie   o  souche   ~  eau   x  bâtiment (dessiné à part)
   // m  étal du marchand    Q  tableau de quêtes   F  fontaine   c  coffre   e  établi (3.50, devant ma maison)
+  // j  un carré de mon potager (5.08, au bord du ruisseau, derrière ma maison)
   // r  ronces (🔥)   R  rocher (💪)   v  trou (🦘)   s  passage secret (👃) : le pouvoir du compagnon les ouvre
   // Le marais (3.53) : y  roseaux   -  ponton (on le traverse de gauche à droite)   p  pierres de gué   C  coffre du marais
   //                    P  la passerelle cassée : on y marche une fois réparée par Bruno (quête « La passerelle du marais »)
@@ -94,8 +95,8 @@ var VL = (function () {
         '~~~~~=~~~~T',
         'T.b..:..,.T',
         'O::::::::::',
-        'T.,..:....T',
-        'Tb...:..o.T',
+        'T.,..:.jjjT',
+        'Tb...:.jjjT',
         'T..,.:...bT',
         'TTTTT:TTTTT'] },
       { id: 'village', nom: 'Le village', ico: '🏡', l: [
@@ -270,6 +271,9 @@ var VL = (function () {
   [3, 4].forEach(x => action(g(4, 0, x, 3), { id: 'chalet' }));
   [8, 9].forEach(x => action(g(5, 0, x, 4), { id: 'refuge' }));
   action(g(5, 0, 5, 1), { id: 'belvedere' });
+  // Mon potager (5.08) : 6 carrés au bord du ruisseau, juste derrière ma maison (2 rangées de 3)
+  var CARRES = [[7, 5], [8, 5], [9, 5], [7, 6], [8, 6], [9, 6]].map((c, k) => Object.assign({ k: k }, g(0, 1, c[0], c[1])));
+  CARRES.forEach(C => action(C, { id: 'potager', p: C.k }));
   PARCELLES.forEach(P => { action({ x: P.x, y: P.y + 1 }, { id: 'parcelle', p: P.p }); action({ x: P.x + 1, y: P.y + 1 }, { id: 'parcelle', p: P.p }); });
 
   // ---------- Les habitants ----------
@@ -344,7 +348,7 @@ var VL = (function () {
   var RECOLTE = [
     [0, 0, 2, 1, 'bois'], [0, 0, 8, 2, 'bois'], [0, 0, 5, 6, 'bois'], [2, 1, 2, 1, 'bois'], [2, 1, 8, 5, 'bois'], [0, 2, 7, 3, 'bois'], [0, 2, 7, 7, 'bois'], [2, 0, 2, 6, 'bois'],
     [0, 1, 1, 1, 'pierre'], [0, 1, 7, 3, 'pierre'], [0, 1, 3, 5, 'pierre'], [1, 0, 2, 2, 'pierre'], [1, 0, 7, 5, 'pierre'], [1, 0, 8, 2, 'pierre'], [2, 0, 8, 5, 'pierre'],
-    [1, 2, 1, 1, 'plante'], [1, 2, 7, 3, 'plante'], [1, 2, 4, 5, 'plante'], [1, 2, 9, 5, 'plante'], [2, 1, 2, 3, 'plante'], [0, 2, 2, 5, 'plante'], [0, 1, 8, 5, 'plante'], [2, 2, 2, 2, 'plante'],
+    [1, 2, 1, 1, 'plante'], [1, 2, 7, 3, 'plante'], [1, 2, 4, 5, 'plante'], [1, 2, 9, 5, 'plante'], [2, 1, 2, 3, 'plante'], [0, 2, 2, 5, 'plante'], [0, 1, 7, 7, 'plante'],   // (0, 1, 8, 5) avant le potager (5.08) [2, 2, 2, 2, 'plante'],
     [2, 0, 9, 3, 'cristal'], [2, 2, 1, 7, 'cristal'], [1, 0, 1, 2, 'cristal', true], [2, 2, 9, 2, 'cristal', true],
     // Le marais (3.53) : bois flotté, joncs, galets et un cristal sur la berge du vieux saule
     [3, 2, 8, 1, 'bois'], [3, 2, 9, 6, 'plante'], [4, 2, 9, 1, 'plante'], [4, 2, 4, 6, 'bois'], [5, 2, 4, 5, 'pierre'], [5, 2, 5, 7, 'plante'], [5, 2, 1, 3, 'cristal'],
@@ -429,6 +433,11 @@ var VL = (function () {
   }
   function ecranDe(x, y) { return { ex: Math.floor(x / W), ey: Math.floor(y / H) }; }
   function ecran(x, y) { var c = ecranDe(x, y); return ecranA(c.ex, c.ey); }
+  // Un habitant qui ne se promène pas (5.08) : le hameau, Pipa, le Yéti… et chacun à sa place de départ s'il n'a pas d'horaire
+  function habitantFixeEn(x, y) {
+    for (var id in HABITANTS) { var h = HABITANTS[id]; if (!HORAIRES[id] && !h.flane && h.x === x && h.y === y && !h.etal) return id; }
+    return null;
+  }
   function habitantEn(x, y) {
     for (var id in HABITANTS) { var h = HABITANTS[id]; if (h.x === x && h.y === y && !h.etal) return id; }
     return null;
@@ -455,7 +464,7 @@ var VL = (function () {
     var e = { v: 1, x: p.x, y: p.y, dir: 'b', brume: {}, ouverts: {}, pris: {}, quetes: {}, coffre: false, coffreM: false, cle: false, pas: 0,
               sac: ORDRE_RES.reduce((o, k) => { o[k] = 0; return o; }, {}), recolte: { j: '', pris: {} }, outils: {}, besace: {}, terres: { s: saisonDe(), ouv: {}, feux: {}, tour: false, carto: false, troc: { j: '', n: 0 }, rum: 0, failles: {} },
               rumeurs: { w: semaineDe(), ok: {} }, carnet: { saisons: [], total: 0 }, sanct: { w: semaineDe(), ok: false },
-              fj: { j: '', l: [], ok: {} }, reliquaire: [] };
+              fj: { j: '', l: [], ok: {} }, reliquaire: [], pot: { c: CARRES.map(() => null), pan: {}, cmd: { j: '', ok: {} } } };
     reveler(e);
     return e;
   }
@@ -502,6 +511,7 @@ var VL = (function () {
       var ids = TROUVAILLES[saisonCal().s].map(o => o.id);
       e.trouv = { k: s.trouv.k, vus: s.trouv.vus.filter((id, i, l) => ids.indexOf(id) >= 0 && l.indexOf(id) === i), j: typeof s.trouv.j === 'string' ? s.trouv.j : '', n: Math.max(0, Math.min(TROUV_JOUR, s.trouv.n | 0)) };
     }
+    if (s.pot && typeof s.pot === 'object') chargerPotager(e, s.pot);   // le potager et les commandes du jour (5.08)
     // Les failles du jour et le reliquaire (4.53)
     if (s.fj && typeof s.fj === 'object' && typeof s.fj.j === 'string' && Array.isArray(s.fj.l)) {
       e.fj.j = s.fj.j;
@@ -628,6 +638,8 @@ var VL = (function () {
     if (qui === 'tortue' && e.quetes.lettre && e.quetes.lettre.etat === 'cours' && e.quetes.lettre.etape === 'porter') m = '?';
     if (qui === 'yeti' && etatQuete(e, 'yeti') === 'cours') m = '!';   // il attend sa revanche
     if (qui === 'bubo' && e.quetes.lettre && e.quetes.lettre.etape === 'reponse' && e.quetes.lettre.etat === 'rendre') m = '?';
+    var C = !m && e.pot && commandeDe(e, qui);
+    if (C && !C.faite && C.possible) m = '?';   // une commande du jour qu'on peut livrer
     return m;
   }
   // Quête à suivre : celle qu'on peut rendre d'abord, sinon la plus ancienne en cours
@@ -737,6 +749,18 @@ var VL = (function () {
   // ---------- Conversations ----------
   // Renvoie { qui, texte, boutons: [{ t, a, principal }] } ; a = action passée à agir()
   function parler(e, qui, ctx) {
+    var d = parlerQuete(e, qui, ctx);
+    if (!d) return d;
+    var o = occupation(qui, ctx && ctx.heure);
+    if (o) d.occupe = HABITANTS[qui].nom + ' ' + o + '.';
+    var C = commandeDe(e, qui);
+    if (C && !C.faite) {
+      d.commande = C;
+      if (C.possible) d.boutons = [{ t: '🧺 Donner ' + C.texteCourt, a: 'commande:' + C.k, principal: true }].concat(d.boutons.map(b => Object.assign({}, b, { principal: false })));
+    }
+    return d;
+  }
+  function parlerQuete(e, qui, ctx) {
     var pt = parlerTerres(e, qui); if (pt) return pt;
     var H = HABITANTS[qui], q = e.quetes, s, nom = ctx && ctx.nom;
     var tu = nom ? nom : 'ton compagnon';
@@ -850,6 +874,7 @@ var VL = (function () {
     t.quetes = ORDRE_QUETES.map(id => ({ id: id, nom: QUETES[id].nom, ico: QUETES[id].ico, etat: etatQuete(e, id), consigne: consigne(e, id),
                                          prendre: etatQuete(e, id) === 'dispo' && !prenable(e, id) ? 'Après « ' + QUETES[QUETES[id].apres].nom + ' »'
                                            : QUETES[id].qui === 'tableau' ? 'Sur le tableau de quêtes, au village' : 'Demande à ' + HABITANTS[QUETES[id].qui].nom + ', ' + HABITANTS[QUETES[id].qui].titre }));
+    if (e.pot) t.commandes = commandes(e);   // les commandes du jour (5.08)
     return t;
   }
   // Une action choisie dans une conversation. Renvoie { recompense } quand il y en a une.
@@ -861,6 +886,8 @@ var VL = (function () {
     var tr = /^troc:(\w+)$/.exec(a || '');
     if (tr) return troquer(e, tr[1]);
     if (a === 'carte') return acheterCarte(e);
+    var cm = /^commande:(\d)$/.exec(a || '');
+    if (cm) return livrer(e, +cm[1]);
     if (a === 'reponse' && e.quetes.lettre && e.quetes.lettre.etape === 'porter') { e.quetes.lettre.etape = 'reponse'; e.quetes.lettre.etat = 'rendre'; return { reponse: true }; }
     return {};
   }
@@ -1466,7 +1493,7 @@ var VL = (function () {
       var cases = [];
       for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) {
         var gx = c.ex * W + x, gy = c.ey * H + y, t = E.l[y][x], k = gx + ',' + gy;
-        if ((t !== '.' && t !== ',') || !libre(e, gx, gy) || pointEn(gx, gy) || ACTIONS[k] || TERRES.actions[k]) continue;
+        if ((t !== '.' && t !== ',') || habitantFixeEn(gx, gy) || ANCRES[k] || pointEn(gx, gy) || ACTIONS[k] || TERRES.actions[k]) continue;   // (les habitants qui se promènent n'y comptent pas : mêmes failles pour tous)
         if (CHAMPIGNONS.some(q => q.x === gx && q.y === gy) || LUCIOLES.some(q => q.x === gx && q.y === gy) || (JUMELLES.x === gx && JUMELLES.y === gy)) continue;
         if (TERRES.camp && Math.abs(gx - TERRES.camp.x) + Math.abs(gy - TERRES.camp.y) < 4) continue;
         cases.push({ x: gx, y: gy });
@@ -1797,7 +1824,219 @@ var VL = (function () {
     return { saison: S.s, liste: TROUVAILLES[S.s].map(o => ({ id: o.id, ico: o.ico, nom: o.nom, texte: o.texte, c: o.c || '', vu: e.trouv.vus.indexOf(o.id) >= 0 })), nb: e.trouv.vus.length, total: TROUVAILLES[S.s].length, aujourdhui: e.trouv.n, max: TROUV_JOUR };
   }
 
+
+  // ================== La vie du village selon l'heure (5.08) ==================
+  // Les habitants du village ont leurs habitudes : un lieu par moment de la journée (heure du téléphone : les mêmes pour tous).
+  // Ils y vont à pied, puis flânent à une case près. Papi Tortue, Rainette et Gaspard flânent autour de chez eux.
+  // Le hameau des Terres (repères des rumeurs), Pipa (son étal) et le Yéti (le col) ne bougent pas.
+  // HORAIRES[id] = [[heure de début, écran x, écran y, case x, case y, ce qu'il fait], …] ; une ligne vaut jusqu'à l'heure de la suivante.
+  var HORAIRES = {
+    bubo: [[0, 1, 1, 8, 3, 'somnole sur la place, hou hou'], [7, 1, 1, 9, 3, 'lit les annonces du tableau'], [11, 1, 1, 6, 2, 'bavarde avec Pipa'],
+           [14, 1, 2, 6, 2, 'fait sa promenade au pré'], [18, 1, 1, 4, 7, 'prend le frais sur la place'], [22, 1, 1, 8, 3, 'somnole sur la place, hou hou']],
+    sauge: [[0, 1, 1, 3, 6, 'ferme sa hutte pour la nuit'], [7, 2, 1, 7, 2, 'cueille des herbes à la clairière'], [12, 1, 1, 3, 6, 'trie ses herbes devant sa hutte'],
+            [18, 1, 1, 4, 6, 'bavarde sur la place'], [22, 1, 1, 3, 6, 'ferme sa hutte pour la nuit']],
+    bruno: [[0, 1, 1, 7, 6, 'ronfle devant sa forge'], [7, 0, 1, 3, 3, 'ramasse des pierres au ruisseau'], [11, 1, 1, 7, 6, 'tape sur son enclume'],
+            [19, 1, 1, 6, 7, 'se repose sur la place'], [22, 1, 1, 7, 6, 'ronfle devant sa forge']]
+  };
+  var NUIT_DE = 22, NUIT_A = 7;   // de 22 h à 7 h, les habitants du village dorment à moitié (« z » au-dessus d'eux)
+  ['tortue', 'rainette', 'gaspard'].forEach(id => { HABITANTS[id].flane = true; HABITANTS[id].depart = { x: HABITANTS[id].x, y: HABITANTS[id].y }; });
+  var V4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function heureDe(t) { var d = new Date(t || Date.now()); return d.getHours() + d.getMinutes() / 60; }
+  function mobile(id) { return !!(HORAIRES[id] || HABITANTS[id].flane); }
+  function momentDe(id, h) { var m = HORAIRES[id][0]; HORAIRES[id].forEach(r => { if (h >= r[0]) m = r; }); return m; }
+  // Où l'habitant veut être à cette heure
+  function ancre(id, h) {
+    if (HORAIRES[id]) { var m = momentDe(id, h == null ? heureDe() : h); return g(m[1], m[2], m[3], m[4]); }
+    var H = HABITANTS[id]; return H.depart ? { x: H.depart.x, y: H.depart.y } : { x: H.x, y: H.y };
+  }
+  function occupation(id, h) { return HORAIRES[id] ? momentDe(id, h == null ? heureDe() : h)[5] : ''; }
+  function dortIl(id, h) { h = h == null ? heureDe() : h; return !!HORAIRES[id] && (h >= NUIT_DE || h < NUIT_A); }
+  // Les cases que les habitants occupent ou entourent dans la journée : les failles du jour n'y tombent pas
+  var ANCRES = {};
+  Object.keys(HORAIRES).forEach(id => HORAIRES[id].forEach(r => { var p = g(r[1], r[2], r[3], r[4]); ANCRES[p.x + ',' + p.y] = 1; V4.forEach(v => { ANCRES[(p.x + v[0]) + ',' + (p.y + v[1])] = 1; }); }));
+  Object.keys(HABITANTS).forEach(id => { var H = HABITANTS[id]; if (H.flane) { ANCRES[H.x + ',' + H.y] = 1; V4.forEach(v => { ANCRES[(H.x + v[0]) + ',' + (H.y + v[1])] = 1; }); } });
+  // Une case tranquille où flâner : de l'herbe libre, loin des bords, sans rien dessus, pas devant une porte ni un étal
+  function calme(e, x, y) {
+    var t = tuile(x, y), k = x + ',' + y, lx = mod(x, W), ly = mod(y, H);
+    if ((t !== '.' && t !== ',') || !libre(e, x, y) || pointEn(x, y) || ACTIONS[k]) return false;
+    if (lx === 0 || ly === 0 || lx === W - 1 || ly === H - 1) return false;
+    if (V4.some(v => ACTIONS[(x + v[0]) + ',' + (y + v[1])])) return false;
+    if (CHAMPIGNONS.some(q => q.x === x && q.y === y) || LUCIOLES.some(q => q.x === x && q.y === y) || (JUMELLES.x === x && JUMELLES.y === y)) return false;
+    if (e && e.fj && failleJourEn(e, x, y)) return false;
+    return true;
+  }
+  var dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  // La case où se poser : le lieu voulu s'il est libre, sinon la case tranquille la plus proche (jamais sur moi ni juste à côté)
+  function placeLibre(e, A) {
+    var moi = { x: e.x, y: e.y };
+    if (libre(e, A.x, A.y) && dist(A, moi) > 1) return A;
+    for (var r = 1; r <= 3; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      var c = { x: A.x + dx, y: A.y + dy };
+      if (Math.abs(dx) + Math.abs(dy) === r && calme(e, c.x, c.y) && dist(c, moi) > 1) return c;
+    }
+    return null;
+  }
+  function poser(H, c) { if (c.x !== H.x) H.dir = c.x < H.x ? 'g' : 'd'; H.x = c.x; H.y = c.y; }
+  // Au chargement : chacun directement à sa place de l'heure
+  function placerHabitants(e, h) {
+    Object.keys(HABITANTS).forEach(id => {
+      if (!mobile(id)) return;
+      var H = HABITANTS[id]; H.x = -999; H.y = -999; H.bloque = 0;
+      var c = placeLibre(e, ancre(id, h)); if (c) poser(H, c);
+    });
+  }
+  // Le premier pas d'un chemin (en largeur, dans le cœur du monde) vers la case B, sans marcher sur moi ni juste à côté
+  function premierPas(e, A, B) {
+    var vu = {}, file = [[A.x, A.y, null]], k0 = A.x + ',' + A.y, n = 0;
+    vu[k0] = 1;
+    while (file.length && n++ < 2500) {
+      var c = file.shift();
+      for (var i = 0; i < 4; i++) {
+        var nx = c[0] + V4[i][0], ny = c[1] + V4[i][1], k = nx + ',' + ny;
+        if (vu[k] || nx < 0 || ny < 0 || nx >= LARG || ny >= HAUT) continue;
+        vu[k] = 1;
+        var premier = c[2] || { x: nx, y: ny };
+        if (nx === B.x && ny === B.y) return premier;
+        if (!libre(e, nx, ny) || Math.abs(nx - e.x) + Math.abs(ny - e.y) <= 1) continue;
+        file.push([nx, ny, premier]);
+      }
+    }
+    return null;
+  }
+  // Un battement de la vie du village (la page l'appelle toutes les 0,8 s). Renvoie true si quelqu'un a bougé.
+  function vieHabitants(e, h, rnd) {
+    rnd = rnd || Math.random; h = h == null ? heureDe() : h;
+    var bouge = false, moi = ecranDe(e.x, e.y), memeEcran = p => { var c = ecranDe(p.x, p.y); return c.ex === moi.ex && c.ey === moi.ey; };
+    Object.keys(HABITANTS).forEach(id => {
+      if (!mobile(id)) return;
+      var H = HABITANTS[id];
+      if (H.x < -900) { var c0 = placeLibre(e, ancre(id, h)); if (c0) { poser(H, c0); bouge = true; } return; }
+      var A = ancre(id, h), vu = memeEcran(H);
+      if (dist(H, A) <= 1) {   // arrivé : il flâne un peu, seulement sous nos yeux (et pas quand on est tout près : on vient peut-être lui parler)
+        if (!vu || dist(H, e) <= 2 || rnd() > 0.16) return;
+        var l = V4.map(v => ({ x: H.x + v[0], y: H.y + v[1] })).filter(c => dist(c, A) <= 1 && dist(c, e) > 2 && (c.x === A.x && c.y === A.y ? libre(e, c.x, c.y) : calme(e, c.x, c.y)));
+        if (l.length) { poser(H, l[Math.floor(rnd() * l.length)]); bouge = true; }
+        return;
+      }
+      var B = placeLibre(e, A); if (!B) return;
+      if (!vu && !memeEcran(B)) { poser(H, B); H.bloque = 0; bouge = true; return; }   // loin de nous : il y est déjà
+      var p = premierPas(e, H, B);
+      if (p) { poser(H, p); H.bloque = 0; bouge = true; return; }
+      if (++H.bloque >= 10) { poser(H, B); H.bloque = 0; bouge = true; }   // coincé trop longtemps : il fait le tour
+    });
+    return bouge;
+  }
+
+  // ================== Mon potager (5.08) ==================
+  // 6 carrés au bord du ruisseau, derrière ma maison. On plante (graines gratuites), on arrose une fois par jour (la pluie arrose aussi),
+  // et la plante grandit d'un cran par jour arrosé : prête le lendemain du dernier arrosage dont elle avait besoin. Sans eau, elle attend (elle ne meurt pas).
+  // La récolte va dans le panier, pour les commandes du jour des habitants.
+  var LEGUMES = {
+    salade: { nom: 'Salade', un: 'salade', des: 'salades', ico: '🥬', jours: 1, recolte: 2 },
+    carotte: { nom: 'Carottes', un: 'carotte', des: 'carottes', ico: '🥕', jours: 2, recolte: 3 },
+    patate: { nom: 'Pommes de terre', un: 'pomme de terre', des: 'pommes de terre', ico: '🥔', jours: 2, recolte: 3 },
+    fraise: { nom: 'Fraises', un: 'fraise', des: 'fraises', ico: '🍓', jours: 3, recolte: 3 },
+    tomate: { nom: 'Tomates', un: 'tomate', des: 'tomates', ico: '🍅', jours: 3, recolte: 3 },
+    tournesol: { nom: 'Tournesol', un: 'tournesol', des: 'tournesols', ico: '🌻', jours: 3, recolte: 1, fleur: true },
+    potiron: { nom: 'Potiron', un: 'potiron', des: 'potirons', ico: '🎃', jours: 4, recolte: 1 }
+  };
+  var ORDRE_LEG = ['salade', 'carotte', 'patate', 'fraise', 'tomate', 'tournesol', 'potiron'];
+  var PANIER_MAX = 20;
+  function carreEn(x, y) { var C = CARRES.find(c => c.x === x && c.y === y); return C ? C.k : -1; }
+  // L'état d'un carré : { k, vide } ou { k, l, nom, ico, a, jours, pret, arrose, soif, stade (0 graine, 1 pousse, 2 grande, 3 prête), dans (jours avant d'être prête) }
+  function carre(e, k, j) {
+    j = j || jourDe(); var c = e.pot.c[k];
+    if (!c) return { k: k, vide: true };
+    var L = LEGUMES[c.l], arrose = c.d === j, pret = c.a >= L.jours && !arrose;
+    return { k: k, l: c.l, nom: L.nom, ico: L.ico, a: c.a, jours: L.jours, pret: pret, arrose: arrose, soif: !pret && !arrose,
+             stade: pret ? 3 : c.a === 0 ? 0 : c.a * 2 >= L.jours ? 2 : 1, dans: pret ? 0 : L.jours - c.a + (arrose ? 1 : 0) };
+  }
+  function potager(e, j) { return CARRES.map(C => carre(e, C.k, j)); }
+  function planter(e, k, l) {
+    if (!(k >= 0 && k < CARRES.length) || e.pot.c[k] || !LEGUMES[l]) return false;
+    e.pot.c[k] = { l: l, a: 0, d: '' };
+    return true;
+  }
+  // Arrose tout ce qui a soif (le bouton de l'arrosoir, ou la pluie). Renvoie le nombre de carrés arrosés.
+  function arroser(e, j) {
+    j = j || jourDe(); var n = 0;
+    e.pot.c.forEach((c, k) => { if (c && carre(e, k, j).soif) { c.a++; c.d = j; n++; } });
+    return n;
+  }
+  // Ramasse tout ce qui est prêt : { l: { carotte: 3 }, perdu (panier plein) }
+  function cueillir(e, j) {
+    j = j || jourDe(); var r = { l: {}, n: 0, perdu: 0 };
+    e.pot.c.forEach((c, k) => {
+      if (!c || !carre(e, k, j).pret) return;
+      var L = LEGUMES[c.l], avant = e.pot.pan[c.l] | 0, apres = Math.min(PANIER_MAX, avant + L.recolte);
+      e.pot.pan[c.l] = apres; r.l[c.l] = (r.l[c.l] | 0) + L.recolte; r.n++; r.perdu += avant + L.recolte - apres;
+      e.pot.c[k] = null;
+    });
+    return r;
+  }
+  function chargerPotager(e, s) {
+    if (Array.isArray(s.c)) CARRES.forEach((C, k) => {
+      var c = s.c[k];
+      if (c && typeof c === 'object' && LEGUMES[c.l]) e.pot.c[k] = { l: c.l, a: Math.max(0, Math.min(LEGUMES[c.l].jours, c.a | 0)), d: typeof c.d === 'string' ? c.d.slice(0, 12) : '' };
+    });
+    if (s.pan && typeof s.pan === 'object') ORDRE_LEG.forEach(l => { var n = Math.max(0, Math.min(PANIER_MAX, s.pan[l] | 0)); if (n) e.pot.pan[l] = n; });
+    if (s.vu) e.pot.vu = 1;   // on a déjà ouvert son potager (plus d'annonce)
+    if (s.cmd && typeof s.cmd === 'object' && s.cmd.j === jourDe()) { e.pot.cmd.j = s.cmd.j; Object.keys(s.cmd.ok || {}).forEach(k => { if (/^[0-2]$/.test(k)) e.pot.cmd.ok[k] = 1; }); }
+  }
+
+  // ================== Les commandes du jour (5.08) ==================
+  // Chaque jour, trois habitants passent commande (les mêmes pour tous, tirées du jour) : une petite, une moyenne, une grosse.
+  // On livre en parlant à l'habitant, avec ce qu'on a dans le panier. Récompense en étoiles (hors plafond), la grosse ajoute un petit cadeau.
+  var DEMANDEURS = { bubo: 'pour le banquet du village', sauge: 'pour sa soupe du soir', bruno: 'pour reprendre des forces à la forge', tortue: 'pour son dîner (il mange lentement)' };
+  var CMD_ETOILES = [3, 5, 8], NB_CMD = 3;
+  var CMD_CADEAUX = [{ res: 'cristal', n: 1 }, { res: 'plante', n: 3 }, { res: 'pierre', n: 3 }, { res: 'bois', n: 3 }];
+  function commandesDuJour(j) {
+    j = j || jourDe();
+    var gr = (Math.floor(hash(parseInt(String(j).replace(/\D/g, ''), 10) % 1000003, 77, 5) * 4294967296) >>> 0) || 1;
+    var rnd = () => { gr = (Math.imul(gr, 1103515245) + 12345) >>> 0; return (gr >>> 8) / 16777216; };
+    var tire = l => l[Math.floor(rnd() * l.length)];
+    var qui = Object.keys(DEMANDEURS), l = [];
+    for (var k = 0; k < NB_CMD; k++) {
+      var q = qui.splice(Math.floor(rnd() * qui.length), 1)[0], b = {};
+      if (k === 0) b[tire(['salade', 'carotte', 'patate'])] = 2;
+      else if (k === 1) { var a1 = tire(['salade', 'carotte', 'patate']), a2 = tire(['fraise', 'tomate', 'carotte', 'patate', 'salade'].filter(x => x !== a1)); b[a1] = 2; b[a2] = 1 + Math.floor(rnd() * 2); }
+      else { var gros = tire(['fraise', 'tomate', 'tournesol', 'potiron']), petit = tire(['salade', 'carotte', 'patate']); b[gros] = LEGUMES[gros].recolte > 1 ? 2 : 1; b[petit] = 2; }
+      l.push({ k: k, qui: q, b: b, etoiles: CMD_ETOILES[k], cadeau: k === 2 ? tire(CMD_CADEAUX) : null });
+    }
+    return l;
+  }
+  function enMots(b, court) {
+    var l = ORDRE_LEG.filter(x => b[x]).map(x => court ? b[x] + ' ' + LEGUMES[x].ico : b[x] + ' ' + (b[x] > 1 ? LEGUMES[x].des : LEGUMES[x].un));
+    return l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0] || '';
+  }
+  function majCommandes(e, j) { j = j || jourDe(); if (e.pot.cmd.j !== j) e.pot.cmd = { j: j, ok: {} }; }
+  // Les commandes du jour, avec où on en est : { k, qui, nom, b, texte, texteCourt, etoiles, cadeau, faite, possible, manque }
+  function commandes(e, j) {
+    j = j || jourDe(); majCommandes(e, j);
+    return commandesDuJour(j).map(C => {
+      var H = HABITANTS[C.qui], fleur = Object.keys(C.b).some(x => LEGUMES[x].fleur);
+      var manque = ORDRE_LEG.filter(x => (C.b[x] | 0) > (e.pot.pan[x] | 0)).reduce((o, x) => { o[x] = C.b[x] - (e.pot.pan[x] | 0); return o; }, {});
+      return Object.assign({}, C, { nom: H.nom, ico: H.ico, faite: !!e.pot.cmd.ok[C.k], possible: !Object.keys(manque).length, manque: manque,
+        texte: H.nom + ' voudrait ' + enMots(C.b) + ' ' + (fleur ? 'pour fleurir sa table' : DEMANDEURS[C.qui]) + '.', texteCourt: enMots(C.b, true) });
+    });
+  }
+  function commandeDe(e, qui, j) { return commandes(e, j).find(C => C.qui === qui) || null; }
+  // On livre une commande : le panier se vide d'autant. Renvoie { livre: commande, etoiles, cadeau } ou { erreur }
+  function livrer(e, k, j) {
+    var C = commandes(e, j)[k];
+    if (!C) return { erreur: 'Pas de commande.' };
+    if (C.faite) return { erreur: 'Déjà livrée aujourd\'hui.' };
+    if (!C.possible) return { erreur: '🧺 Il te manque ' + enMots(C.manque) + '.' };
+    Object.keys(C.b).forEach(x => { e.pot.pan[x] -= C.b[x]; if (!e.pot.pan[x]) delete e.pot.pan[x]; });
+    e.pot.cmd.ok[k] = 1;
+    if (C.cadeau) e.sac[C.cadeau.res] = Math.min(SAC_MAX, (e.sac[C.cadeau.res] | 0) + C.cadeau.n);
+    return { livre: C, etoiles: C.etoiles, cadeau: C.cadeau };
+  }
+
   return {
+    HORAIRES: HORAIRES, heureDe: heureDe, ancre: ancre, occupation: occupation, dortIl: dortIl, mobile: mobile, placerHabitants: placerHabitants, vieHabitants: vieHabitants, calme: calme, habitantFixeEn: habitantFixeEn, ANCRES: ANCRES,
+    CARRES: CARRES, LEGUMES: LEGUMES, ORDRE_LEG: ORDRE_LEG, PANIER_MAX: PANIER_MAX, carreEn: carreEn, carre: carre, potager: potager, planter: planter, arroser: arroser, cueillir: cueillir,
+    commandesDuJour: commandesDuJour, commandes: commandes, commandeDe: commandeDe, livrer: livrer, enMots: enMots, CMD_ETOILES: CMD_ETOILES,
     TROUVAILLES: TROUVAILLES, trouvaille: trouvaille, trouvailles: trouvailles, saisonCal: saisonCal,
     RESSOURCES: RESSOURCES, ORDRE_RES: ORDRE_RES, SAC_MAX: SAC_MAX, RECOLTE: RECOLTE, OUTILS: OUTILS, FIOLES: FIOLES, BESACE_MAX: BESACE_MAX, DONJON_MAX: DONJON_MAX,
     LIEUX_FAB: LIEUX_FAB, RECETTES: RECETTES, livreTresors: livreTresors, PIC_TRESOR: PIC_TRESOR,
