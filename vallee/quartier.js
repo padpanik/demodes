@@ -50,7 +50,7 @@ var QQ = (function () {
     var a = P.i0, l = [
       { m: 'fontaineG', i: a + 11, j: 11, w: 2, d: 2 },
       { m: 'massif', i: a + 10, j: 10 }, { m: 'massif', i: a + 13, j: 10, t: 'prune' }, { m: 'massif', i: a + 10, j: 13, t: 'moutarde' }, { m: 'massif', i: a + 13, j: 13 },
-      { m: 'lanterne', i: a + 8, j: 8 }, { m: 'lanterne', i: a + 16, j: 8 }, { m: P.p === 0 ? 'grandeLanterne' : 'lanterne', i: a + 8, j: 16, nom: P.nom }, { m: 'lanterne', i: a + 16, j: 16 },
+      { m: 'lanterne', i: a + 8, j: 8 }, { m: 'lanterne', i: a + 16, j: 8 }, { m: 'lanterne', i: a + 8, j: 16 }, { m: P.p === 0 ? 'grandeLanterne' : 'lanterne', i: a + 16, j: 16, nom: P.nom },   // le nom en bas à droite (5.16, demandé par l'utilisateur : ne pas cacher les maisons)
       { m: 'banc', i: a + 11, j: 15, o: 0 }, { m: 'banc', i: a + 15, j: 11, o: 1 }
     ];
     var F = FETES_DEHORS[fete && fete.id];
@@ -531,7 +531,7 @@ var QQ = (function () {
       var a = P.i0;
       // le coin : un grand tilleul
       add(a + 3.5, arbre(a + 1.5, 1.5, 2.6, 'sauge'));
-      // (5.15) le nom de la placette n'est plus au coin, caché derrière le tilleul : il pend à la lanterne de devant, côté rue et portail
+      // (5.15) le nom de la placette n'est plus au coin, caché derrière le tilleul : il pend à la lanterne en bas à droite de la place (5.16)
       // entre deux placettes : une haie et deux arbres
       if (n < Q.placettes.length - 1) {   // entre deux placettes : un petit bois et une haie
         var h = a + TAILLE + 0.6, k0 = contexte(h, 0, 0);
