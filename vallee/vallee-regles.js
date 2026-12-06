@@ -99,7 +99,7 @@ var VL = (function () {
         'Tb...:.jjjT',
         'T..,.:...bT',
         'TTTTT:TTTTT'] },
-      { id: 'village', nom: 'Le village', ico: '🏡', l: [
+      { id: 'village', nom: 'Kergoulou', sous: 'La Lanterne des Égarés', ico: '🏡', l: [   // noms choisis par l'utilisateur (6 décembre 2026) : le village et sa place
         'hhhhh:hhhhh',
         'hxxxe:.mmQh',
         'hxxx.:....h',

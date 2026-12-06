@@ -111,11 +111,20 @@
     .trouv-c span i { position: absolute; right: -3px; bottom: -4px; font-style: normal; font-size: 0.6em; }
     .fondu-vl { position: absolute; inset: 0; background: #000; pointer-events: none; z-index: 5; animation: vl-fondu 0.45s ease-out forwards; }
     @keyframes vl-fondu { from { opacity: 0.85; } to { opacity: 0; } }
-    .lieu-vl { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 6; white-space: nowrap; pointer-events: none;
-               font: italic 900 1.05em/1.2 Georgia, serif; color: #fff8e7; background: rgba(44,74,52,0.82); border: 1.5px solid #c9a874; border-radius: 12px; padding: 4px 12px;
-               animation: vl-lieu 2.6s ease-in-out forwards; }
-    .lieu-vl small { display: block; text-align: center; font: 800 0.62em system-ui, sans-serif; color: #ffd43b; font-style: normal; letter-spacing: 0.5px; text-transform: uppercase; }
-    @keyframes vl-lieu { 0% { opacity: 0; transform: translate(-50%, -6px); } 12%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+    /* Nom du lieu à l'arrivée sur un écran (5.14, demandé par l'utilisateur : panneau trop petit pour le nom et mal placé) :
+       bandeau sur toute la largeur, dans le bas de l'écran, bords fondus, filets dorés ; un 2e nom possible (la place du village) */
+    .lieu-vl { position: absolute; left: 0; right: 0; bottom: 7%; z-index: 6; pointer-events: none; text-align: center; padding: 9px 12px 10px;
+               background: linear-gradient(90deg, rgba(22,15,10,0) 0%, rgba(22,15,10,0.86) 20%, rgba(22,15,10,0.86) 80%, rgba(22,15,10,0) 100%);
+               color: #fff3dc; text-shadow: 0 2px 6px rgba(0,0,0,0.8); animation: vl-lieu 3.3s ease-in-out forwards; }
+    .lieu-vl::before, .lieu-vl::after { content: ''; position: absolute; left: 14%; right: 14%; height: 1.5px;
+               background: linear-gradient(90deg, rgba(232,190,110,0), #e8be6e 30%, #e8be6e 70%, rgba(232,190,110,0)); }
+    .lieu-vl::before { top: 0; } .lieu-vl::after { bottom: 0; }
+    .lieu-vl .nom { display: block; font: italic 900 1.55em/1.1 Georgia, serif; letter-spacing: 0.5px; }
+    .lieu-vl .nom .pi { font-size: 0.7em; vertical-align: 2px; margin-right: 4px; }
+    .lieu-vl .sous { display: block; margin-top: 3px; font: italic 600 0.95em/1.2 Georgia, serif; color: #f1d59a; }
+    .lieu-vl .sous::before, .lieu-vl .sous::after { content: '✦'; font-style: normal; font-size: 0.6em; color: #e8be6e; margin: 0 7px; vertical-align: 2px; }
+    .lieu-vl small { display: block; text-align: center; margin-bottom: 3px; font: 800 0.62em system-ui, sans-serif; color: #ffd43b; font-style: normal; letter-spacing: 1.5px; text-transform: uppercase; text-shadow: none; }
+    @keyframes vl-lieu { 0% { opacity: 0; transform: translateY(6px); } 10%, 80% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
     .noir-vl { position: fixed; inset: 0; background: #000; z-index: 90; animation: vl-noir 0.35s ease-in forwards; }
     @keyframes vl-noir { from { opacity: 0; } }
     /* Petites animations du décor */
@@ -148,6 +157,7 @@
     .pad .h { left: 43px; top: 3px; } .pad .b { left: 43px; bottom: 3px; } .pad .g { left: 3px; top: 43px; } .pad .d { right: 3px; top: 43px; }
     .milieu-vl { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 5px; text-align: center; color: #e9dcc0; font-size: 0.8em; line-height: 1.3; }
     .milieu-vl .ici-vl { font: italic 800 1.1em Georgia, serif; color: #fff8e7; }
+    .milieu-vl .ici-vl small { display: block; font: italic 600 0.78em Georgia, serif; color: #d9bf8c; margin-top: 1px; }
     .milieu-vl .aide-vl { color: #c9b896; }
     .annonces-vl { display: flex; flex-direction: column; gap: 4px; text-align: left; pointer-events: none; }
     .annonces-vl div { background: rgba(255,248,231,0.95); color: #2b2118; border-radius: 10px; padding: 5px 8px; font-size: 1.04em; font-weight: 700; line-height: 1.25; animation: vl-arrive 0.25s ease-out; }
@@ -279,8 +289,6 @@
     .carte-vl .titre-carte { background: rgba(28,20,15,0.92); color: #ffe8cc; border: 1px solid #8d6a3f; }
     .carte-vl .rose { color: #c9a66b; }
     .ecran-vl { border: 2px solid #4b3a2c; box-shadow: 0 6px 16px rgba(0,0,0,0.55), 0 0 0 1px #120c09; background: #2c211a; }
-    .lieu-vl { background: rgba(28,20,15,0.9); border-color: #8d6a3f; color: #ffe8cc; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
-    .lieu-vl small { color: #ffd43b; }
     .pad { background: radial-gradient(circle at 50% 40%, #3f3026, #241a14); box-shadow: inset 0 3px 10px rgba(0,0,0,0.6), 0 0 0 2px #4b3a2c; }
     .pad span { background: linear-gradient(#6b4f36, #4b3a2c); color: #ffd8a8; box-shadow: 0 3px 0 #120c09; }
     .pad span.actif { background: linear-gradient(#e8590c, #b8541a); color: #fff; box-shadow: none; }
@@ -457,7 +465,7 @@
           <span class="sp boussole" v-else v-html="pic('boussole', 24)"></span>
           <span class="bulle-ent" v-if="bulles.moi" :key="bulles.moi.k"><span class="i" v-html="riche(bulles.moi.ico)"></span>{{ bulles.moi.txt }}</span>
         </div>
-        <div class="lieu-vl" v-if="lieuMontre" :key="'l' + ecranCle"><i class="pi" v-html="riche(lieuMontre.ico)"></i> {{ lieuMontre.nom }}<small v-if="lieuMontre.neuf">Nouveau lieu découvert</small></div>
+        <div class="lieu-vl" v-if="lieuMontre" :key="'l' + ecranCle"><small v-if="lieuMontre.neuf">Nouveau lieu découvert</small><span class="nom"><i class="pi" v-html="riche(lieuMontre.ico)"></i>{{ lieuMontre.nom }}</span><span class="sous" v-if="lieuMontre.sous">{{ lieuMontre.sous }}</span></div>
       </div>
 
       <!-- La croix (comme au Donjon) et les annonces -->
@@ -469,7 +477,7 @@
         <div class="milieu-vl">
           <div class="annonces-vl" v-if="annoncesVues.length"><div v-for="a in annoncesVues" :key="a.id" v-html="riche(a.t)"></div></div>
           <template v-else>
-            <div class="ici-vl"><i class="pi" v-html="riche(ici.ico)"></i> {{ ici.nom }}</div>
+            <div class="ici-vl"><i class="pi" v-html="riche(ici.ico)"></i> {{ ici.nom }}<small v-if="ici.sous">{{ ici.sous }}</small></div>
             <div class="aide-vl">{{ astuce }}</div>
           </template>
           <button class="petit-btn" @click="inverser"><i class="pi" v-html="pic('inverser')"></i> Croix à {{ inverse ? 'gauche' : 'droite' }}</button>
@@ -1256,8 +1264,8 @@
         },
         montrerLieu: function(neuf) {
           var E = VL.ecran(etat.x, etat.y);
-          this.lieuMontre = { ico: E.ico, nom: E.nom, neuf: neuf };
-          clearTimeout(this._lieuT); this._lieuT = setTimeout(() => { this.lieuMontre = null; }, 2700);
+          this.lieuMontre = { ico: E.ico, nom: E.nom, sous: E.sous || '', neuf: neuf };
+          clearTimeout(this._lieuT); this._lieuT = setTimeout(() => { this.lieuMontre = null; }, 3400);
         },
 
         // ---------- Déplacements ----------
