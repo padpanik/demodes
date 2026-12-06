@@ -309,8 +309,8 @@ var VL = (function () {
               resume: 'Porter la lettre du maire à Papi Tortue, au nord-est, puis rapporter sa réponse.' },
     cle: { nom: 'La clé du forgeron', ico: '🔑', qui: 'bruno', recompense: { etoiles: 8 },
            resume: 'Retrouver la clé de Bruno, perdue dans le bosquet du sud-est.' },
-    gardien: { nom: 'Le gardien de la crypte', ico: '⚔️', qui: 'tableau', recompense: { deco: 'val-banniere' },
-               resume: 'Descendre dans la crypte et vaincre le boss du premier étage du Donjon.' },
+    gardien: { nom: 'Le gardien du Donjon', ico: '⚔️', qui: 'tableau', recompense: { deco: 'val-banniere' },
+               resume: 'Entrer au Donjon (depuis l\'accueil) et vaincre le boss du premier étage.' },
     atelier: { nom: 'L\'établi de Bruno', ico: '🪵', qui: 'bruno', recompense: { etoiles: 3, atelier: true }, but: { bois: 3, pierre: 3 },
                resume: 'Rapporter 3 bois et 3 pierres à Bruno, le forgeron.' },
     // Le marais (3.53) : la passerelle ouvre la zone, puis Rainette, la passeuse, a besoin de lucioles
@@ -657,7 +657,7 @@ var VL = (function () {
     if (id === 'herbes') return 'Champignons : ' + (q.n | 0) + ' / ' + QUETES.herbes.but;
     if (id === 'lettre') return 'Porte la lettre à Papi Tortue (nord-est)';
     if (id === 'cle') return 'Cherche la clé dans le bosquet (sud-est)';
-    if (id === 'gardien') return 'Bats le boss du 1er étage de la crypte';
+    if (id === 'gardien') return 'Bats le boss du 1er étage du Donjon (accueil)';
     if (id === 'atelier') return 'Pour Bruno : bois ' + Math.min(3, e.sac.bois) + '/3, pierres ' + Math.min(3, e.sac.pierre) + '/3';
     if (id === 'passerelle') return 'Pour la passerelle : bois ' + Math.min(8, e.sac.bois) + '/8, pierres ' + Math.min(4, e.sac.pierre) + '/4';
     if (id === 'lucioles') return 'Lucioles : ' + (q.n | 0) + ' / ' + QUETES.lucioles.but;
@@ -866,9 +866,9 @@ var VL = (function () {
   function tableau(e) {
     var s = etatQuete(e, 'gardien');
     var t = { qui: 'tableau', titre: 'Tableau de quêtes', avis: '', boutons: [] };
-    if (s === 'dispo') { t.avis = 'AVIS À LA POPULATION : le gardien du premier étage de la crypte fait trembler la Vallée ! Récompense à qui le vaincra. Signé : la garde.';
+    if (s === 'dispo') { t.avis = 'AVIS À LA POPULATION : le gardien du premier étage du Donjon fait trembler la Vallée ! Récompense à qui le vaincra. Signé : la garde.';
                          t.boutons = [{ t: '⚔️ Accepter', a: 'accepter:gardien', principal: true }]; }
-    else if (s === 'cours') t.avis = 'Avis de la garde : descends dans la crypte, au nord du village, et bats le boss du premier étage du Donjon.';
+    else if (s === 'cours') t.avis = 'Avis de la garde : entre au Donjon des compagnons, depuis l\'accueil, et bats le boss du premier étage.';
     else if (s === 'rendre') { t.avis = 'Victoire ! La garde t\'offre sa bannière du héros, pour la maison.'; t.boutons = [{ t: '🚩 Recevoir la bannière', a: 'rendre:gardien', principal: true }]; }
     else t.avis = 'Le gardien est vaincu. La Vallée te dit merci !';
     t.quetes = ORDRE_QUETES.map(id => ({ id: id, nom: QUETES[id].nom, ico: QUETES[id].ico, etat: etatQuete(e, id), consigne: consigne(e, id),

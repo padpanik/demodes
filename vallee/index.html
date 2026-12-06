@@ -170,6 +170,14 @@
     .dial-texte { font-size: 1.02em; line-height: 1.45; background: #fff; border: 1.5px solid #e2cfa6; border-radius: 12px; padding: 10px 12px; position: relative; }
     .dial-texte:before { content: ''; position: absolute; left: 26px; top: -9px; border: 8px solid transparent; border-bottom-color: #e2cfa6; border-top: 0; }
     .boutons-vl { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+    /* La crypte : les profondeurs (défi de la semaine du Donjon) et le classement du groupe (5.10) */
+    .crypte-vl p { margin: 4px 0; line-height: 1.35; font-size: 0.92em; }
+    .crypte-vl .record-vl { margin: 8px 0 4px; font-weight: 800; }
+    .classement-vl { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px; text-align: left; }
+    .classement-vl div { display: flex; gap: 8px; align-items: center; padding: 4px 9px; border-radius: 9px; background: rgba(107,79,54,0.1); font-size: 0.9em; }
+    .classement-vl div.moi { background: rgba(255,179,71,0.35); font-weight: 800; }
+    .classement-vl b { min-width: 1.9em; }
+    .classement-vl .p { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .btn-vl { border: none; border-radius: 12px; padding: 11px 12px; font: inherit; font-weight: 800; font-size: 1em; cursor: pointer; background: #efe2c6; color: #5c3a1f; }
     .btn-vl.principal { background: #e8590c; color: #fff; box-shadow: 0 3px 0 #a3400a; }
     .btn-vl.vert { background: #2f9e44; color: #fff; box-shadow: 0 3px 0 #1f6e2f; }
@@ -633,6 +641,25 @@
       </div>
     </div>
 
+    <!-- La crypte (5.10, demandé par l'utilisateur) : elle ne mène plus qu'aux profondeurs, le défi de la semaine du Donjon, avec son classement -->
+    <div class="voile-vl centre" v-if="fenetre === 'crypte'" @click.self="fermer">
+      <div class="fen-vl crypte-vl" style="text-align:center">
+        <div class="grande-ico" v-html="riche('🗝️', 54)"></div>
+        <h2>Les profondeurs</h2>
+        <p>Sous la vieille crypte, l'escalier descend sans fin. Le même chemin pour tout le groupe, tiré le lundi ; tous les 3 étages, les monstres sont plus forts.</p>
+        <p>Héros neuf, en Normal, sans rien emporter. Essais illimités : ton meilleur étage compte.</p>
+        <div class="record-vl">{{ crypte.enCours ? '⚔️ Ta descente t\'attend à l\'étage ' + crypte.enCours : crypte.record ? 'Ton record de la semaine : étage ' + crypte.record : 'Pas encore descendu cette semaine' }}</div>
+        <div class="classement-vl" v-if="crypte.liste.length">
+          <div v-for="(x, i) in crypte.liste.slice(0, 8)" :key="x.id" :class="{ moi: x.moi }"><b>{{ i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + 'e' }}</b><span class="p">{{ x.pseudo }}</span><span>étage {{ x.n }}</span></div>
+        </div>
+        <p v-else style="opacity:.75">Personne du groupe n'est encore descendu cette semaine.</p>
+        <div class="boutons-vl">
+          <button class="btn-vl principal" @click="entrer('donjon/?defi')">{{ crypte.enCours ? '▶️ Reprendre la descente' : '⬇️ Descendre' }}</button>
+          <button class="btn-vl" @click="fermer">Plus tard</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Mon sac : ressources, besace (fioles pour le Donjon), outils -->
     <div class="voile-vl" v-if="fenetre === 'sac'" @click.self="fermer">
       <div class="fen-vl">
@@ -795,7 +822,7 @@
           <li><b>Les amis</b> connectés qui sont dans la Vallée apparaissent sur ton écran et en points sur la carte. Touche un ami pour le saluer, visiter sa maison ou descendre ensemble au Donjon. Touche ton compagnon pour envoyer une émotion. À l'est de la clairière, <b>le quartier des amis</b> : chacun y a sa maison.</li>
           <li><b>La montagne</b>, derrière la cabane de l'ermite : le Yéti garde le col et défie les voyageurs au Cieljo, en une manche.</li>
           <li><b>Le marais</b>, au bout du bosquet (sud-est) : sa passerelle est cassée. Bruno saura la réparer, une fois son établi remis debout.</li>
-          <li><b>La crypte</b>, au nord du village, mène au Donjon des compagnons. Ta maison est la maison de ton compagnon.</li>
+          <li><b>La crypte</b>, au nord du village, mène aux profondeurs : le défi de la semaine du Donjon, sans fin, avec le classement du groupe. Le Donjon lui-même s'ouvre depuis l'accueil. Ta maison est la maison de ton compagnon.</li>
           <li>Ta progression est gardée sur ce téléphone et dans ta sauvegarde.</li>
         </ul>
         <div class="boutons-vl"><button class="btn-vl principal" @click="fermer">Compris !</button></div>
@@ -852,7 +879,7 @@
         dir: null, sens: etat.dir === 'g' ? 'g' : 'd', saut: false, ecranCle: 0, lieuMontre: null, glisse: null, envoles: {}, _pasN: 0,
         animal: lireStockage('compagnon-animal'), etoiles: Etoiles.solde(), nonLus: 0, livreSel: null,
         meteoT: Date.now(), meteoActive: Meteo.etat().actif,
-        fenetre: null, dialogue: null, aLire: null, achat: null, sortie: false, fabOu: null, fabChoix: null, jour: VL.jourDe(),
+        fenetre: null, dialogue: null, aLire: null, crypte: { record: 0, enCours: 0, liste: [] }, achat: null, sortie: false, fabOu: null, fabChoix: null, jour: VL.jourDe(),
         annonces: [], maintenant: Date.now(), carteAspect: 330 / 270, carteLarge: false, carteDec: { x: 0, y: 0 },
         inverse: lireStockage('donjon-inverse') === true,
         sonActif: lireStockage('brillant-son') !== false,
@@ -1030,7 +1057,7 @@
           if (etat.pas < 6) return 'Glisse sur la croix pour marcher.';
           if (q) return 'Suis l\'anneau orange sur la carte.';
           if (this.quetesDispo) return 'Un « ! » : quelqu\'un a besoin de toi.';
-          return 'La crypte, au nord, mène au Donjon.';
+          return 'La crypte, au nord, cache le défi de la semaine.';
         },
         tableauVue: function() { this.v; return VL.tableau(etat); },
         carnetVue: function() { this.v; return VL.carnet(etat); },
@@ -1094,7 +1121,7 @@
           var d = ev.detail || {};
           ev.preventDefault();
           this.son('toc'); this.vibre([60, 60, 60]);
-          this.lire({ ico: '⚔️', titre: d.pseudo + ' t\'attend au Donjon', texte: d.pseudo + ' descend dans la crypte et t\'invite à l\'accompagner (salon « ' + d.salon + ' »).',
+          this.lire({ ico: '⚔️', titre: d.pseudo + ' t\'attend au Donjon', texte: d.pseudo + ' part au Donjon et t\'invite à l\'accompagner (salon « ' + d.salon + ' »).',
             boutons: [{ t: '⚔️ Descendre avec ' + d.pseudo, principal: true, f: () => this.entrer('donjon/?salon=' + encodeURIComponent(d.salon)) }, { t: 'Plus tard', f: () => this.fermer() }] });
         });
         // Une fenêtre qui s'ouvre sous le doigt (on a foncé dans un ami, un habitant…) n'accepte un toucher que s'il a COMMENCÉ après son ouverture
@@ -1455,12 +1482,9 @@
           if (id === 'marchand') { this.fenetre = 'marchand'; this.son('toc'); return; }
           if (id === 'tableau') { this.fenetre = 'tableau'; this.son('page'); return; }
           if (id === 'potager') return this.ouvrirPotager(r.p);
-          if (id === 'crypte') {
-            var s = lireStockage('donjon-solo'), enCours = s && s.phase === 'jeu';
-            return this.lire({ ico: '🗝️', titre: 'La vieille crypte', texte: enCours ? 'Ton exploration t\'attend à l\'étage ' + (s.etage | 0 || 1) + '. Tu descends ?'
-                              : 'Un escalier s\'enfonce dans le noir… C\'est l\'entrée du Donjon des compagnons. Tu descends ?',
-              boutons: [{ t: '⬇️ Descendre', principal: true, f: () => this.entrer('donjon/') }, { t: 'Plus tard', f: () => this.fermer() }] });
-          }
+          if (id === 'crypte') { this.crypte = this.lireCrypte(); this.fenetre = 'crypte'; this.son('porte');
+            if (typeof Registre !== 'undefined') Registre.lire(false).then(() => { if (this.fenetre === 'crypte') this.crypte = this.lireCrypte(); }).catch(() => {});
+            return; }
           if (id === 'fontaine') { this._fontaine = ((this._fontaine | 0) + 1) % FONTAINE.length; return this.annoncer(FONTAINE[this._fontaine]); }
           if (id === 'etabli') return VL.ouvertFab(etat, 'etabli') ? this.ouvrirFab('etabli') : this.annoncer('🪚 Un vieil établi vermoulu, couvert de mousse. Bruno, le forgeron, saurait le réparer.');
           if (id === 'hutte') return VL.ouvertFab(etat, 'hutte') ? this.ouvrirFab('hutte') : this.annoncer('🌿 La hutte de Mme Sauge. Ça sent bon le thym.');
@@ -1796,6 +1820,18 @@
           this.lire({ ico: '❄️', titre: 'Le Yéti', texte: r.issue === 'nul' ? 'Égalité ! « Hou hou, pas mal… mais le col reste à moi. Reviens quand tu veux ! »' : '« Hou hou hou ! Le col reste à moi. » Le Yéti t\'attend pour une revanche, au col.' });
         },
         // On entre quelque part (maison, crypte, boutique) : au retour, on revient dans la Vallée, devant la porte
+        // La crypte (5.10) : mon défi de la semaine (`donjon-defi-record`, `donjon-defi`) et le classement du groupe (score `r:defi` du registre)
+        lireCrypte: function() {
+          var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+          var lundi = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          var r = lireStockage('donjon-defi-record'), rec = r && r.s === lundi ? r : { n: 0, m: 0 };
+          var p = lireStockage('donjon-defi'), enCours = p && p.phase === 'jeu' && p.defi && p.defi.s === lundi ? (p.defi.n | 0) || 1 : 0;
+          var fiches = typeof Registre !== 'undefined' ? Registre.cache().fiches : [];
+          var l = fiches.map(f => { var x = f && f.scores && f.scores['r:defi'], dd = (x && x.d) || {}; return x && dd.s === lundi && x.v > 0 ? { id: f.id, pseudo: f.pseudo, n: x.v, m: dd.m || 0, moi: !!(window.Joueur && Joueur.estMoi(f.id)) } : null; }).filter(Boolean);
+          if (rec.n && !l.some(x => x.moi)) l.push({ id: 'moi', pseudo: pseudoPortail() || 'Moi', n: rec.n, m: rec.m || 0, moi: true });
+          l.forEach(x => { if (x.moi && rec.n > x.n) { x.n = rec.n; x.m = rec.m || 0; } });
+          return { record: rec.n, enCours: enCours, liste: l.sort((a, b) => b.n - a.n || b.m - a.m) };
+        },
         entrer: function(url) {
           this.sauver(); this.son('porte');
           try { sessionStorage.setItem('desdale-vallee', '1'); } catch (e) {}

@@ -718,7 +718,6 @@
     .depart-dj .tuiles-dep { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid rgba(255,214,140,0.18); }
     .tuiles-dep button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: none; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.08); padding: 10px 12px; font: inherit; color: #2c3e50; text-align: left; cursor: pointer; min-width: 0; }
     .tuiles-dep .t { font-weight: 900; font-size: 0.95em; }
-    .tuiles-dep .defi-t { grid-column: 1 / -1; }
     .classement-defi { margin-top: 8px; border-radius: 10px; overflow: hidden; border: 1px solid #d9b88a; text-align: left; }
     .classement-defi > div { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 0.88em; background: rgba(107,79,54,0.06); }
     .classement-defi > div:nth-child(even) { background: rgba(107,79,54,0.12); }
@@ -917,28 +916,10 @@
                 <span class="s">{{ sem.hero ? '🃏 ' + sem.hero.paquet.length + ' · ' + sem.hero.reliques.map(r => D.RELIQUES[r] ? D.RELIQUES[r].ico : '').join('') : 'Héros neuf' }}</span>
                 <span class="s2">💠 {{ sem.eclats }} éclat{{ sem.eclats > 1 ? 's' : '' }} · 📖 {{ grimTerres }}/{{ D.LEGENDAIRES.length }}<template v-if="sem.hero && sem.hero.classe !== maClasse"> · ⚠️ autre classe</template></span>
               </button>
-              <button class="defi-t" @click="fenPartie = 'defi'">
-                <span class="t">🏆 Défi de la semaine</span>
-                <span class="s">{{ defiEnCours ? '⚔️ En cours : étage ' + defiEnCours : recordDefi.n ? 'Ton record : étage ' + recordDefi.n + (rangDefi ? ' · ' + (rangDefi === 1 ? '1er' : rangDefi + 'e') + ' du groupe' : '') : 'Sans fin : jusqu\'où iras-tu ?' }}</span>
-              </button>
             </div>
         </section>
 
         <!-- Fenêtres de l'onglet Partie (3.78) -->
-        <!-- Défi de la semaine (5.05) -->
-        <div class="voile-dj fen-dep" v-if="fenPartie === 'defi'" @click.self="fenPartie = null">
-          <div class="boite-dj">
-            <div class="titre">🏆 Défi de la semaine</div>
-            <div class="aide" style="margin-top:0">Le même donjon pour tout le groupe, tiré le lundi. Il ne finit jamais : après le 3e étage, un nouveau cycle commence, avec des monstres plus forts. Héros neuf, en Normal, sans rien emporter. Essais illimités : ton meilleur étage compte.</div>
-            <div class="record-sem"><b>{{ recordDefi.n ? 'Ton record : étage ' + recordDefi.n : 'Pas encore d\'essai cette semaine' }}</b><template v-if="recordDefi.essais"> · {{ recordDefi.essais }} essai{{ recordDefi.essais > 1 ? 's' : '' }}</template></div>
-            <div class="classement-defi" v-if="classementDefi.length">
-              <div v-for="(x, i) in classementDefi" :key="x.id" :class="{ moi: x.moi }"><b>{{ i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + 'e' }}</b><span class="p">{{ x.pseudo }}</span><span class="e">étage {{ x.n }}</span></div>
-            </div>
-            <div class="aide" v-else>Personne du groupe ne l'a encore tenté cette semaine.</div>
-            <button class="btn principal" @click="allerDefi">{{ defiEnCours ? '▶️ Reprendre (étage ' + defiEnCours + ')' : '⚔️ Relever le défi' }}</button>
-            <button class="btn" @click="fenPartie = null">Fermer</button>
-          </div>
-        </div>
         <div class="voile-dj fen-dep" v-if="fenPartie === 'semaine'" @click.self="fenPartie = null">
           <div class="boite-dj">
             <div class="titre">📅 Ma semaine</div>
@@ -1519,7 +1500,7 @@
             <button v-if="!solo && role === 'hote'" class="btn principal" @click="envoyerJeu({ type: 'NOUVELLE' })">🔁 Nouveau donjon</button>
             <button v-if="solo && partie.faille" class="btn principal" @click="rentrerFaille">🌀 Retour à la Vallée</button>
             <button v-if="solo && partie.defi" class="btn principal" @click="relancerDefi">🔁 Retenter le défi</button>
-            <button v-if="solo && partie.defi" class="btn" @click="quitterDefi">↩ Retour au Donjon</button>
+            <button v-if="solo && partie.defi" class="btn" @click="quitterDefi">{{ vientDeVallee() ? '🏞️ Retour dans la Vallée' : '🏠 Retour à l\'accueil' }}</button>
             <button v-if="solo && !partie.faille && !partie.defi" class="btn principal" @click="nouveauSolo">🔁 Nouveau donjon</button>
             <div v-if="!solo && role !== 'hote'" class="aide">L'hôte peut relancer un nouveau donjon.</div>
             <button v-if="!partie.faille && !partie.defi" class="btn" @click="rentrer">{{ monCp ? '🏠 Rentrer à la maison' : '🏠 Retour à l\'accueil' }}</button>
@@ -1838,8 +1819,6 @@
           l.forEach(x => { if (x.moi) { x.n = Math.max(x.n, this.recordDefi.n); x.essais = Math.max(x.essais, this.recordDefi.essais); } });
           return l.sort((a, b) => b.n - a.n || b.m - a.m);
         },
-        rangDefi: function() { var i = this.classementDefi.findIndex(x => x.moi); return i >= 0 ? i + 1 : 0; },
-        defiEnCours: function() { this.soloV; var s = lireStockage('donjon-defi'); return s && s.phase === 'jeu' && s.defi && s.defi.s === this.recordDefi.s ? s.defi.n : 0; },
         etageTxt: function() { var p = this.partie; return !p ? '' : p.faille ? 'faille' : p.defi ? 'étage ' + p.defi.n : p.etage + '/' + DJ.NB_ETAGES; },
         soloEnCours: function() { this.soloV; if (this.solo && this.partie && this.partie.phase === 'jeu') return true; var s = lireStockage(CLE_SOLO); return !!(s && s.phase === 'jeu'); },
         // Difficulté du salon (choisie par l'hôte) ; une partie lancée garde la sienne
@@ -2204,7 +2183,7 @@
         if (!ACCES.cleSalon) return;
         this.restaurer();
         if ((FAILLE || DEFI) && !this.role) this.$nextTick(() => this.explorer());   // faille de la Vallée ou défi de la semaine : on y entre tout de suite
-        if (!DEFI && !FAILLE && typeof Registre !== 'undefined') Registre.lire(false).then(f => { this.fichesDefi = f; }).catch(() => {});   // descendu par une faille de la Vallée : on y entre tout de suite
+        if (DEFI && typeof Registre !== 'undefined') Registre.lire(false).then(f => { this.fichesDefi = f; }).catch(() => {});   // classement du défi, montré à la fin d'un essai
         setInterval(() => this.battement(), 4000);
         setInterval(() => { if (!this.solo && this.role && this.partie) this.diagT = Date.now(); }, 1000);
         setInterval(() => this.boucle(), 100);
@@ -2837,7 +2816,7 @@
           var parDiff = Object.assign({}, this.stats.parDiff || {});
           if (gagne) parDiff[dif] = (parDiff[dif] || 0) + 1;
           this.stats = { parties: this.stats.parties + 1, gagnes: this.stats.gagnes + (gagne ? 1 : 0), record: Math.max(this.stats.record || 0, gagne ? DJ.NB_ETAGES : p.etage || 1), parDiff: parDiff,
-                        // boss vaincus en tout (3.48 : la quête « Le gardien de la crypte » de la Vallée)
+                        // boss vaincus en tout (3.48 : la quête « Le gardien du Donjon » de la Vallée)
                         boss: (this.stats.boss | 0) + (gagne ? DJ.NB_ETAGES : Math.max(0, (p.etage || 1) - 1)) };
           ecrireStockage('donjon-stats', this.stats);
           ecrireStockage('donjon-recompense', { id: p.id, gains: g });
@@ -2891,8 +2870,7 @@
           if (typeof Registre !== 'undefined') Registre.publier(true).catch(() => {}).then(() => Registre.lire(true)).then(f => { this.fichesDefi = f; }).catch(() => {});
         },
         relancerDefi: function() { ecrireStockage(CLE_SOLO, null); partieHote = null; this.gains = null; this.demarrerSolo(); },
-        quitterDefi: function() { if (this.partie && this.partie.phase !== 'jeu') ecrireStockage(CLE_SOLO, null); location.replace('donjon/'); },
-        allerDefi: function() { location.href = 'donjon/?defi'; },
+        quitterDefi: function() { if (this.partie && this.partie.phase !== 'jeu') ecrireStockage(CLE_SOLO, null); location.replace(adresseRetour()); },
         // Retour à la Vallée après une faille
         rentrerFaille: function() {
           if (this.gains && this.gains.rares && !this.gains.rareChoisie) this.choisirRare(this.gains.rares[0]);   // jamais perdue

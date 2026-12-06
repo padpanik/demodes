@@ -121,7 +121,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - **Lettres croisées** (`notes/lettres.md`), **7 piliers** (`notes/piliers.md`), **Expédition** (`notes/expedition.md`).
 - **Donjon des compagnons** (`notes/donjon.md`) : donjon à cartes en solo, lieux à règle propre. **Après toute retouche de chiffres :
   `node donjon/donjon-simulation.js 200 0`.** Essai d'une carte : `depart=<id>` (au paquet de départ), `sans=<id>` (référence sans elle). Idées en attente : `claude/carnet-desdale.md` (projet claude.ai).
-  **Défi de la semaine** (5.05) : `donjon/?defi`, même graine pour le groupe (lundi), sans fin par cycles de 3 étages (`DJD.DEFI`), record `donjon-defi-record`, classement par le score `r:defi` du registre.
+  **Défi de la semaine** (5.05) : `donjon/?defi`, **entrée seulement par la crypte de la Vallée** (5.10, choix de l'utilisateur : rien dans le menu du Donjon), même graine pour le groupe (lundi), sans fin par cycles de 3 étages (`DJD.DEFI`), record `donjon-defi-record`, classement par le score `r:defi` du registre.
   **Familles de cartes** (5.04) : 3 par classe (`DJD.FAMILLES`, champ `fam`), écrites sur la carte touchée ; mesurer une famille par `depart=` (6 cartes d'une famille contre un mélange).
 - **Mon compagnon** (`notes/compagnon.md`) : maison en isométrique au trait du Donjon (pièces en donnée, positions en cases, caméra par viewBox, kit `CPM`),
   boutique de Pipa. Choix de l'utilisateur : `claude/maison-compagnon.md` (projet claude.ai).
