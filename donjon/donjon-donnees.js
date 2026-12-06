@@ -984,7 +984,7 @@ var DJD = (function () {
   // qui achètent des bonus de départ ou travaillent le paquet entre deux donjons (améliorer, retirer une carte).
   // Défi de la semaine (5.05, demandé par l'utilisateur : « un donjon à progression infinie, on voit l'étage maximum atteint », essais illimités) :
   // le même donjon pour tout le groupe, tiré le lundi ; héros neuf, en Normal ; après le 3e étage, un nouveau cycle de 3 lieux, monstres renforcés à chaque cycle
-  var DEFI = { pv: 0.6, deg: 0.4 };
+  var DEFI = { pv: 0.8, deg: 0.5 };
   var SEMAINE = {
     reliquesMax: 4,            // reliques qu'on garde d'un donjon à l'autre (on choisit lesquelles à la fin)
     bossMax: 1,                // dont une seule relique de boss

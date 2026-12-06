@@ -268,12 +268,14 @@ var DJ = (function () {
   function difficulte(e) { return D.DIFFICULTES[e.difficulte] || D.DIFFICULTES.heroique; }
   // Défi de la semaine (5.05) : e.defi = { s: lundi, n: étage atteint (1, 2, … sans fin), cycle (0 aux étages 1 à 3, 1 aux étages 4 à 6…), m: monstres vaincus }
   function cycleDefi(e) { return e.defi ? e.defi.cycle || 0 : 0; }
+  // Défi (5.13) : les monstres se renforcent un peu à chaque étage (plus de marche d'un coup à chaque cycle) : D.DEFI par cycle de 3 étages, réparti
+  function montee(e) { return e.defi ? Math.max(0, (e.defi.n || 1) - NB_ETAGES) / NB_ETAGES : 0; }
   function graineEtage(e) { return e.defi ? (e.graine + cycleDefi(e) * 104729) | 0 : e.graine; }
   function graineDefi(s) { var h = 2166136261; String(s).split('').forEach(ch => { h = Math.imul(h ^ ch.charCodeAt(0), 16777619); }); return (h >>> 0) % 1000000000; }
   // Dégâts de base d'une attaque de monstre (péril 4 : +1 ; seul : selon la difficulté ; à plusieurs : selon le nombre de joueurs du combat)
   // nbCombat = joueurs vivants du combat ; un coup de zone (i.tous) frappe déjà chacun : pas de bonus de groupe (3.26, l'Écrasement faisait 40 à chacun à deux)
   function attaqueMonstre(e, i, nbCombat) {
-    var d = difficulte(e), n = (i.att + (e.peril >= 3 ? 1 : 0) + (e.peril >= 5 ? 1 : 0)) * (d.base ? d.base.deg : 1) * (1 + D.CLE_PAR_NIVEAU.deg * (e.peril || 0)) * Math.pow(1 + D.DEFI.deg, cycleDefi(e));
+    var d = difficulte(e), n = (i.att + (e.peril >= 3 ? 1 : 0) + (e.peril >= 5 ? 1 : 0)) * (d.base ? d.base.deg : 1) * (1 + D.CLE_PAR_NIVEAU.deg * (e.peril || 0)) * Math.pow(1 + D.DEFI.deg, montee(e));
     if (nbGroupe(e) <= 1) return n * d.solo.deg;
     if (i.tous) return n;
     return n * (1 + d.groupe.deg * Math.max(0, (nbCombat || 1) - 1));
@@ -298,7 +300,7 @@ var DJ = (function () {
     if (e.peril >= 1 && r === 'normal') pv *= 1.15;
     if (e.peril >= 2 && r !== 'normal') pv *= 1.15;
     if (e.peril >= 4) pv *= 1.1;
-    pv *= Math.pow(1 + D.DEFI.pv, cycleDefi(e));   // Défi de la semaine (5.05) : plus solides à chaque cycle de 3 étages
+    pv *= Math.pow(1 + D.DEFI.pv, montee(e));   // Défi de la semaine (5.05) : plus solides à chaque cycle de 3 étages
     pv *= ((difficulte(e).base || {}).pv || 1) * (1 + D.CLE_PAR_NIVEAU.pv * (e.peril || 0));   // 3.30 : Héroïque et Mythique taillés pour un paquet construit pendant la semaine
     var f = facteurPv(e, nbGroupe(e)), base = pv;
     pv = Math.round(base * f);
@@ -400,7 +402,7 @@ var DJ = (function () {
       }
     });
     var L = lieuDe(e), R = regleLieu(e);
-    if (e.defi ? e.defi.n > 1 : e.etage > 1) annonce(e, L.ico + ' Étage ' + (e.defi ? e.defi.n : e.etage) + ' : ' + L.nom + '. Le repos du voyage rend la moitié des PV perdus.' + (e.defi && e.etage === 1 ? ' Nouveau cycle : les monstres sont plus forts !' : ''));
+    if (e.defi ? e.defi.n > 1 : e.etage > 1) annonce(e, L.ico + ' Étage ' + (e.defi ? e.defi.n : e.etage) + ' : ' + L.nom + '. Le repos du voyage rend la moitié des PV perdus.' + (e.defi && e.defi.n > NB_ETAGES ? ' Les monstres sont encore plus forts ici.' : ''));
     if (R) annonce(e, R.ico + ' ' + L.nom + ' : ' + R.court + '.');
   }
   function compatible(e) {
@@ -1851,8 +1853,10 @@ var DJ = (function () {
       if (a(p, 'piece')) or += 12;
       donnerOr(e, p, or);
       var fiole = rang !== 'boss' && h() < (rang === 'elite' ? 0.5 : 0.35) ? donnerFiole(e, p, null, h) : null;
-      var relique = rang === 'elite' ? donnerRelique(e, p, null, h) : null;
-      if (rang === 'boss' && !dernierEtage(e)) {
+      // Défi (5.13) : la relique de boss (toutes donnent +1 ⚡) seulement à la fin d'un cycle ; les autres boss donnent une relique ordinaire
+      var bossDefi = rang === 'boss' && e.defi && e.etage < NB_ETAGES;
+      var relique = rang === 'elite' || bossDefi ? donnerRelique(e, p, null, h) : null;
+      if (rang === 'boss' && !dernierEtage(e) && !bossDefi) {
         var bl = melanger(Object.keys(RELIQUES).filter(r => RELIQUES[r].rar === 'boss' && !a(p, r)), h).slice(0, 3);
         if (bl.length) p.menus.push({ type: 'reliqueBoss', choix: bl });
       }
