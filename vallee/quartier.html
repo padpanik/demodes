@@ -100,7 +100,12 @@
     @keyframes qd-tombe { 0% { transform: translate(0, -30px); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(8px, 60px); opacity: 0; } }
     .qd-feu { animation: qd-feu 3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
     @keyframes qd-feu { 0% { transform: scale(0.1); opacity: 0; } 15% { opacity: 1; } 60% { transform: scale(1.3); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .qd-flotte, .qd-tombe, .qd-feu { animation: none; } }
+    /* Lucioles de la Lanterne des Égarés (5.15) et sa flamme */
+    .qd-luc { animation: qd-luc 5.5s ease-in-out infinite; }
+    @keyframes qd-luc { 0%, 100% { transform: translate(0, 0); opacity: 0.2; } 25% { opacity: 1; } 50% { transform: translate(7px, -10px); opacity: 0.5; } 75% { transform: translate(-5px, -4px); opacity: 1; } }
+    .qd-flamme { animation: qd-flamme 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+    @keyframes qd-flamme { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(0.85, 1.12); } }
+    @media (prefers-reduced-motion: reduce) { .qd-flotte, .qd-tombe, .qd-feu, .qd-luc, .qd-flamme { animation: none; } }
     .btn-rouille { background: linear-gradient(#c2551b, #9a3f12); border: 1.5px solid #6b2a07; color: #fff4e6; box-shadow: 0 2px 0 #4a1d05; }
     .etoiles-q { display: inline-flex; align-items: center; gap: 3px; color: #ffd43b; font: 800 0.95em system-ui, sans-serif; background: #241a13; border: 1px solid #5c4532; border-radius: 99px; padding: 5px 9px; }
     .bas-q.inverse { grid-template-columns: 1fr 132px; }
@@ -547,7 +552,7 @@
         choisirPlace: function (n) {
           if (n === this.maPlace) return;
           this.maPlace = n; this.placeChoisie = true; this.replacer();
-          this.dire('Ta maison est maintenant ' + this.placetteNom(n).replace('Placette', 'placette') + ' ; tes amis se rangent autour');
+          this.dire('Ta maison est maintenant ' + this.placetteNom(n).replace(/^Placette/, 'sur la placette').replace(/^La /, 'à la ') + ' ; tes amis se rangent autour');
         },
         poser: function (mid) {
           var c = QQ.PLACES_JARDIN[this.arr.place], m = copie(this.maMaison);

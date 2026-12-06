@@ -20,7 +20,8 @@ var QQ = (function () {
   // 4.31 (demandé par l'utilisateur) : une rangée de plus au jardin de devant (LOT_D = 6), donc un coin de 6 × 6
   var LOT_W = 4, LOT_D = 6, COIN = 6, PAR_RANG = 3, TAILLE = COIN + LOT_W * PAR_RANG, PAS = TAILLE + 4;
   var RUE0 = TAILLE, RUE1 = TAILLE + 3, BAS = TAILLE + 6;
-  var NOMS_PLACETTES = ['Placette des Tilleuls', 'Placette du Puits', 'Placette des Lilas', 'Placette des Cerisiers', 'Placette du Moulin', 'Placette des Glycines'];
+  // La 1re placette porte le nom choisi par l'utilisateur (6 décembre 2026) : la Lanterne des Égarés, avec sa grande lanterne et ses lucioles
+  var NOMS_PLACETTES = ['La Lanterne des Égarés', 'Placette du Puits', 'Placette des Lilas', 'Placette des Cerisiers', 'Placette du Moulin', 'Placette des Glycines'];
   // Ordre de remplissage d'une placette : on alterne les deux rangs en partant du coin (4 maisons = un L serré)
   var ORDRE = [['A', 0], ['B', 0], ['A', 1], ['B', 1], ['A', 2], ['B', 2]];
 
@@ -49,7 +50,7 @@ var QQ = (function () {
     var a = P.i0, l = [
       { m: 'fontaineG', i: a + 11, j: 11, w: 2, d: 2 },
       { m: 'massif', i: a + 10, j: 10 }, { m: 'massif', i: a + 13, j: 10, t: 'prune' }, { m: 'massif', i: a + 10, j: 13, t: 'moutarde' }, { m: 'massif', i: a + 13, j: 13 },
-      { m: 'lanterne', i: a + 8, j: 8 }, { m: 'lanterne', i: a + 16, j: 8 }, { m: 'lanterne', i: a + 8, j: 16 }, { m: 'lanterne', i: a + 16, j: 16 },
+      { m: 'lanterne', i: a + 8, j: 8 }, { m: 'lanterne', i: a + 16, j: 8 }, { m: P.p === 0 ? 'grandeLanterne' : 'lanterne', i: a + 8, j: 16, nom: P.nom }, { m: 'lanterne', i: a + 16, j: 16 },
       { m: 'banc', i: a + 11, j: 15, o: 0 }, { m: 'banc', i: a + 15, j: 11, o: 1 }
     ];
     var F = FETES_DEHORS[fete && fete.id];
@@ -430,6 +431,64 @@ var QQ = (function () {
     return s + panneauNom(c[0], c[1] + 6, 'Libre');
   }
 
+  // ---------- Le nom d'une placette (5.15, demandé par l'utilisateur : panneau trop petit pour le nom, mal placé) ----------
+  // Enseigne de bois pendue à une potence de fer, sur une ou deux lignes ; a = point d'attache sur le poteau (coordonnées de l'écran)
+  function enseigne(a, texte, grand) {
+    var t = String(texte || ''), m = t.match(/^(.+?) (des?|du|de la|aux?) (.+)$/);
+    var lignes = t.length > 16 && m ? [m[1], m[2] + ' ' + m[3]] : [t];
+    var fs = grand ? 12.5 : 10.5, lh = fs + 3, plus = Math.max.apply(null, lignes.map(function (l) { return l.length; }));
+    var l = Math.max(44, plus * fs * 0.56 + 18), h = lignes.length * lh + 10;
+    var bx = a[0] - l / 2, cx = a[0], by = a[1] + 8;   // une barre de fer en travers du poteau, l'enseigne pend dessous, centrée
+    var s = '<g class="qd-nom">';
+    s += '<path d="M' + n1(bx - 3) + ' ' + n1(a[1]) + ' H' + n1(bx + l + 3) + '" stroke="' + O + '" stroke-width="3.6" stroke-linecap="round"/>' +
+         '<path d="M' + n1(bx - 3) + ' ' + n1(a[1]) + ' H' + n1(bx + l + 3) + '" stroke="#3a3b40" stroke-width="2" stroke-linecap="round"/>' +
+         '<circle cx="' + n1(bx - 3) + '" cy="' + n1(a[1]) + '" r="2.3" fill="#3a3b40" stroke="' + O + '" stroke-width="0.8"/>' +
+         '<circle cx="' + n1(bx + l + 3) + '" cy="' + n1(a[1]) + '" r="2.3" fill="#3a3b40" stroke="' + O + '" stroke-width="0.8"/>';
+    [bx + 7, bx + l - 7].forEach(function (x) { s += '<path d="M' + n1(x) + ' ' + n1(a[1]) + ' V' + n1(by) + '" stroke="#3a3b40" stroke-width="1.1" stroke-dasharray="1.6 1"/>'; });
+    s += '<rect x="' + n1(bx) + '" y="' + n1(by) + '" width="' + n1(l) + '" height="' + n1(h) + '" rx="4" fill="' + O + '"/>' +
+         '<rect x="' + n1(bx + 1.6) + '" y="' + n1(by + 1.6) + '" width="' + n1(l - 3.2) + '" height="' + n1(h - 3.2) + '" rx="3" fill="#9b6a3e"/>' +
+         '<rect x="' + n1(bx + 3.4) + '" y="' + n1(by + 3.4) + '" width="' + n1(l - 6.8) + '" height="' + n1(h - 6.8) + '" rx="2" fill="#f3dfb4"/>';
+    lignes.forEach(function (ln, k) {
+      s += '<text x="' + n1(cx) + '" y="' + n1(by + 5 + (k + 1) * lh - 3.5) + '" text-anchor="middle" font-size="' + fs + '" font-weight="900" font-style="italic" fill="#4a2e17" font-family="Georgia, serif">' + esc(ln) + '</text>';
+    });
+    return s + '</g>';
+  }
+  // La grande lanterne de la 1re placette : socle de pierre, haut poteau de fer, lanterne dorée, halo et lucioles qui dansent autour
+  function grandeLanterne(i, j, nom, nuit) {
+    var b = proj(i, j), x = b[0], y = b[1], ht = 120, ly = y - ht;   // ly = bas de la lanterne
+    var s = '';
+    s += '<ellipse cx="' + n1(x) + '" cy="' + n1(y + 2) + '" rx="24" ry="9" fill="rgba(0,0,0,0.22)"/>';
+    // halo (toujours là, plus fort la nuit)
+    s += '<radialGradient id="qd-halo-gl"><stop offset="0" stop-color="#ffe9a8" stop-opacity="' + (nuit ? 0.75 : 0.45) + '"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>' +
+         '<circle cx="' + n1(x) + '" cy="' + n1(ly - 12) + '" r="' + (nuit ? 70 : 46) + '" fill="url(#qd-halo-gl)"/>';
+    // socle : deux marches de pierre
+    s += '<path d="M' + n1(x - 20) + ' ' + n1(y - 4) + ' L' + n1(x) + ' ' + n1(y + 6) + ' L' + n1(x + 20) + ' ' + n1(y - 4) + ' L' + n1(x + 20) + ' ' + n1(y - 12) + ' L' + n1(x) + ' ' + n1(y - 2) + ' L' + n1(x - 20) + ' ' + n1(y - 12) + 'Z" fill="#8f8a80" stroke="' + O + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+         '<path d="M' + n1(x - 20) + ' ' + n1(y - 12) + ' L' + n1(x) + ' ' + n1(y - 22) + ' L' + n1(x + 20) + ' ' + n1(y - 12) + ' L' + n1(x) + ' ' + n1(y - 2) + 'Z" fill="#b9b2a5" stroke="' + O + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+         '<path d="M' + n1(x - 12) + ' ' + n1(y - 14) + ' L' + n1(x) + ' ' + n1(y - 8) + ' L' + n1(x + 12) + ' ' + n1(y - 14) + ' L' + n1(x + 12) + ' ' + n1(y - 22) + ' L' + n1(x) + ' ' + n1(y - 16) + ' L' + n1(x - 12) + ' ' + n1(y - 22) + 'Z" fill="#9d978b" stroke="' + O + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+         '<path d="M' + n1(x - 12) + ' ' + n1(y - 22) + ' L' + n1(x) + ' ' + n1(y - 28) + ' L' + n1(x + 12) + ' ' + n1(y - 22) + ' L' + n1(x) + ' ' + n1(y - 16) + 'Z" fill="#cfc8ba" stroke="' + O + '" stroke-width="1.4" stroke-linejoin="round"/>';
+    // poteau de fer, avec une bague et des volutes
+    s += '<rect x="' + n1(x - 3.6) + '" y="' + n1(ly + 4) + '" width="7.2" height="' + n1(y - 24 - ly - 4) + '" rx="2" fill="#2f3035" stroke="' + O + '" stroke-width="1.4"/>' +
+         '<rect x="' + n1(x - 6) + '" y="' + n1(y - 34) + '" width="12" height="8" rx="2" fill="#3a3b40" stroke="' + O + '" stroke-width="1.3"/>' +
+         '<path d="M' + n1(x - 3) + ' ' + n1(ly + 14) + ' q -12 -2 -10 -12 M' + n1(x + 3) + ' ' + n1(ly + 14) + ' q 12 -2 10 -12" fill="none" stroke="#2f3035" stroke-width="2.4" stroke-linecap="round"/>';
+    // la lanterne : chapeau, cage vitrée qui luit, flamme
+    var lw = 18, lh2 = 32, top = ly - lh2;
+    s += '<path d="M' + n1(x - lw + 3) + ' ' + n1(ly + 4) + ' H' + n1(x + lw - 3) + ' L' + n1(x + lw - 6) + ' ' + n1(ly) + ' H' + n1(x - lw + 6) + 'Z" fill="#3a3b40" stroke="' + O + '" stroke-width="1.4"/>' +
+         '<path d="M' + n1(x - lw + 6) + ' ' + n1(ly) + ' L' + n1(x - lw) + ' ' + n1(top) + ' H' + n1(x + lw) + ' L' + n1(x + lw - 6) + ' ' + n1(ly) + 'Z" fill="' + (nuit ? '#ffe08a' : '#ffd977') + '" stroke="' + O + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+         '<path d="M' + n1(x) + ' ' + n1(top) + ' V' + n1(ly) + ' M' + n1(x - lw + 3) + ' ' + n1(top + 10) + ' H' + n1(x + lw - 3) + '" stroke="#3a3b40" stroke-width="1.6"/>' +
+         '<path d="M' + n1(x - 3) + ' ' + n1(ly - 5) + ' q 3 -11 3 -12 q 0 1 3 12 q -3 4 -6 0Z" fill="#ff9f1c" class="qd-flamme"/>' +
+         '<path d="M' + n1(x - lw - 4) + ' ' + n1(top + 1) + ' L' + n1(x) + ' ' + n1(top - 15) + ' L' + n1(x + lw + 4) + ' ' + n1(top + 1) + 'Z" fill="#3a3b40" stroke="' + O + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+         '<path d="M' + n1(x) + ' ' + n1(top - 15) + ' v-7" stroke="#3a3b40" stroke-width="2.2"/><circle cx="' + n1(x) + '" cy="' + n1(top - 23) + '" r="3" fill="#e8be6e" stroke="' + O + '" stroke-width="1"/>';
+    // les lucioles : des égarés qui veillent (animées par la page : qd-luc)
+    [[-34, -8, 0], [30, -26, 1.1], [-22, -44, 2.3], [40, 4, 0.6], [-44, 22, 1.7], [18, 34, 2.9], [-8, -62, 3.6], [52, -46, 1.4]].forEach(function (f) {
+      s += '<g class="qd-luc" style="animation-delay:-' + f[2] + 's"><circle cx="' + n1(x + f[0]) + '" cy="' + n1(ly + f[1]) + '" r="7" fill="#f4ff8a" opacity="0.3"/>' +
+           '<circle cx="' + n1(x + f[0]) + '" cy="' + n1(ly + f[1]) + '" r="3.6" fill="#eaff70" opacity="0.55"/>' +
+           '<circle cx="' + n1(x + f[0]) + '" cy="' + n1(ly + f[1]) + '" r="1.9" fill="#fffde0"/></g>';
+    });
+    // son nom, sur une enseigne pendue à droite du poteau
+    s += enseigne([x, y - 74], nom, true);
+    return '<g class="qd-grande-lanterne">' + s + '</g>';
+  }
+
   // ---------- Décor du quartier (sol, place, coin, rue, portail, bois du fond) ----------
   function sol(defs, i0, j0, li, lj, mat, t) {
     var id = motifs(defs, mat, t);
@@ -470,10 +529,9 @@ var QQ = (function () {
     for (var j2 = RUE1 + 1; j2 < BAS + 6; j2 += 2.3) add(j2 - 6, arbre(Q.iMin - 3, j2, 1.4 + ((j2 * 3) % 2) * 0.2, 'sauge'));
     Q.placettes.forEach(function (P, n) {
       var a = P.i0;
-      // le coin : un grand tilleul et le panneau de la placette
+      // le coin : un grand tilleul
       add(a + 3.5, arbre(a + 1.5, 1.5, 2.6, 'sauge'));
-      var pn = proj(a + 4.3, 4.3);
-      add(a + 8.7, ligne([proj(a + 4.3, 4.3), proj(a + 4.3, 4.3, 1.2)], O, 3) + ligne([proj(a + 4.3, 4.3), proj(a + 4.3, 4.3, 1.2)], '#7a4a26', 1.8) + panneauNom(pn[0], pn[1] - 30, P.nom, false));
+      // (5.15) le nom de la placette n'est plus au coin, caché derrière le tilleul : il pend à la lanterne de devant, côté rue et portail
       // entre deux placettes : une haie et deux arbres
       if (n < Q.placettes.length - 1) {   // entre deux placettes : un petit bois et une haie
         var h = a + TAILLE + 0.6, k0 = contexte(h, 0, 0);
@@ -485,6 +543,12 @@ var QQ = (function () {
         if (d.grand) {
           var ci = d.i + (d.w || 1) / 2, cj = d.j + (d.d || 1) / 2, lum = { sapin: 3.2, citrouilles: 0.4, lampions: 1.2, kiosque: 1.4, stand: 1.1, horloge: 2 }[d.m];
           add(ci + cj, objetFete(d.m, proj(ci, cj), nuit, d.grand, fete, d.stand), nuit && lum ? [proj(ci, cj, lum)] : []);
+          return;
+        }
+        if (d.m === 'grandeLanterne') { add(d.i + d.j + 1, grandeLanterne(d.i + 0.5, d.j + 0.5, d.nom, nuit), [proj(d.i + 0.5, d.j + 0.5, 3.1)]); return; }
+        if (d.nom) {   // la lanterne de devant, avec l'enseigne de la placette accrochée à une potence
+          var mn = K.MEUBLES.lanterne;
+          add(d.i + d.j + 1, K.dessinObjet({ m: 'lanterne', i: d.i, j: d.j, o: 0 }, 2.6, { nuit: nuit }) + enseigne(proj(d.i + 0.5, d.j + 0.5, 1.2), d.nom, false), nuit ? [proj(d.i + 0.5, d.j + 0.5, mn.lumiere.z)] : []);
           return;
         }
         if (d.m === 'fontaineG') { var c = proj(d.i + 1, d.j + 1); add(d.i + d.j + 2, echelle(K.dessinObjet({ m: 'fontaine', i: d.i + 0.5, j: d.j + 0.5, o: 0 }, 2.6, {}), c, 1.9)); return; }

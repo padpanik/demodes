@@ -469,7 +469,7 @@
         choisirPlace: function (n) {
           if (n === this.maPlace) return;
           this.maPlace = n; this.replacer();
-          this.dire('Ta maison est maintenant ' + this.placetteNom(n).replace('Placette', 'placette') + ' ; tes amis se rangent autour');
+          this.dire('Ta maison est maintenant ' + this.placetteNom(n).replace(/^Placette/, 'sur la placette').replace(/^La /, 'à la ') + ' ; tes amis se rangent autour');
         },
         // Météo : ma météo (GPS, demandée au premier toucher), puis des essais pour voir chaque temps
         changerMeteo: function () {
