@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.11';
+const VERSION = '5.12';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.12', 'Donjon', 'Les reliques tiennent sur une ligne ; « +n » ouvre le sac avec toutes leurs explications.'],
   ['5.11', 'Donjon', 'Les cartes de la main restent petites : texte court dessus, le texte entier en touchant la carte.'],
   ['5.10', 'Vallée', 'La crypte mène aux profondeurs : le défi de la semaine du Donjon et le classement du groupe. Le Donjon s\'ouvre depuis l\'accueil.'],
   ['5.09', 'Tous les jeux', 'Plus de sons : un air de défaite quand on perd, cartes mélangées, pions posés, et au Donjon l\'or, les coffres, les étages.'],

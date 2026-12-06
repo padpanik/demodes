@@ -442,7 +442,7 @@
     .puce-dj { flex: none; border: 1px solid #5c4532; background: #1b130e; color: #f1e6d6; font: inherit; font-weight: 800; font-size: 0.8em; border-radius: 9px; padding: 2px 6px; cursor: pointer; white-space: nowrap; }
     .puce-dj.or { color: #ffd43b; }
     .fiche-l2 .carte-mini { margin-left: auto; }
-    .fiche-l3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+    .fiche-l3 { display: flex; flex-wrap: nowrap; overflow: hidden; align-items: center; gap: 4px; margin-top: 6px; }
     .objet-dj { flex: none; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font: inherit; font-size: 17px; line-height: 1; padding: 0; cursor: pointer; box-sizing: border-box; }
     .objet-dj.fiole { border-radius: 10px 10px 14px 14px; background: radial-gradient(circle at 50% 70%, #1c3a52, #12202c); border: 1.5px solid #4dabf7; }
     .objet-dj.fiole.vide { border: 1.5px dashed #6b5644; background: transparent; cursor: default; }
@@ -458,6 +458,8 @@
     .fiche-dj.en-combat .portrait-dj { width: 40px; height: 40px; }
     .fiche-dj.en-combat .fiche-l3 { margin-top: 4px; gap: 3px; }
     .fiche-dj.en-combat .objet-dj { width: 24px; height: 24px; font-size: 13px; }
+    .objet-dj.plus-rel { font-weight: 900; font-size: 12px; color: #ffe3a8; letter-spacing: -0.5px; }
+    .fiche-dj.en-combat .objet-dj.plus-rel { font-size: 10px; }
     .fiche-dj.en-combat .sac-dj { padding: 1px 5px; }
     .fiche-dj.en-combat .sac-txt { display: none; }
     .combat-dj .scene-c { overflow: hidden; }
@@ -1118,7 +1120,8 @@
               <button v-for="(f, i) in monJ.fioles" :key="'f' + i + f" class="objet-dj fiole" @click="toucherFiole(i)">{{ D.FIOLES[f].ico }}</button>
               <span v-for="i in Math.max(0, monJ.fiolesMax - monJ.fioles.length)" :key="'fv' + i" class="objet-dj fiole vide"></span>
               <span class="sep-dj"></span>
-              <button v-for="r in monJ.reliques" :key="'r' + r" class="objet-dj relique" :class="{ boss: D.RELIQUES[r].rar === 'boss' }" @click="info(D.RELIQUES[r].ico + ' ' + D.RELIQUES[r].nom + ' : ' + D.RELIQUES[r].texte + '.')">{{ D.RELIQUES[r].ico }}</button>
+              <button v-for="r in reliquesVues.l" :key="'r' + r" class="objet-dj relique" :class="{ boss: D.RELIQUES[r].rar === 'boss' }" @click="info(D.RELIQUES[r].ico + ' ' + D.RELIQUES[r].nom + ' : ' + D.RELIQUES[r].texte + '.')">{{ D.RELIQUES[r].ico }}</button>
+              <button v-if="reliquesVues.plus" class="objet-dj relique plus-rel" @click="voirSac = true" :aria-label="'Toutes mes reliques'">+{{ reliquesVues.plus }}</button>
               <span v-if="!monJ.reliques.length" class="aucune-dj">pas encore de relique</span>
             </div>
             <div class="info-dj" v-if="infoTxt" @click="infoTxt = ''">{{ infoTxt }}
@@ -1937,6 +1940,14 @@
           var d = S && Object.keys(S.portes).find(k => S.portes[k] === m.salle);
           var liste = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0] || '';
           return { amis: liste(amis) || 'Un ami', monstres: liste(ms) || 'des monstres', cote: { h: 'au nord', b: 'au sud', g: 'à l\'ouest', d: 'à l\'est' }[d] || '' };
+        },
+        // 5.12 (demandé par l'utilisateur) : une seule ligne de reliques sous le nom ; au-delà, les plus récentes et « +n » qui ouvre le sac (toutes, avec leur texte)
+        reliquesVues: function() {
+          var J = this.monJ; if (!J) return { l: [], plus: 0 };
+          var place = (this.combat ? 13 : 9) - (J.fiolesMax || 0), l = J.reliques || [];
+          if (l.length <= place) return { l: l, plus: 0 };
+          var n = Math.max(1, place - 1);
+          return { l: l.slice(l.length - n), plus: l.length - n };
         },
         occupeIci: function() { return !!(this.menuJeu || this.voirSac || this.voirPaquet || this.demandeQuitter || this.onglet !== 'play' || this.chatVisible); },
         menuCle: function() { var m = this.menu; return m ? m.type + (m.salle || '') + (m.mode || '') + (m.cartes || m.choix || []).join() + this.monJ.menus.length : ''; },
