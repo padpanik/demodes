@@ -69,6 +69,7 @@ var DJ = (function () {
       if (p.murit) c.murit = p.murit;
     }
     c.texte = texteCarte(c);
+    c.court = D.COURTS ? D.COURTS[id] || D.COURTS[c.base] || null : null;   // texte court pour la main (5.10)
     return (cacheCartes[id] = c);
   }
   function ameliorable(id) { var c = carte(id); return !!(c && !c.plus && c.type !== 'malediction'); }

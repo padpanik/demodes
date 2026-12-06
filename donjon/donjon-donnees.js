@@ -50,6 +50,30 @@ var DJD = (function () {
     maitrepiege: { nom: 'Maître piégeur', ico: '🦝', texte: 'Un collet qui se déclenche pose aussi Vulnérable 2 et Poison {n}' }
   };
 
+  // Textes courts (5.10, demandé par l'utilisateur : « une carte avec un descriptif très grand », la main grandissait et cachait le monstre) :
+  // écrits sur les cartes de la main ; le texte entier reste dans la description de la carte touchée. Clé « id+ » pour la carte améliorée.
+  var COURTS = {
+    jackpot: 'Dégâts = 3 dés (les 6 relancent)', 'jackpot+': 'Dégâts = 4 dés (les 6 relancent)',
+    fournaise: 'Chaque tour : 3 dégâts à tous', 'fournaise+': 'Chaque tour : 4 dégâts à tous',
+    eboulement: 'Dégâts à tous = ton armure', forteresse: 'Ton armure reste d\'un tour à l\'autre',
+    reflexes: 'Dès ta 4e carte du tour : 3 dégâts par carte', 'reflexes+': 'Dès ta 4e carte du tour : 4 dégâts par carte',
+    glandes: 'Tes coups qui blessent : Poison 2', 'glandes+': 'Tes coups qui blessent : Poison 3',
+    fleau: 'Chaque tour : Poison 3 à tous', 'fleau+': 'Chaque tour : Poison 4 à tous',
+    coeurardent: 'Brûlure 2 à tous. Perdre des PV : 5 dégâts à tous', 'coeurardent+': 'Brûlure 3 à tous. Perdre des PV : 7 dégâts à tous',
+    braisesprot: 'Brûlure 2 à tous. Brûlure qui blesse : +1 armure', 'braisesprot+': 'Brûlure 3 à tous. Brûlure qui blesse : +2 armure',
+    foyereternel: 'Brûlure 4 à tous. La Brûlure baisse de 1 par tour', 'foyereternel+': 'Brûlure 6 à tous. La Brûlure baisse de 1 par tour',
+    revanche: '3 dégâts + l\'armure entamée au tour d\'avant', 'revanche+': '6 dégâts + l\'armure entamée au tour d\'avant',
+    represailles: '2 dégâts à tous + l\'armure entamée au tour d\'avant',
+    rancoeur: '+5 armure. Ton armure frappée rend 2 dégâts', 'rancoeur+': '+5 armure. Ton armure frappée rend 3 dégâts',
+    ronceder: 'Armure gagnée : +1 Épines', balletc: 'Coup esquivé : +1 ⚡ au tour suivant',
+    mauvaisoeil: 'Faible 1 à tous. Faible posé : +2 armure par monstre', 'mauvaisoeil+': 'Faible 1 à tous. Faible posé : +3 armure par monstre',
+    maitrepiege: 'Collet de 5 à tous. Tes collets : Vulnérable 2, Poison 2', 'maitrepiege+': 'Collet de 5 à tous. Tes collets : Vulnérable 2, Poison 4',
+    coupmaitre: '5 dégâts par mal sur le monstre', 'coupmaitre+': '7 dégâts par mal sur le monstre',
+    follet: 'Feu follet : 5 dégâts par tour, 3 tours', 'follet+': 'Feu follet : 7 dégâts par tour, 3 tours',
+    golem: 'Golem de 15 PV qui te protège', 'golem+': 'Golem de 22 PV qui te protège',
+    fardeau: 'En main : −2 PV. La jouer l\'enlève', doute: 'En main : Faible. La jouer l\'enlève'
+  };
+
   // Familles de cartes (5.04, demandé par l'utilisateur : « agrandir les classes ») : 3 façons de jouer par classe, écrites sur la carte touchée
   var FAMILLES = {
     brulure: { nom: 'Brûlure', cl: 'ronces' }, surchauffe: { nom: 'Surchauffe', cl: 'ronces' }, foyer: { nom: 'Foyer', cl: 'ronces' },
@@ -988,6 +1012,6 @@ var DJD = (function () {
 
   return { ETATS: ETATS, CLASSES: CLASSES, CARTES: CARTES, FIOLES: FIOLES, RELIQUES: RELIQUES, MONSTRES: MONSTRES,
            ETAGES: ETAGES, LIEUX: LIEUX, REGLES_LIEU: REGLES_LIEU, PERILS: PERILS, TRAITS: TRAITS, TRAITS_CHANCE: TRAITS_CHANCE, CACHE: CACHE, TRAIT_PV: TRAIT_PV, DIFFICULTES: DIFFICULTES, ORDRE_DIFFICULTES: ORDRE_DIFFICULTES, POISON_GROUPE: POISON_GROUPE, SOIN_GROUPE: SOIN_GROUPE, SEMAINE: SEMAINE, CLE_PAR_NIVEAU: CLE_PAR_NIVEAU, EVENEMENTS: EVENEMENTS, RISQUES: RISQUES, PRIX: PRIX,
-           LEGENDAIRES: LEGENDAIRES, SANCTUAIRE: SANCTUAIRE, BOSS_SANCTUAIRE: BOSS_SANCTUAIRE, ESPECES: ESPECES, SOUVENIRS: SOUVENIRS, FAMILLES: FAMILLES, DEFI: DEFI };
+           LEGENDAIRES: LEGENDAIRES, SANCTUAIRE: SANCTUAIRE, BOSS_SANCTUAIRE: BOSS_SANCTUAIRE, ESPECES: ESPECES, SOUVENIRS: SOUVENIRS, FAMILLES: FAMILLES, DEFI: DEFI, COURTS: COURTS };
 })();
 if (typeof module !== 'undefined') module.exports = DJD;

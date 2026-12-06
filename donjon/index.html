@@ -176,6 +176,9 @@
     .main-c .carte-c + .carte-c { margin-left: var(--ml, 1%); }
     .main-c .carte-c.choisie { z-index: 5; }
     .main-c .cc-ico { font-size: 26px; } .main-c .cc-nom { font-size: 0.68em; } .main-c .cc-txt { font-size: 0.6em; }
+    /* 5.10 : la main garde sa hauteur (texte court, 4 lignes au plus, nom sur 2) ; le texte entier est dans la description de la carte touchée */
+    .main-c .cc-txt { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .main-c .cc-nom { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; }
     .main-c .carte-c.choisie { transform: translateY(-8px); box-shadow: 0 0 0 3px #ffd43b, 0 6px 10px rgba(0,0,0,0.4); }
     .main-c .carte-c.chere { opacity: 0.5; }
     .desc-c { background: #fff4e6; color: #2a211b; border-radius: 10px; padding: 4px 8px; font-size: 0.78em; font-weight: 700; margin-top: 6px; min-height: 20px; }
@@ -1169,7 +1172,7 @@
                 <span v-for="k in fxSur(moi)" :key="'x' + k.id" class="coup-flottant" :class="k.cl">{{ k.v }}</span>
               </div>
               <div class="main-c" :class="{ serree: monJ.main.length + gelees.length > 5 }" :style="styleMain">
-                <carte-dj v-for="(id, i) in monJ.main" :key="combat.tour + '-' + i + id" :id="id" :badge="badgeCarte(id)" :gratuite="savoirGratuit" :class="{ choisie: sel && sel.k === 'carte' && sel.i === i, chere: !jouable(id), marquee: i === indexMarque }" @click.native="toucherCarte(i)"></carte-dj>
+                <carte-dj v-for="(id, i) in monJ.main" :key="combat.tour + '-' + i + id" :id="id" :badge="badgeCarte(id)" :gratuite="savoirGratuit" court :class="{ choisie: sel && sel.k === 'carte' && sel.i === i, chere: !jouable(id), marquee: i === indexMarque }" @click.native="toucherCarte(i)"></carte-dj>
                 <carte-dj v-for="(id, i) in gelees" :key="'g' + combat.tour + '-' + i + id" :id="id" class="gelee" @click.native="toucherGelee(id)"></carte-dj>
               </div>
               <div class="desc-c" :class="{ 'avec-garder': peutGarder }"><span>{{ descSel }}</span><button v-if="peutGarder" class="garder-c" :class="{ on: selMarquee }" @click.stop="garderSel">🔖 {{ selMarquee ? 'Gardée' : 'Garder' }}</button></div>
@@ -1710,12 +1713,12 @@
     };
     Vue.prototype.GEMMES = GEMMES;
     Vue.component('carte-dj', {
-      props: { id: String, badge: [Number, String], prix: Number, gratuite: Boolean },
+      props: { id: String, badge: [Number, String], prix: Number, gratuite: Boolean, court: Boolean },
       computed: { k: function() { return DJ.carte(this.id) || { nom: this.id, type: 'competence', texte: '' }; } },
       template: '<div class="carte-c" :class="[\'t-\' + k.type, \'r-\' + k.rar, { plus: k.plus }]">' +
         '<span class="cc-cout" :class="{ gratuite: gratuite && k.cout > 0 }" v-if="k.cout !== null && k.cout !== undefined">{{ gratuite ? 0 : k.cout }}</span>' +
         '<span class="cc-badge" v-if="badge !== null && badge !== undefined">{{ badge }}</span>' +
-        '<span class="cc-ico">{{ k.ico }}</span><span class="cc-nom">{{ k.nom }}</span><span class="cc-txt">{{ k.texte }}</span>' +
+        '<span class="cc-ico">{{ k.ico }}</span><span class="cc-nom">{{ k.nom }}</span><span class="cc-txt">{{ court && k.court ? k.court : k.texte }}</span>' +
         '<span class="cc-prix" v-if="prix">🪙 {{ prix }}</span>' +
         '<span class="cc-rar" v-if="GEMMES[k.rar]" :title="RAR_CARTES[k.rar]" v-html="GEMMES[k.rar]"></span></div>'
     });
