@@ -386,6 +386,15 @@
     /* Poussière qui flotte dans la lumière des torches */
     .poussiere-dj { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
     .poussiere-dj i { position: absolute; bottom: -6px; width: 3px; height: 3px; border-radius: 50%; background: #ffd8a8; opacity: 0; animation: flotte-dj linear infinite; }
+    /* 5.29 : ambiance selon le lieu (spores, flocons, braises, gouttes…) */
+    .amb-champignonniere i { width: 4px; height: 4px; background: #96f2d7; box-shadow: 0 0 6px #63e6be; }
+    .amb-champignonniere i:nth-child(3n) { background: #e599f7; box-shadow: 0 0 6px #da77f2; }
+    .amb-glace i { top: -6px; bottom: auto; width: 4px; height: 4px; background: #fff; box-shadow: 0 0 4px #d0ebff; animation-name: chute-dj; }
+    .amb-riviere i { top: -6px; bottom: auto; width: 2px; height: 6px; border-radius: 2px; background: #a5d8ff; animation-name: chute-dj; }
+    .amb-forges i, .amb-forteresse i { width: 3px; height: 3px; background: #ff922b; box-shadow: 0 0 5px #ff6b00; animation-duration: 4s !important; }
+    .amb-catacombes i { width: 5px; height: 5px; background: #b2f2bb; filter: blur(1.5px); }
+    .amb-bibliotheque i, .amb-horloge i, .amb-tripot i { width: 2px; height: 2px; background: #ffe066; }
+    @keyframes chute-dj { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .85; } 85% { opacity: .7; } 100% { transform: translateY(520px) translateX(14px); opacity: 0; } }
     @keyframes flotte-dj { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 0.55; } 85% { opacity: 0.3; } 100% { opacity: 0; transform: translate(18px, -260px); } }
     /* Fondu au noir quand on change de pièce */
     .fondu-dj { position: absolute; inset: 0; background: #000; pointer-events: none; z-index: 7; animation: fondu-dj 0.45s ease-out forwards; }
@@ -1198,7 +1207,7 @@
           </div>
           <div class="salle-dj" ref="salle">
             <svg class="fond" viewBox="0 0 352 288" preserveAspectRatio="none" v-html="salleSvg"></svg>
-            <div class="poussiere-dj"><i v-for="k in 9" :key="'pd' + k" :style="grain(k)"></i></div>
+            <div class="poussiere-dj" :class="'amb-' + (lieu ? lieu.decor : '')"><i v-for="k in 12" :key="'pd' + k" :style="grain(k)"></i></div>
             <div class="fondu-dj" :key="'fd' + (monJ ? monJ.salle : '') + '-' + partie.etage"></div>
             <div v-for="o in objetsIci" :key="'o' + o.id" class="ent objet" :style="pos(o)"><span class="emo">✨</span></div>
             <div v-for="m in monstresIci" :key="'m' + m.id" class="ent monstre" :class="[m.type, { gros: grosM(m), gauche: m.dir === 'g', gluant: !!MONSTRES[m.type].dessin }]" :style="pos(m)">
@@ -1611,6 +1620,7 @@
   <script src="expedition/expedition-regles.js"></script>
   <script src="donjon/donjon-donnees.js"></script>
   <script src="donjon/donjon-dessins.js"></script>
+  <script src="donjon/donjon-pieces.js"></script>
   <script src="donjon/donjon-regles.js"></script>
   <script src="vallee/vallee-regles.js"></script>
   <script>
@@ -3412,23 +3422,35 @@
       var T = 32, s = '', W = DJ.W, H = DJ.H, E = lieu || DJ.D.ETAGES[(etage || 1) - 1] || DJ.D.ETAGES[0], so = E.sol, mu = E.mur, deco = E.decor;
       var sur = {};
       joueurs.forEach(p => { if (!p.fantome) sur[p.x + ',' + p.y] = 1; });
-      s += '<defs><pattern id="dj-sol" width="64" height="64" patternUnits="userSpaceOnUse"><rect width="64" height="64" fill="' + so[0] + '"/>' +
+      // 5.29 : sol, murs, éclairage, piliers, obstacles et coins habillés selon le lieu (donjon-pieces.js, DJP)
+      var P = typeof DJP !== 'undefined' ? DJP : null;
+      s += '<defs>' + (P ? P.sol(deco, so, mu) + P.lueur(deco) : '<pattern id="dj-sol" width="64" height="64" patternUnits="userSpaceOnUse"><rect width="64" height="64" fill="' + so[0] + '"/>' +
            '<rect width="32" height="32" fill="' + so[1] + '"/><rect x="32" y="32" width="32" height="32" fill="' + so[1] + '"/>' +
-           '<path d="M0 0 H64 M0 32 H64 M0 0 V64 M32 0 V64" stroke="' + so[2] + '" stroke-width="1.5"/></pattern>' +
+           '<path d="M0 0 H64 M0 32 H64 M0 0 V64 M32 0 V64" stroke="' + so[2] + '" stroke-width="1.5"/></pattern>') +
            '<radialGradient id="dj-vig" cx="50%" cy="55%" r="72%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.62"/></radialGradient>' +
            '<radialGradient id="dj-lueur"><stop offset="0%" stop-color="#ffb347" stop-opacity="0.5"/><stop offset="100%" stop-color="#ff922b" stop-opacity="0"/></radialGradient>' +
            '<radialGradient id="dj-magie"><stop offset="0%" stop-color="#b197fc" stop-opacity="0.6"/><stop offset="100%" stop-color="#7950f2" stop-opacity="0"/></radialGradient></defs>';
-      s += '<rect x="0" y="0" width="352" height="288" fill="url(#dj-sol)"/>';
+      s += '<rect x="0" y="0" width="352" height="288" fill="url(#dj-sol)"/>' + (P ? P.tapis(deco, W, H, T) : '');
       for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
         var c = S.t[y * W + x], X = x * T, Y = y * T;
+        var hab = null;
         if (c === '#' || c === 's') {
-          s += '<rect x="' + X + '" y="' + Y + '" width="32" height="32" fill="' + mu[0] + '"/><rect x="' + X + '" y="' + Y + '" width="32" height="8" fill="' + mu[1] + '"/>' +
+          hab = P && P.mur(deco, X, Y, mu, x, y, y === 0);
+          s += hab || '<rect x="' + X + '" y="' + Y + '" width="32" height="32" fill="' + mu[0] + '"/><rect x="' + X + '" y="' + Y + '" width="32" height="8" fill="' + mu[1] + '"/>' +
                '<path d="M' + X + ' ' + (Y + 20) + ' H' + (X + 32) + ' M' + (X + 16) + ' ' + (Y + 8) + ' V' + (Y + 20) + '" stroke="' + mu[2] + '" stroke-width="1.5"/>';
           if (c === 's' && flair) s += '<text x="' + (X + 16) + '" y="' + (Y + 23) + '" text-anchor="middle" font-size="18" class="scintille">✨</text>' +
                                         '<path d="M' + (X + 10) + ' ' + (Y + 6) + ' l6 10 l-4 6 l8 8" stroke="#ffd43b" stroke-width="2" fill="none"/>';
+        } else if (c === 'O' && P && (hab = P.pilier(deco, X, Y))) {
+          s += hab;
         } else if (c === 'O') {
           s += '<rect x="' + (X + 3) + '" y="' + (Y + 5) + '" width="26" height="25" rx="5" fill="#2e251f" opacity="0.5"/><rect x="' + (X + 3) + '" y="' + (Y + 1) + '" width="26" height="26" rx="5" fill="#8d7b68"/>' +
                '<rect x="' + (X + 6) + '" y="' + (Y + 3) + '" width="20" height="8" rx="3" fill="#a8957f"/>';
+        } else if (c === 'r' && P && (hab = P.ronces(deco, X, Y))) {
+          s += hab;
+        } else if (c === 'R' && P && (hab = P.rocher(deco, X, Y))) {
+          s += hab;
+        } else if (c === 'v' && P && (hab = P.trou(deco, X, Y))) {
+          s += hab;
         } else if (c === 'r') {
           s += '<circle cx="' + (X + 10) + '" cy="' + (Y + 19) + '" r="9" fill="#2b6a2e"/><circle cx="' + (X + 22) + '" cy="' + (Y + 18) + '" r="9" fill="#2f7d32"/><circle cx="' + (X + 16) + '" cy="' + (Y + 11) + '" r="9" fill="#388e3c"/>' +
                '<path d="M' + (X + 4) + ' ' + (Y + 12) + ' l-3 -3 M' + (X + 28) + ' ' + (Y + 12) + ' l3 -3 M' + (X + 16) + ' ' + (Y + 2) + ' v-3 M' + (X + 8) + ' ' + (Y + 28) + ' l-3 3 M' + (X + 25) + ' ' + (Y + 28) + ' l3 3" stroke="#1b4d1e" stroke-width="2"/>' +
@@ -3439,7 +3461,7 @@
         } else if (c === 'v') {
           s += '<rect x="' + X + '" y="' + Y + '" width="32" height="32" fill="#120d0a"/><ellipse cx="' + (X + 16) + '" cy="' + (Y + 18) + '" rx="13" ry="10" fill="#000"/>';
         } else if (c === '=') {
-          s += '<rect x="' + X + '" y="' + Y + '" width="32" height="32" fill="#120d0a"/>' + [2, 12, 22].map(k => '<rect x="' + (X + 1) + '" y="' + (Y + k) + '" width="30" height="8" rx="2" fill="#a0703f" stroke="#6d4a26"/>').join('');
+          s += ((P && P.trou(deco, X, Y)) || '<rect x="' + X + '" y="' + Y + '" width="32" height="32" fill="#120d0a"/>') + [2, 12, 22].map(k => '<rect x="' + (X + 1) + '" y="' + (Y + k) + '" width="30" height="8" rx="2" fill="#a0703f" stroke="#6d4a26"/>').join('');
         } else if (c === 'L') {
           s += '<rect x="' + X + '" y="' + Y + '" width="32" height="32" fill="#3a2e26"/><rect x="' + (X + 3) + '" y="' + (Y + 2) + '" width="26" height="28" rx="4" fill="#8d5a2b" stroke="#5d3a18" stroke-width="2"/>' +
                '<circle cx="' + (X + 16) + '" cy="' + (Y + 14) + '" r="3.5" fill="#222"/><rect x="' + (X + 14.5) + '" y="' + (Y + 15) + '" width="3" height="7" fill="#222"/>';
@@ -3532,7 +3554,8 @@
         var bord = x === 0 || y === 0 || x === W - 1 || y === H - 1;
         if (bord && '.rRvLBG'.indexOf(c) >= 0) {
           var vert = y === 0 || y === H - 1;
-          if (c === '.') s += '<rect x="' + X + '" y="' + Y + '" width="32" height="32" fill="#9a7f5f"/><rect x="' + (X + 4) + '" y="' + (Y + 4) + '" width="24" height="24" rx="3" fill="#b8996f" opacity="0.7"/>';
+          if (c === '.') s += P ? '<rect x="' + X + '" y="' + Y + '" width="32" height="32" fill="' + so[1] + '"/><rect x="' + (X + 4) + '" y="' + (Y + 4) + '" width="24" height="24" rx="3" fill="#fff" opacity="0.14"/>'
+                                : '<rect x="' + X + '" y="' + Y + '" width="32" height="32" fill="#9a7f5f"/><rect x="' + (X + 4) + '" y="' + (Y + 4) + '" width="24" height="24" rx="3" fill="#b8996f" opacity="0.7"/>';
           s += vert ? '<rect x="' + (X - 3) + '" y="' + Y + '" width="6" height="32" rx="2" fill="#e0b25c"/><rect x="' + (X + 29) + '" y="' + Y + '" width="6" height="32" rx="2" fill="#e0b25c"/>'
                     : '<rect x="' + X + '" y="' + (Y - 3) + '" width="32" height="6" rx="2" fill="#e0b25c"/><rect x="' + X + '" y="' + (Y + 29) + '" width="32" height="6" rx="2" fill="#e0b25c"/>';
           if (c === '.') {
@@ -3582,12 +3605,14 @@
       if (deco === 'forteresse') [3, 7].forEach(tx => { if (S.t[tx] === '#') s += '<path d="M' + (tx * T + 7) + ' 2 h18 v22 l-9 -5 l-9 5 Z" fill="#a61e1e" stroke="#fab005" stroke-width="1.5"/><circle cx="' + (tx * T + 16) + '" cy="11" r="3" fill="#fab005"/>'; });
       [2, 8].forEach(tx => {
         if (S.t[tx] !== '#' || deco === 'tripot') return;   // au tripot, des lampions à la place des torches
-        var cx = tx * T + 16;
+        var cx = tx * T + 16, lum = P && P.lumiere(deco, cx);
+        if (lum) { s += lum; return; }
         s += '<circle cx="' + cx + '" cy="22" r="48" fill="url(#dj-lueur)"/>' +
              '<rect x="' + (cx - 2.5) + '" y="15" width="5" height="12" rx="1.5" fill="#5d3a18" stroke="#2a1a0c" stroke-width="1"/><rect x="' + (cx - 5) + '" y="13" width="10" height="4" rx="1.5" fill="#868e96" stroke="#2a1a0c" stroke-width="1"/>' +
              '<path class="flamme" d="M' + cx + ' 1 C' + (cx + 6) + ' 6 ' + (cx + 5) + ' 13 ' + cx + ' 13 C' + (cx - 5) + ' 13 ' + (cx - 6) + ' 6 ' + cx + ' 1 Z" fill="#ff922b"/>' +
              '<path class="flamme" d="M' + cx + ' 5 C' + (cx + 3) + ' 8 ' + (cx + 3) + ' 12 ' + cx + ' 12.5 C' + (cx - 3) + ' 12 ' + (cx - 3) + ' 8 ' + cx + ' 5 Z" fill="#ffe066"/>';
       });
+      if (P) s += P.coins(deco, W, H, T);
       s += '<rect width="352" height="288" fill="url(#dj-vig)"/>';
       if (S.boss) s += '<circle cx="176" cy="144" r="70" fill="#9c36b5" opacity="0.12"/>';
       return s + '<style>.scintille{animation:sc 1s ease-in-out infinite alternate}.fleche-dj{animation:sc .8s ease-in-out infinite alternate}.flamme{animation:fl .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}@keyframes fl{to{transform:scale(1.08,.9)}}@keyframes sc{from{opacity:.35}to{opacity:1}}' +
