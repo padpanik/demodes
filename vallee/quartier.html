@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <!-- Le quartier des amis en isométrique (4.35) : on y entre par le portail de la Vallée ; les voisins viennent du registre et du salon global -->
   <base href="../">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Le quartier des amis · Désdale</title>
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#17110d">
@@ -12,6 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
   <link rel="stylesheet" href="commun.css">
   <style>
+    html { touch-action: manipulation; }   /* 5.23 : pas de zoom au double tapotement */
     html, body { margin: 0; background: #17110d; overscroll-behavior: none; }
     [v-cloak] { display: none; }
     .mq { box-sizing: border-box; position: fixed; inset: 0; display: flex; flex-direction: column; gap: 7px; padding: 8px 7px 8px;

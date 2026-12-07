@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <!-- La page est rangée dans son dossier : les adresses relatives partent de la racine du site (fichiers communs) -->
   <base href="../">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>La Vallée de Désdale · Désdale</title>
   <meta name="robots" content="noindex, nofollow, noarchive">
   <link rel="manifest" href="manifest.webmanifest">
@@ -21,6 +21,7 @@
   <style>
     /* ---------- La Vallée : tout l'écran, sans défilement ---------- */
     html, body { height: 100%; }
+    html { touch-action: manipulation; }   /* 5.23 : pas de zoom au double tapotement (l'écran se retrouvait coupé en haut et à gauche, signalé par l'utilisateur) */
     body { background: #2c4a34; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     body.vl-page #sg-bulle { display: none !important; }   /* la discussion passe par le menu ☰ */
     .vl { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 6px; max-width: 600px; margin: 0 auto; box-sizing: border-box;
