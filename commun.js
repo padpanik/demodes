@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.16';
+const VERSION = '5.17';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.17', 'Vallée', 'Le nom du lieu s\'affiche sur la carte, sous le cadre blanc, et ne cache plus la scène.'],
   ['5.16', 'Quartier', 'La grande lanterne passe en bas à droite de la place, les maisons restent dégagées.'],
   ['5.15', 'Quartier', 'La première placette devient la Lanterne des Égarés, avec sa grande lanterne et ses lucioles.'],
   ['5.14', 'Vallée', 'Le village s\'appelle Kergoulou, et sa place la Lanterne des Égarés.'],

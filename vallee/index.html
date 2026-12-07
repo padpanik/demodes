@@ -465,7 +465,7 @@
           <span class="sp boussole" v-else v-html="pic('boussole', 24)"></span>
           <span class="bulle-ent" v-if="bulles.moi" :key="bulles.moi.k"><span class="i" v-html="riche(bulles.moi.ico)"></span>{{ bulles.moi.txt }}</span>
         </div>
-        <div class="lieu-vl" v-if="lieuMontre" :key="'l' + ecranCle"><small v-if="lieuMontre.neuf">Nouveau lieu découvert</small><span class="nom"><i class="pi" v-html="riche(lieuMontre.ico)"></i>{{ lieuMontre.nom }}</span><span class="sous" v-if="lieuMontre.sous">{{ lieuMontre.sous }}</span></div>
+        <!-- 5.17 : le nom du lieu est sur le plan (cartouche sous le cadre), plus de bandeau dans la scène -->
       </div>
 
       <!-- La croix (comme au Donjon) et les annonces -->
@@ -1016,7 +1016,7 @@
         },
         // Position du compagnon : la carte de près se recentre dès qu'il bouge (3.95)
         posCarte: function() { this.v; return etat.x + ',' + etat.y; },
-        carteDessus: function() { this.v; this.habV; return VLD.carteDessus(etat, { cible: VL.cible(etat, this.queteSuivie, this.ctx), amis: this.amis, x0: this.vue.x0, k: this.carteK }); },
+        carteDessus: function() { this.v; this.habV; return VLD.carteDessus(etat, { cible: VL.cible(etat, this.queteSuivie, this.ctx), amis: this.amis, x0: this.vue.x0, k: this.carteK, neuf: !!(this.lieuMontre && this.lieuMontre.neuf) }); },
         // Taille des repères sur la carte : plus grands quand on voit toute la région
         carteK: function() {
           if (!this.carteLarge) return 1;
@@ -1265,7 +1265,7 @@
         montrerLieu: function(neuf) {
           var E = VL.ecran(etat.x, etat.y);
           this.lieuMontre = { ico: E.ico, nom: E.nom, sous: E.sous || '', neuf: neuf };
-          clearTimeout(this._lieuT); this._lieuT = setTimeout(() => { this.lieuMontre = null; }, 3400);
+          clearTimeout(this._lieuT); this._lieuT = setTimeout(() => { this.lieuMontre = null; }, neuf ? 6000 : 3400);
         },
 
         // ---------- Déplacements ----------

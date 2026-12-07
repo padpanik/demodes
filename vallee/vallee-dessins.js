@@ -1377,6 +1377,24 @@ var VLD = (function () {
     (ctx.amis || []).forEach(a => s.push('<circle cx="' + (a.x * U + 5) + '" cy="' + (a.y * U + 5) + '" r="' + f(4.5 * K) + '" fill="' + (a.couleur || '#3498db') + '" stroke="#fff" stroke-width="1.6"/>'));
     // Moi
     s.push('<circle cx="' + (e.x * U + 5) + '" cy="' + (e.y * U + 5) + '" r="' + f(5.5 * K) + '" fill="#ff922b" stroke="#fff" stroke-width="' + f(2 * K) + '" class="vl-moi"/>');
+    // Le nom du lieu où je suis (5.17, demandé par l'utilisateur : le bandeau dans la scène prenait trop de place) :
+    // un cartouche de parchemin accroché au bas du cadre blanc (au haut, si le cadre touche le bas de la région), 2e ligne pour la place du village
+    var E = VL.ecran(e.x, e.y);
+    if (E && E.nom) {
+      var B = VL.regions().find(R => R.id === VL.regionDe(e.x, e.y)) || { y1: 1e9 }, enHaut = (ec.ey + 1) * VL.H >= B.y1 - 1;
+      var fs = 10.5 * K, fs2 = 7.6 * K, lg = Math.max(E.nom.length * fs * 0.55, E.sous ? E.sous.length * fs2 * 0.52 : 0) + 16 * K, ht = (E.sous ? 25 : 16) * K;
+      var cx = x0 * U + VL.W * U / 2, bord = enHaut ? ec.ey * VL.H * U + 1.5 : (ec.ey + 1) * VL.H * U - 1.5, cy = enHaut ? bord - ht * 0.55 : bord + ht * 0.55;
+      var t = '<g class="vl-nom-c"><rect x="' + f(cx - lg / 2) + '" y="' + f(cy - ht / 2 + 1.2 * K) + '" width="' + f(lg) + '" height="' + f(ht) + '" rx="' + f(4 * K) + '" fill="rgba(60,38,20,0.35)"/>' +
+        '<rect x="' + f(cx - lg / 2) + '" y="' + f(cy - ht / 2) + '" width="' + f(lg) + '" height="' + f(ht) + '" rx="' + f(4 * K) + '" fill="#fbf0d4" stroke="#8a6a46" stroke-width="' + f(1.3 * K) + '"/>' +
+        '<text x="' + f(cx) + '" y="' + f(cy + (E.sous ? -1.5 * K : 3.7 * K)) + '" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="800" font-size="' + f(fs) + '" fill="#5c3a1f">' + esc(E.nom) + '</text>';
+      if (E.sous) t += '<text x="' + f(cx) + '" y="' + f(cy + 8.6 * K) + '" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="600" font-size="' + f(fs2) + '" fill="#8a5a2b">' + esc(E.sous) + '</text>';
+      if (ctx.neuf) {   // lieu découvert à l'instant : une pastille dorée « Nouveau »
+        var nw = 34 * K, nh = 11 * K, nx = cx + lg / 2 - nw * 0.6, ny = cy - ht / 2 - nh * 0.55;
+        t += '<rect x="' + f(nx) + '" y="' + f(ny) + '" width="' + f(nw) + '" height="' + f(nh) + '" rx="' + f(nh / 2) + '" fill="#ffd43b" stroke="#b7791f" stroke-width="' + f(1 * K) + '"/>' +
+             '<text x="' + f(nx + nw / 2) + '" y="' + f(ny + nh * 0.72) + '" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="' + f(6.6 * K) + '" fill="#5c3a1f">NOUVEAU</text>';
+      }
+      s.push(t + '</g>');
+    }
     return s.join('');
   }
 
