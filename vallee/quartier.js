@@ -485,8 +485,9 @@ var QQ = (function () {
 
   // Ce qui bouge autour de la grande lanterne (flamme, lucioles) : un calque à part, au-dessus du décor et de la nuit,
   // pour que le navigateur ne redessine pas tout le quartier à chaque image (clignotements par morceaux, signalés par l'utilisateur)
-  function vivant(Q) {
-    var s = '';
+  function vivant(Q, op) {
+    op = op || {};
+    var s = op.fete ? cielFete(Q, op.fete, op.nuit).map(function (e) { return e.s; }).join('') : '';
     Q.placettes.forEach(function (P) {
       decorsPlace(P).forEach(function (d) {
         if (d.m !== 'grandeLanterne') return;
@@ -673,7 +674,7 @@ var QQ = (function () {
     }
     return s;
   }
-  // Le ciel de la fête au-dessus de chaque place (animé par la page : classes qd-flotte, qd-tombe, qd-feu)
+  // Le ciel de la fête au-dessus de chaque place (animé par la page : classes qd-flotte, qd-tombe, qd-feu ; sur le calque vivant depuis 5.20)
   function cielFete(Q, fete, nuit) {
     var F = FETES_DEHORS[fete.id], el = [];
     if (!F || !F.ciel) return el;
@@ -897,7 +898,7 @@ var QQ = (function () {
     (habitants || []).forEach(function (h) { parLot[h.n] = h; });
     var solS = dessinerSol(Q, defs, op.nuit);
     el = el.concat(decors(Q, defs, op.nuit, op.fete));
-    if (op.fete) el = el.concat(cielFete(Q, op.fete, op.nuit));
+    // (5.20) le ciel de la fête est dessiné sur le calque vivant (vivant(Q, op)), pas ici : rien ne bouge dans le grand dessin
     Q.lots.forEach(function (L) {
       var h = parLot[L.n];
       if (!h) { el = el.concat(dessinerParcelle(L, null, {}, defs)); return; }
