@@ -552,16 +552,24 @@ var DJ = (function () {
     return melanger(l, h || Math.random).slice(0, n || 3);
   }
   // Trois cartes au choix : surtout de la classe du compagnon ; les élites et les boss donnent des cartes plus rares
-  var CHANCES = { normal: { c: 0.6, u: 0.33 }, elite: { c: 0.35, u: 0.45 }, boss: { c: 0, u: 0 }, grimoire: { c: 0, u: 0.7 }, voyageur: { c: 0, u: 0.4 } };
+  // 5.27 (étude des récompenses, accord de l'utilisateur) : les rares deviennent rares (le boss n'en donne plus une à coup sûr) ;
+  // environ une rare par donjon ; « rare » = vraiment des rares (lac gelé)
+  var CHANCES = { normal: { c: 0.64, u: 0.35 }, elite: { c: 0.45, u: 0.52 }, boss: { c: 0, u: 0.92 }, marchand: { c: 0.45, u: 0.52 }, rare: { c: 0, u: 0 }, grimoire: { c: 0, u: 0.7 }, voyageur: { c: 0, u: 0.4 } };
+  var CARTE_COMBAT = 0.4;    // 5.27 : un combat ordinaire n'offre une carte que 4 fois sur 10 (élites et boss : toujours)
+  var OR_SANS_CARTE = 8;     // … sinon un peu plus d'or
+  var SOIN_PASSER = 4;       // 5.27 : passer une carte du butin rend des PV (un paquet léger est un vrai choix)
+  function aDeja(p, id) { return p.paquet.some(x => x === id || x === id + '+'); }
   // lieu (4.86) : l'identifiant du lieu où l'on est ; ses cartes à lui (CARTES[id].lieu) n'apparaissent que là, une fois sur trois une d'elles
   function tirerCartes(p, n, rang, h, lieu) {
     var ch = CHANCES[rang] || CHANCES.normal, l = [];
-    var duLieu = lieu ? Object.keys(CARTES).filter(id => CARTES[id].lieu === lieu && !/\+$/.test(id)) : [];
+    var duLieu = lieu ? Object.keys(CARTES).filter(id => CARTES[id].lieu === lieu && !/\+$/.test(id) && !aDeja(p, id)) : [];   // 5.27 : pas une rare déjà au paquet
     if (duLieu.length && n > 1 && h() < 0.35) l.push(auHasard(duLieu, h));
     for (var essai = 0; l.length < n && essai < 60; essai++) {
       var r = h(), rar = r < ch.c ? 'c' : r < ch.c + ch.u ? 'u' : 'r';
       var classe = p.classe !== 'aucune' && h() < 0.7 ? p.classe : null;
-      var pool = Object.keys(CARTES).filter(id => CARTES[id].rar === rar && CARTES[id].cl === classe && !CARTES[id].lieu && l.indexOf(id) < 0);
+      var libre = id => CARTES[id].cl === classe && !CARTES[id].lieu && l.indexOf(id) < 0 && !(CARTES[id].rar === 'r' && aDeja(p, id));
+      var pool = Object.keys(CARTES).filter(id => CARTES[id].rar === rar && libre(id));
+      if (!pool.length && rar === 'r') pool = Object.keys(CARTES).filter(id => CARTES[id].rar === 'u' && libre(id));   // toutes les rares déjà prises
       if (!pool.length) continue;
       l.push(auHasard(pool, h));
     }
@@ -657,7 +665,7 @@ var DJ = (function () {
   function remise(p) { return a(p, 'bon') ? 0.8 : 1; }
   function creerBoutique(e, p, h) {
     var x = remise(p);
-    var cartes = tirerCartes(p, 5, 'elite', h, lieuDe(e).id).map(id => ({ id: id, prix: Math.round(D.PRIX[CARTES[id].rar] * (0.9 + h() * 0.2) * x), vendu: false }));
+    var cartes = tirerCartes(p, 5, 'marchand', h, lieuDe(e).id).map(id => ({ id: id, prix: Math.round(D.PRIX[CARTES[id].rar] * (0.9 + h() * 0.2) * x), vendu: false }));
     var fioles = melanger(Object.keys(FIOLES).filter(f => !FIOLES[f].vallee), h).slice(0, 2).map(id => ({ id: id, prix: Math.round(D.PRIX.fiole * x), vendu: false }));
     var rl = Object.keys(RELIQUES).filter(r => RELIQUES[r].rar !== 'boss' && !RELIQUES[r].lieu && !a(p, r));
     return { cartes: cartes, fioles: fioles, relique: rl.length ? { id: auHasard(rl, h), prix: Math.round(D.PRIX.relique * x), vendu: false } : null };
@@ -675,7 +683,10 @@ var DJ = (function () {
     function remplacer(n) { p.menus[0] = n; }
     if (m.type === 'butin' || m.type === 'choix') {
       if (action === 'prendre' && m.cartes[arg]) { p.paquet.push(m.cartes[arg]); fermer(); return null; }
-      if (action === 'passer') { if (m.type === 'choix' && m.ensuite) { remplacer(m.ensuite); return null; } fermer(); return null; }
+      if (action === 'passer') {
+        if (m.type === 'butin' && m.cartes.length) soigner(p, SOIN_PASSER);   // 5.27 : passer rend des PV
+        if (m.type === 'choix' && m.ensuite) { remplacer(m.ensuite); return null; } fermer(); return null;
+      }
       return 'Choix inconnu';
     }
     if (m.type === 'rejoindre') {
@@ -748,7 +759,7 @@ var DJ = (function () {
       if (m.mode === 'transformer') {
         if (carte(id).type === 'malediction') return 'Pas une malédiction !';
         var nv = null;
-        for (var essai = 0; essai < 20 && (!nv || nv === carte(id).base); essai++) nv = tirerCartes(p, 1, 'elite', h)[0];
+        for (var essai = 0; essai < 20 && (!nv || nv === carte(id).base); essai++) nv = tirerCartes(p, 1, 'marchand', h)[0];
         if (!nv) return 'Le chaudron ne veut pas de cette carte';
         p.paquet[arg] = nv;
         annonce(e, '🫕 ' + nomCp(p) + ' : ' + carte(id).nom + ' devient ' + carte(nv).nom + ' !', p.nom, p.nom);
@@ -870,7 +881,7 @@ var DJ = (function () {
         else { var f3 = donnerFiole(e, p, 'soin', h); if (f3) dire('une Fiole de soin.'); else { donnerOr(e, p, 20); dire('plus de place pour la fiole : tu vends le poisson, +20 or.'); } }
         fermer(); return null;
       case 'lieuGlace':
-        if (i === 0) { p.pv = Math.max(1, p.pv - 8); p.menus[0] = { type: 'choix', titre: 'Le lac gelé : une carte rare', cartes: tirerCartes(p, 3, 'boss', h) }; return null; }
+        if (i === 0) { p.pv = Math.max(1, p.pv - 8); p.menus[0] = { type: 'choix', titre: 'Le lac gelé : une carte rare', cartes: tirerCartes(p, 3, 'rare', h) }; return null; }
         dire('+' + soigner(p, Math.round(p.pvMax * 0.15)) + ' PV.'); fermer(); return null;
       case 'lieuBibliotheque':
         if (i === 1) p.pv = Math.max(1, p.pv - 6);
@@ -1860,7 +1871,10 @@ var DJ = (function () {
         var bl = melanger(Object.keys(RELIQUES).filter(r => RELIQUES[r].rar === 'boss' && !a(p, r)), h).slice(0, 3);
         if (bl.length) p.menus.push({ type: 'reliqueBoss', choix: bl });
       }
-      if (!(rang === 'boss' && dernierEtage(e))) p.menus.push({ type: 'butin', rang: rang, or: or, fiole: fiole, relique: relique, cartes: tirerCartes(p, a(p, 'de') ? 4 : 3, rang, h, lieuDe(e).id) });
+      // 5.27 : un combat ordinaire n'offre une carte que de temps en temps (sinon un peu plus d'or)
+      var avecCarte = rang !== 'normal' || h() < CARTE_COMBAT;
+      if (!avecCarte) { donnerOr(e, p, OR_SANS_CARTE); or += OR_SANS_CARTE; }
+      if (!(rang === 'boss' && dernierEtage(e))) p.menus.push({ type: 'butin', rang: rang, or: or, fiole: fiole, relique: relique, cartes: avecCarte ? tirerCartes(p, a(p, 'de') ? 4 : 3, rang, h, lieuDe(e).id) : [] });
     });
     if (ensemble) annonce(e, '❤️ Victoire à plusieurs : chacun reprend son souffle (+' + Math.round(D.SOIN_GROUPE * 100) + ' % des PV).');
     if (rang === 'boss') {

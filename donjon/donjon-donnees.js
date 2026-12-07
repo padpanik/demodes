@@ -84,7 +84,7 @@ var DJD = (function () {
 
   // ---------- Classes : le pouvoir du compagnon ----------
   var CLASSES = {
-    ronces: { nom: 'Feu', ico: '🔥', pv: 60, texte: 'Brûlures et flammes sur tous les monstres', base: ['souffle', 'braise'] },
+    ronces: { nom: 'Feu', ico: '🔥', pv: 64, texte: 'Brûlures et flammes sur tous les monstres', base: ['souffle', 'braise'] },
     force: { nom: 'Carapace', ico: '💪', pv: 72, texte: 'Armure épaisse, gros coups et épines', base: ['grandcoup', 'coupcarapace'] },
     bond: { nom: 'Vivacité', ico: '🦘', pv: 56, texte: 'Cartes à 0 ⚡, coups multiples, pioche', base: ['rebond', 'entrechat'] },
     flair: { nom: 'Ruse', ico: '👃', pv: 64, texte: 'Poison, points faibles, monstres affaiblis', base: ['pointfaible', 'morsure'] },
@@ -151,13 +151,13 @@ var DJD = (function () {
 
     // 🔥 Feu (dragon, chat, oie)
     k('souffle', 'Souffle de feu', '🔥', 'attaque', 'ronces', 'base', 1, 'tous', [{ deg: 5, tous: true }], { fx: [{ deg: 7, tous: true }] }),
-    k('braise', 'Braise', '🌡️', 'attaque', 'ronces', 'base', 1, 'monstre', [{ deg: 6 }, { etat: 'brule', n: 4 }], { fx: [{ deg: 8 }, { etat: 'brule', n: 6 }] }),
+    k('braise', 'Braise', '🌡️', 'attaque', 'ronces', 'base', 1, 'monstre', [{ deg: 6 }, { etat: 'brule', n: 5 }], { fx: [{ deg: 8 }, { etat: 'brule', n: 7 }] }),
     k('flammeche', 'Flammèche', '🕯️', 'attaque', 'ronces', 'c', 0, 'monstre', [{ deg: 3 }, { etat: 'brule', n: 1 }], { fx: [{ deg: 4 }, { etat: 'brule', n: 2 }] }),
-    k('incendie', 'Incendie', '🏕️', 'competence', 'ronces', 'c', 1, 'tous', [{ etat: 'brule', n: 4, tous: true }], { fx: [{ etat: 'brule', n: 6, tous: true }] }),
+    k('incendie', 'Incendie', '🏕️', 'competence', 'ronces', 'c', 1, 'tous', [{ etat: 'brule', n: 5, tous: true }], { fx: [{ etat: 'brule', n: 7, tous: true }] }),
     k('lave', 'Coulée de lave', '🌋', 'attaque', 'ronces', 'c', 2, 'monstre', [{ deg: 10 }, { etat: 'brule', n: 4 }], { fx: [{ deg: 13 }, { etat: 'brule', n: 5 }] }),
     k('murfeu', 'Mur de flammes', '🧯', 'defense', 'ronces', 'c', 1, 'soi', [{ armure: 6 }, { etat: 'brule', n: 1, tous: true }], { fx: [{ armure: 9 }, { etat: 'brule', n: 2, tous: true }] }),
     k('cendre', 'Rideau de cendres', '🌫️', 'defense', 'ronces', 'c', 1, 'soi', [{ armure: 5 }, { etat: 'faible', n: 1, tous: true }], { fx: [{ armure: 7 }, { etat: 'faible', n: 1, tous: true }] }),
-    k('attiser', 'Attiser', '🪭', 'competence', 'ronces', 'u', 1, 'monstre', [{ special: 'attiser' }], { cout: 0 }, { texte: 'Double la Brûlure du monstre' }),
+    k('attiser', 'Attiser', '🪭', 'competence', 'ronces', 'u', 1, 'monstre', [{ special: 'attiser' }], { cout: 0 }, { epuise: true, texte: 'Double la Brûlure du monstre' }),   // 5.27 : épuisée (une fois par combat), la Brûlure n'explose plus sans fin
     k('explosion', 'Explosion', '💥', 'attaque', 'ronces', 'u', 2, 'tous', [{ special: 'explosion', n: 7 }], { fx: [{ special: 'explosion', n: 10 }] }, { texte: '{n} dégâts à tous, plus leur Brûlure' }),
     k('fournaise', 'Fournaise', '♨️', 'pouvoir', 'ronces', 'u', 2, 'soi', [{ buff: 'brasier', n: 3 }], { fx: [{ buff: 'brasier', n: 4 }] }),
     k('chaleur', 'Chaleur intense', '🌞', 'pouvoir', 'ronces', 'u', 1, 'soi', [{ buff: 'foyer', n: 1 }], { cout: 0 }),
