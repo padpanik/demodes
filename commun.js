@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.21';
+const VERSION = '5.22';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.22', 'Quartier', 'L\'enseigne du stand de Noël est plus grande : « Vin chaud » ne déborde plus.'],
   ['5.21', 'Quartier', 'La fumée des cheminées bouge de nouveau, sans faire clignoter le décor.'],
   ['5.20', 'Quartier', 'Plus rien ne bouge dans le décor du quartier : fini les carreaux noirs qui clignotent.'],
   ['5.19', 'Quartier', 'Le quartier ne clignote plus autour de la grande lanterne.'],

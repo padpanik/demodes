@@ -767,7 +767,10 @@ var QQ = (function () {
       s += '<path d="M-22 -16 V-40 M22 -16 V-40" stroke="' + O + '" stroke-width="2.4"/><path d="M-22 -16 V-40 M22 -16 V-40" stroke="#c9a26b" stroke-width="1.2"/>';
       for (var q = 0; q < 6; q++) { var x0 = -26 + q * 9; s += '<path d="M' + x0 + ' -38 L' + (x0 + 9) + ' -38 L' + (x0 + 8) + ' -48 L' + (x0 + 1) + ' -48Z" fill="' + aw[q % 2] + '"/>' + '<path d="M' + x0 + ' -38 q4.5 5 9 0" fill="' + aw[q % 2] + '" stroke="' + O + '" stroke-width="0.6"/>'; }
       s += '<path d="M-26 -38 L28 -38 L27 -48 L-25 -48Z" fill="none" stroke="' + O + '" stroke-width="1.1"/>';
-      s += '<rect x="-17" y="-60" width="34" height="11" rx="2" fill="#fff8e7" stroke="' + O + '" stroke-width="1"/><text x="0" y="-51.6" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="7.6" fill="#7c2d12">' + txt + '</text>';
+      // (5.22, demandé par l'utilisateur : « Vin chaud » débordait) l'enseigne prend la largeur de son texte
+      var lt = Math.max(36, txt.length * 8.4 * 0.56 + 12);
+      s += '<path d="M-10 -49 V-52 M10 -49 V-52" stroke="' + O + '" stroke-width="1.2"/>' +
+           '<rect x="' + n1(-lt / 2) + '" y="-64" width="' + n1(lt) + '" height="13" rx="2.5" fill="#fff8e7" stroke="' + O + '" stroke-width="1.1"/><text x="0" y="-54.4" text-anchor="middle" font-family="Georgia, serif" font-weight="800" font-size="8.4" fill="#7c2d12">' + txt + '</text>';
       if (nuit) s += '<circle cx="0" cy="-36" r="3" fill="#ffd77a"/><circle cx="0" cy="-36" r="9" fill="#ffd77a" opacity="0.35"/>';
     } else if (m === 'kiosque') {   // kiosque à musique
       s += '<ellipse cx="0" cy="-2" rx="28" ry="12" fill="#c9c1b5" stroke="' + O + '" stroke-width="1.2"/><path d="M-28 -2 v5 a28 12 0 0 0 56 0 v-5" fill="#a8a29a" stroke="' + O + '" stroke-width="1.1"/>';
