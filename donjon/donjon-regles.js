@@ -971,7 +971,7 @@ var DJ = (function () {
       aide(e, p, Object.keys(e.joueurs).length > 1 ? '⛓️ Une grille : tenez-vous à deux sur les dalles en même temps pour l\'ouvrir.' : '⛓️ Une grille bien fermée…');
     } else if (t === 'C') ouvrirCoffre(e, S, nx, ny, p, h);
     else if (t === 'T') ouvrirTresor(e, S, nx, ny, p, h);
-    else if (t === 'F' || t === 'M' || t === 'A' || t === 'X' || t === 'E') interagir(e, p, S, t, h);
+    else if (t === 'F' || t === 'M' || t === 'A' || t === 'X' || t === 'U' || t === 'E') interagir(e, p, S, t, h);
   }
   // Première entrée du groupe dans une pièce : on l'annonce (rôle de la pièce) ; les Bottes de marche soignent
   function decouvrir(e, p, voisin) {
