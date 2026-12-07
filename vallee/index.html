@@ -1299,14 +1299,8 @@
         avancer: function(d) {
           this._dernierPas = Date.now();
           if (d === 'g' || d === 'd') this.sens = d;
-          // On fonce dans un ami : le menu pour le saluer, visiter sa maison, descendre ensemble
-          var D = { h: [0, -1], b: [0, 1], g: [-1, 0], d: [1, 0] }[d], ax = etat.x + D[0], ay = etat.y + D[1];
-          var amiLa = this.amisIci.find(a => a.x === ax && a.y === ay);
-          // (une 2e poussée juste après avoir fermé son menu passe à travers : un ami ne bloque jamais le chemin)
-          if (amiLa && !(this._amiPasse && this._amiPasse.id === amiLa.id && Date.now() - this._amiPasse.t < 5000)) {
-            this._amiPasse = { id: amiLa.id, t: Date.now() };
-            this.ouvrirAmi(amiLa); return;
-          }
+          // Les amis ne bloquent pas et ne déclenchent rien : on se passe au travers (5.25, choix de l'utilisateur ;
+          // pour les saluer, toucher l'ami ; pour se parler, la bulle 💬 : émotions et chat)
           var dansQuartier = VL.defile(etat.x, etat.y), px = etat.x, py = etat.y;
           var r = VL.pas(etat, d, this.ctx);
           // Le passage vers le quartier des amis est un portail : il mène à sa page, en isométrique (4.35)

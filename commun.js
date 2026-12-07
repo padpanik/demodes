@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.24';
+const VERSION = '5.25';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.25', 'Vallée', 'On passe au travers des amis croisés, sans plus ouvrir leur menu (le toucher suffit).'],
   ['5.24', 'Désdale', 'L\'option « Boutons du téléphone toujours visibles » est retirée : l\'appli revient au plein écran.'],
   ['5.23', 'Vallée', 'Plus de zoom par erreur (double tapotement) : l\'écran ne se retrouve plus coupé.'],
   ['5.22', 'Quartier', 'L\'enseigne du stand de Noël est plus grande : « Vin chaud » ne déborde plus.'],
