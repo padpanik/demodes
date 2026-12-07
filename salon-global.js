@@ -900,25 +900,6 @@ var SalonGlobal = (function () {
       '<div style="margin-top:6px"><button class="sg-btn" data-reseau>' + (f ? 'Revenir au serveur de Désdale' : 'Utiliser le serveur public') + '</button></div>' +
       '<div style="margin-top:4px">En cas de souci de connexion. La page se recharge.</div></div>';
   }
-  // 5.00 : Boutons du téléphone toujours visibles (pour quitter facilement ; personnes âgées). Réglage de CE téléphone.
-  function vueEcran() {
-    var on = false; try { on = JSON.parse(localStorage.getItem('desdale-barres')) === true; } catch (e) {}
-    return '<div style="margin-top:14px;padding-top:10px;border-top:1px solid #edf1f4">' +
-      '<div style="font-weight:700;font-size:13px;color:#5b6b78;margin-bottom:6px">Écran</div>' +
-      '<div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:#1d2b36"><input type="checkbox" data-barres id="sg-barres" style="width:22px;height:22px;flex:none"' + (on ? ' checked' : '') + '>' +
-      '<span onclick="document.getElementById(\'sg-barres\').click()">📱 Boutons du téléphone toujours visibles</span></div>' +
-      '<div style="font-size:12px;color:#8a97a1;margin-top:5px;line-height:1.4">Les boutons du téléphone restent affichés en bas de l\'écran : on quitte Désdale avec celui du milieu. ' +
-      'C\'est une appli à part : une fois la case cochée, ouvre l\'accueil de Désdale <b>dans Chrome</b> et choisis « Installer l\'application » dans le menu ⋮. ' +
-      'Une seconde icône Désdale apparaît : c\'est elle qu\'il faut utiliser (tu peux ensuite désinstaller l\'ancienne).</div>' +
-      '<div style="font-size:12px;margin-top:6px;padding:6px 9px;border-radius:9px;background:#f3f5f7;color:#3b4b57">En ce moment : <b>' + modeEcran() + '</b></div></div>';
-  }
-  // 5.01 : ce que fait vraiment ce téléphone (pour vérifier que le réglage a été pris par l'appli installée)
-  function modeEcran() {
-    var m = function (q) { try { return window.matchMedia('(display-mode: ' + q + ')').matches; } catch (e) { return false; } };
-    if (m('fullscreen')) return 'appli installée, plein écran (boutons cachés)';
-    if (m('standalone')) return 'appli installée, boutons du téléphone visibles';
-    return 'dans le navigateur (pas l\'appli installée)';
-  }
   function vueProfil(corps) {
     var p = profil();
     corps.innerHTML = '<div class="sg-profil">' +
@@ -930,15 +911,8 @@ var SalonGlobal = (function () {
       '<div style="margin-top:10px;display:flex;gap:8px"><button class="sg-btn" data-photo>📷 Ma photo</button>' + (p.image ? '<button class="sg-btn" data-oter>Retirer la photo</button>' : '') + '</div>' +
       '<input type="file" accept="image/*" style="display:none">' +
       '<div style="font-size:12px;color:#8a97a1;margin-top:10px">Ta photo est réduite et partagée seulement avec les joueurs connectés au salon global.</div>' +
-      vueEcran() + vueReseau() + '</div>';
+      vueReseau() + '</div>';
     corps.querySelector('[data-invisible]').onclick = basculerInvisible;
-    var cBarres = corps.querySelector('[data-barres]');
-    cBarres.onchange = () => {
-      try { localStorage.setItem('desdale-barres', JSON.stringify(cBarres.checked)); } catch (e) {}
-      var l = document.querySelector('link[rel=manifest]');
-      if (l && /(^|\/)index\.html$|\/$/.test(location.pathname)) l.href = cBarres.checked ? 'manifest-barres.webmanifest' : 'manifest.webmanifest';
-      if (cBarres.checked) { var f = document.exitFullscreen || document.webkitExitFullscreen; if (f && (document.fullscreenElement || document.webkitFullscreenElement)) try { f.call(document); } catch (e) {} }
-    };
     var bReseau = corps.querySelector('[data-reseau]');
     if (bReseau) bReseau.onclick = () => { Reseau.forcerPublic(!Reseau.forcePublic()); location.reload(); };
     var champ = corps.querySelector('input[type=text]');

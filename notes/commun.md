@@ -236,6 +236,7 @@ Testé : solo, reprise après rechargement, salon à deux et reconnexion d'un jo
   depuis l'accueil dans Chrome ; ligne « En ce moment » (`modeEcran()`, `display-mode`) pour vérifier. Échec encore (« En ce moment » : plein écran).
   **5.02 : appli à part** : `manifest-barres` a son propre `id` (`./?barres`) et `start_url` `index.html?barres` (qui pose `desdale-barres`) ;
   on l'installe depuis l'accueil dans Chrome, une seconde icône apparaît, l'ancienne peut être désinstallée. Résultat sur téléphone : à confirmer.
+  **5.24 : option retirée** (demandé par l'utilisateur : « on n'est jamais vraiment arrivé à la laisser visible, on pourrait revenir à ce qui était ok ») : case du profil, échange de manifeste et `?barres` supprimés, la clé `desdale-barres` est effacée par l'accueil, `barresVisibles()` rend `false`. Retour au plein écran de 4.42. `manifest-barres.webmanifest` est gardé (une appli « barres » déjà installée continue de s'ouvrir) ; elle peut être désinstallée. Quitter l'appli pour les personnes âgées : à revoir avec le futur mode simple.
 
 ## Sons (5.06)
 

@@ -7,12 +7,9 @@
   <!-- Page privée entre amis : on demande aux moteurs de recherche de ne pas la référencer -->
   <meta name="robots" content="noindex, nofollow, noarchive">
   <link rel="manifest" href="manifest.webmanifest">
-  <!-- 5.00 : « Boutons du téléphone toujours visibles » (profil) : ce téléphone reçoit le manifeste sans plein écran.
-       5.02 : c'est une appli à part (id « ./?barres », ouverte sur index.html?barres) : Chrome ne la confond plus avec l'appli en plein écran. -->
-  <script>try {
-    if (/[?&]barres\b/.test(location.search)) localStorage.setItem('desdale-barres', 'true');
-    if (JSON.parse(localStorage.getItem('desdale-barres')) === true) document.querySelector('link[rel=manifest]').href = 'manifest-barres.webmanifest';
-  } catch (e) {}</script>
+  <!-- 5.00 à 5.02 : option « Boutons du téléphone toujours visibles » (manifeste sans plein écran), retirée en 5.24 à la demande de l'utilisateur
+       (jamais arrivée à garder les boutons visibles) : on revient au plein écran de 4.42. Le réglage resté sur un téléphone est effacé. -->
+  <script>try { localStorage.removeItem('desdale-barres'); } catch (e) {}</script>
   <meta name="theme-color" content="#f3f5f7">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
