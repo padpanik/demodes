@@ -475,18 +475,31 @@ var QQ = (function () {
     s += '<path d="M' + n1(x - lw + 3) + ' ' + n1(ly + 4) + ' H' + n1(x + lw - 3) + ' L' + n1(x + lw - 6) + ' ' + n1(ly) + ' H' + n1(x - lw + 6) + 'Z" fill="#3a3b40" stroke="' + O + '" stroke-width="1.4"/>' +
          '<path d="M' + n1(x - lw + 6) + ' ' + n1(ly) + ' L' + n1(x - lw) + ' ' + n1(top) + ' H' + n1(x + lw) + ' L' + n1(x + lw - 6) + ' ' + n1(ly) + 'Z" fill="' + (nuit ? '#ffe08a' : '#ffd977') + '" stroke="' + O + '" stroke-width="1.6" stroke-linejoin="round"/>' +
          '<path d="M' + n1(x) + ' ' + n1(top) + ' V' + n1(ly) + ' M' + n1(x - lw + 3) + ' ' + n1(top + 10) + ' H' + n1(x + lw - 3) + '" stroke="#3a3b40" stroke-width="1.6"/>' +
-         '<path d="M' + n1(x - 3) + ' ' + n1(ly - 5) + ' q 3 -11 3 -12 q 0 1 3 12 q -3 4 -6 0Z" fill="#ff9f1c" class="qd-flamme"/>' +
          '<path d="M' + n1(x - lw - 4) + ' ' + n1(top + 1) + ' L' + n1(x) + ' ' + n1(top - 15) + ' L' + n1(x + lw + 4) + ' ' + n1(top + 1) + 'Z" fill="#3a3b40" stroke="' + O + '" stroke-width="1.6" stroke-linejoin="round"/>' +
          '<path d="M' + n1(x) + ' ' + n1(top - 15) + ' v-7" stroke="#3a3b40" stroke-width="2.2"/><circle cx="' + n1(x) + '" cy="' + n1(top - 23) + '" r="3" fill="#e8be6e" stroke="' + O + '" stroke-width="1"/>';
-    // les lucioles : des égarés qui veillent (animées par la page : qd-luc)
-    [[-34, -8, 0], [30, -26, 1.1], [-22, -44, 2.3], [40, 4, 0.6], [-44, 22, 1.7], [18, 34, 2.9], [-8, -62, 3.6], [52, -46, 1.4]].forEach(function (f) {
-      s += '<g class="qd-luc" style="animation-delay:-' + f[2] + 's"><circle cx="' + n1(x + f[0]) + '" cy="' + n1(ly + f[1]) + '" r="7" fill="#f4ff8a" opacity="0.3"/>' +
-           '<circle cx="' + n1(x + f[0]) + '" cy="' + n1(ly + f[1]) + '" r="3.6" fill="#eaff70" opacity="0.55"/>' +
-           '<circle cx="' + n1(x + f[0]) + '" cy="' + n1(ly + f[1]) + '" r="1.9" fill="#fffde0"/></g>';
-    });
+    // (5.18) la flamme et les lucioles sont dessinées à part, sur le calque vivant de la page (vivant(Q)) : animées dans le grand dessin, elles le faisaient clignoter par morceaux
     // son nom, sur une enseigne pendue à droite du poteau
     s += enseigne([x, y - 74], nom, true);
     return '<g class="qd-grande-lanterne">' + s + '</g>';
+  }
+
+  // Ce qui bouge autour de la grande lanterne (flamme, lucioles) : un calque à part, au-dessus du décor et de la nuit,
+  // pour que le navigateur ne redessine pas tout le quartier à chaque image (clignotements par morceaux, signalés par l'utilisateur)
+  function vivant(Q) {
+    var s = '';
+    Q.placettes.forEach(function (P) {
+      decorsPlace(P).forEach(function (d) {
+        if (d.m !== 'grandeLanterne') return;
+        var b = proj(d.i + 0.5, d.j + 0.5), x = b[0], ly = b[1] - 120;
+        s += '<path d="M' + n1(x - 3) + ' ' + n1(ly - 5) + ' q 3 -11 3 -12 q 0 1 3 12 q -3 4 -6 0Z" fill="#ff9f1c" class="qd-flamme"/>';
+        [[-34, -8, 0], [30, -26, 1.1], [-22, -44, 2.3], [40, 4, 0.6], [-44, 22, 1.7], [18, 34, 2.9], [-8, -62, 3.6], [52, -46, 1.4]].forEach(function (f) {
+          s += '<g class="qd-luc" style="animation-delay:-' + f[2] + 's"><circle cx="' + n1(x + f[0]) + '" cy="' + n1(ly + f[1]) + '" r="7" fill="#f4ff8a" opacity="0.3"/>' +
+               '<circle cx="' + n1(x + f[0]) + '" cy="' + n1(ly + f[1]) + '" r="3.6" fill="#eaff70" opacity="0.55"/>' +
+               '<circle cx="' + n1(x + f[0]) + '" cy="' + n1(ly + f[1]) + '" r="1.9" fill="#fffde0"/></g>';
+        });
+      });
+    });
+    return s;
   }
 
   // ---------- Décor du quartier (sol, place, coin, rue, portail, bois du fond) ----------
@@ -943,7 +956,7 @@ var QQ = (function () {
     PLACES_JARDIN: PLACES_JARDIN, NOMS_PLACETTES: NOMS_PLACETTES, FETES_DEHORS: FETES_DEHORS, OBJETS_FETE: OBJETS_FETE, DECOS_MAISON: DECOS_MAISON, ZONES_DECO: ZONES_DECO, PRIX: PRIX,
     prixDe: prixDe, besoins: besoins, aPayer: aPayer, objetFete: objetFete, ranger: ranger, centreJardin: centreJardin, centreQuartier: centreQuartier, marquesPlaces: marquesPlaces,
     quartier: quartier, cases: cases, versMonde: versMonde, devantPorte: devantPorte, lotEn: lotEn, chemin: chemin4, maison: maison,
-    scene: scene, compagnon: compagnon, caseEn: caseEn, proj: proj, vignetteMaison: vignetteMaison, reperesJardin: reperesJardin, centreLot: centreLot
+    scene: scene, vivant: vivant, compagnon: compagnon, caseEn: caseEn, proj: proj, vignetteMaison: vignetteMaison, reperesJardin: reperesJardin, centreLot: centreLot
   };
 })();
 if (typeof module !== 'undefined') module.exports = QQ;

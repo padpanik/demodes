@@ -32,6 +32,7 @@
                background: linear-gradient(#9fd0ea, #cfe8f0 55%, #e6efe0); box-shadow: inset 0 0 24px rgba(0,0,0,0.4), 0 6px 16px rgba(0,0,0,0.55); }
     .nuit .scene-q { background: linear-gradient(#0f1633, #23305a 60%, #3a4466); }
     .scene-q svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .scene-q .vivant-q { pointer-events: none; will-change: transform; }
     .cam { transform-origin: 0 0; transition: transform 0.22s linear; }
     .cam.vite { transition: none; }
     .moi { transition: transform 0.2s linear; }
@@ -138,6 +139,8 @@
           <g v-if="arr && arr.onglet === 'place'" v-html="marques"></g>
         </g>
       </svg>
+      <!-- 5.18 : calque à part pour ce qui bouge (lucioles, flamme) : le grand dessin n'est plus redessiné à chaque image -->
+      <svg class="vivant-q" xmlns="http://www.w3.org/2000/svg" :view-box.camel="'0 0 ' + W + ' ' + H" pointer-events="none"><g class="cam" :class="{ vite: camVite }" :style="camStyle" v-html="vivant"></g></svg>
       <div class="mto" v-html="calqueMeteo"></div>
       <div class="lieu-q">{{ lieu }}</div>
       <div v-if="annonce" class="annonce-q">{{ annonce }}</div>
@@ -358,6 +361,7 @@
             return '<g data-cle="' + e.cle + '">' + s + '</g>';
           }).join('');
         },
+        vivant: function () { return QQ.vivant(this.Q); },
         lueurs: function () {
           var s = '';
           this.scene.elements.forEach(function (e) { (e.lueurs || []).forEach(function (p) { s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="22" fill="url(#qd-lueur)"/>'; }); });
