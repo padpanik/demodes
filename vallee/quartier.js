@@ -219,7 +219,7 @@ var QQ = (function () {
     // cheminée (derrière le faîtage : le pan avant la cache en partie)
     var chem = m.style === 'pierre' || m.style === 'chalet' ? '#8f8a84' : '#a35a3c';
     s += boite(k, 2.75, 0.72, Hm + 0.3, 0.36, 0.36, R + 0.35, chem, 1.2) + boite(k, 2.7, 0.67, Hm + R + 0.62, 0.46, 0.46, 0.1, nuance(chem, -0.25), 1);
-    if (allume) { var fu = P(2.93, 0.9, Hm + R + 0.8); s += '<g class="qd-fumee"><circle cx="' + n1(fu[0]) + '" cy="' + n1(fu[1] - 6) + '" r="4" fill="#fff" opacity="0.65"/><circle cx="' + n1(fu[0] + 4) + '" cy="' + n1(fu[1] - 15) + '" r="5.5" fill="#fff" opacity="0.45"/><circle cx="' + n1(fu[0] - 1) + '" cy="' + n1(fu[1] - 26) + '" r="7" fill="#fff" opacity="0.25"/></g>'; }
+    var fumee = allume ? P(2.93, 0.9, Hm + R + 0.8) : null;   // (5.21) la fumée est dessinée sur le calque vivant (fumeeDe), pas dans la maison
     // --- face de côté (+u) avec son pignon ---
     var Wd = (VF - VB) * 40, Hu = Hm * 40, Ru = R * 40, matMur = S.mur === 'enduit' ? 'enduit' : S.mur;
     var idM = motifs(defs, matMur, m.mur);
@@ -302,7 +302,7 @@ var QQ = (function () {
     }
     if (D.toit) { var dt = decoToit(D.toit, [E1[0], E1[1] + ep * 34 + 1], [E2[0], E2[1] + ep * 34 + 1], [R2[0], R2[1] + ep * 34 + 1], op.nuit); s += dt.s; if (op.nuit) dt.l.forEach(function (q) { lueurs.push(q); }); }
     s += '</g>';
-    el.push({ cle: cle(L, 2, 1.4), s: s, lueurs: op.nuit ? lueurs : [], lot: L.n });
+    el.push({ cle: cle(L, 2, 1.4), s: s, lueurs: op.nuit ? lueurs : [], lot: L.n, fumee: fumee });
     // --- clôture, portillon et nom ---
     el = el.concat(cloture(L, k, m, op));
     // --- boîte aux lettres ---
@@ -485,9 +485,13 @@ var QQ = (function () {
 
   // Ce qui bouge autour de la grande lanterne (flamme, lucioles) : un calque à part, au-dessus du décor et de la nuit,
   // pour que le navigateur ne redessine pas tout le quartier à chaque image (clignotements par morceaux, signalés par l'utilisateur)
+  // La fumée d'une cheminée allumée (fu = haut de la cheminée, à l'écran) : animée, donc sur le calque vivant
+  function fumeeDe(fu) {
+    return '<g class="qd-fumee"><circle cx="' + n1(fu[0]) + '" cy="' + n1(fu[1] - 6) + '" r="4" fill="#fff" opacity="0.65"/><circle cx="' + n1(fu[0] + 4) + '" cy="' + n1(fu[1] - 15) + '" r="5.5" fill="#fff" opacity="0.45"/><circle cx="' + n1(fu[0] - 1) + '" cy="' + n1(fu[1] - 26) + '" r="7" fill="#fff" opacity="0.25"/></g>';
+  }
   function vivant(Q, op) {
     op = op || {};
-    var s = op.fete ? cielFete(Q, op.fete, op.nuit).map(function (e) { return e.s; }).join('') : '';
+    var s = (op.fumees || []).map(fumeeDe).join('') + (op.fete ? cielFete(Q, op.fete, op.nuit).map(function (e) { return e.s; }).join('') : '');
     Q.placettes.forEach(function (P) {
       decorsPlace(P).forEach(function (d) {
         if (d.m !== 'grandeLanterne') return;

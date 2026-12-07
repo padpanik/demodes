@@ -34,8 +34,7 @@
     .scene-q svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .scene-q .vivant-q { pointer-events: none; will-change: transform; }
     /* 5.20 : rien ne doit bouger dans le grand dessin (sinon le téléphone le redessine sans cesse : carreaux noirs qui clignotent) ;
-       la fumée des cheminées y reste immobile, ce qui bouge va sur le calque vivant */
-    .scene-q svg:first-of-type .qd-fumee circle { animation: none; }
+       ce qui bouge (lucioles, flamme, ciel de fête, fumée des cheminées depuis 5.21) va sur le calque vivant */
     .cam { transform-origin: 0 0; transition: transform 0.22s linear; }
     .cam.vite { transition: none; }
     .moi { transition: transform 0.2s linear; }
@@ -364,7 +363,7 @@
             return '<g data-cle="' + e.cle + '">' + s + '</g>';
           }).join('');
         },
-        vivant: function () { return QQ.vivant(this.Q, { fete: this.fete, nuit: this.nuit }); },
+        vivant: function () { return QQ.vivant(this.Q, { fete: this.fete, nuit: this.nuit, fumees: this.scene.elements.filter(function (e) { return e.fumee; }).map(function (e) { return e.fumee; }) }); },
         lueurs: function () {
           var s = '';
           this.scene.elements.forEach(function (e) { (e.lueurs || []).forEach(function (p) { s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="22" fill="url(#qd-lueur)"/>'; }); });
