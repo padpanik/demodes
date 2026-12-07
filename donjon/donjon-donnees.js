@@ -174,7 +174,7 @@ var DJD = (function () {
     k('tetu', 'Têtu', '🐐', 'defense', 'force', 'c', 0, 'soi', [{ armure: 4 }], { fx: [{ armure: 6 }] }, { epuise: true }),
     k('cuirasse', 'Cuirasse', '⚙️', 'pouvoir', 'force', 'u', 1, 'soi', [{ buff: 'metal', n: 3 }], { fx: [{ buff: 'metal', n: 4 }] }),
     k('epines', 'Épines', '🌵', 'pouvoir', 'force', 'u', 1, 'soi', [{ buff: 'epines', n: 3 }], { fx: [{ buff: 'epines', n: 5 }] }),
-    k('bastion', 'Bastion', '🏯', 'defense', 'force', 'u', 2, 'soi', [{ special: 'doublearmure' }], { cout: 1 }, { texte: 'Double ton armure' }),
+    k('bastion', 'Bastion', '🏯', 'defense', 'force', 'u', 2, 'soi', [{ special: 'doublearmure' }], { cout: 1 }, { epuise: true, texte: 'Double ton armure' }),
     k('eboulement', 'Éboulement', '⛰️', 'attaque', 'force', 'u', 2, 'tous', [{ special: 'armuredeg', tous: true }], { cout: 1 }, { texte: 'Inflige autant de dégâts que ton armure à tous les monstres' }),
     k('forteresse', 'Forteresse', '🏰', 'pouvoir', 'force', 'r', 3, 'soi', [{ buff: 'carapace', n: 1 }], { cout: 2 }),
     k('colosse', 'Colosse', '🗿', 'attaque', 'force', 'r', 3, 'monstre', [{ deg: 28 }], { fx: [{ deg: 36 }] }),

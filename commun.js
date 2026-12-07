@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.27';
+const VERSION = '5.28';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.28', 'Donjon', 'Bastion (Carapace) est épuisée, comme Attiser : on ne double son armure qu\'une fois par combat.'],
   ['5.27', 'Donjon', 'Cartes plus précieuses : pas de carte après chaque combat ordinaire, des rares vraiment rares, passer rend 4 PV ; Attiser est épuisée.'],
   ['5.26', 'Donjon', 'La salle propre au lieu réagit de nouveau : touche son objet pour faire ton choix.'],
   ['5.25', 'Vallée', 'On passe au travers des amis croisés, sans plus ouvrir leur menu (le toucher suffit).'],
