@@ -909,7 +909,7 @@ var CP = (function () {
   var QL4 = 'Quatre en ligne';
   // Six défis par niveau : ils reviennent tous avant qu'un même défi ne repasse
   var DEFIS = [
-    { id: 'ql-normal', niv: 0, ico: '🔴', but: 1, titre: 'Battre l\'ordinateur « Normal » ou « Fort » au Quatre en ligne', compte: nb(e => e.jeu === QL4 && !e.p && e.g && e.i && (e.i.niveau === 'normal' || e.i.niveau === 'fort')) },
+    { id: 'ql-normal', niv: 0, ico: '🔴', but: 1, titre: 'Battre l\'ordinateur « Normal » ou « Fort » au Quatre en ligne', compte: nb(e => e.jeu === QL4 && !e.p && e.g && e.i && ['normal', 'fort', 'master'].indexOf(e.i.niveau) >= 0) },
     { id: 'yams-solo', niv: 0, ico: '🎲', but: 2, titre: 'Finir 2 parties de Yams seul', compte: nb(e => e.jeu === 'Yams' && !e.p) },
     { id: 'bn-solo', niv: 0, ico: '⚓', but: 1, titre: 'Couler la flotte de l\'ordinateur à la Bataille navale', compte: nb(e => e.jeu === 'Bataille navale' && !e.p && e.g) },
     { id: 'as-solo', niv: 0, ico: '🚩', but: 1, titre: 'Prendre le drapeau de l\'ordinateur à l\'Assaut', compte: nb(e => e.jeu === 'Assaut' && !e.p && e.g) },
@@ -922,7 +922,7 @@ var CP = (function () {
     { id: 'yams-amis', niv: 1, ico: '🎲', but: 2, titre: 'Jouer 2 parties de Yams à plusieurs', compte: nb(e => e.jeu === 'Yams' && e.p) },
     { id: 'lc-1', niv: 1, ico: '🔤', but: 1, titre: 'Finir une partie de Lettres croisées', compte: nb(e => e.jeu === 'Lettres croisées') },
     { id: 'bg-gagne', niv: 2, ico: '🎯', but: 1, titre: 'Gagner une partie de Backgammon', compte: nb(e => e.jeu === 'Backgammon' && e.g) },
-    { id: 'ql-fort', niv: 2, ico: '🧠', but: 1, titre: 'Battre l\'ordinateur « Fort » au Quatre en ligne', compte: nb(e => e.jeu === QL4 && !e.p && e.g && e.i && e.i.niveau === 'fort') },
+    { id: 'ql-fort', niv: 2, ico: '🧠', but: 1, titre: 'Battre l\'ordinateur « Fort » ou « Master » au Quatre en ligne', compte: nb(e => e.jeu === QL4 && !e.p && e.g && e.i && (e.i.niveau === 'fort' || e.i.niveau === 'master')) },
     { id: 'dm-gagne', niv: 2, ico: '🔲', but: 1, titre: 'Gagner une partie de Dominos ou de Triominos', compte: nb(e => (e.jeu === 'Dominos' || e.jeu === 'Triominos') && e.g) },
     { id: 'amis-gagne-3', niv: 2, ico: '👑', but: 3, titre: 'Gagner 3 parties contre des amis', compte: nb(e => e.p && e.g) },
     { id: 'pb-gagne', niv: 2, ico: '📝', but: 1, titre: 'Gagner une partie de Petit bac', compte: nb(e => e.jeu === 'Petit bac' && e.g) },

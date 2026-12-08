@@ -10,3 +10,4 @@
   Demandé en 5.30 : Fort était trop dur pour les humains. Sur 20 parties : Master bat Fort environ 2 fois sur 3, Fort bat Normal environ 3 fois sur 5.
   Avec un jeu parfait, celui qui commence au centre gagne ; Master (8 coups) n'y arrive pas et fait nul contre lui-même.
 - Salon : les deux premiers présents jouent, les autres regardent ; un joueur parti laisse sa place (nouvelle partie).
+- Défis du compagnon (`compagnon-commun.js`) : `ql-normal` compte Normal, Fort et Master ; `ql-fort` compte Fort et Master (5.31).
