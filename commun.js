@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.29';
+const VERSION = '5.30';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.30', 'Quatre en ligne', 'Nouveau niveau Master (l\'ancien Fort) ; le niveau Fort devient plus humain et plus facile à battre.'],
   ['5.29', 'Donjon', 'Chaque lieu a son décor : sol, murs, éclairage, piliers, obstacles, objets dans les coins et ambiance (spores, flocons, braises…).'],
   ['5.28', 'Donjon', 'Bastion (Carapace) est épuisée, comme Attiser : on ne double son armure qu\'une fois par combat.'],
   ['5.27', 'Donjon', 'Cartes plus précieuses : pas de carte après chaque combat ordinaire, des rares vraiment rares, passer rend 4 PV ; Attiser est épuisée.'],

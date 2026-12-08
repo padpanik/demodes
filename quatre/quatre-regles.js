@@ -83,7 +83,10 @@ var QL = (function () {
     for (var k = 0; k < cs.length; k++) { var i = jouer(g, cs[k], j), ok = !!alignement(g, i); g[i] = 0; if (ok) return cs[k]; }
     return -1;
   }
-  // Niveaux : facile (gagne ou bloque parfois, sinon au hasard), normal (réfléchit 4 coups), fort (8 coups)
+  // Niveaux : facile (gagne ou bloque parfois, sinon au hasard), normal (réfléchit 4 coups),
+  // fort (6 coups, plus humain : hasard entre coups presque aussi bons, petite erreur parfois quand rien ne presse),
+  // master (8 coups, toujours le meilleur coup qu'il voit : l'ancien « Fort »)
+  var GAGNE = 50000, ECART_FORT = 6, ERREUR_FORT = 0.15;
   function choisirCoup(grille, moi, niveau) {
     var g = grille.slice(), cs = coups(g);
     if (!cs.length) return -1;
@@ -92,16 +95,24 @@ var QL = (function () {
       var bloque = coupGagnant(g, 3 - moi); if (bloque >= 0 && Math.random() < 0.6) return bloque;
       return cs[Math.floor(Math.random() * cs.length)];
     }
-    var prof = niveau === 'fort' ? 8 : 4;
-    var meilleurs = [], meilleur = -Infinity;
+    var prof = niveau === 'master' ? 8 : niveau === 'fort' ? 6 : 4;
+    var notes = [], meilleur = -Infinity;
     ORDRE.filter(c => !g[c]).forEach(c => {
       var i = jouer(g, c, moi);
       var v = minimax(g, prof - 1, -Infinity, Infinity, 3 - moi, moi, i);
       g[i] = 0;
-      if (v > meilleur) { meilleur = v; meilleurs = [c]; } else if (v === meilleur) meilleurs.push(c);
+      notes.push({ c: c, v: v });
+      if (v > meilleur) meilleur = v;
     });
+    var auHasard = l => l[Math.floor(Math.random() * l.length)].c;
+    if (niveau === 'fort' && Math.abs(meilleur) < GAGNE) {
+      // Rien de décidé à 6 coups : on peut s'accorder un peu de fantaisie, jamais un coup qu'il voit perdant
+      var surs = notes.filter(n => n.v > -GAGNE).sort((x, y) => y.v - x.v);
+      if (surs.length > 1 && Math.random() < ERREUR_FORT) return surs[1].c;   // le 2e meilleur coup, de temps en temps
+      return auHasard(surs.filter(n => n.v >= meilleur - ECART_FORT));
+    }
     // À égalité, un peu de hasard (sinon l'ordinateur joue toujours la même partie)
-    return meilleurs[Math.floor(Math.random() * meilleurs.length)];
+    return auHasard(notes.filter(n => n.v === meilleur));
   }
 
   return { COLS: COLS, RANGS: RANGS, nouvelle: nouvelle, hauteurLibre: hauteurLibre, coups: coups, jouer: jouer,
