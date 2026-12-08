@@ -105,3 +105,7 @@
     (carte touchée, cité, conflits), petite poignée en haut ; à partir de 80 px (ou d'un geste vif), quand le panneau est remonté en haut, on « touche le voile »
     (`v.click()`, même effet que toucher à côté). Pas sur les choix obligatoires (merveilles, jetons, premier joueur). Écran : cité adverse en haut, piste, jetons, pyramide, ma cité en bas ; toucher une carte ouvre ses actions et la liste des merveilles ; toucher une cité ouvre le détail.
 - Plus tard (proposé à l'utilisateur) : guildes et joyaux à deux faces, boss d'expédition.
+
+## Pyramide centrée (5.33)
+
+`.pyramide` était centrée deux fois (margin auto + left 50 % / translateX(-50 %)) : juste à 360 px, décalée à droite au-delà (26 px à 412, beaucoup sur ordinateur). Seul le décalage reste.
