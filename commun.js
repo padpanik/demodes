@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.31';
+const VERSION = '5.32';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.32', 'Donjon', 'Sur ordinateur ou tablette, le Donjon garde son format téléphone, centré à l\'écran.'],
   ['5.31', 'Mon compagnon', 'Les défis du Quatre en ligne comptent aussi les victoires contre l\'ordinateur Master.'],
   ['5.30', 'Quatre en ligne', 'Nouveau niveau Master (l\'ancien Fort) ; le niveau Fort devient plus humain et plus facile à battre.'],
   ['5.29', 'Donjon', 'Chaque lieu a son décor : sol, murs, éclairage, piliers, obstacles, objets dans les coins et ambiance (spores, flocons, braises…).'],

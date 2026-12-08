@@ -359,6 +359,13 @@
     body.dj-jeu input, body.dj-jeu textarea { -webkit-user-select: text; user-select: text; }
     .jeu-dj.immersif { position: fixed; inset: 0; z-index: 40; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; overflow: hidden;
       padding: max(8px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); }
+    /* Grand écran (ordinateur, tablette) : le plein écran reste une colonne au format téléphone, centrée (5.32) ;
+       un téléphone (moins de 700 px de large, ou couché : moins de 600 px de haut) n'est pas concerné */
+    @media (min-width: 700px) and (min-height: 600px) {
+      .jeu-dj.immersif { width: min(100%, 52dvh, 520px); margin: 0 auto; border-left: 1px solid #3a2a1c; border-right: 1px solid #3a2a1c;
+        box-shadow: 0 0 40px rgba(0,0,0,0.6); }
+      body.dj-immersif::before { content: ''; position: fixed; inset: 0; z-index: 39; background: radial-gradient(ellipse at center, #2a1d13 0%, #120b07 75%); }
+    }
     .jeu-dj.immersif .tete-dj { flex: none; }
     .jeu-dj.immersif .ancienne-info-dj { position: absolute; left: 12px; right: 12px; top: calc(max(8px, env(safe-area-inset-top)) + 76px); z-index: 8; box-shadow: 0 6px 16px rgba(0,0,0,0.6); border: 1px solid #8d6a3f; }
     .jeu-dj.immersif .zone-explo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
