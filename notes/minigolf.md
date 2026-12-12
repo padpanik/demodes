@@ -181,6 +181,8 @@ Demandé par l'utilisateur : finitions (sons, défis du compagnon), obstacles qu
 
 **5.55** (demandé par l'utilisateur) : avec une réserve pleine (3), la balle passe sur une caisse sans la prendre ; la caisse reste (places libres comptées dans l'ordre du passage).
 
+**5.56** (demandé par l'utilisateur) : plaque de glace trop petite pour avoir un effet ; rayon 28 → 46. Mesure au trou 1, plaque à mi-chemin, tir qui s'arrête à 212 sur l'herbe : 261 avant, 300 environ après.
+
 ## Pistes pour la suite
 
 - Éditeur de trous (le format en plan texte s'y prête).

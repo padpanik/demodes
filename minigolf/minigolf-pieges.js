@@ -8,9 +8,10 @@
 var MGP = (function () {
   var MG_ = typeof MG !== 'undefined' ? MG : require('./minigolf-moteur.js');
 
+  // 5.56 (demandé par l'utilisateur) : plaque de glace agrandie (r 28 → 46), trop petite pour peser sur un tir
   var TYPES = {
     boue:      { nom: 'Flaque de boue', ico: '🟤', genre: 'obstacle', r: 26, aide: 'Une flaque qui freine la balle des autres.' },   // obstacles : on fait glisser la pastille sur le parcours
-    glace:     { nom: 'Plaque de glace', ico: '🧊', genre: 'obstacle', r: 28, aide: 'Une plaque où la balle des autres file tout droit.' },
+    glace:     { nom: 'Plaque de glace', ico: '🧊', genre: 'obstacle', r: 46, aide: 'Une plaque où la balle des autres file tout droit.' },
     muret:     { nom: 'Petit muret', ico: '🧱', genre: 'obstacle', l: 58, aide: 'Un muret en travers du chemin vers le trou.' },
     bosse:     { nom: 'Taupinière', ico: '⛰️', genre: 'obstacle', r: 30, aide: 'Une bosse qui dévie la balle des autres.' },
     vent:      { nom: 'Coup de vent', ico: '💨', genre: 'malefice', aide: 'Sur tout ce trou, les tirs de ta cible dévient avec le vent.' },
