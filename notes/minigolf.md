@@ -110,11 +110,15 @@ Choix de l'utilisateur (12 décembre 2026) : **tout le monde joue le même trou 
 - Salon en étoile comme les autres jeux (code réseau repris de la course du Mahjong) : préfixe `mg`, sauvegarde `minigolf-sauvegarde` (dans `SALONS_JEUX`),
   reprise après rechargement (ma balle reprend sa position et ses coups depuis l'état du salon), l'hôte parti est remplacé par un joueur.
 - État du salon (`pub`) : `{ ordre, phase: attente | jeu | fin, partieId, choix: tout | aller | retour, trous: [indices], k: trou en cours (rang),
-  j: { pseudo: { s: [score par rang], c: coups du trou en cours, x, y: balle à l'arrêt, f: trou fini } }, attente }`.
+  j: { pseudo: { s: [score par rang], c: coups du trou en cours, x, y: balle à l'arrêt, f: trou fini, ok: scores vus } }, bilan: scores du trou affichés }`.
 - **Chaque téléphone calcule le tir de sa balle** et l'envoie (`TIR` : départ et vitesse) ; l'hôte le relaie, les autres le **rejouent à l'identique**
   (moteur sans hasard) et voient la balle rouler. À l'arrêt : `POS` ; dans le trou : `FINI`. Rien n'est vérifié (entre amis) ; avec des pièges qui touchent
   les autres balles, il faudra que l'hôte calcule les tirs.
-- Trou suivant 3,5 s après que **tous les présents** ont fini (on n'attend pas un absent) ; « Ne plus attendre » (un joueur qui a fini) : les autres marquent 7.
+- **5.49, demandé par l'utilisateur** (« comme ça on voit les autres en galère ») : quand ma balle est au trou, pas de fenêtre de score :
+  un bandeau en haut (« ⛳ En 3 coups · on regarde les autres… ») et la caméra passe en vue d'ensemble. Quand **tous les présents** ont fini
+  (`pub.bilan`), la fenêtre des scores du trou s'ouvre chez tous (score du trou, écart, total) ; chacun touche **OK** (`OK`, `j.ok`),
+  et l'on passe au trou suivant quand tous les présents l'ont fait (un absent n'est ni attendu pour finir ni pour dire OK : il marque 7).
+  « Ne plus attendre » (bandeau, joueur qui a fini) : ceux qui jouent encore marquent 7, leur tir est bloqué, et l'on passe aux scores.
   Arrivée en cours de partie : on commence au trou en cours, les trous manqués comptent 7.
 - Écrans : salle d'attente (joueurs à leur couleur, choix 18 trous / 1 à 9 / 10 à 18, « Lancer la partie », comme au Mahjong n'importe qui peut lancer),
   pastilles des joueurs au-dessus du terrain (écart au par, ✓ trou fini), balles des autres à leur couleur avec leur nom, fenêtre de fin de trou avec l'état
@@ -122,7 +126,7 @@ Choix de l'utilisateur (12 décembre 2026) : **tout le monde joue le même trou 
 - Mode simple : le mini-golf est aussi dans « Jouer avec mes amis » (`JEUX_SANS_AMIS` vidé).
 - Essai : deux contextes Playwright, serveur PeerJS local (`peer` de npm, écoute en IPv4 sur 127.0.0.1:9000, clé `testcle`), `desdale-serveur` posé dans les pages.
 
-**Choix pris par Claude, à confirmer** : 3,5 s avant le trou suivant, « Ne plus attendre » ouvert à tous ceux qui ont fini, n'importe qui lance la partie,
+**Choix pris par Claude, à confirmer** : « Ne plus attendre » ouvert à tous ceux qui ont fini, n'importe qui lance la partie,
 trou manqué = 7, les trois choix de parcours.
 
 ## Pistes pour la suite
