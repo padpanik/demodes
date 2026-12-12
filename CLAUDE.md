@@ -60,7 +60,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
   Tous partagent la même clé réseau (serveurs inchangés) ; **un code = un groupe** : salons, salon global et fiches du registre (`profil.g`) séparés.
   Ligne fabriquée par le menu admin de Mon compagnon (« Nouveau code d'essai ») ; retirer la ligne retire l'accès. Stockage : `{ e, s, g }`.
 - Identifiant réseau d'un salon : `ACCES.prefixe()` (`'dm-' + cléSalon + '-' + [groupe + '-']`) `+ [jeu + '-'] + nomSimplifié`. Préfixes : aucun pour Brilliant, `yams`, `bg`, `as`, `bn`,
-  `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`, `hm`, `ta`, `mj`.
+  `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`, `hm`, `ta`, `mj`, `mg`.
 - Changer le code de départ = recalculer son empreinte et la clé `CLE` des serveurs ; les lignes `k` sont alors à refaire.
 
 ## Réseau et salons (détail et historique : `notes/commun.md`)
@@ -150,7 +150,7 @@ toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 3
 - Vallée : boss du monde de la semaine aux PV partagés, autres zones (collines, côte), découvertes, envies du compagnon ; carte du monde en vignette.
 - **Mode simple (personnes âgées), chantier en cours** : étape 1 faite (5.34) ; reste les invitations entre amis. Détail dans `notes/commun.md` (« Mode simple »), maquette `notes/maquette-simple.html`.
 - **Repasse de cohérence sur tous les jeux** (demandée par l'utilisateur après le mode simple et le bouton « Arrêter » commun) : présentation, boutons, retours.
-- **Mini-golf**, chantier en cours (5.45 : 18 trous en pièces, caméra, entraînement) ; classement de la semaine fait en 5.47 ; suite : multi, pièges, éditeur. Note : `notes/minigolf.md`.
+- **Mini-golf**, chantier en cours (5.45 : 18 trous en pièces, caméra, entraînement) ; classement de la semaine 5.47, parties entre amis 5.48 ; suite : pièges et interactions, éditeur. Note : `notes/minigolf.md`.
 - Bulle 💬 sous les fenêtres ouvertes (proposé, pas encore demandé).
 
 ## Tester (méthode détaillée : `notes/commun.md`)

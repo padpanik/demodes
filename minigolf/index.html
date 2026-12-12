@@ -19,7 +19,6 @@
   <script src="reseau.js"></script>
   <link rel="stylesheet" href="commun.css">
   <style>
-    .chantier-mg { background: #fff8e6; border: 1.5px dashed #f0c36d; border-radius: 12px; padding: 9px 11px; font-size: 0.86em; color: #7a5a12; line-height: 1.4; margin-bottom: 10px; }
     .records-mg { font-size: 0.85em; color: #5b6b78; margin-top: 8px; text-align: center; }
     .trous-mg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
     .trous-mg button { border: 1.5px solid #d6dde3; background: #fff; border-radius: 10px; padding: 5px 0 4px; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
@@ -63,6 +62,25 @@
     .fin-mg .btn { width: 100%; margin-top: 8px; }
     .pop-enter-active { transition: opacity 0.3s, transform 0.3s cubic-bezier(.2,1.4,.4,1); }
     .pop-enter { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+    /* Partie entre amis */
+    .texte-mg { font-size: 0.85em; color: #6b7a86; margin: 4px 0 8px; line-height: 1.35; }
+    .joueurs-mg { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
+    .joueurs-mg span { display: inline-flex; align-items: center; gap: 5px; background: #fff; border: 2px solid; border-radius: 10px; padding: 3px 9px; font-size: 0.88em; font-weight: 700; }
+    .joueurs-mg span.absent { opacity: 0.45; }
+    .joueurs-mg i, .joueurs-jeu-mg i, .attente-trou i, .pastille-mg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-right: 4px; vertical-align: -1px; }
+    .segment-mg { display: flex; background: #e3e8ec; border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 10px; }
+    .segment-mg button { flex: 1; border: none; background: transparent; border-radius: 8px; padding: 7px 4px; font: inherit; font-weight: 700; font-size: 0.9em; color: #5b6b78; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+    .segment-mg button small { font-weight: 500; font-size: 0.78em; }
+    .segment-mg button.actif { background: #fff; color: #1d2b36; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    .joueurs-jeu-mg { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 3px; scrollbar-width: none; }
+    .joueurs-jeu-mg span { flex-shrink: 0; background: #fff; border-radius: 9px; padding: 2px 7px; font-size: 0.78em; color: #3b4b57; box-shadow: 0 1px 2px rgba(0,0,0,0.06); white-space: nowrap; }
+    .joueurs-jeu-mg span.moi { background: #eef5ff; color: #1c5fb0; font-weight: 700; }
+    .joueurs-jeu-mg span.absent { opacity: 0.45; }
+    .attente-trou { text-align: left; margin: 8px 0 2px; font-size: 0.88em; }
+    .attente-trou > div { display: flex; align-items: center; gap: 4px; padding: 3px 4px; border-bottom: 1px solid #eef1f4; }
+    .attente-trou span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .attente-trou b { color: #2b8a3e; } .attente-trou em { color: #8795a1; font-size: 0.92em; }
+    .attente-trou p { text-align: center; font-weight: 700; color: #1c7ed6; }
     /* Classement de la semaine */
     .classement-mg { border-radius: 10px; overflow: hidden; border: 1px solid #e3e8ec; }
     .classement-mg > div { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 0.9em; }
@@ -89,12 +107,41 @@
 <body>
   <div id="app" v-cloak class="app">
 
-    <fiche-jeu jeu="minigolf" nom="Mini-golf" resume="Désdale · vise, tire, et dans le trou !" :onglet.sync="onglet" :son.sync="sonActif">
+    <fiche-jeu jeu="minigolf" nom="Mini-golf" resume="Désdale · vise, tire, et dans le trou !" :onglet.sync="onglet" :son.sync="sonActif" :connexion="role ? connexion : ''">
 
       <!-- PARTIE -->
       <template v-slot:partie>
-        <div class="chantier-mg">🚧 <b>En chantier.</b> Le parcours de 18 trous se joue seul, avec le classement de la semaine. À venir : les parties entre amis.</div>
-        <div class="carte bloc-seul">
+        <section class="carte salon-actif" v-if="role">
+          <div class="salon-tete">
+            <span class="pastille" :class="{ attente: connexion !== 'ok' }"></span>
+            <div>
+              <div class="salon-nom">Salon « {{ roomCode }} »</div>
+              <div class="salon-role">Tu joues en tant que {{ moi }} · {{ connexionTexte }}</div>
+            </div>
+          </div>
+          <div class="actions-accueil">
+            <button class="btn principal" @click="onglet = 'play'">Jouer →</button>
+            <button class="btn" @click="quitterSalon">Quitter</button>
+          </div>
+        </section>
+
+        <section class="carte bloc-amis" v-if="!role">
+          <div class="titre-carte">⛳ À plusieurs</div>
+          <div class="texte-mg">Tout le monde joue le même trou en même temps, chacun sa balle sur son téléphone ; on voit les balles des autres. Trou suivant quand tous ont fini.</div>
+          <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
+          <label class="champ">Nom du salon
+            <input type="text" v-model="channelInput" placeholder="ex : golf-du-dimanche" autocomplete="off">
+          </label>
+          <div class="salons-connus" v-if="salonsConnus.length">
+            <span v-for="nom in salonsConnus" :key="nom" class="salon-puce" :class="{ actif: estSalonSaisi(nom) }">
+              <button class="nom" @click="channelInput = nom">{{ nom }}</button>
+              <button class="oter" @click="oublierSalon(nom)" aria-label="Retirer de la liste">✕</button>
+            </span>
+          </div>
+          <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
+        </section>
+
+        <div class="carte bloc-seul" v-if="!role">
           <h2 style="margin-top:0">⛳ Le parcours du jardin</h2>
           <p class="sys-msg" style="margin-top:0">18 trous, du plus simple au plus retors.</p>
           <button class="btn principal" style="width:100%" @click="demarrerSolo">⛳ {{ soloEnCours ? 'Reprendre au trou ' + (sauve.n + 1) : 'Jouer les 18 trous' }}</button>
@@ -121,7 +168,7 @@
           </div>
           <div class="vide-mg" v-if="!registreActif">Ta fiche n'est pas publiée : tes scores ne figurent pas au classement (menu de ton avatar sur l'accueil).</div>
         </div>
-        <div class="carte bloc-seul">
+        <div class="carte bloc-seul" v-if="!role">
           <h2 style="margin-top:0">🎯 Entraînement</h2>
           <p class="sys-msg" style="margin-top:0">Rejoue le trou de ton choix autant que tu veux.</p>
           <div class="trous-mg">
@@ -138,8 +185,47 @@
 
       <!-- JOUER -->
       <template v-slot:jouer>
+        <!-- Salon : connexion, salle d'attente, résultats -->
+        <div v-if="role && !(pub && pub.phase === 'jeu')" class="carte attente-mg">
+          <template v-if="!pub"><div class="titre-carte">Connexion au salon…</div><div class="texte-mg">Un instant.</div></template>
+          <template v-else-if="pub.phase === 'attente'">
+            <div class="titre-carte">⛳ Partie de mini-golf</div>
+            <div class="texte-mg">Dans le salon :</div>
+            <div class="joueurs-mg"><span v-for="j in joueurs" :key="j.pseudo" :style="{ borderColor: couleurDe(j.pseudo) }" :class="{ absent: !j.connecte }"><i :style="{ background: couleurDe(j.pseudo) }"></i>{{ j.pseudo }}</span></div>
+            <div class="texte-mg">Choisis le parcours, puis lance la partie : tout le monde commence en même temps.</div>
+            <div class="segment-mg">
+              <button v-for="c in CHOIX_TROUS" :key="c.id" :class="{ actif: choixTrous === c.id }" @click="choixTrous = c.id">{{ c.nom }}<small>par {{ c.par }}</small></button>
+            </div>
+            <button class="btn principal" style="width:100%" @click="lancerPartie" :disabled="connexion !== 'ok'">⛳ Lancer la partie</button>
+          </template>
+          <template v-else>
+            <div class="titre-carte">🏆 Résultats · {{ nomChoix(pub.choix) }}</div>
+            <div class="classement-mg">
+              <div v-for="(x, i) in classementSalon" :key="x.pseudo" :class="{ moi: x.pseudo === moi }">
+                <b>{{ i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + 'e' }}</b><span class="p"><i class="pastille-mg" :style="{ background: couleurDe(x.pseudo) }"></i>{{ x.pseudo }}</span>
+                <span class="e">{{ x.total }} coups</span><span class="m">{{ ecartTexte(x.ecart) }}</span>
+              </div>
+            </div>
+            <table class="carte-mg" v-if="pub.j[moi]">
+              <tr class="n"><th>Trou</th><td v-for="(t, k) in pub.trous" :key="'n' + k" v-if="k < 9">{{ t + 1 }}</td></tr>
+              <tr><th>Moi</th><td v-for="(t, k) in pub.trous" :key="'s' + k" v-if="k < 9" class="s">{{ pub.j[moi].s[k] || '–' }}</td></tr>
+              <template v-if="pub.trous.length > 9">
+                <tr class="n"><th>Trou</th><td v-for="(t, k) in pub.trous" :key="'n2' + k" v-if="k >= 9">{{ t + 1 }}</td></tr>
+                <tr><th>Moi</th><td v-for="(t, k) in pub.trous" :key="'s2' + k" v-if="k >= 9" class="s">{{ pub.j[moi].s[k] || '–' }}</td></tr>
+              </template>
+            </table>
+            <button class="btn principal" style="width:100%;margin-top:10px" @click="nouvellePartieSalon">⛳ Nouvelle partie</button>
+          </template>
+        </div>
+
+        <div v-show="!role || (pub && pub.phase === 'jeu')">
+        <div class="joueurs-jeu-mg" v-if="mode === 'salon' && pub && pub.j">
+          <span v-for="x in classementSalon" :key="x.pseudo" :class="{ moi: x.pseudo === moi, absent: !x.connecte }">
+            <i :style="{ background: couleurDe(x.pseudo) }"></i>{{ x.pseudo }} <b>{{ ecartTexte(x.ecart, true) }}</b>{{ x.fini ? ' ✓' : '' }}
+          </span>
+        </div>
         <div class="infos-mg">
-          <span class="nom">{{ n + 1 }}. {{ trouCourant.nom }}</span><span class="par">Par {{ trouCourant.par }}</span>
+          <span class="nom">{{ mode === 'salon' && pub ? (pub.k + 1) + '/' + pub.trous.length + ' · ' : (n + 1) + '. ' }}{{ trouCourant.nom }}</span><span class="par">Par {{ trouCourant.par }}</span>
           <span class="coups">Coups : <b>{{ coups }}</b></span>
           <button v-if="!toutVisible" class="bouton" :class="{ actif: apercu }" @click="apercu = !apercu" title="Voir tout le trou">🔍</button>
           <button v-if="mode === 'entrainement'" class="bouton" @click="recommencer" title="Recommencer le trou">↺</button>
@@ -157,6 +243,12 @@
               <div class="nom-score" :style="{ background: fin.fond, color: fin.encre }">{{ fin.score }}</div>
               <p v-if="fin.record">🏆 {{ fin.record }}</p>
               <p class="semaine-fin" v-if="fin.suite !== 'parcours' && meilleursTrous[n].v">Meilleur de la semaine : <b>{{ meilleursTrous[n].v }}</b> ({{ meilleursTrous[n].noms }})</p>
+              <div class="attente-trou" v-if="fin.suite === 'salon'">
+                <div v-for="x in classementSalon" :key="x.pseudo"><i :style="{ background: couleurDe(x.pseudo) }"></i><span>{{ x.pseudo }}</span>
+                  <b v-if="x.fini">{{ x.trou }} ✓</b><em v-else>{{ x.connecte ? 'joue encore (' + x.coups + ')' : 'absent' }}</em></div>
+                <p v-if="pub && pub.attente">Trou suivant…</p>
+                <button v-else-if="resteAJouer" class="btn" @click="neplusAttendre">Ne plus attendre</button>
+              </div>
               <table class="carte-mg" v-if="mode === 'parcours'">
                 <template v-for="moitie in [0, 9]">
                   <tr class="n"><th>Trou</th><td v-for="k in 9" :key="'n' + k" :class="{ ici: moitie + k - 1 === n }">{{ moitie + k }}</td></tr>
@@ -164,7 +256,7 @@
                   <tr><th>Moi</th><td v-for="k in 9" :key="'s' + k" class="s" :class="classeScore(moitie + k - 1)">{{ scores[moitie + k - 1] || '' }}</td></tr>
                 </template>
               </table>
-              <p v-if="mode === 'parcours'">Total : <b>{{ totalCoups }}</b> coup{{ totalCoups > 1 ? 's' : '' }} · {{ ecartTexte(ecartTotal) }}</p>
+              <p v-if="mode === 'parcours' || mode === 'salon'">Total : <b>{{ totalCoups }}</b> coup{{ totalCoups > 1 ? 's' : '' }} · {{ ecartTexte(ecartTotal) }}</p>
               <button v-if="fin.suite === 'suivant'" class="btn principal" @click="trouSuivant">Trou {{ n + 2 }} ›</button>
               <button v-if="fin.suite === 'parcours'" class="btn principal" @click="nouveauParcours">⛳ Rejouer le parcours</button>
               <template v-if="fin.suite === 'entrainement'">
@@ -173,6 +265,7 @@
               </template>
             </div>
           </transition>
+        </div>
         </div>
       </template>
 
@@ -217,6 +310,15 @@
     if (!ACCES.memorise()) location.replace('index.html');
 
     const MAX_COUPS = 7;
+    // Partie entre amis (5.48) : salon en étoile comme les autres jeux ; chacun joue sa balle en même temps, sans collision
+    const CLE_SAUVEGARDE = 'minigolf-sauvegarde';
+    const JEU_RESEAU = 'mg';
+    const NOM_JEU = 'Mini-golf';
+    const DELAI_SILENCE = 15000;
+    const MAX_SALONS = 8;
+    const COULEURS = ['#e8590c', '#1c7ed6', '#d6336c', '#7048e8', '#0ca678', '#f59f00', '#5c7cfa', '#c2255c'];
+    function copie(o) { return JSON.parse(JSON.stringify(o)); }
+    let peer = null, connections = [], connParPseudo = {}, hostConn = null, dernierMsgHote = 0, monPseudo = '', pubHote = null, salle = { infos: {} };
     const TIRE_MAX = 150;   // px d'écran tirés en arrière pour la pleine puissance
     const TIRE_MIN = 0.05;  // en dessous, lâcher n'est pas un tir (annulé)
 
@@ -282,7 +384,7 @@
     // Ce qui n'a pas besoin d'être suivi par Vue (animation à chaque image)
     var J = {
       trou: null, vue: null, prep: null, balle: null, depart: null, tir: null, visee: null, doigt: null,
-      effets: [], sillage: [], chute: null, boucle: 0, cam: null, tPrec: 0, ensembleJusqua: 0
+      effets: [], sillage: [], chute: null, boucle: 0, cam: null, tPrec: 0, ensembleJusqua: 0, autres: {}
     };
     const PARCOURS = MGT.PARCOURS;
     // Mes meilleurs de la semaine : { s: lundi, p: parcours, t: [meilleur de chaque trou, 0 = pas joué], tot: meilleur parcours (0 = pas fini) }
@@ -293,14 +395,27 @@
       return s;
     }
     const PAR_TOTAL = PARCOURS.reduce((t, h) => t + h.par, 0);
+    // Parcours au choix d'une partie entre amis
+    const CHOIX_TROUS = [
+      { id: 'tout', nom: '18 trous', trous: PARCOURS.map((h, i) => i) },
+      { id: 'aller', nom: 'Trous 1 à 9', trous: PARCOURS.slice(0, 9).map((h, i) => i) },
+      { id: 'retour', nom: 'Trous 10 à 18', trous: PARCOURS.slice(9).map((h, i) => i + 9) }
+    ];
+    CHOIX_TROUS.forEach(c => { c.par = c.trous.reduce((t, i) => t + PARCOURS[i].par, 0); });
     const NOMS_SCORE = { '-3': 'Albatros : 3 sous le par', '-2': 'Eagle : 2 sous le par', '-1': 'Birdie : 1 sous le par', '0': 'Par', '1': 'Bogey : 1 au-dessus du par', '2': 'Double bogey' };
 
     new Vue({
       el: '#app',
       data: {
-        version: VERSION, PARCOURS: PARCOURS, PAR_TOTAL: PAR_TOTAL, MAX_COUPS: MAX_COUPS,
+        version: VERSION, PARCOURS: PARCOURS, PAR_TOTAL: PAR_TOTAL, MAX_COUPS: MAX_COUPS, CHOIX_TROUS: CHOIX_TROUS,
+        // Salon
+        role: null, connexion: 'aucune', roomCode: '', entreeEnCours: false, pub: null, joueurs: [],
+        pseudoInput: pseudoPour(CLE_SAUVEGARDE),
+        channelInput: lireStockage('minigolf-dernier-salon') || lireStockage('brillant-dernier-salon') || '',
+        salonsConnus: lireStockage('brillant-salons') || [],
+        choixTrous: lireStockage('minigolf-choix') || 'tout',
         onglet: 'config',
-        mode: 'parcours',            // parcours (18 trous) | entrainement (un trou)
+        mode: 'parcours',            // parcours (18 trous) | entrainement (un trou) | salon (partie entre amis)
         n: 0,                        // trou joué (0 à 17)
         scores: [],                  // coups de chaque trou du parcours
         coups: 0,
@@ -318,9 +433,29 @@
       },
       computed: {
         trouCourant: function() { return PARCOURS[this.n]; },
+        moi: function() { return this.pseudoInput.trim() || 'Moi'; },
+        connexionTexte: function() { return { ok: 'en ligne', connexion: 'connexion…', perdue: 'reconnexion…', aucune: 'hors ligne' }[this.connexion]; },
+        // Partie entre amis : total (trou manqué = 7), écart au par sur les trous joués, état du trou en cours
+        classementSalon: function() {
+          var p = this.pub;
+          if (!p || !p.j) return [];
+          var co = {}; (this.joueurs || []).forEach(j => { co[j.pseudo] = j.connecte; });
+          return Object.keys(p.j).map(nom => {
+            var j = p.j[nom], total = 0, par = 0;
+            j.s.forEach((c, k) => { if (k < p.k || (k === p.k && j.f) || p.phase === 'fin') { total += c || MAX_COUPS; par += PARCOURS[p.trous[k]].par; } });
+            return { pseudo: nom, total: total, ecart: total - par, fini: !!j.f, trou: j.s[p.k] || 0, coups: j.c || 0, connecte: co[nom] !== false };
+          }).sort((a, b) => a.total - b.total || a.pseudo.localeCompare(b.pseudo));
+        },
+        resteAJouer: function() { return this.classementSalon.some(x => !x.fini); },
         soloEnCours: function() { return !!(this.sauve && this.sauve.n < PARCOURS.length); },
-        totalCoups: function() { return this.scores.reduce((t, c) => t + (c || 0), 0); },
-        ecartTotal: function() { return this.scores.reduce((t, c, i) => t + (c ? c - PARCOURS[i].par : 0), 0); },
+        totalCoups: function() {
+          if (this.mode === 'salon') { var m = this.classementSalon.find(x => x.pseudo === this.moi); return m ? m.total : 0; }
+          return this.scores.reduce((t, c) => t + (c || 0), 0);
+        },
+        ecartTotal: function() {
+          if (this.mode === 'salon') { var m = this.classementSalon.find(x => x.pseudo === this.moi); return m ? m.ecart : 0; }
+          return this.scores.reduce((t, c, i) => t + (c ? c - PARCOURS[i].par : 0), 0);
+        },
         // Classement de la semaine (5.47) : fiches du registre dont le score r:golf est de cette semaine ; ma fiche remplacée par mon record local (plus frais)
         golfSemaine: function() {
           var lundi = this.semaine.s, moi = (typeof Joueur !== 'undefined' && Joueur.id) || '', l = [], vuMoi = false;
@@ -350,13 +485,19 @@
       },
       watch: {
         sonActif: function(v) { ecrireStockage('brillant-son', v); },
+        choixTrous: function(v) { ecrireStockage('minigolf-choix', v); },
+        pseudoInput: function() { this.sauvegarder(); },
         vibrationActive: function(v) { ecrireStockage('brillant-vibration', v); if (v) vibrer(40); },
         onglet: function(o) { if (o === 'play') { this.$nextTick(() => this.mesurer()); this.lancerBoucle(); } else this.sauver(); }
       },
       created: function() {
         window.addEventListener('resize', () => this.mesurer());
         if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this.mesurer());
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.sauver(); });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.sauver(); this.auRetourPremierPlan(); });
+        window.addEventListener('desdale-profil', () => { if (!this.role) this.pseudoInput = pseudoPortail(); });
+        window.addEventListener('online', () => this.auRetourPremierPlan());
+        window.addEventListener('pageshow', () => this.auRetourPremierPlan());
+        if (ACCES.cleSalon) { this.restaurer(); setInterval(() => this.battement(), 4000); }
         if (typeof Registre !== 'undefined') {
           this.fiches = Registre.cache().fiches;
           Registre.lire(false).then(f => { this.fiches = f; }).catch(() => {});
@@ -367,7 +508,7 @@
         son: function(nom, arg) { if (this.sonActif) Sons.jouer(nom, arg); },
         vibre: function(m) { if (this.vibrationActive) vibrer(m); },
         montrer: function(txt, ms) { this.bulle = txt; clearTimeout(this._tb); this._tb = setTimeout(() => { this.bulle = ''; }, ms || 1800); },
-        ecartTexte: function(e) { return e === 0 ? 'au par' : e < 0 ? (-e) + ' sous le par' : '+' + e; },
+        ecartTexte: function(e, court) { return court ? (e === 0 ? 'par' : e < 0 ? '−' + (-e) : '+' + e) : e === 0 ? 'au par' : e < 0 ? (-e) + ' sous le par' : '+' + e; },
         classeEcart: function(e) { return e < 0 ? 'sous' : e === 0 ? 'egal' : ''; },
         classeScore: function(i) { var c = this.scores[i]; if (!c) return ''; var e = c - PARCOURS[i].par; return e < 0 ? 'sous' : e === 0 ? 'egal' : 'dessus'; },
 
@@ -394,8 +535,455 @@
           }
         },
 
+        // ================== PARTIE ENTRE AMIS ==================
+        couleurDe: function(p) { var o = this.pub && this.pub.ordre ? this.pub.ordre.indexOf(p) : -1; return COULEURS[(o < 0 ? 0 : o) % COULEURS.length]; },
+        nomChoix: function(id) { var c = CHOIX_TROUS.find(x => x.id === id); return c ? c.nom : ''; },
+        ouvrirProfil: function() { ouvrirProfilPortail(false); },
+        lancerPartie: function() { this.envoyerJeu({ type: 'LANCER', choix: this.choixTrous }); },
+        nouvellePartieSalon: function() { this.envoyerJeu({ type: 'ATTENTE' }); },
+        neplusAttendre: function() { if (confirm('Passer au trou suivant sans attendre ? Ceux qui n\'ont pas fini marquent ' + MAX_COUPS + '.')) this.envoyerJeu({ type: 'SUIVANT', k: this.pub.k }); },
+        envoyerJeu: function(m) {
+          if (this.role === 'hote') return this.traiterJeu(monPseudo, m);
+          if (this.connexion !== 'ok') return;
+          this.envoyerHote({ action: 'JEU', m: m });
+        },
+        // Le trou en cours de la partie : chargé à l'arrivée, ou quand l'hôte passe au suivant
+        suivreSalon: function(p) {
+          if (!p || p.phase !== 'jeu') {
+            if (this.mode === 'salon') { this.mode = 'parcours'; this.enJeu = false; J.trou = null; this.fin = null; }
+            return;
+          }
+          var j = p.j[this.moi];
+          if (this.mode !== 'salon' || this._partie !== p.partieId || this._k !== p.k) {
+            if (this.mode !== 'salon' && this.enJeu) this.sauver();   // un parcours seul en cours reste à reprendre
+            this.mode = 'salon'; this._partie = p.partieId; this._k = p.k; J.autres = {};
+            var r = j && !j.f && j.c ? { x: j.x, y: j.y, coups: j.c } : null;
+            this.chargerTrou(p.trous[p.k], r);
+            if (j && j.f) {   // trou déjà fini (rechargement) : on attend les autres
+              this.titre = false; this.coups = j.s[p.k]; this.phase = 'fini';
+              this.fin = { emoji: '⛳', titre: 'Trou fini en ' + j.s[p.k], score: 'En attente des autres', fond: '#e9ecef', encre: '#495057', record: '', suite: 'salon' };
+            }
+          }
+          // Balles des autres, à leur dernière position connue (sauf si leur tir est en train de rouler)
+          Object.keys(p.j).forEach(nom => {
+            if (nom === this.moi) return;
+            var a = J.autres[nom] || (J.autres[nom] = { x: 0, y: 0, tir: null });
+            a.fini = !!p.j[nom].f;
+            if (!a.tir) { a.x = p.j[nom].x; a.y = p.j[nom].y; }
+          });
+        },
+        // Le tir d'un autre joueur, recalculé ici à l'identique (le moteur ne tire rien au hasard)
+        tirAutre: function(nom, m) {
+          if (this.mode !== 'salon' || !this.pub || m.k !== this.pub.k || nom === this.moi || !J.prep) return;
+          var a = J.autres[nom] || (J.autres[nom] = { x: m.x0, y: m.y0 });
+          a.tir = { res: MG.simuler(J.prep, m.x0, m.y0, m.vx, m.vy), t0: performance.now(), x0: m.x0, y0: m.y0 };
+        },
+        autresAffiches: function(t) {
+          if (this.mode !== 'salon' || !J.autres) return null;
+          var l = [];
+          Object.keys(J.autres).forEach(nom => {
+            var a = J.autres[nom];
+            if (a.tir) {
+              var r = a.tir.res, f = (t - a.tir.t0) / 1000 * MG.IMAGES_PAR_S, n = r.trace.length / 2 - 1, pos = MG.positionA(r.trace, f);
+              a.x = pos[0]; a.y = pos[1];
+              if (f >= n) { if (r.issue === 'eau' || r.issue === 'hors') { a.x = a.tir.x0; a.y = a.tir.y0; } if (r.issue === 'trou') a.fini = true; a.tir = null; }
+            }
+            if (a.fini && !a.tir) return;
+            l.push({ x: a.x, y: a.y, couleur: this.couleurDe(nom), nom: nom });
+          });
+          return l;
+        },
+
+        // ---------- Hôte : l'arbitre de la partie ----------
+        estConnecte: function(p) { return p === monPseudo || !!(salle.infos[p] && salle.infos[p].connecte); },
+        departDe: function(k) { var t = MGT.trou(pubHote.trous[k]); return t.depart; },
+        nouveauJoueur: function(k) { var d = this.departDe(k); return { s: Array(k).fill(null), c: 0, x: d[0], y: d[1], f: false }; },
+        traiterJeu: function(p, m) {
+          if (!pubHote) return;
+          var P = pubHote, j = P.j && P.j[p];
+          if (m.type === 'LANCER') {
+            var c = CHOIX_TROUS.find(x => x.id === m.choix);
+            if (P.phase === 'jeu' || !c) return;
+            Object.assign(P, { phase: 'jeu', partieId: nouvelId(), choix: c.id, trous: c.trous.slice(), k: 0, j: {}, attente: false });
+            P.ordre.filter(x => this.estConnecte(x)).forEach(x => { P.j[x] = this.nouveauJoueur(0); });
+          } else if (m.type === 'TIR') {
+            if (P.phase !== 'jeu' || !j || m.k !== P.k || j.f) return;
+            // relayé tel quel aux autres téléphones, qui le rejouent ; rien à publier
+            var msg = { action: 'TIR', p: p, m: { k: m.k, x0: +m.x0, y0: +m.y0, vx: +m.vx, vy: +m.vy } };
+            connections.forEach(cn => { if (cn.joueurPseudo !== p) { try { if (cn.open) cn.send(msg); } catch (e) {} } });
+            if (p !== monPseudo) this.tirAutre(p, msg.m);
+            return;
+          } else if (m.type === 'POS') {
+            if (P.phase !== 'jeu' || !j || m.k !== P.k || j.f) return;
+            j.x = +m.x; j.y = +m.y; j.c = Math.max(0, Math.min(MAX_COUPS, m.c | 0));
+          } else if (m.type === 'FINI') {
+            if (P.phase !== 'jeu' || !j || m.k !== P.k || j.f) return;
+            j.s[P.k] = Math.max(1, Math.min(MAX_COUPS, m.c | 0)); j.f = true; j.c = j.s[P.k];
+            this.verifierTrou();
+          } else if (m.type === 'SUIVANT') {
+            if (P.phase !== 'jeu' || m.k !== P.k || !j || !j.f) return;
+            this.passerTrou();
+          } else if (m.type === 'ATTENTE') {
+            if (P.phase !== 'fin') return;
+            P.phase = 'attente';
+          } else return;
+          this.publier();
+        },
+        // Tous les présents ont fini le trou : on passe au suivant après un court instant (le temps de voir son score)
+        verifierTrou: function() {
+          var P = pubHote, presents = Object.keys(P.j).filter(x => this.estConnecte(x));
+          if (P.phase !== 'jeu' || P.attente || !presents.length || !presents.every(x => P.j[x].f)) return;
+          P.attente = true;
+          var k = P.k, id = P.partieId;
+          setTimeout(() => { if (pubHote && pubHote.partieId === id && pubHote.k === k) { this.passerTrou(); this.publier(); } }, 3500);
+        },
+        passerTrou: function() {
+          var P = pubHote;
+          Object.keys(P.j).forEach(x => { if (!P.j[x].f) P.j[x].s[P.k] = MAX_COUPS; });   // pas fini (absent, ou on n'attend plus) : 7
+          P.attente = false;
+          if (P.k + 1 >= P.trous.length) { P.phase = 'fin'; return; }
+          P.k++;
+          var d = this.departDe(P.k);
+          Object.keys(P.j).forEach(x => { Object.assign(P.j[x], { c: 0, x: d[0], y: d[1], f: false }); });
+        },
+
+        // ---------- Réception de l'état ----------
+        appliquerPub: function(pub) {
+          var ancien = this.pub;
+          this.pub = pub;
+          if (pub.phase === 'jeu' && !pub.j[this.moi] && this.role === 'client') { this.suivreSalon(null); }
+          else this.suivreSalon(pub);
+          if (ancien && !this._restauration) this.reagir(ancien, pub);
+          this.sauvegarder();
+        },
+        reagir: function(a, p) {
+          if (p.phase === 'jeu' && a.phase !== 'jeu') { this.onglet = 'play'; this.vibre([30, 40, 30]); this.son('zone', true); }
+          if (p.phase === 'fin' && a.phase !== 'fin' && p.j && p.j[this.moi]) {
+            var c = this.classementSalon, gagne = c.length > 0 && c[0].pseudo === this.moi;
+            Etoiles.finDePartie(NOM_JEU, gagne, c.length > 1, p.partieId, { trous: p.trous.length, mode: 'salon' });
+            this.onglet = 'play';
+            if (gagne) setTimeout(() => this.son('victoire'), 300);
+            if (p.choix === 'tout') { var mine = c.find(x => x.pseudo === this.moi); if (mine) this.noterSemaine(p.trous[p.trous.length - 1], p.j[this.moi].s[p.trous.length - 1] || MAX_COUPS, mine.total); }
+          }
+        },
+        publier: function() { this.diffuser(); this.appliquerPub(copie(pubHote)); },
+
+        // ---------- Liste des salons ----------
+        estSalonSaisi: function(nom) { return ACCES.simplifier(nom) === ACCES.simplifier(this.channelInput); },
+        retenirSalon: function(nom) {
+          var cle = ACCES.simplifier(nom);
+          this.salonsConnus = [nom].concat((lireStockage('brillant-salons') || this.salonsConnus).filter(n => ACCES.simplifier(n) !== cle)).slice(0, MAX_SALONS);
+          ecrireStockage('brillant-salons', this.salonsConnus);
+          ecrireStockage('minigolf-dernier-salon', nom);
+        },
+        oublierSalon: function(nom) {
+          var cle = ACCES.simplifier(nom);
+          this.salonsConnus = this.salonsConnus.filter(n => ACCES.simplifier(n) !== cle);
+          ecrireStockage('brillant-salons', this.salonsConnus);
+          if (ACCES.simplifier(this.channelInput) === cle) this.channelInput = this.salonsConnus[0] || '';
+        },
+
+        // ---------- Sauvegarde du salon (reprise après un rechargement) ----------
+        sauvegarder: function() {
+          if (this._restauration) return;
+          ecrireStockage(CLE_SAUVEGARDE, {
+            t: Date.now(), fini: !!(this.pub && this.pub.phase === 'fin'),
+            pseudo: this.pseudoInput, role: this.role, salon: this.roomCode, pub: this.role ? this.pub : null,
+            pubHote: this.role === 'hote' ? pubHote : null, salle: this.role === 'hote' ? salle : null
+          });
+        },
+        restaurer: function() {
+          var sv = lireStockage(CLE_SAUVEGARDE);
+          monPseudo = this.moi;
+          if (!sv || !sv.role || !sv.salon || !sv.pub) return;
+          this.role = sv.role; this.roomCode = sv.salon; this.connexion = 'perdue';
+          this.$nextTick(() => {
+            this.onglet = 'play';
+            this._restauration = true; this.appliquerPub(sv.pub); this._restauration = false;
+            if (sv.role === 'hote') {
+              pubHote = sv.pubHote || copie(sv.pub);
+              salle = sv.salle || { infos: {} };
+              Object.values(salle.infos).forEach(i => { i.connecte = false; });
+              this.creerPartie(true);
+            } else this.rejoindrePartie(true);
+          });
+        },
+
+        // ---------- Entrée dans un salon ----------
+        validerPseudo: function() {
+          monPseudo = this.pseudoInput.trim();
+          if (!monPseudo) { ouvrirProfilPortail(true); return false; }
+          return true;
+        },
+        entrerSalon: function() {
+          if (this.role || this._entree) return;
+          if (!this.validerPseudo()) return;
+          if (!this.channelInput.trim()) { alert('Saisis un nom de salon.'); return; }
+          if (this.enJeu) this.sauver();
+          fermerAutresSalons('minigolf');   // un seul salon à la fois sur ce téléphone
+          this._entree = { essais: 0 };
+          this.entreeEnCours = true;
+          this.creerPartie(false);
+        },
+        finEntree: function(reussie, message) {
+          var e = this._entree;
+          this._entree = null; this.entreeEnCours = false;
+          if (reussie) this.retenirSalon(this.roomCode);
+          else if (e && message) alert(message);
+        },
+        suiteEntree: function() {
+          var e = this._entree;
+          if (!e) return;
+          this.reinitialiserPeer(false);
+          if (++e.essais >= 4) return this.finEntree(false, 'Impossible d\'entrer dans le salon pour le moment.\n\nSi vous êtes sur le même Wi-Fi (location, hôtel, Wi-Fi invité…), il empêche souvent les téléphones de se parler : passe l\'un des deux en 4G/5G (Wi-Fi coupé), puis réessaie.');
+          this.entreeEnCours = e.essais + 1;
+          setTimeout(() => { if (this._entree === e && !this.role) this.creerPartie(false); }, 1200);
+        },
+        quitterSalon: function() {
+          if (!confirm('Quitter le salon ?')) return;
+          if (this.role === 'client' && peer) {
+            this.envoyerHote({ action: 'DEPART' });
+            var ancienPeer = peer; peer = null;
+            setTimeout(() => { try { ancienPeer.destroy(); } catch (e) {} }, 400);
+          }
+          this.reinitialiserPeer(false);
+          pubHote = null; salle = { infos: {} };
+          this.pub = null; this.suivreSalon(null);
+          this.sauvegarder();
+        },
+        reinitialiserPeer: function(garder) {
+          clearTimeout(this._timerReco);
+          var ancien = peer;
+          peer = null; connections = []; connParPseudo = {}; hostConn = null;
+          if (ancien) { try { ancien.destroy(); } catch (e) {} }
+          if (!garder) { this.role = null; this.joueurs = []; this.roomCode = ''; this.connexion = 'aucune'; }
+        },
+        planifierReconnexion: function(delai) {
+          clearTimeout(this._timerReco);
+          this._timerReco = setTimeout(() => {
+            if (!this.role || this.connexion === 'ok') return;
+            if (this.role === 'hote') return this.creerPartie(true);
+            this._echecsClient = (this._echecsClient || 0) + 1;
+            if (this._echecsClient >= 4 && this.pub) { this._echecsClient = 0; return this.reprendreLeSalon(); }
+            this.rejoindrePartie(true);
+          }, delai || 3000);
+        },
+        // L'hôte ne répond plus : on rouvre le salon avec notre copie de la partie (rien de secret ici)
+        reprendreLeSalon: function() {
+          pubHote = copie(this.pub);
+          salle = { infos: {} };
+          pubHote.ordre.forEach(p => { if (p !== monPseudo) salle.infos[p] = { connecte: false, clientId: null }; });
+          this._repriseParClient = true;
+          this.role = 'hote';
+          this.creerPartie(true);
+        },
+
+        // ---------- Hôte : réseau ----------
+        creerPartie: function(reprise) {
+          var nom = reprise ? this.roomCode : this.channelInput.trim();
+          this.reinitialiserPeer(!!reprise);
+          this.connexion = reprise ? 'perdue' : 'connexion';
+          var monPeer = peer = creerPeer(ACCES.idSalon(nom, JEU_RESEAU));
+          veillerOuverture(monPeer);
+          monPeer.on('open', () => {
+            if (peer !== monPeer) return;
+            if (monPeer._ouvert) { if (this.role === 'hote') this.connexion = 'ok'; return; }
+            monPeer._ouvert = true;
+            this.role = 'hote'; this.connexion = 'ok'; this.roomCode = nom;
+            this._echecsReprise = 0;
+            if (reprise) this._repriseParClient = false;
+            else {
+              this.onglet = 'play';
+              this.finEntree(true);
+              salle = { infos: {} };
+              pubHote = { ordre: [monPseudo], phase: 'attente', partieId: null, choix: this.choixTrous, trous: [], k: 0, j: null, attente: false };
+            }
+            this.publier();
+            if (pubHote.phase === 'jeu') this.verifierTrou();
+          });
+          monPeer.on('connection', (conn) => this.brancherClient(conn));
+          monPeer.on('disconnected', () => {
+            if (peer === monPeer && !monPeer.destroyed) setTimeout(() => { try { if (monPeer.disconnected && !monPeer.destroyed) monPeer.reconnect(); } catch (e) {} }, 1000);
+          });
+          monPeer.on('error', (err) => {
+            if (peer !== monPeer) return;
+            if (reprise || this.role === 'hote') {
+              if (err.type === 'peer-unavailable') return;
+              this.connexion = 'perdue';
+              var seuil = this._repriseParClient ? 1 : 5;
+              if (err.type === 'unavailable-id' && (this._echecsReprise = (this._echecsReprise || 0) + 1) >= seuil) {
+                this._echecsReprise = 0; this._repriseParClient = false;
+                this.role = 'client'; pubHote = null; salle = { infos: {} };
+                return this.rejoindrePartie(true);
+              }
+              this.planifierReconnexion(3000);
+              return;
+            }
+            if (this._entree && err.type === 'unavailable-id') return this.rejoindrePartie(false);
+            if (this._entree) return this.suiteEntree();
+            this.reinitialiserPeer(false);
+            alert('Erreur : ' + err.message);
+          });
+        },
+        brancherClient: function(conn) {
+          connections.push(conn);
+          conn.dernierMsg = Date.now();
+          conn.on('data', (data) => { conn.dernierMsg = Date.now(); this.recevoirDeClient(conn, data); });
+          conn.on('close', () => this.perteClient(conn));
+          conn.on('error', () => this.perteClient(conn));
+        },
+        majJoueurs: function() {
+          if (this.role !== 'hote' || !pubHote) return;
+          this.joueurs = pubHote.ordre.map(p => ({ pseudo: p, hote: p === monPseudo, connecte: this.estConnecte(p) }));
+        },
+        diffuser: function() {
+          this.majJoueurs();
+          var data = { action: 'ETAT', pub: copie(pubHote), joueurs: this.joueurs };
+          connections.forEach(c => { try { if (c.open) c.send(data); } catch (e) {} });
+        },
+        recevoirDeClient: function(conn, data) {
+          var p = conn.joueurPseudo;
+          switch (data.action) {
+            case 'PING': break;
+            case 'REJOINDRE': {
+              var pseudo = String(data.pseudo || '').trim().slice(0, 20);
+              var existant = salle.infos[pseudo];
+              if (!pseudo || pseudo === monPseudo || (existant && existant.connecte && existant.clientId !== data.clientId && connParPseudo[pseudo] && connParPseudo[pseudo] !== conn)) {
+                try { conn.send({ action: 'REFUS', fatal: true, message: 'Ce pseudo est déjà utilisé dans ce salon.' }); } catch (e) {}
+                setTimeout(() => { try { conn.close(); } catch (e) {} }, 500);
+                return;
+              }
+              var ancienne = connParPseudo[pseudo];
+              if (ancienne && ancienne !== conn) { ancienne._remplacee = true; connections = connections.filter(c => c !== ancienne); try { ancienne.close(); } catch (e) {} }
+              conn.joueurPseudo = pseudo;
+              connParPseudo[pseudo] = conn;
+              salle.infos[pseudo] = { connecte: true, clientId: data.clientId };
+              if (pubHote.ordre.indexOf(pseudo) === -1) pubHote.ordre.push(pseudo);
+              // Arrivée en cours de partie : on rejoint au trou en cours (les trous manqués comptent 7)
+              if (pubHote.phase === 'jeu' && !pubHote.j[pseudo]) { pubHote.j[pseudo] = this.nouveauJoueur(pubHote.k); pubHote.attente = false; }
+              this.publier();
+              break;
+            }
+            case 'DEPART':
+              if (!p) return;
+              delete connParPseudo[p];
+              delete salle.infos[p];
+              pubHote.ordre = pubHote.ordre.filter(x => x !== p);
+              if (pubHote.j && pubHote.phase !== 'fin') { delete pubHote.j[p]; this.verifierTrou(); }
+              this.publier();
+              break;
+            case 'JEU':
+              if (!p) return;
+              this.traiterJeu(p, data.m || {});
+              break;
+          }
+        },
+        perteClient: function(conn) {
+          if (conn._perdue) return;
+          conn._perdue = true;
+          connections = connections.filter(c => c !== conn);
+          var p = conn.joueurPseudo;
+          if (!p || conn._remplacee || connParPseudo[p] !== conn) return;
+          delete connParPseudo[p];
+          if (salle.infos[p]) salle.infos[p].connecte = false;
+          if (pubHote && pubHote.phase === 'jeu') this.verifierTrou();   // on n'attend pas un absent
+          this.publier();
+          this.sauvegarder();
+        },
+
+        // ---------- Client : réseau ----------
+        rejoindrePartie: function(reprise) {
+          var nom = reprise ? this.roomCode : this.channelInput.trim();
+          this.reinitialiserPeer(!!reprise);
+          this.connexion = reprise ? 'perdue' : 'connexion';
+          var monPeer = peer = creerPeer();
+          veillerOuverture(monPeer);
+          monPeer.on('open', () => {
+            if (peer !== monPeer) return;
+            if (monPeer._ouvert) { if (this.role === 'hote') this.connexion = 'ok'; return; }
+            monPeer._ouvert = true;
+            var conn = hostConn = monPeer.connect(ACCES.idSalon(nom, JEU_RESEAU), { reliable: true });
+            var delai = setTimeout(() => {
+              if (hostConn !== conn || this.connexion === 'ok') return;
+              if (this.role) this.planifierReconnexion();
+              else if (this._entree) this.suiteEntree();
+              else this.reinitialiserPeer(false);
+            }, 10000);
+            conn.on('open', () => {
+              if (hostConn !== conn) return;
+              clearTimeout(delai);
+              dernierMsgHote = Date.now();
+              this.connexion = 'ok'; this.role = 'client'; this.roomCode = nom; this._echecsClient = 0;
+              if (!reprise) { this.onglet = 'play'; this.finEntree(true); }
+              conn.send({ action: 'REJOINDRE', pseudo: monPseudo, clientId: clientId });
+              // Après une reconnexion : ma position (ou mon score) au trou en cours, au cas où l'hôte l'aurait manquée
+              setTimeout(() => {
+                if (this.mode !== 'salon' || !this.pub) return;
+                if (this.phase === 'fini' && this.fin && this.fin.suite === 'salon' && this.coups) this.envoyerJeu({ type: 'FINI', k: this.pub.k, c: this.coups });
+                else if (this.phase === 'visee') this.envoyerJeu({ type: 'POS', k: this.pub.k, x: J.balle.x, y: J.balle.y, c: this.coups });
+              }, 800);
+            });
+            conn.on('data', (data) => { if (hostConn !== conn) return; dernierMsgHote = Date.now(); this.recevoirDeHote(data); });
+            conn.on('close', () => { if (hostConn === conn) this.perteHote(); });
+            conn.on('error', () => { if (hostConn === conn) this.perteHote(); });
+          });
+          monPeer.on('disconnected', () => { if (peer === monPeer && !monPeer.destroyed) { try { monPeer.reconnect(); } catch (e) {} } });
+          monPeer.on('error', () => {
+            if (peer !== monPeer) return;
+            if (this.role) { this.connexion = 'perdue'; this.planifierReconnexion(); }
+            else if (this._entree) this.suiteEntree();
+            else { this.reinitialiserPeer(false); alert('Impossible de joindre ce salon.\n\nSur un même Wi-Fi (location, hôtel, Wi-Fi invité…), passe l\'un des téléphones en 4G/5G puis réessaie.'); }
+          });
+        },
+        perteHote: function() {
+          if (this.connexion === 'perdue' && this._timerReco) return;
+          var c = hostConn; hostConn = null;
+          if (c) { try { c.close(); } catch (e) {} }
+          this.connexion = 'perdue';
+          this.planifierReconnexion(1500);
+        },
+        envoyerHote: function(data) { if (hostConn && hostConn.open && this.connexion === 'ok') { try { hostConn.send(data); } catch (e) {} } },
+        recevoirDeHote: function(data) {
+          switch (data.action) {
+            case 'PING': break;
+            case 'ETAT':
+              this.joueurs = data.joueurs || [];
+              if (data.pub) this.appliquerPub(data.pub);
+              break;
+            case 'TIR': this.tirAutre(data.p, data.m || {}); break;
+            case 'REFUS':
+              if (data.fatal) { alert(data.message); this.reinitialiserPeer(false); this.pub = null; this.suivreSalon(null); this.sauvegarder(); }
+              break;
+          }
+        },
+        battement: function() {
+          var maintenant = Date.now();
+          if (this.role === 'hote' && peer) {
+            connections.slice().forEach(c => {
+              try { if (c.open) c.send({ action: 'PING' }); } catch (e) {}
+              if (maintenant - (c.dernierMsg || maintenant) > DELAI_SILENCE) { try { c.close(); } catch (e) {} this.perteClient(c); }
+            });
+            if (peer.destroyed) this.planifierReconnexion(500);
+            else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+          } else if (this.role === 'client' && this.connexion === 'ok') {
+            this.envoyerHote({ action: 'PING' });
+            if (maintenant - dernierMsgHote > DELAI_SILENCE) this.perteHote();
+          }
+        },
+        auRetourPremierPlan: function() {
+          if (document.visibilityState === 'hidden' || !this.role) return;
+          if (this.role === 'hote') {
+            if (!peer || peer.destroyed) this.creerPartie(true);
+            else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+          } else if (this.connexion !== 'ok' || Date.now() - dernierMsgHote > 8000) {
+            this.connexion = 'perdue';
+            this.rejoindrePartie(true);
+          }
+        },
+
         // ---------- Parcours, entraînement, sauvegarde ----------
         demarrerSolo: function() {
+          if (this.role) { this.onglet = 'play'; return; }
           var s = lireStockage('minigolf-solo');
           if (s && s.n < PARCOURS.length) {
             this.mode = 'parcours'; this.scores = s.scores || [];
@@ -410,6 +998,7 @@
         quitterSolo: function() { this.sauver(); this.onglet = 'config'; },
         abandonnerSolo: function() { localStorage.removeItem('minigolf-solo'); this.sauve = null; if (this.mode === 'parcours') this.enJeu = false; },
         sauver: function() {
+          if (this.mode === 'salon') return this.sauvegarder();
           if (this.mode !== 'parcours' || !this.enJeu) return;
           var s = this.phase === 'fini' && this.scores[this.n] ? { n: this.n + 1, scores: this.scores.slice() }
                 : { n: this.n, scores: this.scores.slice(), coups: this.coups, x: J.depart ? J.depart[0] : null, y: J.depart ? J.depart[1] : null };
@@ -483,6 +1072,7 @@
           J.sillage = [];
           this.coups++;
           this.phase = 'roule'; this.apercu = false;
+          if (this.mode === 'salon') this.envoyerJeu({ type: 'TIR', k: this.pub.k, x0: J.depart[0], y0: J.depart[1], vx: ux * vit, vy: uy * vit });
           this.son('golfTir', p);
           this.vibre(Math.round(10 + 25 * p));
         },
@@ -496,7 +1086,7 @@
             this.avancer(t);
             this.bougerCamera(t);
             J.tPrec = t;
-            if (J.vue && J.vue.fond) J.vue.dessiner({ balle: this.balleAffichee(t), sillage: J.sillage, visee: J.visee, effets: J.effets }, t, J.cam);
+            if (J.vue && J.vue.fond) J.vue.dessiner({ balle: this.balleAffichee(t), sillage: J.sillage, visee: J.visee, effets: J.effets, autres: this.autresAffiches(t) }, t, J.cam);
             J.boucle = requestAnimationFrame(image);
           };
           J.boucle = requestAnimationFrame(image);
@@ -566,6 +1156,7 @@
           if (this.coups >= MAX_COUPS) { this.phase = 'fini'; this.montrer('La balle est ramassée', 1500); setTimeout(() => this.terminer(false), 900); return; }
           this.phase = 'visee';
           this.sauver();
+          if (this.mode === 'salon') this.envoyerJeu({ type: 'POS', k: this.pub.k, x: J.balle.x, y: J.balle.y, c: this.coups });
         },
         // Mes meilleurs scores de la semaine (`minigolf-semaine`), publiés dans ma fiche du registre (r:golf, voir commun.js)
         noterSemaine: function(i, nb, total) {
@@ -583,7 +1174,8 @@
           var h = PARCOURS[this.n], nb = dedans ? this.coups : MAX_COUPS, ecart = nb - h.par;
           var recordTrou = dedans && (!this.records[h.id] || nb < this.records[h.id]), texteRecord = '';
           if (recordTrou) { this.records = Object.assign({}, this.records, { [h.id]: nb }); texteRecord = 'Nouveau record sur ce trou !'; }
-          var suite = this.mode === 'entrainement' ? 'entrainement' : this.n < PARCOURS.length - 1 ? 'suivant' : 'parcours';
+          var suite = this.mode === 'salon' ? 'salon' : this.mode === 'entrainement' ? 'entrainement' : this.n < PARCOURS.length - 1 ? 'suivant' : 'parcours';
+          if (this.mode === 'salon') this.envoyerJeu({ type: 'FINI', k: this.pub.k, c: nb });
           if (this.mode === 'parcours') {
             this.scores.splice(this.n, 1, nb);
             if (suite === 'parcours' && (!this.records.total || this.totalCoups < this.records.total)) {
@@ -593,6 +1185,7 @@
           }
           ecrireStockage('minigolf-records', this.records);
           this.noterSemaine(this.n, nb, this.mode === 'parcours' && suite === 'parcours' ? this.totalCoups : 0);
+          if (suite === 'parcours') Etoiles.finDePartie(NOM_JEU, this.ecartTotal <= 0, false, null, { trous: 18 });
           var bon = ecart <= 0;
           if (suite === 'parcours') {
             var e = this.ecartTotal;

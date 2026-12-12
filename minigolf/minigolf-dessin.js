@@ -493,6 +493,23 @@ var MGD = (function () {
     ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.arc(x - R * 0.4, y - R * 0.45, R * 0.22, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
+  // Balle d'un autre joueur (partie entre amis) : à sa couleur, un peu transparente, son nom au-dessus
+  function balleAutre(ctx, a) {
+    var R = MG.R_BALLE, x = a.x, y = a.y;
+    ctx.save(); ctx.globalAlpha = a.alpha == null ? 0.88 : a.alpha;
+    ctx.fillStyle = 'rgba(15,40,10,0.28)'; ctx.beginPath(); ctx.ellipse(x + R * 0.35, y + R * 0.5, R, R * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+    var g = ctx.createRadialGradient(x - R * 0.38, y - R * 0.42, R * 0.1, x, y, R);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, a.couleur); g.addColorStop(1, a.couleur);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+    if (a.nom) {
+      ctx.font = '700 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      var w = ctx.measureText(a.nom).width + 8;
+      ctx.fillStyle = 'rgba(20,40,15,0.6)'; arrondi(ctx, x - w / 2, y - R - 15, w, 12, 6); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(a.nom, x, y - R - 4.5);
+    }
+    ctx.restore();
+  }
   function couleurPuissance(p) { return 'hsl(' + Math.round(125 - 125 * p) + ',88%,' + (p > 0.85 ? 52 : 47) + '%)'; }
   function visee(ctx, v, s) {
     var x = v.x, y = v.y, ux = v.ux, uy = v.uy, p = v.p, col = couleurPuissance(p), R = MG.R_BALLE;
@@ -620,6 +637,7 @@ var MGD = (function () {
         var k = (t - e.t0) / DUREES[e.type];
         if (k >= 0 && k < 1 && e.type !== 'bravo') EFFETS[e.type](ctx, e, k);
       });
+      (etat.autres || []).forEach(function (a) { balleAutre(ctx, a); });
       if (etat.balle && etat.balle.visible !== false) {
         if (etat.balle.dansTrou) {   // la balle tombe dans le trou : dessinée dans le trou, sans ombre
           ctx.save(); ctx.beginPath(); ctx.arc(trou.trou[0], trou.trou[1], MG.R_TROU, 0, Math.PI * 2); ctx.clip();

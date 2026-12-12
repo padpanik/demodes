@@ -104,8 +104,29 @@ Demandé par l'utilisateur : le meilleur de chaque trou avec pseudo et score, re
   Fiche d'une autre semaine ou d'un autre parcours ignorée ; ma ligne vient de mon record local (plus frais que le registre) ; fiche non publiée : message.
 - Rien côté serveur : la remise à zéro vient du lundi écrit dans chaque score.
 
+## Parties entre amis (5.48)
+
+Choix de l'utilisateur (12 décembre 2026) : **tout le monde joue le même trou en même temps**, chacun sa balle ; **pas de collision entre balles** pour l'instant.
+- Salon en étoile comme les autres jeux (code réseau repris de la course du Mahjong) : préfixe `mg`, sauvegarde `minigolf-sauvegarde` (dans `SALONS_JEUX`),
+  reprise après rechargement (ma balle reprend sa position et ses coups depuis l'état du salon), l'hôte parti est remplacé par un joueur.
+- État du salon (`pub`) : `{ ordre, phase: attente | jeu | fin, partieId, choix: tout | aller | retour, trous: [indices], k: trou en cours (rang),
+  j: { pseudo: { s: [score par rang], c: coups du trou en cours, x, y: balle à l'arrêt, f: trou fini } }, attente }`.
+- **Chaque téléphone calcule le tir de sa balle** et l'envoie (`TIR` : départ et vitesse) ; l'hôte le relaie, les autres le **rejouent à l'identique**
+  (moteur sans hasard) et voient la balle rouler. À l'arrêt : `POS` ; dans le trou : `FINI`. Rien n'est vérifié (entre amis) ; avec des pièges qui touchent
+  les autres balles, il faudra que l'hôte calcule les tirs.
+- Trou suivant 3,5 s après que **tous les présents** ont fini (on n'attend pas un absent) ; « Ne plus attendre » (un joueur qui a fini) : les autres marquent 7.
+  Arrivée en cours de partie : on commence au trou en cours, les trous manqués comptent 7.
+- Écrans : salle d'attente (joueurs à leur couleur, choix 18 trous / 1 à 9 / 10 à 18, « Lancer la partie », comme au Mahjong n'importe qui peut lancer),
+  pastilles des joueurs au-dessus du terrain (écart au par, ✓ trou fini), balles des autres à leur couleur avec leur nom, fenêtre de fin de trou avec l'état
+  des autres, résultats (classement, ma carte de score, « Nouvelle partie »). Les trous joués comptent pour le classement de la semaine et les records.
+- Mode simple : le mini-golf est aussi dans « Jouer avec mes amis » (`JEUX_SANS_AMIS` vidé).
+- Essai : deux contextes Playwright, serveur PeerJS local (`peer` de npm, écoute en IPv4 sur 127.0.0.1:9000, clé `testcle`), `desdale-serveur` posé dans les pages.
+
+**Choix pris par Claude, à confirmer** : 3,5 s avant le trou suivant, « Ne plus attendre » ouvert à tous ceux qui ont fini, n'importe qui lance la partie,
+trou manqué = 7, les trois choix de parcours.
+
 ## Pistes pour la suite
 
-- Multi (l'hôte calcule chaque tir et diffuse le tracé), pièges et interactions, éditeur de trous (le format en plan texte s'y prête).
+- Pièges et interactions entre joueurs (l'hôte calculera alors les tirs), éditeur de trous (le format en plan texte s'y prête).
 - Obstacles qui bougent (moulin) : `simuler` devra recevoir l'instant de départ du tir (le tracé reste calculé d'un coup).
 - Autres parcours (ambiances : automne, plage, neige) : même boîte de pièces, autres couleurs et décors.
