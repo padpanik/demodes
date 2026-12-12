@@ -105,8 +105,10 @@
           </section>
           <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
-            <div class="segment">
-              <button v-for="n in NIVEAUX" :key="n.id" :class="{ actif: niveau === n.id }" @click="niveau = n.id">{{ n.nom }}</button>
+            <div class="opt-seul">
+              <div class="segment">
+                <button v-for="n in NIVEAUX" :key="n.id" :class="{ actif: niveau === n.id }" @click="niveau = n.id">{{ n.nom }}</button>
+              </div>
             </div>
             <button class="btn principal" style="width:100%" @click="demarrerSolo">🤖 {{ soloEnCours ? 'Reprendre la partie' : 'Jouer seul' }}</button>
             <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>

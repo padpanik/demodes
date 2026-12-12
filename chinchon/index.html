@@ -111,7 +111,7 @@
         </section>
 
         <template v-if="!role">
-          <section class="carte">
+          <section class="carte bloc-options">
             <div class="titre-carte">Variante <small>seul, ou dans le salon que tu ouvres</small></div>
             <div class="petit-titre">Jeu de cartes</div>
             <div class="segment">
@@ -140,9 +140,11 @@
           </section>
           <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
-            <div class="petit-titre">Nombre d'ordinateurs contre toi</div>
-            <div class="segment">
-              <button v-for="n in [1, 2, 3]" :key="n" :class="{ actif: nbOrdis === n }" @click="nbOrdis = n">🤖 {{ n }}</button>
+            <div class="opt-seul">
+              <div class="petit-titre">Nombre d'ordinateurs contre toi</div>
+              <div class="segment">
+                <button v-for="n in [1, 2, 3]" :key="n" :class="{ actif: nbOrdis === n }" @click="nbOrdis = n">🤖 {{ n }}</button>
+              </div>
             </div>
             <button class="btn principal" style="width:100%" @click="demarrerSolo">🤖 {{ soloEnCours ? 'Reprendre la partie' : 'Jouer seul' }}</button>
             <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>

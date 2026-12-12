@@ -20,8 +20,15 @@
   var CSS = `
   /* Mode simple : la page n'affiche que le bloc choisi sur l'accueil (« Jouer seul » ou « Jouer avec mes amis ») */
   .fj-entree-seul .bloc-amis, .fj-entree-amis .bloc-seul { display: none !important; }
-  .fj-entree { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; font-size: 1.05em; }
-  .fj-entree button { flex-shrink: 0; white-space: nowrap; border: 2px solid #ced4da; background: #f6f8fa; border-radius: 12px; font: inherit; font-size: 0.92em; font-weight: 700; padding: 6px 10px; color: #3b4a56; cursor: pointer; }
+  /* Mode simple : options (version, nombre d'ordinateurs, niveau…) repliées sous « ⚙️ Options » ; gros bouton de retour à l'accueil */
+  .fj-options-repliees .bloc-options, .fj-options-repliees .opt-seul { display: none !important; }
+  .fj-simple { display: flex; gap: 8px; margin-bottom: 10px; }
+  .fj-accueil { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: #fff; border: 2px solid #ced4da; border-radius: 14px;
+                font-size: 1.15em; font-weight: 800; color: #1d2b36; text-decoration: none; padding: 11px 10px; }
+  .fj-accueil svg { width: 22px; height: 22px; flex-shrink: 0; }
+  .fj-accueil { white-space: nowrap; }
+  .fj-opt { flex-shrink: 0; background: #fff; border: 2px solid #ced4da; border-radius: 14px; font: inherit; font-size: 1em; font-weight: 700; color: #495057; padding: 0 12px; cursor: pointer; }
+  .fj-opt.ouvert { background: #e7f5ff; border-color: #74c0fc; color: #1864ab; }
   .fiche-jeu { width: 100%; }
   .fj-tete { position: relative; display: flex; align-items: center; gap: 12px; padding: 2px 94px 10px 4px; }
   .fj-tete .fj-logo { flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-width: 44px; }
@@ -102,11 +109,13 @@
       son: { type: Boolean, default: undefined },     // bouton 🔊 pendant le jeu (absent si non fourni)
       connexion: { type: String, default: '' }         // '' : pas de salon ; 'ok' : point vert ; autre : point orange
     },
-    data: function () { return { ONGLETS: ONGLETS, RETOUR: RETOUR, SON: SON, icNeuves: typeof IconesJeux !== 'undefined', vallee: typeof depuisVallee === 'function' && depuisVallee(), entree: modeEntree(this.jeu) }; },
+    data: function () { return { ONGLETS: ONGLETS, RETOUR: RETOUR, SON: SON, icNeuves: typeof IconesJeux !== 'undefined', vallee: typeof depuisVallee === 'function' && depuisVallee(), entree: modeEntree(this.jeu), options: false, aOptions: false, simple: typeof modeSimple === 'function' && modeSimple() }; },
     computed: { iconeNeuve: function () { return this.jeu && this.icNeuves ? IconesJeux.svg(this.jeu, 64) : ''; } },
     // Mode simple, « Jouer seul » de l'accueil : la page est ouverte avec ?seul → la partie solo démarre (ou reprend) tout de suite.
     // La page a fini de se monter (setTimeout) ; demarrerSolo reprend la partie en cours s'il y en a une ; Assaut et Bataille navale : nouvellePartie.
     mounted: function () {
+      // Le bouton « ⚙️ Options » n'apparaît que si la page a des options marquées
+      if (this.simple) this.aOptions = !!this.$el.querySelector('.bloc-options, .opt-seul');
       var m = /[?&](seul|amis)\b/.exec(location.search);
       if (!m) return;
       try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
@@ -121,11 +130,8 @@
     },
     methods: {
       choisir: function (cle) { this.$emit('update:onglet', cle); this.$emit('onglet', cle); },
-      // Mode simple : passer de « seul » à « avec mes amis » (ou l'inverse) sans repasser par l'accueil
-      changerEntree: function () {
-        this.entree = this.entree === 'seul' ? 'amis' : 'seul';
-        try { sessionStorage.setItem('desdale-entree-' + this.jeu, this.entree); } catch (e) {}
-      },
+      // Mode simple : options de la partie (blocs .bloc-options et .opt-seul) repliées ; ce bouton les déplie
+      basculerOptions: function () { this.options = !this.options; },
       basculerSon: function () {
         var v = !this.son;
         this.$emit('update:son', v);
@@ -133,7 +139,7 @@
       }
     },
     template: `
-      <div class="fiche-jeu" :class="entree ? 'fj-entree-' + entree : ''">
+      <div class="fiche-jeu" :class="[entree ? 'fj-entree-' + entree : '', simple && !options ? 'fj-options-repliees' : '']">
         <header class="fj-tete" v-show="onglet !== 'play'">
           <div class="fj-logo" v-if="iconeNeuve" v-html="iconeNeuve"></div><div class="fj-logo" v-else><slot name="logo"></slot></div>
           <div class="fj-titre"><h1>{{ nom }}</h1><p>{{ resume }}</p></div>
@@ -150,8 +156,10 @@
           </div>
         </div>
         <div v-show="onglet === 'config'">
-          <div v-if="entree && !$root.role" class="fj-entree"><b>{{ entree === 'seul' ? '🎲 Je joue seul' : '👥 Je joue avec mes amis' }}</b>
-            <button @click="changerEntree">{{ entree === 'seul' ? 'Avec mes amis ?' : 'Seul plutôt ?' }}</button></div>
+          <div v-if="simple" class="fj-simple">
+            <a class="fj-accueil" href="index.html?choix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7"/><path d="M6.5 10v9.5h11V10"/><path d="M10.2 19.5v-5.2h3.6v5.2"/></svg>Retour à l'accueil</a>
+            <button v-if="aOptions" class="fj-opt" :class="{ ouvert: options }" @click="basculerOptions">⚙️ Options</button>
+          </div>
           <slot name="partie"></slot>
         </div>
         <div v-show="onglet === 'play'"><slot name="jouer"></slot></div>

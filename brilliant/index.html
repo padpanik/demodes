@@ -567,7 +567,7 @@
           <button class="btn solo-btn solo-salon" @click="demarrerSolo">🧩 Jouer seul <small>(quitte le salon)</small></button>
         </section>
 
-        <section class="carte">
+        <section class="carte bloc-options">
           <div class="titre-carte">Niveau
             <small v-if="role === 'client'">choisi par 👑 {{ nomHote || 'l\'hôte' }}</small>
             <small v-else-if="role === 'hote'">c'est toi qui choisis (👑 hôte)</small>

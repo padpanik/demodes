@@ -273,11 +273,13 @@
           </section>
           <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
-            <div class="petit-titre">Niveau de l'ordinateur</div>
-            <div class="segment">
-              <button :class="{ actif: niveau === 'facile' }" @click="niveau = 'facile'">Facile</button>
-              <button :class="{ actif: niveau === 'normal' }" @click="niveau = 'normal'">Normal</button>
-              <button :class="{ actif: niveau === 'fort' }" @click="niveau = 'fort'">Fort</button>
+            <div class="opt-seul">
+              <div class="petit-titre">Niveau de l'ordinateur</div>
+              <div class="segment">
+                <button :class="{ actif: niveau === 'facile' }" @click="niveau = 'facile'">Facile</button>
+                <button :class="{ actif: niveau === 'normal' }" @click="niveau = 'normal'">Normal</button>
+                <button :class="{ actif: niveau === 'fort' }" @click="niveau = 'fort'">Fort</button>
+              </div>
             </div>
             <button class="btn principal" style="width:100%" @click="nouvellePartie">🤖 {{ partieEnCours ? 'Nouvelle partie' : 'Jouer seul' }}</button>
             <button class="btn" style="width:100%;margin-top:6px" v-if="partieEnCours" @click="onglet = 'play'">Reprendre la partie en cours</button>

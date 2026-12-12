@@ -183,14 +183,16 @@
         </section>
         <section class="carte bloc-seul" v-if="!role">
           <div class="titre-carte">Seul contre l'ordinateur</div>
-          <div class="petit-titre">Niveau de l'ordinateur</div>
-          <div class="segment">
-            <button v-for="(nom, n) in NIVEAUX_NOMS" :key="n" :class="{ actif: niveau === n }" @click="niveau = n">{{ nom }}</button>
-          </div>
-          <div class="aide" style="margin-top:0">{{ AIDE_NIVEAUX[niveau] }}</div>
-          <div class="petit-titre">Nombre d'ordinateurs contre toi</div>
-          <div class="segment">
-            <button v-for="n in [1, 2, 3]" :key="n" :class="{ actif: nbOrdis === n }" @click="nbOrdis = n">🤖 {{ n }}</button>
+          <div class="opt-seul">
+            <div class="petit-titre">Niveau de l'ordinateur</div>
+            <div class="segment">
+              <button v-for="(nom, n) in NIVEAUX_NOMS" :key="n" :class="{ actif: niveau === n }" @click="niveau = n">{{ nom }}</button>
+            </div>
+            <div class="aide" style="margin-top:0">{{ AIDE_NIVEAUX[niveau] }}</div>
+            <div class="petit-titre">Nombre d'ordinateurs contre toi</div>
+            <div class="segment">
+              <button v-for="n in [1, 2, 3]" :key="n" :class="{ actif: nbOrdis === n }" @click="nbOrdis = n">🤖 {{ n }}</button>
+            </div>
           </div>
           <button class="btn principal" style="width:100%" @click="demarrerSolo">🤖 {{ soloEnCours ? 'Reprendre la partie' : 'Jouer seul' }}</button>
           <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>

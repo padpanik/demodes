@@ -124,16 +124,18 @@
 
           <section class="carte bloc-seul">
             <div class="titre-carte">Seul</div>
-            <div class="dispos">
-              <button v-for="d in DISPOSITIONS" :key="d.id" class="dispo" :class="{ actif: dispo === d.id }" @click="dispo = d.id">
-                <span class="apercu" v-html="apercu(d.id)"></span><b>{{ d.nom.replace(/^(La |Le |L')/, '') }}</b><small>{{ nbTuiles(d.id) }} tuiles</small>
-              </button>
+            <div class="opt-seul">
+              <div class="dispos">
+                <button v-for="d in DISPOSITIONS" :key="d.id" class="dispo" :class="{ actif: dispo === d.id }" @click="dispo = d.id">
+                  <span class="apercu" v-html="apercu(d.id)"></span><b>{{ d.nom.replace(/^(La |Le |L')/, '') }}</b><small>{{ nbTuiles(d.id) }} tuiles</small>
+                </button>
+              </div>
+              <div class="segment">
+                <button :class="{ actif: mode === 'detente' }" @click="mode = 'detente'">🌿 Détente</button>
+                <button :class="{ actif: mode === 'defi' }" @click="mode = 'defi'">⏱️ Défi</button>
+              </div>
+              <div class="aide-mj">{{ mode === 'detente' ? 'Sans chrono : indices, retours en arrière et mélanges à volonté.' : 'Au chrono, pour battre ton record : chaque aide ajoute des secondes.' }}</div>
             </div>
-            <div class="segment">
-              <button :class="{ actif: mode === 'detente' }" @click="mode = 'detente'">🌿 Détente</button>
-              <button :class="{ actif: mode === 'defi' }" @click="mode = 'defi'">⏱️ Défi</button>
-            </div>
-            <div class="aide-mj">{{ mode === 'detente' ? 'Sans chrono : indices, retours en arrière et mélanges à volonté.' : 'Au chrono, pour battre ton record : chaque aide ajoute des secondes.' }}</div>
             <button class="btn principal" style="width:100%" @click="demarrerSolo">🀄 {{ soloEnCours ? 'Reprendre la partie' : 'Jouer seul' }}</button>
             <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
             <button class="jour-mj" @click="demarrerJour">

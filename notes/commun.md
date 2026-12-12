@@ -283,6 +283,13 @@ n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeu
   `<fiche-jeu>` prend la classe `fj-entree-seul` / `fj-entree-amis`, qui cache le bloc `.bloc-amis` ou `.bloc-seul` de l'onglet Partie, et affiche en tête
   « Je joue seul / avec mes amis » avec un bouton pour changer. Les blocs portent ces classes dans les 15 jeux à deux blocs ; **un nouveau jeu les met aussi**.
   Les options communes (version, variante, niveau…) restent visibles. Piste suivante si besoin : alléger encore (options par défaut repliées).
+- **5.36** (demandé par l'utilisateur : « le plus simple possible », on itère) : bouton « changer seul / amis » retiré (on repasse par l'accueil).
+  En tête de l'onglet Partie, en mode simple : gros **« Retour à l'accueil »** et **« ⚙️ Options »** (seulement si la page a des options marquées).
+  Les options sont **repliées** (classe `fj-options-repliees`) : sections d'options communes **`.bloc-options`** (variante, version, format, niveau…)
+  et options du jeu seul **`.opt-seul`** (nombre d'ordinateurs, niveau, disposition…, enveloppe posée dans le bloc seul juste avant son bouton).
+  Marqués dans les 14 jeux de `JEUX_SEUL` (Yams, Harmonie, Poker : rien à replier). L'utilisateur se demandait s'il fallait les mettre dans Réglages :
+  repliage choisi pour cette itération (sans toucher à chaque jeu) ; les déplacer dans l'onglet Réglages reste possible.
+  **Principe demandé par l'utilisateur pour ce chantier : tout passe par `fiche-jeu.js` et des classes communes**, pour ne pas reprendre chaque jeu à chaque itération.
 - « Jouer avec mes amis » : pour l'instant la liste des jeux, qui ouvre la page du jeu (salon par son nom) ; les invitations viendront à l'étape 2.
 
 **Étapes** : maquette (`notes/maquette-simple.html`, 5 écrans à 360 × 800 : accueil, jouer seul, inviter, salle d'attente, profil),

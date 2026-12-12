@@ -182,7 +182,7 @@
           </div>
         </section>
 
-        <section class="carte">
+        <section class="carte bloc-options">
           <div class="titre-carte">Format <small v-if="role === 'client'">choisi par l'hôte</small><small v-else-if="!role">seul, ou dans le salon que tu ouvres</small></div>
           <div class="segment">
             <button :class="{ actif: formatAffiche === 'complet' }" :disabled="role === 'client'" @click="choisirFormat('complet')">Complète<small>40 pièces</small></button>

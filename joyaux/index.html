@@ -295,7 +295,7 @@
 
         <template v-if="!role">
           <!-- Version du jeu : commune au salon (l'hôte qui ouvre le salon l'emporte) et au jeu seul -->
-          <section class="carte">
+          <section class="carte bloc-options">
             <div class="titre-carte">Version</div>
             <div class="segment">
               <button :class="{ actif: modeChoisi === 'duel' }" @click="modeChoisi = 'duel'">⚔️ Duel</button>
@@ -321,17 +321,19 @@
           </section>
           <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
-            <template v-if="modeChoisi !== 'duel'">
-              <div class="petit-titre">Nombre d'ordinateurs autour de la table</div>
-              <div class="segment">
-                <button v-for="n in [2, 3, 4, 5, 6]" :key="n" :class="{ actif: nbOrdis === n }" @click="nbOrdis = n">🤖 {{ n }}</button>
-              </div>
-              <div class="petit-titre">Face des merveilles</div>
-              <div class="segment">
-                <button v-for="f in FACES" :key="f[0]" :class="{ actif: facesChoisies === f[0] }" @click="facesChoisies = f[0]">{{ f[1] }}</button>
-              </div>
-              <div class="aide" style="margin-top:0">{{ aideFaces(facesChoisies) }}</div>
-            </template>
+            <div class="opt-seul">
+              <template v-if="modeChoisi !== 'duel'">
+                <div class="petit-titre">Nombre d'ordinateurs autour de la table</div>
+                <div class="segment">
+                  <button v-for="n in [2, 3, 4, 5, 6]" :key="n" :class="{ actif: nbOrdis === n }" @click="nbOrdis = n">🤖 {{ n }}</button>
+                </div>
+                <div class="petit-titre">Face des merveilles</div>
+                <div class="segment">
+                  <button v-for="f in FACES" :key="f[0]" :class="{ actif: facesChoisies === f[0] }" @click="facesChoisies = f[0]">{{ f[1] }}</button>
+                </div>
+                <div class="aide" style="margin-top:0">{{ aideFaces(facesChoisies) }}</div>
+              </template>
+            </div>
             <button class="btn principal" style="width:100%" @click="demarrerSolo">{{ soloEnCours ? 'Reprendre la partie (' + (soloEnCours === 'duel' ? 'duel' : 'classique') + ')' : 'Jouer seul' }}</button>
             <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
             <button v-if="soloEnCours" class="btn" style="width:100%;margin-top:6px" @click="nouveauSolo">Nouvelle partie ({{ modeChoisi === 'duel' ? 'duel' : 'classique' }})</button>

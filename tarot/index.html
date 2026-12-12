@@ -204,7 +204,7 @@
 
         <template v-if="!role">
           <div class="vitrine-ta"><span v-for="c in VITRINE" :key="c" v-html="svgCarte(c)"></span></div>
-          <section class="carte">
+          <section class="carte bloc-options">
             <div class="titre-carte">Partie <small>seul, ou dans le salon que tu ouvres</small></div>
             <div class="petit-titre">Nombre de donnes</div>
             <div class="segment">
@@ -232,9 +232,11 @@
           </section>
           <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
-            <div class="petit-titre">Nombre de joueurs à la table</div>
-            <div class="segment">
-              <button v-for="n in [3, 4, 5]" :key="n" :class="{ actif: nbJoueursSolo === n }" @click="nbJoueursSolo = n">{{ n }} joueurs</button>
+            <div class="opt-seul">
+              <div class="petit-titre">Nombre de joueurs à la table</div>
+              <div class="segment">
+                <button v-for="n in [3, 4, 5]" :key="n" :class="{ actif: nbJoueursSolo === n }" @click="nbJoueursSolo = n">{{ n }} joueurs</button>
+              </div>
             </div>
             <button class="btn principal" style="width:100%" @click="demarrerSolo">🤖 {{ soloEnCours ? 'Reprendre la partie' : 'Jouer seul' }}</button>
             <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
