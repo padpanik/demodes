@@ -117,5 +117,13 @@ ok(MGP.placeLibre(t1, base, { t: 'boue', x: t1.trou[0], y: t1.trou[1] + 10 }, []
 var vu = function (qui) { var p2 = MG.preparer(MGP.avecObstacles(t1, [mur], qui)); return MG.simuler(p2, t1.depart[0], t1.depart[1], 0, -MG.vitesse(0.48)).issue; };
 ok(vu('Alice') === 'trou' && vu('Bob') !== 'trou', 'le muret d\'Alice arrête Bob, pas Alice');
 
+// 12) Obstacles qui bougent : le même tir passe ou non le moulin selon l'instant
+var pmo = MG.preparer(boite({ trou: [-100, -100], mobiles: [{ type: 'moulin', c: [200, 450], r: 55, n: 4, periode: 6 }] }));
+var arrivees = {};
+for (var tmo = 0; tmo < 6; tmo += 0.25) { var rmo = MG.simuler(pmo, 240, 700, 0, -MG.vitesse(0.6), tmo); arrivees[rmo.y < 380 ? 'passe' : 'bloque'] = true; }
+ok(arrivees.passe && arrivees.bloque, 'moulin : selon l\'instant du tir, la balle passe ou se fait renvoyer');
+var rm1 = MG.simuler(pmo, 215, 700, 0, -MG.vitesse(0.6), 1.5), rm2 = MG.simuler(pmo, 215, 700, 0, -MG.vitesse(0.6), 1.5);
+ok(rm1.x === rm2.x && rm1.y === rm2.y, 'moulin : même instant, même tir, même résultat');
+
 console.log(echecs ? '\n' + echecs + ' échec(s)' : '\nTout est bon.');
 process.exit(echecs ? 1 : 0);

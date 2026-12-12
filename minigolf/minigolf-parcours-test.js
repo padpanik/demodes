@@ -33,10 +33,12 @@ function chercher(t) {
       for (var a = 0; a < 360; a += 3) for (var p = 0.06; p <= 1.001; p += 0.06) essais.push([a, p]);
       var vise = Math.atan2(t.trou[1] - f.y, t.trou[0] - f.x) * 180 / Math.PI;   // recherche fine vers le trou
       for (var da = -8; da <= 8; da += 0.5) for (var p2 = 0.04; p2 <= 0.7; p2 += 0.015) essais.push([vise + da, p2]);
-      for (var e = 0; e < essais.length; e++) {
-        var ang = essais[e][0] * Math.PI / 180, v = MG.vitesse(essais[e][1]);
-        var r = MG.simuler(prep, f.x, f.y, Math.cos(ang) * v, Math.sin(ang) * v);
-        if (r.issue === 'trou') return { coups: coup, tir: essais[e] };
+      var instants = (t.mobiles || []).length ? [0, 1.1, 2.3, 3.4] : [0];   // obstacles qui bougent : plusieurs instants de tir
+      for (var e = 0; e < essais.length * instants.length; e++) {
+        var es = essais[e % essais.length], tm = instants[Math.floor(e / essais.length)];
+        var ang = es[0] * Math.PI / 180, v = MG.vitesse(es[1]);
+        var r = MG.simuler(prep, f.x, f.y, Math.cos(ang) * v, Math.sin(ang) * v, tm);
+        if (r.issue === 'trou') return { coups: coup, tir: es };
         if (r.issue !== 'arret') continue;
         suivants.push({ x: r.x, y: r.y, d: dist(r.x, r.y) + (MG.solEn(prep, r.x, r.y) === 'sable' ? 60 : 0) });
       }

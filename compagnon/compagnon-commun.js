@@ -907,7 +907,7 @@ var CP = (function () {
   ];
   function nb(f) { return evs => evs.filter(f).length; }
   var QL4 = 'Quatre en ligne';
-  // Six défis par niveau : ils reviennent tous avant qu'un même défi ne repasse
+  // Six défis par niveau (sept avec le mini-golf) : ils reviennent tous avant qu'un même défi ne repasse
   var DEFIS = [
     { id: 'ql-normal', niv: 0, ico: '🔴', but: 1, titre: 'Battre l\'ordinateur « Normal » ou « Fort » au Quatre en ligne', compte: nb(e => e.jeu === QL4 && !e.p && e.g && e.i && ['normal', 'fort', 'master'].indexOf(e.i.niveau) >= 0) },
     { id: 'yams-solo', niv: 0, ico: '🎲', but: 2, titre: 'Finir 2 parties de Yams seul', compte: nb(e => e.jeu === 'Yams' && !e.p) },
@@ -926,7 +926,11 @@ var CP = (function () {
     { id: 'dm-gagne', niv: 2, ico: '🔲', but: 1, titre: 'Gagner une partie de Dominos ou de Triominos', compte: nb(e => (e.jeu === 'Dominos' || e.jeu === 'Triominos') && e.g) },
     { id: 'amis-gagne-3', niv: 2, ico: '👑', but: 3, titre: 'Gagner 3 parties contre des amis', compte: nb(e => e.p && e.g) },
     { id: 'pb-gagne', niv: 2, ico: '📝', but: 1, titre: 'Gagner une partie de Petit bac', compte: nb(e => e.jeu === 'Petit bac' && e.g) },
-    { id: 'gb-gagne', niv: 2, ico: '🖍️', but: 1, titre: 'Gagner une partie de Gribouille', compte: nb(e => e.jeu === 'Gribouille' && e.g) }
+    { id: 'gb-gagne', niv: 2, ico: '🖍️', but: 1, titre: 'Gagner une partie de Gribouille', compte: nb(e => e.jeu === 'Gribouille' && e.g) },
+    // Mini-golf (5.54, demandé par l'utilisateur) : dans le tirage à partir du lundi 14 décembre 2026 (sans changer les défis de la semaine en cours)
+    { id: 'mg-parcours', niv: 0, ico: '⛳', but: 1, depuis: '2026-12-14', titre: 'Finir le parcours de 18 trous du mini-golf', compte: nb(e => e.jeu === 'Mini-golf' && !e.p && e.i && e.i.trous === 18) },
+    { id: 'mg-amis', niv: 1, ico: '🏌️', but: 1, depuis: '2026-12-14', titre: 'Jouer une partie de mini-golf avec des amis', compte: nb(e => e.jeu === 'Mini-golf' && e.p) },
+    { id: 'mg-par', niv: 2, ico: '🌟', but: 1, depuis: '2026-12-14', titre: 'Finir les 18 trous du mini-golf au par ou mieux', compte: nb(e => e.jeu === 'Mini-golf' && !e.p && e.g && e.i && e.i.trous === 18) }
   ];
   // Les pièces de la maison : le salon au départ, la salle des trophées à la première coupe, les autres avec une clé
   var BLOCS = [
@@ -944,7 +948,8 @@ var CP = (function () {
   function numeroSemaine(t) { var d = lundi(t); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2024, 0, 1)) / 604800000); }
   function defisDeLaSemaine(t) {
     var n = numeroSemaine(t);
-    return [0, 1, 2].map(niv => { var l = DEFIS.filter(d => d.niv === niv); return l[((n * 5 + niv * 2) % l.length + l.length) % l.length]; });
+    var debut = lundi(t);   // un défi « depuis » une date n'entre dans le tirage qu'à partir de la semaine de cette date
+    return [0, 1, 2].map(niv => { var l = DEFIS.filter(d => d.niv === niv && (!d.depuis || debut >= new Date(d.depuis + 'T00:00:00'))); return l[((n * 5 + niv * 2) % l.length + l.length) % l.length]; });
   }
   function lireMaison() {
     var m = Object.assign({ blocs: ['salon'], cles: 0, piece: 'salon', etagere: [] }, lireV('compagnon-maison') || {});

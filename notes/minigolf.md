@@ -163,8 +163,23 @@ Bonus obtenus des trois façons proposées : **au par ou mieux**, **caisses ? du
 **Choix pris par Claude, à confirmer** : la liste des bonus et leurs chances (`MGP.TIRAGE`), leurs forces, 3 en réserve, les règles de placement,
 qu'une balle poussée dans le trou compte comme réussie, qu'on puisse piéger après avoir fini son trou.
 
+## Finitions et obstacles qui bougent (5.54)
+
+Demandé par l'utilisateur : finitions (sons, défis du compagnon), obstacles qui bougent dans le parcours actuel, bord de la glace moins franc.
+- **Obstacles qui bougent** (`MG.etatMobile`, `segmentsMobiles`, `chocsMobiles`) : moulin à pales (moyeu fixe), barrière qui s'ouvre et se ferme (feu vert / orange / rouge),
+  bloc qui coulisse sur un rail. **Horloge commune** `MG.horloge()` = secondes dans l'heure en cours ; un tir part à l'instant `tm` (envoyé avec `TIR`, et `tm` du `TRACE`),
+  obstacles à `tm + t` pendant la simulation ; la balle prend la vitesse de la pièce touchée. Les autres téléphones rejouent le tir au même `tm` et avancent son
+  animation du retard de réception (`retard()`, au plus 0,6 s). Périodes qui divisent 3 600 s.
+- Placés (objets `moulin`, `porte`, `navette` du plan) : 10 Le serpent (moulin à la place de la bosse), 12 Le tunnel (barrière), 13 Les deux rampes (bloc entre les rampes),
+  15 Le labyrinthe (moulin à la place du poteau), 17 Le grand détour (barrière), 18 La grande finale (moulin à la place du ressort). Tous jouables dans leur par (le solveur essaie
+  4 instants de tir sur ces trous ; le test complet est donc plus long, ~8 min).
+- **Sons** : rebond sur une bordure = `choc` enregistré, balles qui se cognent = `tuile`, caisse = `or`, piège posé = `carte`. Restent fabriqués faute de fichier :
+  coup de putter, balle qui tombe dans le trou, plouf, boing du champignon, sable (liste donnée à l'utilisateur). Fin du parcours seul : pas d'air de défaite (`Etoiles.defaiteMuette`).
+- **Défis du compagnon** (`compagnon-commun.js`, champ `depuis` : dans le tirage à partir du lundi 14 décembre 2026) : finir les 18 trous (facile),
+  une partie entre amis (moyen), les 18 trous au par ou mieux (difficile). Événement `Mini-golf` avec `i.trous`.
+- **Glace** : givre doux qui déborde sur le gazon (trois halos blancs, éclats semés le long du bord), coins arrondis, plus de trait bleu.
+
 ## Pistes pour la suite
 
 - Éditeur de trous (le format en plan texte s'y prête).
-- Obstacles qui bougent (moulin) : `simuler` devra recevoir l'instant de départ du tir (le tracé reste calculé d'un coup).
 - Autres parcours (ambiances : automne, plage, neige) : même boîte de pièces, autres couleurs et décors.

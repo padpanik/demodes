@@ -73,6 +73,7 @@ var MGT = (function () {
   //   { t: 'sable' | 'glace' | 'eau', c: [x, y], r: r | [rx, ry] } ou { t: …, rect: [x0, y0, x1, y1] } ou { t: …, poly: [[x, y], …] }
   //   { t: 'pente', rect: [...], dir: 'n' | 's' | 'e' | 'o' (sens de la descente), f: force } · { t: 'bosse' | 'creux', c, r, f }
   //   { t: 'poteau' | 'ressort', c, r } · { t: 'muret', a: [x, y], b: [x, y] } · { t: 'bloc', rect } · { t: 'tunnel', rect }
+  //   Qui bougent : { t: 'moulin', c, r, n, periode, sens } · { t: 'porte', a, b, periode, ouvert } · { t: 'navette', de, a, l, h, periode }
   var T = 120, MARGE = 14, EP = 10;
   var FORMES = {
     '#': [[0, 0], [T, 0], [T, T], [0, T]],
@@ -138,7 +139,7 @@ var MGT = (function () {
       }
     });
     // Objets
-    var zones = [], poteaux = [], blocs = [], tunnels = [];
+    var zones = [], poteaux = [], blocs = [], tunnels = [], mobiles = [];
     var forme = function (o) {
       if (o.poly) return { poly: o.poly.map(P) };
       if (o.rect) { var q = o.rect; return { poly: [[X(q[0]), Y(q[1])], [X(q[2]), Y(q[1])], [X(q[2]), Y(q[3])], [X(q[0]), Y(q[3])]] }; }
@@ -153,6 +154,10 @@ var MGT = (function () {
       else if (o.t === 'muret') murs.push({ a: P(o.a), b: P(o.b), ep: EP, mat: o.mat || h.bord || 'bois' });
       else if (o.t === 'bloc') blocs.push(forme(o).poly);
       else if (o.t === 'tunnel') tunnels.push(forme(o).poly);
+      // Obstacles qui bougent (5.54) : moulin à pales, barrière qui s'ouvre et se ferme, bloc qui coulisse
+      else if (o.t === 'moulin') mobiles.push({ type: 'moulin', c: P(o.c), r: L(o.r), n: o.n || 4, periode: o.periode || 6, sens: o.sens || 1 });
+      else if (o.t === 'porte') mobiles.push({ type: 'porte', a: P(o.a), b: P(o.b), periode: o.periode || 5, ouvert: o.ouvert || 0.4 });
+      else if (o.t === 'navette') mobiles.push({ type: 'navette', de: P(o.de), a: P(o.a), l: L(o.l || 0.35), h: L(o.h || 0.2), periode: o.periode || 4 });
     });
     // L'ordre des zones compte (la dernière l'emporte) : reliefs d'abord, puis sable, glace, eau
     var ordre = { pente: 0, bosse: 0, creux: 0, sable: 1, glace: 2, eau: 3 };
@@ -160,7 +165,7 @@ var MGT = (function () {
     var W = arrondi(2 * MARGE + nc * T), H = arrondi(2 * MARGE + nl * T);
     var trou = {
       id: h.id, nom: h.nom, par: h.par, bord: h.bord || 'bois', taille: [W, H], depart: P(h.depart), trou: P(h.trou),
-      sols: sols, murs: murs, blocs: blocs, poteaux: poteaux, zones: zones, tunnels: tunnels, saison: h.saison
+      sols: sols, murs: murs, blocs: blocs, poteaux: poteaux, zones: zones, tunnels: tunnels, mobiles: mobiles, saison: h.saison
     };
     trou.decor = decorAuto(trou, cases, nc, nl, dansSol);
     return trou;
@@ -260,7 +265,7 @@ var MGT = (function () {
              '.. .. ##',
              '.. .. ##',
              '.. .. ##'],
-      objets: [{ t: 'bosse', c: [1.5, 3.5], r: 0.42, f: 300 }] },
+      objets: [{ t: 'moulin', c: [1.5, 3.5], r: 0.42, periode: 6 }] },
     { id: 'p11', nom: 'Les champignons', par: 3, depart: [1.5, 4.62], trou: [1.5, 0.42],
       plan: ['b3 ## b0',
              '## ## ##',
@@ -273,7 +278,8 @@ var MGT = (function () {
              '## .. ..',
              '## .. ..',
              '## .. ..'],
-      objets: [{ t: 'tunnel', rect: [0.92, 0.02, 2.0, 0.98] }, { t: 'sable', c: [0.5, 0.3], r: [0.3, 0.2] }] },
+      objets: [{ t: 'tunnel', rect: [0.92, 0.02, 2.0, 0.98] }, { t: 'sable', c: [0.5, 0.3], r: [0.3, 0.2] },
+               { t: 'porte', a: [0, 2.0], b: [1, 2.0], periode: 5, ouvert: 0.45 }] },
     { id: 'p13', nom: 'Les deux rampes', par: 3, depart: [1.5, 5.62], trou: [0.45, 0.45],
       plan: ['## ## ##',
              '## ## ##',
@@ -281,7 +287,8 @@ var MGT = (function () {
              '.. ## ..',
              '.. ## ..',
              '.. ## ..'],
-      objets: [{ t: 'pente', rect: [1, 4.1, 2, 5], dir: 's', f: 230 }, { t: 'pente', rect: [1, 2.2, 2, 3.1], dir: 's', f: 270 }, { t: 'bloc', rect: [1.2, 0.55, 1.8, 1.45] }] },
+      objets: [{ t: 'pente', rect: [1, 4.1, 2, 5], dir: 's', f: 230 }, { t: 'pente', rect: [1, 2.2, 2, 3.1], dir: 's', f: 270 }, { t: 'bloc', rect: [1.2, 0.55, 1.8, 1.45] },
+               { t: 'navette', de: [1.22, 3.6], a: [1.78, 3.6], l: 0.38, h: 0.2, periode: 4 }] },
     { id: 'p14', nom: 'L\'îlot', par: 3, depart: [1.5, 4.62], trou: [1.5, 1.3], bord: 'pierre',
       plan: ['## ## ##',
              '## ## ##',
@@ -296,7 +303,7 @@ var MGT = (function () {
              '## ## ##',
              '## ## ##',
              '## ## ##'],
-      objets: [{ t: 'muret', a: [0, 1.6], b: [2.05, 1.6] }, { t: 'muret', a: [0.95, 3.2], b: [3, 3.2] }, { t: 'poteau', c: [2.5, 2.4], r: 0.08 }] },
+      objets: [{ t: 'muret', a: [0, 1.6], b: [2.05, 1.6] }, { t: 'muret', a: [0.95, 3.2], b: [3, 3.2] }, { t: 'moulin', c: [2.5, 2.4], r: 0.36, periode: 5, sens: -1 }] },
     { id: 'p16', nom: 'Glace et sable', par: 3, depart: [0.5, 4.62], trou: [2.1, 0.45],
       plan: ['v3 ## ##',
              '## ## ##',
@@ -313,7 +320,8 @@ var MGT = (function () {
              '## .. ..',
              '## .. ..',
              '## .. ..'],
-      objets: [{ t: 'pente', rect: [2, 2.1, 3, 3.1], dir: 's', f: 230 }, { t: 'eau', c: [1.45, 1.1], r: [0.42, 0.3] }, { t: 'bosse', c: [0.5, 6.2], r: 0.4, f: 300 }, { t: 'sable', c: [2.5, 0.35], r: [0.3, 0.2] }] },
+      objets: [{ t: 'pente', rect: [2, 2.1, 3, 3.1], dir: 's', f: 230 }, { t: 'eau', c: [1.45, 1.1], r: [0.42, 0.3] }, { t: 'bosse', c: [0.5, 6.2], r: 0.4, f: 300 }, { t: 'sable', c: [2.5, 0.35], r: [0.3, 0.2] },
+               { t: 'porte', a: [3, 4.0], b: [2, 4.0], periode: 6, ouvert: 0.4 }] },
     { id: 'p18', nom: 'La grande finale', par: 4, depart: [1.5, 7.62], trou: [1.5, 0.55], bord: 'pierre',
       plan: ['b3 ## b0',
              '## ## ##',
@@ -323,7 +331,7 @@ var MGT = (function () {
              '.. ## ..',
              '.. ## ..',
              '.. ## ..'],
-      objets: [{ t: 'pente', rect: [1, 5.2, 2, 6.3], dir: 's', f: 250 }, { t: 'ressort', c: [1.5, 4.45], r: 0.11 },
+      objets: [{ t: 'pente', rect: [1, 5.2, 2, 6.3], dir: 's', f: 250 }, { t: 'moulin', c: [1.5, 4.45], r: 0.44, periode: 6 },
                { t: 'sable', c: [0.5, 2.7], r: [0.32, 0.34] }, { t: 'glace', rect: [2, 2, 3, 4] }, { t: 'tunnel', rect: [0.02, 2.2, 0.98, 3.4] },
                { t: 'eau', c: [1.5, 1.42], r: [0.4, 0.17] }, { t: 'creux', c: [1.5, 0.55], r: 0.42, f: 200 }] }
   ];

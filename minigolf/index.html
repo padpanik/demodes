@@ -393,6 +393,7 @@
   <script src="minigolf/minigolf-dessin.js"></script>
   <script>
     if (!ACCES.memorise()) location.replace('index.html');
+    if (typeof Etoiles !== 'undefined') Etoiles.defaiteMuette = true;   // le mini-golf joue ses propres sons de fin
 
     const MAX_COUPS = 7;
     // Partie entre amis (5.48) : salon en étoile comme les autres jeux ; chacun joue sa balle en même temps, sans collision
@@ -707,7 +708,7 @@
           if (!P.ok) { this.montrer('🚫 ' + P.raison, 1600); this.son('erreur'); this.vibre(40); return; }
           this.envoyerJeu({ type: 'BONUS', k: this.pub.k, i: P.i, t: P.t, x: P.x, y: P.y });
           this.finirPose();
-          this.son('toc'); this.vibre(25);
+          this.son('carte'); this.vibre(25);
         },
         // Pastille de la réserve : toucher = la fiche du bonus ; glisser un piège hors de la pastille = le poser directement
         boutonBonus: function(i, e) {
@@ -768,16 +769,22 @@
             if (!a.tir) { a.x = p.j[nom].x; a.y = p.j[nom].y; }
           });
         },
+        // Un tir arrive un peu après son départ : on avance son animation d'autant (au plus 0,6 s), pour que la balle croise les pales au bon moment
+        retard: function(tm) {
+          if (!(tm >= 0)) return 0;
+          var d = MG.horloge() - tm; if (d < -1800) d += 3600;
+          return Math.max(0, Math.min(0.6, d)) * 1000;
+        },
         // Le tir d'un autre joueur, recalculé ici à l'identique (le moteur ne tire rien au hasard)
         tirAutre: function(nom, m) {
           if (this.mode !== 'salon' || !this.pub || m.k !== this.pub.k || nom === this.moi || !J.prep) return;
           var a = J.autres[nom] || (J.autres[nom] = { x: m.x0, y: m.y0 });
-          a.tir = { res: MG.simuler(J.prep, m.x0, m.y0, m.vx, m.vy), t0: performance.now(), x0: m.x0, y0: m.y0 };
+          a.tir = { res: MG.simuler(J.prep, m.x0, m.y0, m.vx, m.vy, m.tm || 0), t0: performance.now() - this.retard(m.tm), x0: m.x0, y0: m.y0 };
         },
         // Avec pièges : les tracés calculés par l'hôte, pour ma balle et celles des autres
         recevoirTrace: function(m) {
           if (this.mode !== 'salon' || !this.pub || m.k !== this.pub.k || !m.b) return;
-          var t0 = performance.now();
+          var t0 = performance.now() - this.retard(m.tm);
           if (m.id) J.tirsVus[m.id] = t0;
           Object.keys(m.b).forEach(q => {
             var b = m.b[q], res = { trace: b.t, evts: b.e || [], issue: b.i, x: b.t[b.t.length - 2], y: b.t[b.t.length - 1] };
@@ -852,7 +859,7 @@
           } else if (m.type === 'TIR') {
             if (P.phase !== 'jeu' || !j || m.k !== P.k || j.f) return;
             // relayé tel quel aux autres téléphones, qui le rejouent ; rien à publier
-            var msg = { action: 'TIR', p: p, m: { k: m.k, x0: +m.x0, y0: +m.y0, vx: +m.vx, vy: +m.vy } };
+            var msg = { action: 'TIR', p: p, m: { k: m.k, x0: +m.x0, y0: +m.y0, vx: +m.vx, vy: +m.vy, tm: +m.tm || 0 } };
             connections.forEach(cn => { if (cn.joueurPseudo !== p) { try { if (cn.open) cn.send(msg); } catch (e) {} } });
             if (p !== monPseudo) this.tirAutre(p, msg.m);
             return;
@@ -950,9 +957,10 @@
           if (eff.aimant) opts.aimant = true;
           var balles = [{ id: p, x: j.x, y: j.y, vx: (+m.vx || 0) * f, vy: (+m.vy || 0) * f, prep: this.prepPour(p), opts: opts }];
           Object.keys(P.j).forEach(q => { var jq = P.j[q]; if (q !== p && !jq.f && (jq.vol || 0) <= maintenant) balles.push({ id: q, x: jq.x, y: jq.y, prep: this.prepPour(q) }); });
-          var r = MG.simulerPlusieurs(balles), par = PARCOURS[P.trous[P.k]].par;
+          var tm = isFinite(+m.tm) && +m.tm >= 0 ? +m.tm : MG.horloge();
+          var r = MG.simulerPlusieurs(balles, tm), par = PARCOURS[P.trous[P.k]].par;
           j.prec = { x: j.x, y: j.y, c: j.c }; j.c++;   // 5.53 : les effets durent tout le trou (choix de l'utilisateur), remis à zéro au trou suivant
-          var msg = { action: 'TRACE', k: P.k, p: p, b: {}, id: P.nTir = (P.nTir || 0) + 1 }, ms = 1000 / MG.IMAGES_PAR_S;
+          var msg = { action: 'TRACE', k: P.k, p: p, b: {}, id: P.nTir = (P.nTir || 0) + 1, tm: tm }, ms = 1000 / MG.IMAGES_PAR_S;
           var choc = (r.balles[p].evts.find(e => e.type === 'bille') || {}).i || 0;
           balles.forEach(b0 => {
             var q = b0.id, rb = r.balles[q], jq = P.j[q];
@@ -1458,18 +1466,19 @@
           var vit = MG.vitesse(p);
           if (this.pieges) {   // avec pièges, l'hôte calcule le tir (balles qui se cognent, pièges, effets) et renvoie les tracés à tous
             this.phase = 'roule'; this.apercu = false; this._attendTrace = true;
-            this.envoyerJeu({ type: 'TIR', k: this.pub.k, vx: ux * vit, vy: uy * vit });
+            this.envoyerJeu({ type: 'TIR', k: this.pub.k, vx: ux * vit, vy: uy * vit, tm: MG.horloge() });
             this.son('golfTir', p); this.vibre(Math.round(10 + 25 * p));
             clearTimeout(this._tAttenteTir);
             this._tAttenteTir = setTimeout(() => { if (this._attendTrace && !J.tir) { this._attendTrace = false; this.phase = 'visee'; this.montrer('Tir perdu en route : rejoue-le', 1800); } }, 6000);
             return;
           }
           J.depart = [J.balle.x, J.balle.y];
-          J.tir = { res: MG.simuler(J.prep, J.balle.x, J.balle.y, ux * vit, uy * vit), t0: performance.now(), lus: 0 };
+          var tm = MG.horloge();   // 5.54 : instant du tir sur l'horloge des obstacles qui bougent
+          J.tir = { res: MG.simuler(J.prep, J.balle.x, J.balle.y, ux * vit, uy * vit, tm), t0: performance.now(), lus: 0 };
           J.sillage = [];
           this.coups++;
           this.phase = 'roule'; this.apercu = false;
-          if (this.mode === 'salon') this.envoyerJeu({ type: 'TIR', k: this.pub.k, x0: J.depart[0], y0: J.depart[1], vx: ux * vit, vy: uy * vit });
+          if (this.mode === 'salon') this.envoyerJeu({ type: 'TIR', k: this.pub.k, x0: J.depart[0], y0: J.depart[1], vx: ux * vit, vy: uy * vit, tm: tm });
           this.son('golfTir', p);
           this.vibre(Math.round(10 + 25 * p));
         },
@@ -1516,11 +1525,11 @@
         evenement: function(e, t) {
           if (e.type === 'mur') {
             J.effets.push({ type: 'choc', t0: t, x: e.x, y: e.y, f: e.f });
-            if (e.ressort) this.son('golfRessort', e.f); else this.son('golfMur', e.f);
+            if (e.ressort) this.son('golfRessort', e.f); else this.son('choc', 0.3 + 0.7 * e.f);   // 5.54 : choc enregistré (sourd, bois)
             if (e.f > 0.25 || e.ressort) this.vibre(Math.round(8 + 20 * e.f));
           } else if (e.type === 'bille') {
             J.effets.push({ type: 'choc', t0: t, x: e.x, y: e.y, f: e.f });
-            this.son('golfBille', e.f); this.vibre(15);
+            this.son('tuile'); this.vibre(15);   // deux balles qui se cognent : le « clac » des tuiles
           } else if (e.type === 'sol' && (e.sol === 'sable' || e.sol === 'boue')) {
             J.effets.push({ type: 'sable', t0: t, x: J.balle.x, y: J.balle.y });
             this.son('golfSable', Math.min(1, e.v / 500));

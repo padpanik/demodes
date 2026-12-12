@@ -52,6 +52,66 @@ var MG = (function () {
     return (bas + haut) / 2;
   }
 
+  // ---------- Obstacles qui bougent (5.54) ----------
+  // Ils suivent une horloge commune : secondes écoulées dans l'heure en cours (les téléphones sont à l'heure à peu près à la même seconde).
+  // Un tir part à l'instant tm de cette horloge ; pendant la simulation, les obstacles sont à tm + t. Périodes qui divisent 3 600 s (pas de saut).
+  //   moulin  : { type: 'moulin', c: [x, y], r: longueur des pales, n: nombre de pales, periode: un tour (s), sens: 1 | -1 }
+  //   porte   : { type: 'porte', a: [x, y] (poteau), b: [x, y] (bout fermé), periode, ouvert: part du temps ouverte }
+  //   navette : { type: 'navette', de: [x, y], a: [x, y], l, h (taille du bloc), periode (aller-retour) }
+  function horloge(ms) { return ((ms == null ? Date.now() : ms) % 3600000) / 1000; }
+  function etatMobile(m, t) {
+    var u = ((t % m.periode) + m.periode) % m.periode / m.periode;
+    if (m.type === 'moulin') return { angle: (m.sens || 1) * u * Math.PI * 2, w: (m.sens || 1) * Math.PI * 2 / m.periode };
+    if (m.type === 'porte') {
+      var o = m.ouvert || 0.4, tr = 0.08, f;   // fermée, s'ouvre, ouverte, se referme
+      if (u < 1 - o - 2 * tr) f = 1; else if (u < 1 - o - tr) f = 1 - (u - (1 - o - 2 * tr)) / tr; else if (u < 1 - tr) f = 0; else f = (u - (1 - tr)) / tr;
+      f = f * f * (3 - 2 * f);
+      return { f: f };
+    }
+    var k = 0.5 - 0.5 * Math.cos(u * Math.PI * 2), dk = 0.5 * Math.sin(u * Math.PI * 2) * Math.PI * 2 / m.periode;
+    return { x: m.de[0] + (m.a[0] - m.de[0]) * k, y: m.de[1] + (m.a[1] - m.de[1]) * k, vx: (m.a[0] - m.de[0]) * dk, vy: (m.a[1] - m.de[1]) * dk };
+  }
+  // Segments des obstacles qui bougent à l'instant t, avec la vitesse de leur surface en un point (pour renvoyer la balle)
+  function segmentsMobiles(mobiles, t) {
+    var l = [];
+    (mobiles || []).forEach(function (m, im) {
+      var e = etatMobile(m, t);
+      if (m.type === 'moulin') {
+        for (var i = 0; i < (m.n || 4); i++) {
+          var a = e.angle + i * Math.PI * 2 / (m.n || 4);
+          l.push({ ax: m.c[0], ay: m.c[1], bx: m.c[0] + Math.cos(a) * m.r, by: m.c[1] + Math.sin(a) * m.r, r: 5, mat: MURS.bois, cle: 'm' + im,
+                   vit: function (px, py) { return [-e.w * (py - m.c[1]), e.w * (px - m.c[0])]; } });
+        }
+      } else if (m.type === 'porte') {
+        if (e.f > 0.02) l.push({ ax: m.a[0], ay: m.a[1], bx: m.a[0] + (m.b[0] - m.a[0]) * e.f, by: m.a[1] + (m.b[1] - m.a[1]) * e.f, r: 4.5, mat: MURS.bois, cle: 'm' + im, vit: null });
+      } else {
+        var hx = m.l / 2, hy = m.h / 2, pts = [[e.x - hx, e.y - hy], [e.x + hx, e.y - hy], [e.x + hx, e.y + hy], [e.x - hx, e.y + hy]];
+        for (var k = 0; k < 4; k++) l.push({ ax: pts[k][0], ay: pts[k][1], bx: pts[(k + 1) % 4][0], by: pts[(k + 1) % 4][1], r: 0, mat: MURS.pierre, cle: 'm' + im,
+                                             vit: function () { return [e.vx, e.vy]; } });
+      }
+    });
+    return l;
+  }
+  // Choc d'une balle (objet { x, y, vx, vy }) contre les obstacles qui bougent ; rend la liste des chocs (pour le son)
+  function chocsMobiles(b, segs, R) {
+    var chocs = [];
+    for (var k = 0; k < segs.length; k++) {
+      var sg = segs[k], ex = sg.bx - sg.ax, ey = sg.by - sg.ay, l2 = ex * ex + ey * ey;
+      var u = l2 ? ((b.x - sg.ax) * ex + (b.y - sg.ay) * ey) / l2 : 0;
+      u = u < 0 ? 0 : u > 1 ? 1 : u;
+      var qx = sg.ax + u * ex, qy = sg.ay + u * ey, dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy), lim = R + sg.r;
+      if (d >= lim || d < 1e-6) continue;
+      var nx = dx / d, ny = dy / d, vs = sg.vit ? sg.vit(qx, qy) : [0, 0];
+      b.x = qx + nx * lim; b.y = qy + ny * lim;
+      var rx = b.vx - vs[0], ry = b.vy - vs[1], vn = rx * nx + ry * ny;
+      if (vn >= 0) continue;
+      var e = -vn < 40 ? Math.min(sg.mat.rebond, 0.35) : sg.mat.rebond, tx = rx - vn * nx, ty = ry - vn * ny;
+      b.vx = vs[0] + tx * sg.mat.glisse - e * vn * nx; b.vy = vs[1] + ty * sg.mat.glisse - e * vn * ny;
+      chocs.push({ cle: sg.cle, f: Math.min(1, -vn / 600), x: b.x - nx * R, y: b.y - ny * R });
+    }
+    return chocs;
+  }
+
   // ---------- Formes : polygone { poly: [[x, y], …] } ou ellipse { c: [x, y], r: rayon | [rx, ry] } ----------
   function dansPoly(poly, x, y) {
     var dedans = false;
@@ -89,7 +149,7 @@ var MG = (function () {
     var poteaux = (trou.poteaux || []).map(function (o) { return { x: o.c[0], y: o.c[1], r: o.r, mat: MURS[o.mat || 'pierre'] }; });
     var zones = trou.zones || [];
     return {
-      trou: trou, segs: segs, poteaux: poteaux, dedans: function (x, y) { return dansPoly(c, x, y); },
+      trou: trou, segs: segs, poteaux: poteaux, mobiles: trou.mobiles || [], dedans: function (x, y) { return dansPoly(c, x, y); },
       sols: zones.filter(function (z) { return SOLS[z.type]; }),
       reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
       tx: trou.trou[0], ty: trou.trou[1]
@@ -107,9 +167,10 @@ var MG = (function () {
       for (var i = 0; i < p.length; i++) { var a = p[i], q = p[(i + 1) % p.length]; segs.push({ ax: a[0], ay: a[1], bx: q[0], by: q[1], r: 0, mat: MURS[b.mat || 'pierre'] }); }
     });
     var poteaux = (trou.poteaux || []).map(function (o) { return { x: o.c[0], y: o.c[1], r: o.r, mat: MURS[o.mat || 'pierre'] }; });
+    (trou.mobiles || []).forEach(function (m) { if (m.type === 'moulin') poteaux.push({ x: m.c[0], y: m.c[1], r: 9, mat: MURS.bois }); });   // moyeu du moulin
     var zones = trou.zones || [], sols = trou.sols;
     return {
-      trou: trou, segs: segs, poteaux: poteaux,
+      trou: trou, segs: segs, poteaux: poteaux, mobiles: trou.mobiles || [],
       dedans: function (x, y) { for (var i = 0; i < sols.length; i++) if (dansPoly(sols[i], x, y)) return true; return false; },
       sols: zones.filter(function (z) { return SOLS[z.type]; }),
       reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
@@ -137,8 +198,9 @@ var MG = (function () {
   }
 
   // ---------- Un tir ----------
-  function simuler(prep, x, y, vx, vy) {
-    var trace = [x, y], evts = [], t = 0, pas = 0, issue = 'arret', R = R_BALLE;
+  function simuler(prep, x, y, vx, vy, tm) {
+    var trace = [x, y], evts = [], t = 0, pas = 0, issue = 'arret', R = R_BALLE, mob = prep.mobiles && prep.mobiles.length ? prep.mobiles : null;
+    tm = tm || 0;
     var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0;
     while (t < DUREE_MAX) {
       // 1) Forces : reliefs, aspiration du trou
@@ -174,6 +236,14 @@ var MG = (function () {
         if (od >= ol || od < 1e-6) continue;
         x = o.x + ox / od * ol; y = o.y + oy / od * ol;
         choc('p' + k, o.mat, ox / od, oy / od);
+      }
+      if (mob) {   // obstacles qui bougent
+        var bm = { x: x, y: y, vx: vx, vy: vy };
+        chocsMobiles(bm, segmentsMobiles(mob, tm + t), R).forEach(function (c) {
+          if (c.f > 0.05 && (dernierChoc[c.cle] === undefined || t - dernierChoc[c.cle] > 0.12)) evts.push({ i: image(), type: 'mur', f: c.f, x: c.x, y: c.y, mobile: true });
+          dernierChoc[c.cle] = t;
+        });
+        x = bm.x; y = bm.y; vx = bm.vx; vy = bm.vy;
       }
       t += DT; pas++;
       if (pas % PAS_IMAGE === 0) trace.push(x, y);
@@ -214,8 +284,9 @@ var MG = (function () {
   // et ses effets (opts.rTrou, opts.vTombe : gros trou ; opts.aimant : attirée par le trou de près ; opts.vent : [ax, ay] tant qu'elle roule).
   // Une balle à l'arrêt percutée repart. Rend { balles: { id: { trace, evts, issue, x, y, bouge } }, duree }.
   var REBOND_BILLES = 0.92;
-  function simulerPlusieurs(balles) {
+  function simulerPlusieurs(balles, tm) {
     var R = R_BALLE, t = 0, pas = 0;
+    tm = tm || 0;
     var B = balles.map(function (b) {
       return { id: b.id, x: b.x, y: b.y, vx: b.vx || 0, vy: b.vy || 0, prep: b.prep, o: b.opts || {}, trace: [b.x, b.y], evts: [], issue: 'arret',
                fini: false, immobile: (b.vx || b.vy) ? 0 : 99, solAvant: solEn(b.prep, b.x, b.y), dernierChoc: {}, bouge: !!(b.vx || b.vy) };
@@ -268,6 +339,12 @@ var MG = (function () {
           if (od >= ol || od < 1e-6) continue;
           b.x = po.x + ox / od * ol; b.y = po.y + oy / od * ol;
           choc(b, 'p' + k, po.mat, ox / od, oy / od);
+        }
+        if (prep.mobiles && prep.mobiles.length) {
+          chocsMobiles(b, segmentsMobiles(prep.mobiles, tm + t), R).forEach(function (c) {
+            if (c.f > 0.05 && (b.dernierChoc[c.cle] === undefined || t - b.dernierChoc[c.cle] > 0.12)) b.evts.push({ i: image(), type: 'mur', f: c.f, x: c.x, y: c.y, mobile: true });
+            b.dernierChoc[c.cle] = t;
+          });
         }
       });
       // Chocs entre balles (y compris une balle à l'arrêt, qui repart)
@@ -325,7 +402,7 @@ var MG = (function () {
 
   return {
     R_BALLE: R_BALLE, R_TROU: R_TROU, VMAX: VMAX, SOLS: SOLS, MURS: MURS, IMAGES_PAR_S: 1 / (DT * PAS_IMAGE),
-    vitesse: vitesse, distanceHerbe: distanceHerbe, simulerPlusieurs: simulerPlusieurs, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA
+    vitesse: vitesse, distanceHerbe: distanceHerbe, simulerPlusieurs: simulerPlusieurs, horloge: horloge, etatMobile: etatMobile, segmentsMobiles: segmentsMobiles, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA
   };
 })();
 
