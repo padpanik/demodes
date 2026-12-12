@@ -127,7 +127,8 @@
       var p = this.$root;
       setTimeout(() => {
         if (!p || p.role) return;
-        if (typeof p.demarrerSolo === 'function') p.demarrerSolo();
+        if (typeof p.lancerSeul === 'function') p.lancerSeul();   // la page a sa façon de lancer tout de suite (Poker : sans l'écran « Ma table »)
+        else if (typeof p.demarrerSolo === 'function') p.demarrerSolo();
         else if (p.partieEnCours) this.choisir('play');
         else if (typeof p.nouvellePartie === 'function') p.nouvellePartie();
       }, 0);

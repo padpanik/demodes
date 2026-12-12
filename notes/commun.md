@@ -288,7 +288,7 @@ n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeu
   `jeuxSimples` (seul : liste `JEUX_SEUL`), bouton « Quitter Désdale » (`window.close()`, sinon fenêtre qui explique le geste retour).
   Le geste retour sur la liste « seul » ou « amis » ferme l'appli comme sur l'accueil (pas de `pushState` sur l'accueil).
 - **`?seul`** sur la page d'un jeu (`fiche-jeu.js`, `mounted`) : `demarrerSolo()` (démarre ou reprend), sinon onglet Jouer si `partieEnCours`, sinon `nouvellePartie()`
-  (Assaut, Bataille navale) ; le paramètre est retiré de l'adresse. Vérifié sur les 14 jeux de `JEUX_SEUL` (Poker : ouvre « Ma table » à régler).
+  (Assaut, Bataille navale) ; le paramètre est retiré de l'adresse. 5.40 : une page peut fournir **`lancerSeul()`**, appelée à la place (Poker : `demarrerSolo` puis `commencer`, la table part avec les derniers réglages sans l'écran « Ma table »). Vérifié sur les 14 jeux de `JEUX_SEUL` (Poker : ouvre « Ma table » à régler).
   **Un nouveau jeu avec un solo** : l'ajouter à `JEUX_SEUL` si `demarrerSolo` lance bien la partie.
 - Maison du compagnon : « Retour aux jeux » bien visible en mode simple (`simple` dans sa page).
 - **5.35 : page du jeu selon l'entrée** (demandé par l'utilisateur : l'onglet Partie restait aussi chargé qu'en mode normal). L'accueil ouvre le jeu avec `?seul` ou `?amis` ;

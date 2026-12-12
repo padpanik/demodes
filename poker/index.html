@@ -1358,6 +1358,11 @@
         regler: function(o) { if (this.regleur) this.envoyerJeu({ type: 'REGLAGES', opts: o }); },
         changerNiveau: function(nom, v) { this.envoyerJeu({ type: 'ROBOT_NIVEAU', nom: nom, niveau: v }); },
         commencer: function() { this.envoyerJeu({ type: 'COMMENCER' }); },
+        // « Jouer seul » de l'accueil (?seul, fiche-jeu.js) : la table se lance tout de suite avec les derniers réglages, sans passer par « Ma table »
+        lancerSeul: function() {
+          this.demarrerSolo();
+          this.$nextTick(() => { if (this.solo && pubHote && pubHote.phase === 'attente' && !this.raisonImpossible) this.commencer(); });
+        },
         ouvrirRelance: function() {
           var p = this.possibles;
           if (!p || !p.relancer) return;
