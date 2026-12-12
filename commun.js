@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.43';
+const VERSION = '5.44';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.44', 'Mode simple', 'Le mini-golf apparaît dans « Jouer seul ».'],
   ['5.43', 'Mini-golf', 'Nouveau, en chantier : un premier trou pour essayer le tir au doigt.'],
   ['5.42', 'Poker', 'Le bouton en haut à gauche ramène aux onglets ; le contenu du menu est dans Réglages.'],
   ['5.41', 'Mode simple', 'Jouer seul : « Jouer » ou « Changer les réglages » pour les jeux à réglages. Poker : réglages dans l\'onglet Partie.'],

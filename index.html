@@ -762,7 +762,8 @@
 
     // Partie en cours dans un jeu ? (pour l'afficher, et y retourner tout seul au lancement)
     // Mode simple, « Jouer seul » : jeux dont la partie solo démarre (ou reprend) directement avec ?seul (fiche-jeu.js)
-    const JEUX_SEUL = ['yams', 'mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'harmonie', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker'];
+    const JEUX_SEUL = ['yams', 'mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'harmonie', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker', 'minigolf'];
+    const JEUX_SANS_AMIS = ['minigolf'];   // mode simple : jeux qui ne se jouent pas encore à plusieurs (absents de « Jouer avec mes amis »)
     // … et parmi eux, ceux qui ont des réglages : on demande « Jouer » ou « Changer les réglages » (?seul&reglages : onglet Partie, options dépliées)
     const JEUX_REGLAGES = ['mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker'];
     const DUREE_NOUVEAU = 10 * 24 * 3600 * 1000;   // durée du badge « Nouveau » d'un jeu
@@ -826,7 +827,7 @@
         // Mode simple : jeux de la liste « seul » ou « avec mes amis » (dans mon ordre, sans les jeux cachés), avec la partie à reprendre
         jeuxSimples: function() {
           var seul = this.vueSimple === 'seul';
-          return this.jeuxTries.filter(j => !seul || JEUX_SEUL.includes(j.id)).map(j => ({
+          return this.jeuxTries.filter(j => seul ? JEUX_SEUL.includes(j.id) : !JEUX_SANS_AMIS.includes(j.id)).map(j => ({
             id: j.id, nom: j.nom, page: j.page,
             ligne: seul ? (j.solo && j.enCours ? 'Partie en cours : touche pour reprendre' : '') : (!j.solo && j.enCours ? j.enCours.replace(/^● /, '') : '')
           }));

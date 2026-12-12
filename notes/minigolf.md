@@ -19,7 +19,7 @@ Proposé par Claude (accepté dans les grandes lignes) :
 
 Fichiers : `minigolf/index.html` (page, `<fiche-jeu>`, seul seulement), `minigolf-moteur.js` (`MG`), `minigolf-trous.js` (`MGT`),
 `minigolf-dessin.js` (`MGD`), `minigolf-test.js` (`node minigolf/minigolf-test.js`, à relancer après toute retouche du moteur ou d'un trou).
-Sur l'accueil avec « Nouveau » et la mention « En chantier ». Pas encore dans `JEUX_SEUL` (mode simple), ni de ⭐, ni de statistiques.
+Sur l'accueil avec « Nouveau » et la mention « En chantier ». Mode simple (5.44) : dans `JEUX_SEUL`, et dans `JEUX_SANS_AMIS` tant qu'il n'y a pas de multi. Pas encore de ⭐ ni de statistiques.
 
 **Moteur (`MG`)**, sans aucun hasard (même tir = même résultat, base du multi) :
 - Unités du monde : 1 unité = 1 px à l'échelle 1 ; case de la future grille = 40 unités. Balle rayon 6, trou rayon 10,5.
