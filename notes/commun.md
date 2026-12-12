@@ -256,7 +256,7 @@ Demandé par l'utilisateur : « améliorer le côté son, il existe des banques 
 ## Quitter une partie : « Arrêter » commun (5.37, demandé par l'utilisateur, **pour tout le monde**)
 
 Sur l'onglet Jouer, `<fiche-jeu>` ne montre plus les onglets : à leur place, un bouton **« ‹ Arrêter »** en haut à gauche (son, connexion à droite),
-avec une marge en haut pour l'œilleton de la caméra (`env(safe-area-inset-top)`, 4 px au moins). `arreter()` : défi d'un boss → `retourVallee()` ou
+sans marge en haut (5.39, demandé par l'utilisateur : « Arrêter » à gauche et le son à droite laissent le milieu libre pour l'œilleton de la caméra). `arreter()` : défi d'un boss → `retourVallee()` ou
 `retourExpedition()` de la page ; partie seule (`solo` ou `jeu`, hors salon) → `quitterSolo()` de la page (ordinateurs arrêtés, partie à reprendre) ;
 sinon (salon, jeux sans `quitterSolo`) → onglet Partie. Les boutons « Arrêter » propres aux jeux (Cieljo, Harmonie, Quatre en ligne, Dominos, Chinchón,
 7 piliers) sont retirés. Exceptions voulues : Tarot et Poker, dont la table couvre l'écran et garde son propre bouton retour en haut.

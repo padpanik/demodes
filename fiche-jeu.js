@@ -45,7 +45,7 @@
   .fj-onglets button.actif { background: #fff; color: #1d2b36; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
   .fj-onglets .ico { display: flex; line-height: 0; color: #8795a1; transition: color 0.15s, transform 0.15s; }
   .fj-onglets button.actif .ico { color: #1c7ed6; transform: translateY(-1px); }
-  .fj-barre.fj-en-jeu { margin-top: max(4px, env(safe-area-inset-top)); }   /* place pour l'œilleton de la caméra */
+  .fj-barre.fj-en-jeu { margin-top: -4px; }   /* en jeu, pas de marge en haut : « Arrêter » à gauche et le son à droite laissent le milieu libre pour l'œilleton de la caméra */
   .fj-arreter { display: inline-flex; align-items: center; gap: 2px; border: none; background: #e3e8ec; color: #3b5568; border-radius: 11px; font: inherit;
                 font-weight: 700; font-size: 0.95em; padding: 8px 12px 8px 6px; cursor: pointer; }
   .fj-en-jeu .fj-infos { margin-left: auto; }

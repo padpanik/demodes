@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.38';
+const VERSION = '5.39';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.39', 'Jeux', 'En partie, le jeu remonte tout en haut de l\'écran.'],
   ['5.38', 'Jeux', 'Les derniers boutons « Arrêter », « Pause » et « Plus tard » du bas laissent la place au bouton du haut.'],
   ['5.37', 'Jeux', 'Pendant la partie, les onglets laissent la place à un bouton « Arrêter » en haut, dans tous les jeux.'],
   ['5.36', 'Mode simple', 'Gros bouton « Retour à l\'accueil » dans les jeux, et les options rangées sous « ⚙️ Options ».'],
