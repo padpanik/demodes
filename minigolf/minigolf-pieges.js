@@ -9,18 +9,19 @@ var MGP = (function () {
   var MG_ = typeof MG !== 'undefined' ? MG : require('./minigolf-moteur.js');
 
   var TYPES = {
-    boue:      { nom: 'Flaque de boue', ico: '🟤', genre: 'obstacle', r: 26, aide: 'Une flaque qui freine la balle des autres.' },
+    boue:      { nom: 'Flaque de boue', ico: '🟤', genre: 'obstacle', r: 26, aide: 'Une flaque qui freine la balle des autres.' },   // obstacles : on fait glisser la pastille sur le parcours
     glace:     { nom: 'Plaque de glace', ico: '🧊', genre: 'obstacle', r: 28, aide: 'Une plaque où la balle des autres file tout droit.' },
     muret:     { nom: 'Petit muret', ico: '🧱', genre: 'obstacle', l: 58, aide: 'Un muret en travers du chemin vers le trou.' },
     bosse:     { nom: 'Taupinière', ico: '⛰️', genre: 'obstacle', r: 30, aide: 'Une bosse qui dévie la balle des autres.' },
-    vent:      { nom: 'Coup de vent', ico: '💨', genre: 'malefice', aide: 'Le prochain tir de ta cible dévie avec le vent.' },
-    brouillard:{ nom: 'Brouillard', ico: '🌫️', genre: 'malefice', aide: 'Ta cible vise sans voir sa flèche au prochain tir.' },
-    lourde:    { nom: 'Balle de plomb', ico: '🪨', genre: 'malefice', aide: 'Le prochain tir de ta cible part un tiers moins loin.' },
-    grosTrou:  { nom: 'Gros trou', ico: '🕳️', genre: 'pouce', aide: 'Pour ton prochain tir, le trou est bien plus grand.' },
-    aimant:    { nom: 'Aimant', ico: '🧲', genre: 'pouce', aide: 'Pour ton prochain tir, le trou attire ta balle de près.' },
+    vent:      { nom: 'Coup de vent', ico: '💨', genre: 'malefice', aide: 'Sur tout ce trou, les tirs de ta cible dévient avec le vent.' },
+    brouillard:{ nom: 'Brouillard', ico: '🌫️', genre: 'malefice', aide: 'Sur tout ce trou, ta cible vise sans voir sa flèche.' },
+    lourde:    { nom: 'Balle de plomb', ico: '🪨', genre: 'malefice', aide: 'Sur tout ce trou, les tirs de ta cible partent un tiers moins loin.' },
+    grosTrou:  { nom: 'Gros trou', ico: '🕳️', genre: 'pouce', aide: 'Sur tout ce trou, le trou est bien plus grand pour toi.' },
+    aimant:    { nom: 'Aimant', ico: '🧲', genre: 'pouce', aide: 'Sur tout ce trou, le trou attire ta balle de près.' },
     rejouer:   { nom: 'Retour arrière', ico: '↩️', genre: 'pouce', aide: 'Annule ton dernier tir : la balle revient, le coup ne compte pas.' }
   };
-  var TIRAGE = ['boue', 'boue', 'glace', 'muret', 'muret', 'bosse', 'vent', 'vent', 'brouillard', 'lourde', 'grosTrou', 'aimant', 'rejouer'];
+  // 5.53 : les bonus se jouent pendant la préparation du trou (choix de l'utilisateur) ; le retour arrière n'y a plus de sens, il n'est plus tiré
+  var TIRAGE = ['boue', 'boue', 'glace', 'muret', 'muret', 'bosse', 'vent', 'vent', 'brouillard', 'lourde', 'grosTrou', 'aimant'];
   var RESERVE = 3;                 // bonus gardés au plus
   var LOURDE = 0.67;               // vitesse d'un tir en balle de plomb
   var VENT = 85;                   // force du vent (unités/s²)

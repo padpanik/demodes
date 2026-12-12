@@ -97,7 +97,14 @@
     .cibles-mg .btn { flex: 1 1 40%; margin-top: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .cibles-mg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
     .pose-mg { color: #1d2b36; }
-    .aide-bonus { position: absolute; left: 10px; bottom: 68px; background: #1c7ed6; color: #fff; border-radius: 12px; padding: 7px 11px; font-size: 0.85em; font-weight: 700;
+    .reserve-mg.eteinte { opacity: 0.45; pointer-events: none; }
+    .prepa-mg { color: #1d2b36; top: auto; bottom: 70px; }
+    .prepa-mg small { display: block; font-weight: 600; color: #5b6b78; margin-top: 2px; }
+    .prepa-mg small i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 2px; }
+    .pret-mg { position: absolute; right: 74px; bottom: 14px; border: none; background: #2f9e44; color: #fff; font: inherit; font-weight: 800; font-size: 1.1em;
+               border-radius: 14px; padding: 11px 18px; box-shadow: 0 4px 14px rgba(0,0,0,0.35); cursor: pointer; animation: saut-mg 1.8s ease-in-out infinite; }
+    .glisse-mg { font-weight: 700; color: #1c7ed6 !important; }
+    .aide-bonus { position: absolute; left: 10px; bottom: 136px; background: #1c7ed6; color: #fff; border-radius: 12px; padding: 7px 11px; font-size: 0.85em; font-weight: 700;
                   box-shadow: 0 4px 12px rgba(0,0,0,0.3); pointer-events: none; animation: saut-mg 2s ease-in-out infinite; }
     @keyframes saut-mg { 50% { transform: translateY(-3px); } }
     .aide-bonus::after { content: ''; position: absolute; left: 18px; bottom: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #1c7ed6; }
@@ -262,27 +269,33 @@
           <transition name="bulle"><div class="bulle-mg" v-if="bulle">{{ bulle }}</div></transition>
           <!-- Pièges : mes effets en attente, ma réserve de bonus, la pose d'un obstacle -->
           <div class="effets-mg" v-if="pieges && mesEffets.length" @pointerdown.stop><span v-for="e in mesEffets" :key="e" :title="TYPES[e].nom">{{ TYPES[e].ico }}</span></div>
-          <div class="reserve-mg" v-if="pieges && !bilanVisible && !pose">
+          <div class="reserve-mg" v-if="enPrepa && !bilanVisible && !pose" :class="{ eteinte: jeSuisPret }">
             <button v-for="(t, i) in maReserve" :key="i + t" :class="{ actif: bonusChoisi === i }"
                     @pointerdown.stop="boutonBonus(i, $event)" @pointermove.stop="glisseBonus($event)" @pointerup.stop="lacheBonus($event)" @pointercancel.stop="lacheBonus(null)">{{ TYPES[t].ico }}</button>
             <span v-for="k in Math.max(0, 3 - maReserve.length)" :key="'v' + k" class="vide"></span>
           </div>
-          <div class="fiche-bonus" v-if="pieges && bonusEnCours && !pose && !bilanVisible" @pointerdown.stop>
+          <div class="fiche-bonus" v-if="enPrepa && bonusEnCours && !pose && !bilanVisible" @pointerdown.stop>
             <b>{{ bonusEnCours.ico }} {{ bonusEnCours.nom }}</b>
             <p>{{ bonusEnCours.aide }}</p>
-            <template v-if="bonusEnCours.genre === 'obstacle'"><button class="btn principal" @click="commencerPose">📍 Le poser sur le parcours</button></template>
+            <p v-if="bonusEnCours.genre === 'obstacle'" class="glisse-mg">👉 Fais glisser sa pastille jusque sur le parcours.</p>
             <template v-else-if="bonusEnCours.genre === 'malefice'">
               <div class="cibles-mg" v-if="ciblesPossibles.length"><button v-for="c in ciblesPossibles" :key="c" class="btn" @click="utiliserBonus({ cible: c })"><i :style="{ background: couleurDe(c) }"></i>{{ c }}</button></div>
               <p v-else><i>Personne à viser : tout le monde a fini ce trou.</i></p>
             </template>
-            <button v-else class="btn principal" :disabled="!pouceUtilisable" @click="utiliserBonus({})">{{ pouceUtilisable ? 'Utiliser' : 'Quand ta balle est arrêtée' }}</button>
+            <button v-else class="btn principal" :disabled="!pouceUtilisable" @click="utiliserBonus({})">Utiliser</button>
             <button class="btn" @click="bonusChoisi = -1">Garder pour plus tard</button>
           </div>
           <div class="bandeau-mg pose-mg" v-if="pose" @pointerdown.stop>
             <span>{{ TYPES[pose.t].ico }} {{ pose.raison && pose.x != null ? '🚫 ' + pose.raison : 'Glisse le doigt sur le parcours, lâche pour poser' }}</span>
             <button @click="finirPose">Annuler</button>
           </div>
-          <div class="aide-bonus" v-if="pieges && aideBonus && maReserve.length && !pose && bonusChoisi < 0 && !bilanVisible">👇 Touche un bonus pour le voir,<br>ou glisse un piège sur le parcours</div>
+          <div class="aide-bonus" v-if="enPrepa && !jeSuisPret && aideBonus && maReserve.length && !pose && bonusChoisi < 0">👇 Touche un bonus pour le voir,<br>ou glisse un piège sur le parcours</div>
+          <!-- Préparation du trou : pièges et bonus, puis « Prêt » -->
+          <div class="bandeau-mg prepa-mg" v-if="enPrepa && !pose && !bilanVisible" @pointerdown.stop>
+            <span>🛠️ {{ jeSuisPret ? 'Prêt ! On attend les autres…' : 'Préparation : pose tes pièges, utilise tes bonus' }}
+              <small><template v-for="x in prets"><i :key="x.pseudo" :style="{ background: couleurDe(x.pseudo) }"></i>{{ x.pseudo }}{{ x.pret ? ' ✓' : '' }} </template></small></span>
+          </div>
+          <button class="pret-mg" v-if="enPrepa && !jeSuisPret && !pose && !bilanVisible && bonusChoisi < 0" @pointerdown.stop @click="pret">Prêt ✓</button>
           <!-- Partie entre amis : ma balle est au trou, je regarde les autres -->
           <div class="bandeau-mg" @pointerdown.stop v-if="mode === 'salon' && phase === 'fini' && !bilanVisible && !pose" :style="pieges ? 'top:auto;bottom:66px' : ''">
             <span>{{ coups >= MAX_COUPS && !dansLeTrou ? '🙈 Ramassée' : coups === 1 ? '🌟 Trou en un !' : '⛳ En ' + coups + ' coups' }} · {{ resteAJouer ? 'on regarde les autres…' : 'scores…' }}</span>
@@ -356,10 +369,11 @@
           <h3>Entre amis, avec pièges 😈</h3>
           <ul>
             <li>Les balles se cognent : on peut déloger celle d'un autre, et même la pousser dans le trou… ou dans l'eau (elle revient alors à sa place, sans pénalité).</li>
-            <li>On gagne des bonus : un au début de chaque trou, un en finissant un trou au par ou mieux, et dans les caisses <b>?</b> du parcours (la première balle qui passe dessus la prend). On en garde {{ 3 }} au plus.</li>
-            <li><b>Pièges à poser</b> sur le trou en cours (celui qui pose ne les subit pas) : 🟤 flaque de boue, 🧊 plaque de glace, 🧱 petit muret, ⛰️ taupinière.</li>
-            <li><b>Maléfices</b> sur un adversaire, pour son prochain tir : 💨 coup de vent, 🌫️ brouillard (pas de flèche), 🪨 balle de plomb.</li>
-            <li><b>Coups de pouce</b> pour soi : 🕳️ gros trou et 🧲 aimant (prochain tir), ↩️ retour arrière (annule ton dernier tir).</li>
+            <li>Chaque trou commence par une <b>préparation</b> : on pose ses pièges et on utilise ses bonus, puis on touche « Prêt ». Le trou se joue quand tout le monde est prêt.</li>
+            <li>On gagne des bonus : un au début de chaque trou, un en finissant un trou au par ou mieux, et dans les caisses <b>?</b> du parcours (la première balle qui passe dessus la prend). On en garde {{ 3 }} au plus ; ceux gagnés en jouant servent au trou suivant.</li>
+            <li><b>Pièges</b> : fais glisser la pastille sur le parcours (celui qui pose ne les subit pas) : 🟤 flaque de boue, 🧊 plaque de glace, 🧱 petit muret, ⛰️ taupinière.</li>
+            <li><b>Maléfices</b> sur un adversaire, pour tout le trou : 💨 coup de vent, 🌫️ brouillard (pas de flèche), 🪨 balle de plomb.</li>
+            <li><b>Coups de pouce</b> pour soi, pour tout le trou : 🕳️ gros trou et 🧲 aimant.</li>
           </ul>
         </div>
       </template>
@@ -531,13 +545,12 @@
             return { pseudo: nom, total: total, ecart: total - par, fini: !!j.f, trou: j.s[p.k] || 0, coups: j.c || 0, connecte: co[nom] !== false, effets: icos };
           }).sort((a, b) => a.total - b.total || a.pseudo.localeCompare(b.pseudo));
         },
-        pouceUtilisable: function() {
-          var j = this.monJ, t = this.maReserve[this.bonusChoisi];
-          if (!j || j.f || this.phase !== 'visee') return false;
-          return t !== 'rejouer' || !!j.prec;
-        },
+        pouceUtilisable: function() { var j = this.monJ; return !!(j && !j.f && this.enPrepa && !j.pret); },
         resteAJouer: function() { return this.classementSalon.some(x => !x.fini); },
         pieges: function() { return this.mode === 'salon' && !!this.pub && !!this.pub.pieges; },
+        enPrepa: function() { return this.pieges && !!this.pub.prepa; },
+        jeSuisPret: function() { return !!(this.monJ && this.monJ.pret); },
+        prets: function() { var p = this.pub; return p && p.j ? Object.keys(p.j).map(x => ({ pseudo: x, pret: !!p.j[x].pret })) : []; },
         obstaclesAffiches: function() { return this.pieges ? (this.pub.obst || []).map(o => Object.assign({ couleur: this.couleurDe(o.p), mien: o.p === this.moi, r: MGP.TYPES[o.t].r }, o)) : null; },
         monJ: function() { return this.pub && this.pub.j ? this.pub.j[this.moi] : null; },
         maReserve: function() { return this.pieges && this.monJ ? this.monJ.inv || [] : []; },
@@ -704,7 +717,7 @@
         glisseBonus: function(e) {
           var b = this._btn;
           if (!b || e.pointerId !== b.id) return;
-          if (!this.pose && Math.hypot(e.clientX - b.x, e.clientY - b.y) > 14 && MGP.TYPES[this.maReserve[b.i]].genre === 'obstacle') { this.commencerPose(b.i); this.pose.glisse = true; }
+          if (!this.pose && this.enPrepa && !this.jeSuisPret && Math.hypot(e.clientX - b.x, e.clientY - b.y) > 14 && MGP.TYPES[this.maReserve[b.i]].genre === 'obstacle') { this.commencerPose(b.i); this.pose.glisse = true; }
           if (this.pose && this.pose.glisse) this.majPose(e);
         },
         lacheBonus: function(e) {
@@ -721,6 +734,7 @@
           this.son('toc'); this.vibre(20);
         },
 
+        pret: function() { this.bonusChoisi = -1; this.finirPose(); this.envoyerJeu({ type: 'PRET', k: this.pub.k }); this.son('toc'); this.vibre(20); },
         okTrou: function() { this._okK = this.pub.k; this.envoyerJeu({ type: 'OK', k: this.pub.k }); },
         neplusAttendre: function() { if (confirm('Passer au trou suivant sans attendre ? Ceux qui n\'ont pas fini marquent ' + MAX_COUPS + '.')) this.envoyerJeu({ type: 'SUIVANT', k: this.pub.k }); },
         envoyerJeu: function(m) {
@@ -829,6 +843,10 @@
             return this.tirPieges(p, m);
           } else if (m.type === 'BONUS') {
             if (!this.bonusPieges(p, m)) return;
+          } else if (m.type === 'PRET') {
+            if (P.phase !== 'jeu' || !P.prepa || !j || m.k !== P.k) return;
+            j.pret = true;
+            this.verifierPrets();
           } else if ((m.type === 'POS' || m.type === 'FINI') && P.pieges) {
             return;   // avec pièges, c'est l'hôte qui sait où sont les balles
           } else if (m.type === 'TIR') {
@@ -905,9 +923,17 @@
         // Début de chaque trou : pas d'obstacle, deux caisses, un bonus pour chacun
         debutTrouPieges: function() {
           var P = pubHote, trou = MGT.trou(P.trous[P.k]);
-          P.obst = []; P.nObst = 0;
+          P.obst = []; P.nObst = 0; P.prepa = true;   // 5.53 : préparation du trou (pièges et bonus), puis chacun dit « Prêt »
           P.caisses = MGP.caisses(trou, MG.preparer(trou));
-          Object.keys(P.j).forEach(q => { Object.assign(P.j[q], { eff: {}, prec: null, vol: 0 }); this.donnerBonus(q, 'Bonus du trou'); });
+          Object.keys(P.j).forEach(q => { Object.assign(P.j[q], { eff: {}, prec: null, vol: 0, pret: false }); this.donnerBonus(q, 'Bonus du trou'); });
+        },
+        verifierPrets: function() {
+          var P = pubHote;
+          if (!P || P.phase !== 'jeu' || !P.prepa) return;
+          var presents = Object.keys(P.j).filter(x => this.estConnecte(x));
+          if (!presents.length || !presents.every(x => P.j[x].pret)) return;
+          P.prepa = false;
+          this.annoncer('⛳ Tout le monde est prêt : à vous de jouer !');
         },
         // Le terrain vu par une balle : obstacles des autres compris (gardé tant que les obstacles ne changent pas)
         prepPour: function(q) {
@@ -917,7 +943,7 @@
         },
         tirPieges: function(p, m) {
           var P = pubHote, j = P.j[p], maintenant = Date.now();
-          if (P.phase !== 'jeu' || !j || m.k !== P.k || j.f || P.bilan || (j.vol || 0) > maintenant) return;
+          if (P.phase !== 'jeu' || !j || m.k !== P.k || j.f || P.bilan || P.prepa || (j.vol || 0) > maintenant) return;
           var eff = j.eff || {}, f = eff.lourde ? MGP.LOURDE : 1, opts = {};
           if (eff.vent) opts.vent = eff.vent;
           if (eff.grosTrou) Object.assign(opts, MGP.GROS_TROU);
@@ -925,7 +951,7 @@
           var balles = [{ id: p, x: j.x, y: j.y, vx: (+m.vx || 0) * f, vy: (+m.vy || 0) * f, prep: this.prepPour(p), opts: opts }];
           Object.keys(P.j).forEach(q => { var jq = P.j[q]; if (q !== p && !jq.f && (jq.vol || 0) <= maintenant) balles.push({ id: q, x: jq.x, y: jq.y, prep: this.prepPour(q) }); });
           var r = MG.simulerPlusieurs(balles), par = PARCOURS[P.trous[P.k]].par;
-          j.prec = { x: j.x, y: j.y, c: j.c }; j.c++; j.eff = {};
+          j.prec = { x: j.x, y: j.y, c: j.c }; j.c++;   // 5.53 : les effets durent tout le trou (choix de l'utilisateur), remis à zéro au trou suivant
           var msg = { action: 'TRACE', k: P.k, p: p, b: {}, id: P.nTir = (P.nTir || 0) + 1 }, ms = 1000 / MG.IMAGES_PAR_S;
           var choc = (r.balles[p].evts.find(e => e.type === 'bille') || {}).i || 0;
           balles.forEach(b0 => {
@@ -953,7 +979,7 @@
         },
         bonusPieges: function(p, m) {
           var P = pubHote, j = P.j[p], maintenant = Date.now();
-          if (P.phase !== 'jeu' || !P.pieges || !j || m.k !== P.k || P.bilan) return false;
+          if (P.phase !== 'jeu' || !P.pieges || !j || m.k !== P.k || P.bilan || !P.prepa || j.pret) return false;   // seulement pendant la préparation
           var i = m.i | 0, t = j.inv && j.inv[i];
           if (!t || t !== m.t) return false;
           var T = MGP.TYPES[t], trou = MGT.trou(P.trous[P.k]);
@@ -1147,7 +1173,7 @@
               salle = { infos: {} };
               pubHote = { ordre: [monPseudo], phase: 'attente', partieId: null, choix: this.choixTrous, trous: [], k: 0, j: null, bilan: false };
             }
-            if (pubHote.phase === 'jeu') { this.verifierTrou(); this.verifierOk(); }
+            if (pubHote.phase === 'jeu') { this.verifierTrou(); this.verifierOk(); this.verifierPrets(); }
             this.publier();
           });
           monPeer.on('connection', (conn) => this.brancherClient(conn));
@@ -1222,7 +1248,7 @@
               delete connParPseudo[p];
               delete salle.infos[p];
               pubHote.ordre = pubHote.ordre.filter(x => x !== p);
-              if (pubHote.j && pubHote.phase !== 'fin') { delete pubHote.j[p]; this.verifierTrou(); this.verifierOk(); }
+              if (pubHote.j && pubHote.phase !== 'fin') { delete pubHote.j[p]; this.verifierTrou(); this.verifierOk(); this.verifierPrets(); }
               this.publier();
               break;
             case 'JEU':
@@ -1239,7 +1265,7 @@
           if (!p || conn._remplacee || connParPseudo[p] !== conn) return;
           delete connParPseudo[p];
           if (salle.infos[p]) salle.infos[p].connecte = false;
-          if (pubHote && pubHote.phase === 'jeu') { this.verifierTrou(); this.verifierOk(); }   // on n'attend pas un absent
+          if (pubHote && pubHote.phase === 'jeu') { this.verifierTrou(); this.verifierOk(); this.verifierPrets(); }   // on n'attend pas un absent
           this.publier();
           this.sauvegarder();
         },
@@ -1378,7 +1404,7 @@
         camEnsemble: function() { var t = J.trou.taille, z = J.vue ? J.vue.zoomEnsemble() : 1; return { x: t[0] / 2, y: t[1] / 2, z: z }; },
         camCible: function(t) {
           if (!J.vue) return null;
-          if (this.apercu || t < J.ensembleJusqua || (this.mode === 'salon' && this.phase === 'fini')) return this.camEnsemble();
+          if (this.apercu || t < J.ensembleJusqua || this.enPrepa || (this.mode === 'salon' && this.phase === 'fini')) return this.camEnsemble();
           var x = J.balle.x, y = J.balle.y;
           if (J.visee) { x += J.visee.ux * J.visee.p * 150; y += J.visee.uy * J.visee.p * 150; }   // on voit où l'on vise
           var b = J.vue.borner(x, y, 1);
@@ -1399,6 +1425,7 @@
             this.pose.glisse = true; this.majPose(e); return;
           }
           if (this.bonusChoisi >= 0) { this.bonusChoisi = -1; return; }
+          if (this.enPrepa) return;   // préparation : on ne tire pas encore
           if (this.phase !== 'visee' || this.fin || this.bilanVisible || !J.vue) return;
           try { this.$refs.zone.setPointerCapture(e.pointerId); } catch (er) {}
           J.doigt = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -1456,14 +1483,14 @@
             this.avancer(t);
             this.bougerCamera(t);
             J.tPrec = t;
-            if (J.vue && J.vue.fond) J.vue.dessiner({ balle: this.balleAffichee(t), sillage: J.sillage, visee: J.visee, effets: J.effets, autres: this.autresAffiches(t), obstacles: this.obstaclesAffiches, pose: this.pose ? this.apercuPose() : null, caisses: this.pieges ? this.caissesAffichees(t) : null, monEffet: this.pieges && this.monJ && this.phase === 'visee' ? this.monJ.eff : null,
-              vent: this.pieges && this.monJ && this.monJ.eff && this.monJ.eff.vent && this.phase === 'visee' ? this.monJ.eff.vent : null }, t, J.cam);
+            if (J.vue && J.vue.fond) J.vue.dessiner({ balle: this.balleAffichee(t), sillage: J.sillage, visee: J.visee, effets: J.effets, autres: this.autresAffiches(t), obstacles: this.obstaclesAffiches, pose: this.pose ? this.apercuPose() : null, caisses: this.pieges ? this.caissesAffichees(t) : null, monEffet: this.pieges && this.monJ && this.phase === 'visee' && !this.monJ.f ? this.monJ.eff : null,
+              vent: this.pieges && this.monJ && this.monJ.eff && this.monJ.eff.vent && this.phase === 'visee' && !this.enPrepa ? this.monJ.eff.vent : null }, t, J.cam);
             J.boucle = requestAnimationFrame(image);
           };
           J.boucle = requestAnimationFrame(image);
         },
         balleAffichee: function(t) {
-          var b = { x: J.balle.x, y: J.balle.y, attente: this.phase === 'visee' && !J.visee && !this.fin };
+          var b = { x: J.balle.x, y: J.balle.y, attente: this.phase === 'visee' && !J.visee && !this.fin && !this.enPrepa };
           if (J.chute) {   // dans le trou, ou plouf
             var k = Math.min(1, (t - J.chute.t0) / J.chute.duree);
             if (J.chute.type === 'trou') { b.echelle = 1 - 0.55 * k; b.alpha = 1 - 0.7 * k; b.dansTrou = true; }

@@ -137,7 +137,7 @@ Bonus obtenus des trois façons proposées : **au par ou mieux**, **caisses ? du
 - **Obstacles** posés au doigt sur le trou en cours (la caméra passe en vue d'ensemble pour viser l'endroit), qui durent le trou ; celui qui pose ne les subit pas
   (chaque balle a son terrain, `MGP.avecObstacles(trou, obst, proprio)`) : 🟤 boue (sol `boue` : 650 + 1,8 v), 🧊 plaque de glace, 🧱 muret
   (en travers de la ligne vers le trou), ⛰️ taupinière (bosse). Placement refusé trop près du trou, du départ, d'une balle, d'un autre piège, d'une bordure, dans l'eau.
-- **Maléfices** sur un adversaire qui n'a pas fini, pour son prochain tir : 💨 vent (force de 85 dans une direction au hasard, girouette près de sa balle),
+- **Maléfices** sur un adversaire qui n'a pas fini, pour son prochain tir (tout le trou depuis 5.53) : 💨 vent (force de 85 dans une direction au hasard, girouette près de sa balle),
   🌫️ brouillard (visée sans flèche), 🪨 balle de plomb (tir × 0,67).
 - **Coups de pouce** (balle arrêtée) : 🕳️ gros trou (rayon × 1,8, tombe jusqu'à 360), 🧲 aimant (attirée à moins de 70 unités), ↩️ retour arrière (dernier tir annulé).
 - **Les balles se cognent** (`MG.simulerPlusieurs`, choc presque élastique 0,92) : une balle poussée dans le trou y est (score = ses coups, 1 au moins),
@@ -153,6 +153,10 @@ Bonus obtenus des trois façons proposées : **au par ou mieux**, **caisses ? du
   (`@pointerdown.stop` sur la fiche, les effets, le bandeau ; **tester avec de vrais touchers**, pas en appelant les méthodes). Gros trou (trou agrandi cerclé d'or),
   aimant (ondes bleues, champ de 70), balle de plomb (🪨 près de la balle) dessinés pendant ma visée. « Les caisses disparaissent avant que la balle passe » →
   caisse gardée avec `pris: { tir, i, p }` et cachée quand l'animation du tir atteint l'image `i` (éclat, son « or ») ; annonces avec un délai `d` (caisse, choc, trou).
+- **5.53, choix de l'utilisateur** : **préparation au début de chaque trou** (`pub.prepa`) : vue d'ensemble, on pose ses pièges (**glissé seulement**, plus de bouton
+  « Le poser ») et on utilise ses bonus, puis chacun touche **« Prêt »** (`PRET`, `j.pret`) ; le trou commence quand tous les présents sont prêts (absent non attendu).
+  Pas de tir pendant la préparation, pas de bonus pendant le jeu (ceux gagnés en jouant servent au trou suivant). **Coups de pouce et maléfices durent tout le trou**
+  (plus seulement le prochain tir). **Retour arrière retiré du tirage** (sans objet avant d'avoir joué ; le code reste).
 - Écran : réserve de 3 ronds en bas à gauche, fiche du bonus touché (poser / viser quelqu'un / utiliser), mes effets en attente en haut à droite,
   effets de chacun dans les pastilles, annonces en bulle (« 💥 Alice a cogné la balle de Bob », « 💨 Alice envoie à Bob : coup de vent »).
 
