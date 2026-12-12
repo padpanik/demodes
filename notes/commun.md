@@ -252,3 +252,21 @@ Demandé par l'utilisateur : « améliorer le côté son, il existe des banques 
   **Pions et tuiles** `tuile` : Quatre en ligne, Backgammon (pion qui avance), Lettres croisées (lettre posée). **Erreurs** `erreur` : mot refusé aux Lettres, mauvaise réponse de l'Expédition (bonne : `gain`). Assaut : choc du combat `lame`, pièce perdue `coup`. Boutique du compagnon : achat `or`.
   Pas encore de son propre : Gribouille, Petit bac, Harmonie (seulement `toc`, `zone`, `victoire`) ; ambiances de la Vallée (oiseaux, ruisseau) à venir.
 - Testé : navigateur sans tête (37 fichiers décodés, chaque nom joué sans erreur, nom inconnu et `grelots` du calendrier de l'Avent sur le secours).
+
+## Mode simple (personnes âgées) : chantier ouvert le 12 décembre 2026
+
+Constat de l'utilisateur après essais (testeurs d'environ 80 ans) : passer de la Vallée aux jeux est compliqué, et dans un jeu « Jouer seul »
+n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeux.
+
+**Choix de l'utilisateur** :
+- Mode simple activé par une **option du profil** (pas par le code d'entrée).
+- Accueil à **trois grosses tuiles** : Jouer seul, Jouer avec mes amis, le compagnon. On choisit seul ou à plusieurs **avant** le jeu ;
+  « Jouer seul » lance directement la partie solo (options par défaut, reprise si une partie est en cours).
+- La tuile du compagnon mène à **sa maison** (pas à la Vallée), avec un gros bouton de retour aux jeux.
+- À plusieurs : **invitations** (choisir le jeu, cocher les amis présents, salle d'attente, « Commencer la partie ») au lieu du nom de salon.
+  Invitation reçue = bandeau sur l'accueil « Rejoindre / Plus tard ». À bâtir sur la présence du salon global.
+- **« Mes jeux » dans le profil** : liste des jeux à montrer, propre à chacun, valable en mode simple **et** en mode normal.
+- Bouton **« Quitter Désdale »** en bas de l'accueil simple.
+
+**Étapes** : maquette (`notes/maquette-simple.html`, 5 écrans à 360 × 800 : accueil, jouer seul, inviter, salle d'attente, profil),
+puis option du profil + « Mes jeux » + accueil simple + jouer seul + maison avec retour + quitter ; les invitations ensuite.

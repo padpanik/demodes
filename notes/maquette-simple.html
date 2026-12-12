@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Maquette : mode simple</title>
+<script src="../icones-jeux.js"></script>
+<script src="../compagnon/compagnon-commun.js"></script>
+<style>
+  body { margin: 0; background: #cfd6dc; font-family: system-ui, sans-serif; color: #1d2b36; }
+  .planche { display: flex; gap: 0; }
+  .ecran { width: 360px; height: 800px; background: #f3f5f7; position: relative; overflow: hidden; box-sizing: border-box; padding: 14px 16px; flex-shrink: 0; }
+  .tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .marque { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 24px; }
+  .logo { display: grid; grid-template-columns: 14px 14px; gap: 3px; }
+  .logo i { width: 14px; height: 14px; border-radius: 4px; display: block; }
+  .avatar { width: 46px; height: 46px; border-radius: 50%; background: #3b5bdb; color: #fff; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .bonjour { font-size: 27px; font-weight: 800; margin: 6px 2px 12px; }
+  .invit { background: #fff4c2; border: 2px solid #f2c94c; border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; }
+  .invit .t { font-size: 19px; font-weight: 700; line-height: 1.25; }
+  .invit .bts { display: flex; gap: 8px; margin-top: 10px; }
+  .gros-btn { border: none; border-radius: 14px; font-size: 19px; font-weight: 800; padding: 13px 14px; font-family: inherit; }
+  .vert { background: #2f9e44; color: #fff; }
+  .gris { background: #e3e8ec; color: #3b4a56; }
+  .tuile { display: flex; align-items: center; gap: 14px; border-radius: 22px; padding: 16px; margin-bottom: 12px; color: #fff; min-height: 118px; box-sizing: border-box; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .tuile .n { font-size: 27px; font-weight: 800; line-height: 1.1; }
+  .tuile .s { font-size: 16px; opacity: .92; margin-top: 5px; line-height: 1.3; }
+  .tuile .ico { width: 76px; height: 76px; border-radius: 20px; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 44px; }
+  .t-seul { background: #1c7ed6; }
+  .t-amis { background: #2f9e44; }
+  .t-comp { background: #e8590c; }
+  .pastilles { display: flex; margin-top: 7px; }
+  .pastilles span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; margin-right: -6px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .quitter { position: absolute; left: 16px; right: 16px; bottom: 18px; background: #fff; border: 2px solid #ced4da; border-radius: 16px; font-size: 19px; font-weight: 700; color: #495057; padding: 13px; text-align: center; }
+  .retour { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 2px solid #ced4da; border-radius: 14px; font-size: 19px; font-weight: 800; padding: 9px 16px; color: #1d2b36; }
+  h2 { font-size: 27px; margin: 14px 2px 4px; }
+  .aide { font-size: 16px; color: #5b6b78; margin: 0 2px 12px; line-height: 1.35; }
+  .jeu { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 18px; padding: 10px 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .jeu .nom { font-size: 22px; font-weight: 800; }
+  .jeu .etat { font-size: 15px; color: #2f9e44; font-weight: 700; margin-top: 2px; }
+  .jeu .fl { margin-left: auto; font-size: 30px; color: #adb5bd; }
+  .etape { font-size: 19px; font-weight: 800; margin: 10px 2px 8px; color: #2f6b3a; }
+  .grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .gj { background: #fff; border-radius: 16px; padding: 8px 4px 6px; text-align: center; font-size: 15px; font-weight: 700; border: 3px solid transparent; }
+  .gj.choisi { border-color: #2f9e44; background: #ebfbee; }
+  .ami { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; border: 3px solid transparent; }
+  .ami.choisi { border-color: #2f9e44; background: #ebfbee; }
+  .ami.absent { opacity: .5; }
+  .ami .pp { width: 42px; height: 42px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 19px; display: flex; align-items: center; justify-content: center; }
+  .ami .nm { font-size: 20px; font-weight: 800; }
+  .ami .st { font-size: 14px; color: #2f9e44; font-weight: 700; }
+  .ami.absent .st { color: #868e96; }
+  .case { margin-left: auto; width: 32px; height: 32px; border-radius: 9px; border: 3px solid #ced4da; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; }
+  .choisi .case { background: #2f9e44; border-color: #2f9e44; }
+  .bas { position: absolute; left: 16px; right: 16px; bottom: 18px; }
+  .bas .gros-btn { width: 100%; font-size: 21px; padding: 16px; }
+  .attente { background: #fff; border-radius: 20px; padding: 16px; text-align: center; margin-top: 10px; }
+  .ligne-att { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-top: 1px solid #edf0f2; font-size: 20px; font-weight: 700; text-align: left; }
+  .ligne-att:first-of-type { border-top: none; }
+  .ligne-att .ok { margin-left: auto; font-size: 16px; font-weight: 800; color: #2f9e44; }
+  .ligne-att .wait { margin-left: auto; font-size: 16px; font-weight: 800; color: #e67700; }
+  .bascule { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 18px; padding: 14px; margin-bottom: 14px; }
+  .bascule .t { font-size: 20px; font-weight: 800; }
+  .bascule .s { font-size: 14px; color: #5b6b78; margin-top: 2px; line-height: 1.3; }
+  .inter { margin-left: auto; width: 58px; height: 34px; border-radius: 17px; background: #2f9e44; position: relative; flex-shrink: 0; }
+  .inter:after { content: ''; position: absolute; right: 3px; top: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; }
+  .mj { display: flex; align-items: center; gap: 12px; background: #fff; padding: 7px 12px; border-bottom: 1px solid #edf0f2; font-size: 19px; font-weight: 700; }
+  .mj:first-child { border-radius: 16px 16px 0 0; } .mj:last-child { border-radius: 0 0 16px 16px; border-bottom: none; }
+  .mj.off { color: #9aa5ae; } .mj.off svg { opacity: .45; }
+  .mj .case { width: 30px; height: 30px; }
+  .mj.on .case { background: #2f9e44; border-color: #2f9e44; }
+  .legende { position: absolute; top: 0; left: 0; right: 0; background: #1d2b36; color: #fff; font-size: 13px; font-weight: 700; padding: 4px 10px; display: none; }
+</style>
+</head>
+<body>
+<div class="planche" id="planche"></div>
+<script>
+  var ic = (id, t) => IconesJeux.svg(id, t || 56);
+  var comp = '<svg viewBox="0 -6 200 216" width="74" height="80">' + CP.dessin({ espece: 'chat', couleur: '#f0a04b', porte: {} }, 'content', false) + '</svg>';
+  var tete = '<div class="tete"><div class="marque"><span class="logo"><i style="background:#4dabf7"></i><i style="background:#fcc419"></i><i style="background:#ff6b6b"></i><i style="background:#69db7c"></i></span>Désdale</div><div class="avatar">M</div></div>';
+  var E = [];
+
+  // 1. Accueil simple
+  E.push(tete +
+    '<div class="bonjour">Bonjour Mamie Jo !</div>' +
+    '<div class="invit"><div class="t">✉️ Jean t\'invite à jouer au <b>Yams</b></div><div class="bts"><button class="gros-btn vert" style="flex:1">Rejoindre</button><button class="gros-btn gris">Plus tard</button></div></div>' +
+    '<div class="tuile t-seul"><div class="ico">🎲</div><div><div class="n">Jouer seul</div><div class="s">Une partie tranquille, à mon rythme</div></div></div>' +
+    '<div class="tuile t-amis"><div class="ico">👥</div><div><div class="n">Jouer avec mes amis</div><div class="pastilles"><span style="background:#7048e8">J</span><span style="background:#d6336c">P</span><span style="background:#1098ad">R</span></div><div class="s">3 amis sont là</div></div></div>' +
+    '<div class="tuile t-comp"><div class="ico" style="background:rgba(255,255,255,.9)">' + comp + '</div><div><div class="n">Minou</div><div class="s">t\'attend à la maison</div></div></div>' +
+    '<div class="quitter">⏻ Quitter Désdale</div>');
+
+  // 2. Jouer seul
+  var seuls = [['yams', 'Yams', 'Partie en cours · Reprendre'], ['mahjong', 'Mahjong'], ['cieljo', 'Cieljo'], ['lettres', 'Lettres croisées'], ['domino', 'Dominos'], ['tarot', 'Tarot']];
+  E.push('<div class="retour">‹ Accueil</div><h2>Jouer seul</h2><div class="aide">Touche un jeu, la partie commence.</div>' +
+    seuls.map(j => '<div class="jeu">' + ic(j[0], 58) + '<div><div class="nom">' + j[1] + '</div>' + (j[2] ? '<div class="etat">● ' + j[2] + '</div>' : '') + '</div><div class="fl">›</div></div>').join(''));
+
+  // 3. Jouer avec mes amis : choisir le jeu puis les amis
+  var multi = [['yams', 'Yams', 1], ['domino', 'Dominos'], ['tarot', 'Tarot'], ['petitbac', 'Petit bac'], ['lettres', 'Lettres'], ['dix', 'Sur 10 ?']];
+  var amis = [['Jean', '#7048e8', 'est là', 1], ['Paulette', '#d6336c', 'est là', 1], ['René', '#1098ad', 'est là'], ['Simone', '#868e96', 'pas connectée', 0, 1]];
+  E.push('<div class="retour">‹ Accueil</div><h2 style="margin-bottom:0">Jouer avec mes amis</h2>' +
+    '<div class="etape">1. À quoi jouer ?</div><div class="grille">' + multi.map(j => '<div class="gj' + (j[2] ? ' choisi' : '') + '">' + ic(j[0], 48) + '<div>' + j[1] + '</div></div>').join('') + '</div>' +
+    '<div class="etape">2. Qui inviter ?</div>' +
+    amis.map(a => '<div class="ami' + (a[3] ? ' choisi' : '') + (a[4] ? ' absent' : '') + '"><div class="pp" style="background:' + a[1] + '">' + a[0][0] + '</div><div><div class="nm">' + a[0] + '</div><div class="st">● ' + a[2] + '</div></div><div class="case">' + (a[3] ? '✓' : '') + '</div></div>').join('') +
+    '<div class="bas"><button class="gros-btn vert">Inviter Jean et Paulette</button></div>');
+
+  // 4. Salle d'attente après l'invitation
+  E.push('<div class="retour">‹ Annuler</div><h2>Yams entre amis</h2><div class="aide">Tes amis reçoivent l\'invitation sur leur téléphone.</div>' +
+    '<div class="attente">' + ic('yams', 76) +
+    '<div class="ligne-att" style="margin-top:10px"><div class="pp" style="width:40px;height:40px;border-radius:50%;background:#3b5bdb;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800">M</div>Moi<span class="ok">✓ prête</span></div>' +
+    '<div class="ligne-att"><div style="width:40px;height:40px;border-radius:50%;background:#7048e8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800">J</div>Jean<span class="ok">✓ arrivé</span></div>' +
+    '<div class="ligne-att"><div style="width:40px;height:40px;border-radius:50%;background:#d6336c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800">P</div>Paulette<span class="wait">… on l\'attend</span></div>' +
+    '</div>' +
+    '<div class="bas"><button class="gros-btn vert">Commencer la partie</button><div class="aide" style="text-align:center;margin-top:8px">On peut commencer sans attendre tout le monde.</div></div>');
+
+  // 5. Profil : mode simple et « Mes jeux »
+  var tous = [['yams', 'Yams', 1], ['mahjong', 'Mahjong', 1], ['cieljo', 'Cieljo', 1], ['lettres', 'Lettres croisées', 1], ['domino', 'Dominos', 1], ['tarot', 'Tarot', 1], ['petitbac', 'Petit bac', 1], ['dix', 'Combien sur 10 ?', 1], ['poker', 'Poker', 0], ['assaut', 'Assaut', 0], ['agents', 'Agents secrets', 0]];
+  E.push('<div class="retour">‹ Accueil</div><h2>Mon profil</h2>' +
+    '<div class="bascule"><div><div class="t">Mode simple</div><div class="s">Grosses tuiles, moins de choix à l\'écran</div></div><div class="inter"></div></div>' +
+    '<div class="etape" style="color:#1d2b36;margin-top:0">Mes jeux</div><div class="aide" style="margin-bottom:8px">Coche les jeux à montrer (mode simple et normal).</div>' +
+    '<div>' + tous.map(j => '<div class="mj ' + (j[2] ? 'on' : 'off') + '">' + ic(j[0], 36) + j[1] + '<div class="case">' + (j[2] ? '✓' : '') + '</div></div>').join('') + '</div>');
+
+  document.getElementById('planche').innerHTML = E.map((h, i) => '<div class="ecran" id="e' + (i + 1) + '">' + h + '</div>').join('');
+</script>
+</body>
+</html>
