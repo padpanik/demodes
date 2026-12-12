@@ -89,6 +89,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
   Option « Boutons du téléphone toujours visibles » (5.00-5.02) **retirée en 5.24** (demandé par l'utilisateur : jamais arrivée à marcher) ; `barresVisibles()` rend toujours `false`.
 - Onglet Jouer dans Chrome (barres affichées, pas de plein écran hors Vallée, Donjon, Poker) : plateau à la taille de son contenu, hauteur dispo mesurée en `100svh`.
 - **Grand écran** (ordinateur, tablette) : le téléphone reste la priorité ; un plein écran de jeu se cadre en colonne au format téléphone par `@media (min-width: 700px) and (min-height: 600px)` (fait pour le Donjon en 5.32), sans toucher au rendu téléphone, couché compris.
+- **Mode simple** : un jeu ouvert avec `?seul` lance sa partie solo (`fiche-jeu.js`) ; un nouveau jeu solo va dans `JEUX_SEUL` (`index.html`). « Mes jeux » cache des jeux dans les deux modes.
 - Toutes les pages Vue : `<div id="app" v-cloak>`. Penser **générique et commun** quand c'est possible (principe de l'utilisateur).
 
 ## Salon global (`salon-global.js`)
@@ -145,7 +146,7 @@ toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 3
 - Hébergement : porte Cloudflare Access ; retirer la carte « Désdale déménage » et l'origine GitHub Pages, rendre les icônes crème définitives.
 - Donjon : la boussole du carnet du projet (cartes de lieu, préparation, carrefour, Grimoire étendu). Faits : traits et boss en deux phases (4.54), salle du lieu et caches des compagnons (4.55), carrefour (4.56).
 - Vallée : boss du monde de la semaine aux PV partagés, autres zones (collines, côte), découvertes, envies du compagnon ; carte du monde en vignette.
-- **Mode simple (personnes âgées), chantier en cours** : choix de l'utilisateur et étapes dans `notes/commun.md` (« Mode simple »), maquette `notes/maquette-simple.html`.
+- **Mode simple (personnes âgées), chantier en cours** : étape 1 faite (5.34) ; reste les invitations entre amis. Détail dans `notes/commun.md` (« Mode simple »), maquette `notes/maquette-simple.html`.
 - Bulle 💬 sous les fenêtres ouvertes (proposé, pas encore demandé).
 
 ## Tester (méthode détaillée : `notes/commun.md`)

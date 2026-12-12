@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.33';
+const VERSION = '5.34';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.34', 'Mode simple', 'Nouveau : grosses tuiles sur l\'accueil, et choix des jeux montrés (menu de ton avatar, « Mes jeux et affichage »).'],
   ['5.33', '7 piliers', 'La pyramide de cartes du Duel est bien centrée sur tous les écrans.'],
   ['5.32', 'Donjon', 'Sur ordinateur ou tablette, le Donjon garde son format téléphone, centré à l\'écran.'],
   ['5.31', 'Mon compagnon', 'Les défis du Quatre en ligne comptent aussi les victoires contre l\'ordinateur Master.'],
@@ -264,6 +265,10 @@ function nouveautesAVoir() {
 function nouveautesVues() { ecrireStockage('desdale-version-vue', VERSION); }
 
 // ---------- Stockage local ----------
+// ---------- Mode simple (personnes âgées, choix de l'utilisateur) et « Mes jeux » : réglés depuis le menu du compte de l'accueil ----------
+function modeSimple() { return lireStockage('desdale-simple') === true; }
+function jeuxCaches() { var c = lireStockage('desdale-jeux-caches'); return Array.isArray(c) ? c : []; }
+
 function lireStockage(cle) {
   try { var t = localStorage.getItem(cle); return t ? JSON.parse(t) : null; } catch (e) { return null; }
 }

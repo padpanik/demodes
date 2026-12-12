@@ -268,5 +268,17 @@ n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeu
 - **« Mes jeux » dans le profil** : liste des jeux à montrer, propre à chacun, valable en mode simple **et** en mode normal.
 - Bouton **« Quitter Désdale »** en bas de l'accueil simple.
 
+**Fait en 5.34 (étape 1)** :
+- `modeSimple()` / `jeuxCaches()` (`commun.js`), clés `desdale-simple` et `desdale-jeux-caches` (jeux **cachés** : un nouveau jeu apparaît tout seul), dans la sauvegarde.
+- Accueil (`index.html`) : fenêtre « Mes jeux et affichage » (menu du compte) ; `jeuxTries` ne montre pas les jeux cachés (mode normal aussi).
+  En mode simple, bloc `.simple` à la place de l'accueil normal (changer de mode recharge la page) : tuiles, `vueSimple` = '' / 'seul' / 'amis',
+  `jeuxSimples` (seul : liste `JEUX_SEUL`), bouton « Quitter Désdale » (`window.close()`, sinon fenêtre qui explique le geste retour).
+  Le geste retour sur la liste « seul » ou « amis » ferme l'appli comme sur l'accueil (pas de `pushState` sur l'accueil).
+- **`?seul`** sur la page d'un jeu (`fiche-jeu.js`, `mounted`) : `demarrerSolo()` (démarre ou reprend), sinon onglet Jouer si `partieEnCours`, sinon `nouvellePartie()`
+  (Assaut, Bataille navale) ; le paramètre est retiré de l'adresse. Vérifié sur les 14 jeux de `JEUX_SEUL` (Poker : ouvre « Ma table » à régler).
+  **Un nouveau jeu avec un solo** : l'ajouter à `JEUX_SEUL` si `demarrerSolo` lance bien la partie.
+- Maison du compagnon : « Retour aux jeux » bien visible en mode simple (`simple` dans sa page).
+- « Jouer avec mes amis » : pour l'instant la liste des jeux, qui ouvre la page du jeu (salon par son nom) ; les invitations viendront à l'étape 2.
+
 **Étapes** : maquette (`notes/maquette-simple.html`, 5 écrans à 360 × 800 : accueil, jouer seul, inviter, salle d'attente, profil),
 puis option du profil + « Mes jeux » + accueil simple + jouer seul + maison avec retour + quitter ; les invitations ensuite.

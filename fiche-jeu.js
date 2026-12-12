@@ -90,6 +90,19 @@
     },
     data: function () { return { ONGLETS: ONGLETS, RETOUR: RETOUR, SON: SON, icNeuves: typeof IconesJeux !== 'undefined', vallee: typeof depuisVallee === 'function' && depuisVallee() }; },
     computed: { iconeNeuve: function () { return this.jeu && this.icNeuves ? IconesJeux.svg(this.jeu, 64) : ''; } },
+    // Mode simple, « Jouer seul » de l'accueil : la page est ouverte avec ?seul → la partie solo démarre (ou reprend) tout de suite.
+    // La page a fini de se monter (setTimeout) ; demarrerSolo reprend la partie en cours s'il y en a une ; Assaut et Bataille navale : nouvellePartie.
+    mounted: function () {
+      if (!/[?&]seul\b/.test(location.search)) return;
+      try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+      var p = this.$root;
+      setTimeout(() => {
+        if (!p || p.role) return;
+        if (typeof p.demarrerSolo === 'function') p.demarrerSolo();
+        else if (p.partieEnCours) this.choisir('play');
+        else if (typeof p.nouvellePartie === 'function') p.nouvellePartie();
+      }, 0);
+    },
     methods: {
       choisir: function (cle) { this.$emit('update:onglet', cle); this.$emit('onglet', cle); },
       basculerSon: function () {
