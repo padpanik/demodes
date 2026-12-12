@@ -18,3 +18,7 @@
 
 
 - 5.40 : `lancerSeul()` (mode simple, « Jouer seul » de l'accueil) : `demarrerSolo()` puis `commencer()` si la table attend et que rien ne l'empêche ; on arrive directement à la table, réglages de « Ma table » inchangés.
+- 5.41 (choix de l'utilisateur : « le même canevas que les autres jeux ») : les réglages de la table **seul** sont dans l'onglet Partie, bloc seul (`.opt-seul`) :
+  formule, durée, recave, antes, montée des blindes, blindes du cash game, places, temps pour jouer, **niveau des ordinateurs** (`poker-niveau-solo`, 0 = au hasard, appliqué à tous).
+  `optsPartie` / `reglerPartie` écrivent `poker-options-solo`. Le bouton « Jouer seul » appelle `lancerSeul()` (REGLAGES avec ces options, niveau des ordinateurs, `commencer`) :
+  plus d'écran « Ma table » en solo ; la salle d'attente garde ses réglages pour le salon (l'hôte).

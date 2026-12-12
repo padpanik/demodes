@@ -120,10 +120,12 @@
     mounted: function () {
       // Le bouton « ⚙️ Options » n'apparaît que si la page a des options marquées
       if (this.simple) this.aOptions = !!this.$el.querySelector('.bloc-options, .opt-seul');
-      var m = /[?&](seul|amis)\b/.exec(location.search);
+      var m = /[?&](seul|amis)\b/.exec(location.search), reglages = /[?&]reglages\b/.test(location.search);
       if (!m) return;
       try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
       if (m[1] !== 'seul') return;
+      // « Changer les réglages » (fenêtre de l'accueil en mode simple) : on reste sur l'onglet Partie, options dépliées
+      if (reglages) { this.options = true; return; }
       var p = this.$root;
       setTimeout(() => {
         if (!p || p.role) return;

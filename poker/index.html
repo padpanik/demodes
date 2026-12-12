@@ -315,7 +315,56 @@
           <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
             <div class="aide" style="margin:0 0 8px">Tournoi gratuit ou cash game en jetons fictifs : on n'y gagne ni ne perd d'étoiles.</div>
-            <button class="btn principal" style="width:100%" @click="demarrerSolo">🤖 {{ soloEnCours ? 'Reprendre la table' : 'Préparer ma table' }}</button>
+            <!-- Réglages de ma table seul, dans l'onglet Partie comme les autres jeux (choix de l'utilisateur, pour uniformiser) -->
+            <div class="opt-seul" v-if="!soloEnCours && optsPartie">
+              <div class="petit-titre">Formule</div>
+              <div class="segment">
+                <button :class="{ actif: optsPartie.mode === 'tournoi' }" @click="reglerPartie({ mode: 'tournoi' })">🏆 Tournoi</button>
+                <button :class="{ actif: optsPartie.mode === 'cash' }" @click="reglerPartie({ mode: 'cash' })">💰 Cash game</button>
+              </div>
+              <template v-if="optsPartie.mode === 'tournoi'">
+                <div class="petit-titre">Durée visée</div>
+                <div class="segment serre">
+                  <button v-for="d in DUREES" :key="d" :class="{ actif: optsPartie.duree === d }" @click="reglerPartie({ duree: d })">{{ texteDuree(d) }}</button>
+                </div>
+                <div class="petit-titre">Recave (racheter un tapis après l'avoir perdu, pendant la 1re moitié)</div>
+                <div class="segment">
+                  <button :class="{ actif: optsPartie.recave === 0 }" @click="reglerPartie({ recave: 0 })">Non</button>
+                  <button :class="{ actif: optsPartie.recave === 1 }" @click="reglerPartie({ recave: 1 })">Une</button>
+                  <button :class="{ actif: optsPartie.recave === 9 }" @click="reglerPartie({ recave: 9 })">Illimitée</button>
+                </div>
+                <div class="petit-titre">Antes (petite mise de tous, dans la 2e moitié)</div>
+                <div class="segment">
+                  <button :class="{ actif: !optsPartie.antes }" @click="reglerPartie({ antes: false })">Non</button>
+                  <button :class="{ actif: optsPartie.antes }" @click="reglerPartie({ antes: true })">Oui</button>
+                </div>
+                <div class="petit-titre">Les blindes montent</div>
+                <div class="segment serre">
+                  <button :class="{ actif: optsPartie.montee === 'auto' }" @click="reglerPartie({ montee: 'auto' })">Auto</button>
+                  <button :class="{ actif: optsPartie.montee === 'temps' }" @click="reglerPartie({ montee: 'temps' })">À l'heure</button>
+                  <button :class="{ actif: optsPartie.montee === 'mains' }" @click="reglerPartie({ montee: 'mains' })">À la main</button>
+                </div>
+              </template>
+              <template v-else>
+                <div class="petit-titre">Blindes</div>
+                <div class="segment">
+                  <button v-for="(b, k) in BLINDES_CASH" :key="k" :class="{ actif: optsPartie.blindes === k }" @click="reglerPartie({ blindes: k })">{{ b[0] }} / {{ b[1] }}</button>
+                </div>
+              </template>
+              <div class="petit-titre">Places à la table</div>
+              <div class="segment serre">
+                <button v-for="n in [2, 3, 4, 5, 6, 7, 8, 9]" :key="n" :class="{ actif: optsPartie.places === n }" @click="reglerPartie({ places: n })">{{ n }}</button>
+              </div>
+              <div class="petit-titre">Temps pour jouer</div>
+              <div class="segment serre">
+                <button v-for="d in [0, 20, 30, 60]" :key="d" :class="{ actif: optsPartie.delai === d }" @click="reglerPartie({ delai: d })">{{ d ? d + ' s' : 'Illimité' }}</button>
+              </div>
+              <div class="petit-titre">Niveau des ordinateurs</div>
+              <div class="segment serre">
+                <button v-for="n in NIVEAUX_CHOIX" :key="n.v" :class="{ actif: niveauOrdis === n.v }" @click="choisirNiveauOrdis(n.v)">{{ n.v ? n.nom : '🎲' }}</button>
+              </div>
+            </div>
+            <button class="btn principal" style="width:100%" @click="soloEnCours ? demarrerSolo() : lancerSeul()">🤖 {{ soloEnCours ? 'Reprendre la table' : 'Jouer seul' }}</button>
             <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
             <div class="aide" v-if="serieRecord > 1">Record : {{ serieRecord }} tournois gagnés d'affilée contre l'ordinateur.</div>
           </section>
@@ -847,6 +896,8 @@
         vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false,
         cartes4: !!lireStockage('poker-4couleurs'),
         soloEnCours: false,
+        optsPartie: null,     // réglages de ma table seul, dans l'onglet Partie (poker-options-solo)
+        niveauOrdis: lireStockage('poker-niveau-solo') == null ? 2 : lireStockage('poker-niveau-solo'),   // niveau des ordinateurs seul (0 = au hasard)
         niveauAjout: 0,
         voirStructure: false,
         caveVoulue: lireStockage('poker-cave') || 200,
@@ -1210,6 +1261,7 @@
         caveOuverte: function(v) { if (v) this.montantCave = Math.max(this.caveBorne.min, Math.min(this.caveBorne.max, v === 'asseoir' ? this.caveAff : this.caveBorne.max)); }
       },
       created: function() {
+        this.optsPartie = this.optsSolo();
         window.addEventListener('desdale-profil', () => { if (!this.role) this.pseudoInput = pseudoPortail(); });
         window.addEventListener('resize', () => { this.largeur = window.innerWidth; this.hauteur = window.innerHeight; this.$nextTick(this.mesurerZone); });
         // Barres du téléphone cachées à la table (repris du Donjon, 3.84 à 3.86) : le navigateur sort du plein écran quand on quitte l'appli
@@ -1359,10 +1411,19 @@
         changerNiveau: function(nom, v) { this.envoyerJeu({ type: 'ROBOT_NIVEAU', nom: nom, niveau: v }); },
         commencer: function() { this.envoyerJeu({ type: 'COMMENCER' }); },
         // « Jouer seul » de l'accueil (?seul, fiche-jeu.js) : la table se lance tout de suite avec les derniers réglages, sans passer par « Ma table »
+        // « Jouer seul » (onglet Partie, ou accueil en mode simple) : la table part tout de suite avec les réglages de l'onglet Partie
         lancerSeul: function() {
           this.demarrerSolo();
-          this.$nextTick(() => { if (this.solo && pubHote && pubHote.phase === 'attente' && !this.raisonImpossible) this.commencer(); });
+          if (!this.solo || !pubHote || pubHote.phase !== 'attente') return;
+          this.traiterJeu(monPseudo, { type: 'REGLAGES', opts: this.optsSolo() });
+          (pubHote.robots || []).forEach(r => { r.niveau = this.niveauOrdis; });
+          this.$nextTick(() => { if (!this.raisonImpossible) this.commencer(); });
         },
+        reglerPartie: function(o) {
+          this.optsPartie = this.optsSolo(PK.normaliserOptions(Object.assign({}, this.optsPartie, o)));
+          ecrireStockage('poker-options-solo', this.optsPartie);
+        },
+        choisirNiveauOrdis: function(v) { this.niveauOrdis = v; ecrireStockage('poker-niveau-solo', v); },
         ouvrirRelance: function() {
           var p = this.possibles;
           if (!p || !p.relancer) return;

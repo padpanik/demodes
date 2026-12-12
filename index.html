@@ -249,6 +249,12 @@
     .s-jeu b { font-size: 1.35em; }
     .s-jeu small { font-size: 0.92em; color: #2f9e44; font-weight: 700; margin-top: 2px; }
     .s-jeu .fl { margin-left: auto; font-size: 1.9em; color: #adb5bd; }
+    .s-choix { text-align: center; }
+    .s-choix-tete { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.45em; font-weight: 800; margin-bottom: 12px; }
+    .s-choix-tete span { line-height: 0; }
+    .s-choix-btn { display: block; border-radius: 16px; padding: 15px; margin-bottom: 10px; font-size: 1.25em; font-weight: 800; text-decoration: none;
+                   background: #fff; color: #1d2b36; border: 2px solid #ced4da; }
+    .s-choix-btn.jouer { background: #2f9e44; color: #fff; border-color: #2f9e44; }
     .s-quitter-aide { font-size: 1.05em; line-height: 1.45; }
     /* Fenêtre « Mes jeux et affichage » */
     .fenetre-mesjeux { max-height: 86vh; display: flex; flex-direction: column; }
@@ -338,6 +344,16 @@
             </label>
           </div>
           <button class="btn principal" style="width:100%;margin-top:10px" @click="mesJeux = false">Fermer</button>
+        </div>
+      </div>
+
+      <!-- Mode simple, « Jouer seul » : jeux à réglages (JEUX_REGLAGES) → Jouer avec les derniers réglages, ou les changer d'abord -->
+      <div v-if="choixJeu" class="voile-partage" @click.self="choixJeu = null">
+        <div class="fenetre-partage s-choix" role="dialog" :aria-label="choixJeu.nom">
+          <div class="s-choix-tete"><span v-html="iconePetite(choixJeu.id)"></span>{{ choixJeu.nom }}</div>
+          <a class="s-choix-btn jouer" :href="choixJeu.page + '?seul'" @click="retenir(choixJeu.id)">▶ {{ choixJeu.ligne ? 'Reprendre la partie' : 'Jouer' }}</a>
+          <a class="s-choix-btn" :href="choixJeu.page + '?seul&reglages'" @click="retenir(choixJeu.id)">⚙️ Changer les réglages</a>
+          <button class="btn" style="width:100%;margin-top:4px" @click="choixJeu = null">Annuler</button>
         </div>
       </div>
 
@@ -455,8 +471,8 @@
         <template v-else>
           <button class="s-retour" @click="vueSimple = ''">‹ Accueil</button>
           <h2 class="s-titre">{{ vueSimple === 'seul' ? 'Jouer seul' : 'Jouer avec mes amis' }}</h2>
-          <p class="s-aide">{{ vueSimple === 'seul' ? 'Touche un jeu, la partie commence.' : 'Touche un jeu, puis entre dans le salon avec tes amis.' }}</p>
-          <a v-for="j in jeuxSimples" :key="j.id" class="s-jeu" :href="j.page + '?' + vueSimple" @click="retenir(j.id)">
+          <p class="s-aide">{{ vueSimple === 'seul' ? 'Touche un jeu pour jouer.' : 'Touche un jeu, puis entre dans le salon avec tes amis.' }}</p>
+          <a v-for="j in jeuxSimples" :key="j.id" class="s-jeu" :href="j.page + '?' + vueSimple" @click="toucherJeuSimple($event, j)">
             <span class="s-jeu-ico" v-html="icone(j.id)"></span>
             <span class="s-txt"><b>{{ j.nom }}</b><small v-if="j.ligne">● {{ j.ligne }}</small></span><span class="fl">›</span>
           </a>
@@ -747,6 +763,8 @@
     // Partie en cours dans un jeu ? (pour l'afficher, et y retourner tout seul au lancement)
     // Mode simple, « Jouer seul » : jeux dont la partie solo démarre (ou reprend) directement avec ?seul (fiche-jeu.js)
     const JEUX_SEUL = ['yams', 'mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'harmonie', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker'];
+    // … et parmi eux, ceux qui ont des réglages : on demande « Jouer » ou « Changer les réglages » (?seul&reglages : onglet Partie, options dépliées)
+    const JEUX_REGLAGES = ['mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker'];
     const DUREE_NOUVEAU = 10 * 24 * 3600 * 1000;   // durée du badge « Nouveau » d'un jeu
     function etatJeu(cle) {
       var sv = lireStockage(cle);
@@ -777,6 +795,7 @@
         caches: jeuxCaches(),   // « Mes jeux » : jeux que je ne veux pas voir
         mesJeux: false,         // fenêtre « Mes jeux et affichage »
         aideQuitter: false,
+        choixJeu: null,         // mode simple : fenêtre « Jouer / Changer les réglages » du jeu touché
         profilV: 0,        // change quand le profil change (événement desdale-profil)
         stats: null,       // fenêtre « Mes statistiques » : { periode, date (référence), calA, calM }
         amis: null,        // fenêtre « Mes amis » : { onglet, cle (classement choisi), charge, occupe, erreur }
@@ -1222,6 +1241,10 @@
           ecrireStockage('desdale-jeux-caches', c);
         },
         // Le téléphone refuse souvent window.close() (historique de plus d'une page) : on explique alors le geste retour
+        toucherJeuSimple: function(e, j) {
+          if (this.vueSimple === 'seul' && JEUX_REGLAGES.includes(j.id)) { e.preventDefault(); this.choixJeu = j; return; }
+          this.retenir(j.id);
+        },
         quitterAppli: function() {
           try { window.close(); } catch (e) {}
           setTimeout(() => { this.aideQuitter = true; }, 400);

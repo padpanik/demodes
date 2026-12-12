@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.40';
+const VERSION = '5.41';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.41', 'Mode simple', 'Jouer seul : « Jouer » ou « Changer les réglages » pour les jeux à réglages. Poker : réglages dans l\'onglet Partie.'],
   ['5.40', 'Poker', 'Mode simple : « Jouer seul » lance la table tout de suite, sans l\'écran des réglages.'],
   ['5.39', 'Jeux', 'En partie, le jeu remonte tout en haut de l\'écran.'],
   ['5.38', 'Jeux', 'Les derniers boutons « Arrêter », « Pause » et « Plus tard » du bas laissent la place au bouton du haut.'],

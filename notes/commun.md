@@ -303,6 +303,9 @@ n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeu
   Marqués dans les 14 jeux de `JEUX_SEUL` (Yams, Harmonie, Poker : rien à replier). L'utilisateur se demandait s'il fallait les mettre dans Réglages :
   repliage choisi pour cette itération (sans toucher à chaque jeu) ; les déplacer dans l'onglet Réglages reste possible.
   **Principe demandé par l'utilisateur pour ce chantier : tout passe par `fiche-jeu.js` et des classes communes**, pour ne pas reprendre chaque jeu à chaque itération.
+- **5.41** (choix de l'utilisateur) : en mode simple, « Jouer seul » sur un jeu à réglages (`JEUX_REGLAGES`, `index.html`) ouvre une fenêtre
+  **« ▶ Jouer » / « ⚙️ Changer les réglages »** ; le second ouvre `?seul&reglages` : onglet Partie, options dépliées, pas de lancement automatique.
+  Jeux sans réglages (Yams, Harmonie) : lancement direct. **Nouveau jeu à options** : l'ajouter à `JEUX_REGLAGES`.
 - « Jouer avec mes amis » : pour l'instant la liste des jeux, qui ouvre la page du jeu (salon par son nom) ; les invitations viendront à l'étape 2.
 
 **Étapes** : maquette (`notes/maquette-simple.html`, 5 écrans à 360 × 800 : accueil, jouer seul, inviter, salle d'attente, profil),
