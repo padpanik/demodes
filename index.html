@@ -256,6 +256,29 @@
                    background: #fff; color: #1d2b36; border: 2px solid #ced4da; }
     .s-choix-btn.jouer { background: #2f9e44; color: #fff; border-color: #2f9e44; }
     .s-quitter-aide { font-size: 1.05em; line-height: 1.45; }
+    /* Invitations (5.58) */
+    .s-etape { font-size: 1.2em; font-weight: 800; color: #2f9e44; margin: 16px 2px 8px; }
+    .s-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .s-grille button { background: #fff; border: 3px solid transparent; border-radius: 16px; padding: 8px 4px; font: inherit; font-weight: 700; font-size: 0.95em; color: #1d2b36;
+                       display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; line-height: 1.15; }
+    .s-grille button span:first-child { line-height: 0; }
+    .s-grille button.choisi { border-color: #2f9e44; background: #ebfbee; }
+    .s-ami { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; background: #fff; border: 3px solid transparent; border-radius: 16px; padding: 10px 12px;
+             margin-bottom: 8px; font: inherit; text-align: left; color: #1d2b36; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; }
+    .s-ami.choisi { border-color: #2f9e44; background: #ebfbee; }
+    .s-ami.absent { opacity: 0.55; cursor: default; }
+    .s-ami b { font-size: 1.25em; } .s-ami small { font-size: 0.92em; color: #2f9e44; font-weight: 700; }
+    .s-ami.absent small { color: #868e96; }
+    .s-pp { width: 44px; height: 44px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 1.3em; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .s-case { margin-left: auto; width: 34px; height: 34px; border-radius: 10px; border: 3px solid #ced4da; display: flex; align-items: center; justify-content: center;
+              font-size: 1.3em; font-weight: 800; color: #fff; flex-shrink: 0; }
+    .s-ami.choisi .s-case { background: #2f9e44; border-color: #2f9e44; }
+    .s-partie { cursor: default; }
+    .s-rejoindre { margin-left: auto; background: #2f9e44; color: #fff; border-radius: 12px; padding: 10px 14px; font-weight: 800; text-decoration: none; flex-shrink: 0; }
+    .s-bas { position: sticky; bottom: 8px; margin-top: 14px; }
+    .s-inviter { width: 100%; border: none; border-radius: 18px; padding: 17px; font: inherit; font-size: 1.3em; font-weight: 800; background: #2f9e44; color: #fff; cursor: pointer;
+                 box-shadow: 0 4px 14px rgba(0,0,0,0.18); }
+    .s-inviter:disabled { background: #adb5bd; }
     /* Fenêtre « Mes jeux et affichage » */
     .fenetre-mesjeux { max-height: 86vh; display: flex; flex-direction: column; }
     .fenetre-mesjeux .s-bascule, .fenetre-mesjeux .mj-liste { text-align: left; }
@@ -457,18 +480,52 @@
       <!-- Mode simple (demandé par l'utilisateur pour les personnes âgées) : trois grosses tuiles, puis la liste des jeux
            « seul » (la partie démarre tout de suite, ?seul) ou « avec mes amis ». Option et « Mes jeux » : menu du compte. -->
       <div v-else class="simple">
-        <template v-if="!vueSimple">
+        <div v-if="!vueSimple" key="s-tuiles">
           <div class="s-bonjour">Bonjour{{ profilAff.pseudo ? ' ' + profilAff.pseudo : '' }} !</div>
           <div id="sg-ici" style="margin-bottom:12px"></div>
           <button class="s-tuile s-seul" @click="vueSimple = 'seul'"><span class="s-ico">🎲</span><span class="s-txt"><b>Jouer seul</b><small>Une partie tranquille, à mon rythme</small></span></button>
-          <button class="s-tuile s-amis" @click="vueSimple = 'amis'"><span class="s-ico">👥</span><span class="s-txt"><b>Jouer avec mes amis</b><small>Chacun sur son téléphone</small></span></button>
+          <button class="s-tuile s-amis" @click="vueSimple = 'amis'"><span class="s-ico">👥</span><span class="s-txt"><b>Jouer avec mes amis</b><small>{{ amisPresents.length ? (amisPresents.length > 1 ? amisPresents.length + ' amis sont là' : amisPresents[0].pseudo + ' est là') : 'Chacun sur son téléphone' }}</small></span></button>
           <a class="s-tuile s-comp" href="compagnon/" @click="retenir('compagnon')">
             <span class="s-ico s-ico-cp"><svg v-if="compagnon" viewBox="0 -6 200 216" width="70" height="76" v-html="compagnon.dessin"></svg><template v-else>🐾</template></span>
             <span class="s-txt"><b>{{ compagnon ? compagnon.nom : 'Mon compagnon' }}</b><small>{{ compagnon ? 't\'attend à la maison' : 'Adopte-le, il t\'attend' }}</small></span>
           </a>
           <button class="s-quitter" @click="quitterAppli"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5v8"/><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/></svg>Quitter Désdale</button>
-        </template>
-        <template v-else>
+        </div>
+        <!-- 5.58 : jouer avec mes amis = choisir le jeu, cocher les amis présents, inviter (choix de l'utilisateur, maquette notes/maquette-simple.html) -->
+        <div v-else-if="vueSimple === 'amis'" key="s-amis">
+          <button class="s-retour" @click="vueSimple = ''">‹ Accueil</button>
+          <h2 class="s-titre">Jouer avec mes amis</h2>
+          <template v-if="partiesAmis.length">
+            <div class="s-etape">Tes amis jouent déjà</div>
+            <div v-for="x in partiesAmis" :key="x.cle" class="s-ami s-partie">
+              <span class="s-jeu-ico" v-html="iconeT(x.jeu, 44)"></span>
+              <span class="s-txt"><b>{{ x.noms }}</b><small>{{ x.nomJeu }}</small></span>
+              <a class="s-rejoindre" :href="x.page + '?amis&salon=' + encodeURIComponent(x.salon)" @click="retenir(x.jeu)">Rejoindre</a>
+            </div>
+          </template>
+          <div class="s-etape">1. À quoi jouer ?</div>
+          <div class="s-grille">
+            <button v-for="j in jeuxSimples" :key="j.id" :class="{ choisi: invJeu === j.id }" @click="invJeu = j.id">
+              <span v-html="iconeT(j.id, 48)"></span><span>{{ j.nom }}</span>
+            </button>
+          </div>
+          <p v-if="!jeuxSimples.length" class="s-aide">Aucun jeu ici : touche ton avatar en haut, puis « Mes jeux ».</p>
+          <div class="s-etape">2. Qui inviter ?</div>
+          <button v-for="a in amisPresents" :key="a.cle" class="s-ami" :class="{ choisi: invAmis.includes(a.cle) }" @click="basculerAmi(a.cle)">
+            <span class="s-pp" :style="{ background: a.couleur }">{{ a.pseudo.charAt(0).toUpperCase() }}</span>
+            <span class="s-txt"><b>{{ a.pseudo }}</b><small>● est là{{ a.ou ? ' · ' + a.ou : '' }}</small></span>
+            <span class="s-case">{{ invAmis.includes(a.cle) ? '✓' : '' }}</span>
+          </button>
+          <div v-for="a in amisAbsents" :key="'abs' + a.id" class="s-ami absent">
+            <span class="s-pp" style="background:#adb5bd">{{ a.pseudo.charAt(0).toUpperCase() }}</span>
+            <span class="s-txt"><b>{{ a.pseudo }}</b><small>pas connecté</small></span>
+          </div>
+          <p v-if="!amisPresents.length" class="s-aide">Aucun ami n'est connecté pour l'instant. Tu peux ouvrir le jeu et attendre qu'ils arrivent.</p>
+          <div class="s-bas">
+            <button class="s-inviter" :disabled="!invJeu || invEnvoi" @click="inviterAmis">{{ invEnvoi ? 'Invitations envoyées…' : !invJeu ? 'Choisis d\'abord un jeu' : invAmis.length ? 'Inviter ' + nomsInvites : 'Ouvrir le jeu' }}</button>
+          </div>
+        </div>
+        <div v-else key="s-liste">
           <button class="s-retour" @click="vueSimple = ''">‹ Accueil</button>
           <h2 class="s-titre">{{ vueSimple === 'seul' ? 'Jouer seul' : 'Jouer avec mes amis' }}</h2>
           <p class="s-aide">{{ vueSimple === 'seul' ? 'Touche un jeu pour jouer.' : 'Touche un jeu, puis entre dans le salon avec tes amis.' }}</p>
@@ -477,7 +534,7 @@
             <span class="s-txt"><b>{{ j.nom }}</b><small v-if="j.ligne">● {{ j.ligne }}</small></span><span class="fl">›</span>
           </a>
           <p v-if="!jeuxSimples.length" class="s-aide">Aucun jeu ici : touche ton avatar en haut, puis « Mes jeux ».</p>
-        </template>
+        </div>
       </div>
 
       <!-- Mes statistiques : parties par jeu, seul / entre amis, gagnées / perdues, sur une période (jour, semaine, mois, tout) choisie aussi dans le calendrier -->
@@ -793,6 +850,7 @@
         menuCompte: false, // menu du badge « Mon compte »
         simple: modeSimple(),   // mode simple (personnes âgées) : accueil à grosses tuiles
         vueSimple: '',          // mode simple : '' (tuiles), 'seul' ou 'amis' (liste des jeux)
+        invJeu: '', invAmis: [], invEnvoi: false, presentsSG: [],   // invitations (5.58) : jeu choisi, amis cochés, présents du salon global
         caches: jeuxCaches(),   // « Mes jeux » : jeux que je ne veux pas voir
         mesJeux: false,         // fenêtre « Mes jeux et affichage »
         aideQuitter: false,
@@ -840,6 +898,39 @@
         qrPartage: function() { return this.partage ? QR.svg(this.lienSite, 220) : ''; },
         peutPartager: function() { return !!navigator.share; },
         // Mon avatar : photo, émoji ou initiale, sur ma couleur (profil du salon global)
+        // Invitations (5.58) : mes amis présents (un par personne, tous ses téléphones), ceux du registre qui ne sont pas là, et les parties en cours
+        amisPresents: function() {
+          var g = {};
+          this.presentsSG.forEach(m => {
+            var k = m.j || m.id;
+            if (!g[k]) g[k] = { cle: k, ids: [], pseudo: m.pseudo || 'Un ami', couleur: m.couleur || '#7048e8', ou: '' };
+            g[k].ids.push(m.id);
+            var jj = this.jeux.find(x => m.ou && x.id === m.ou.jeu);
+            if (jj) g[k].ou = 'au ' + jj.nom;
+          });
+          return Object.keys(g).map(k => g[k]).sort((a, b) => a.pseudo.localeCompare(b.pseudo));
+        },
+        amisAbsents: function() {
+          this.registreV;
+          if (typeof Registre === 'undefined') return [];
+          var moi = typeof Joueur !== 'undefined' ? Joueur.id : '', la = this.amisPresents.map(a => a.cle);
+          return Registre.cache().fiches.filter(f => f.id !== moi && !la.includes(f.id) && f.pseudo).sort((a, b) => b.vu - a.vu).slice(0, 6);
+        },
+        partiesAmis: function() {
+          var g = {};
+          this.presentsSG.forEach(m => {
+            var j = m.ou && this.jeux.find(x => x.id === m.ou.jeu);
+            if (!j || !m.ou.salon || !this.jeuxSimples.some(x => x.id === j.id)) return;
+            var k = j.id + ':' + m.ou.salon.toLowerCase();
+            if (!g[k]) g[k] = { cle: k, jeu: j.id, nomJeu: j.nom, page: j.page, salon: m.ou.salon, noms: [] };
+            if (!g[k].noms.includes(m.pseudo)) g[k].noms.push(m.pseudo);
+          });
+          return Object.keys(g).map(k => Object.assign(g[k], { noms: g[k].noms.join(', ') }));
+        },
+        nomsInvites: function() {
+          var l = this.amisPresents.filter(a => this.invAmis.includes(a.cle)).map(a => a.pseudo);
+          return l.length > 2 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(' et ');
+        },
         profilAff: function() {
           this.profilV;
           var p = lireStockage('desdale-profil') || {};
@@ -1017,6 +1108,8 @@
         accesOk: function(ok) { if (ok) this.noterNouveaux(); }
       },
       created: function() {
+        window.addEventListener('desdale-membres', () => this.majPresents());
+        this.majPresents();
         try { sessionStorage.removeItem('desdale-vallee'); } catch (e) {}   // de retour à l'accueil : les pages ne ramènent plus dans la Vallée
         setInterval(() => { this.maj++; }, 30000);   // humeur du compagnon et étoiles à jour
         window.addEventListener('desdale-nuage', () => { if (this.sauvegarde) this.majNuage(); });   // envoi automatique en ligne terminé
@@ -1136,6 +1229,7 @@
         },
         ouvrirProfilPortail: function() { ouvrirProfilPortail(); },
         icone24: function(id) { return IconesJeux.svg(id, 24) || '🎲'; },
+        iconeT: function(id, n) { return IconesJeux.svg(id, n) || '🎲'; },
         // ---------- Sauvegarde (fichier) ----------
         ouvrirSauvegarde: function() {
           var s = Sauvegarde.creer();
@@ -1272,6 +1366,21 @@
           if (enSalon) location.replace(enSalon.page);
         },
         retenir: function(id) { ecrireStockage('desdale-dernier-jeu', id); },
+        majPresents: function() { this.presentsSG = typeof SalonGlobal !== 'undefined' && SalonGlobal.presents ? SalonGlobal.presents() : []; },
+        basculerAmi: function(cle) { var l = this.invAmis.filter(x => x !== cle); if (l.length === this.invAmis.length) l.push(cle); this.invAmis = l; },
+        // Invitation : un salon au nom tiré de mon pseudo, l'invitation part à chaque téléphone des amis cochés, puis j'ouvre le jeu (j'y entre en premier : j'en suis l'hôte)
+        inviterAmis: function() {
+          var j = this.jeux.find(x => x.id === this.invJeu);
+          if (!j || this.invEnvoi) return;
+          var p = String(pseudoPortail() || 'ami').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 14) || 'ami';
+          var salon = p + '-' + (100 + Math.floor(Math.random() * 900));
+          var ids = [];
+          this.amisPresents.filter(a => this.invAmis.includes(a.cle)).forEach(a => { ids = ids.concat(a.ids); });
+          ids.forEach(id => { try { SalonGlobal.inviter(id, salon, j.id); } catch (e) {} });
+          this.retenir(j.id);
+          this.invEnvoi = true;
+          setTimeout(() => { location.href = j.page + '?amis&salon=' + encodeURIComponent(salon); }, ids.length ? 900 : 0);   // le temps que les invitations partent
+        },
         basculerFavori: function(id) {
           var f = this.favoris.filter(x => x !== id);
           if (f.length === this.favoris.length) f.push(id);

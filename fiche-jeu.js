@@ -122,7 +122,9 @@
       if (this.simple) this.aOptions = !!this.$el.querySelector('.bloc-options, .opt-seul');
       var m = /[?&](seul|amis)\b/.exec(location.search), reglages = /[?&]reglages\b/.test(location.search);
       if (!m) return;
-      try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+      // 5.58 : invitation (?amis&salon=…) : on garde le salon dans l'adresse, salon-global.js y entre tout seul puis le retire
+      var sal = /[?&](salon=[^&]+)/.exec(location.search);
+      try { history.replaceState(history.state, '', location.pathname + (sal ? '?' + sal[1] : '') + location.hash); } catch (e) {}
       if (m[1] !== 'seul') return;
       // « Changer les réglages » (fenêtre de l'accueil en mode simple) : on reste sur l'onglet Partie, options dépliées
       if (reglages) { this.options = true; return; }

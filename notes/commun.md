@@ -307,6 +307,17 @@ n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeu
   **« ▶ Jouer » / « ⚙️ Changer les réglages »** ; le second ouvre `?seul&reglages` : onglet Partie, options dépliées, pas de lancement automatique.
   Jeux sans réglages (Yams, Harmonie) : lancement direct. **Nouveau jeu à options** : l'ajouter à `JEUX_REGLAGES`.
 - « Jouer avec mes amis » : pour l'instant la liste des jeux, qui ouvre la page du jeu (salon par son nom) ; les invitations viendront à l'étape 2.
+- **5.58, étape 2 : les invitations** (choix de l'utilisateur, maquette écrans 1, 3 et 4). Accueil simple, vue `amis` (`index.html`) :
+  « Tes amis jouent déjà » (amis présents dans un salon d'un de mes jeux, bouton Rejoindre), « 1. À quoi jouer ? » (grille des jeux), « 2. Qui inviter ? »
+  (amis présents du salon global, un par personne `Joueur.id` avec tous ses téléphones ; ceux du registre non connectés en gris), gros bouton
+  « Inviter Jean et Paulette » (ou « Ouvrir le jeu » sans ami coché). Salon nommé d'après mon pseudo (`jean-482`) ; `SalonGlobal.inviter(id, salon, jeu)` à chaque
+  téléphone, puis j'ouvre `jeu/?amis&salon=…` (0,9 s plus tard, le temps que les messages partent) : j'y entre en premier, j'en suis l'hôte ; la salle d'attente
+  est celle du jeu. La tuile « Jouer avec mes amis » dit qui est là.
+  Réception (`salon-global.js`, sur toutes les pages, mode simple ou non) : `INVITE` avec `jeu` → `desdale-invitation` (gardée 20 min) et **bandeau** en haut
+  « ✉️ Jean t'invite à une partie de Yams · Rejoindre / Plus tard » (son, vibration) ; remontré à l'ouverture d'une autre page tant qu'on n'a pas répondu,
+  pas si l'on est déjà dans ce salon. Sans `jeu` (« Descendre ensemble » du Donjon, Vallée) : inchangé (événement `desdale-invite`).
+  `fiche-jeu.js` garde `salon=` dans l'adresse en retirant `?amis` ; `suiteRejoindre` (salon global) entre dans le salon.
+  **Choix pris par Claude, à confirmer** : salle d'attente = celle de chaque jeu (pas d'écran d'attente commun), invitation valable 20 min, nom du salon tiré du pseudo.
 
 **Étapes** : maquette (`notes/maquette-simple.html`, 5 écrans à 360 × 800 : accueil, jouer seul, inviter, salle d'attente, profil),
 puis option du profil + « Mes jeux » + accueil simple + jouer seul + maison avec retour + quitter ; les invitations ensuite.

@@ -148,7 +148,7 @@ toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 3
 - Hébergement : porte Cloudflare Access ; retirer la carte « Désdale déménage » et l'origine GitHub Pages, rendre les icônes crème définitives.
 - Donjon : la boussole du carnet du projet (cartes de lieu, préparation, carrefour, Grimoire étendu). Faits : traits et boss en deux phases (4.54), salle du lieu et caches des compagnons (4.55), carrefour (4.56).
 - Vallée : boss du monde de la semaine aux PV partagés, autres zones (collines, côte), découvertes, envies du compagnon ; carte du monde en vignette.
-- **Mode simple (personnes âgées), chantier en cours** : étape 1 faite (5.34) ; reste les invitations entre amis. Détail dans `notes/commun.md` (« Mode simple »), maquette `notes/maquette-simple.html`.
+- **Mode simple (personnes âgées)** : étape 1 (5.34) et invitations entre amis (5.58, bandeau d'invitation de `salon-global.js`) faites ; suite selon les essais de l'utilisateur. Détail dans `notes/commun.md` (« Mode simple »), maquette `notes/maquette-simple.html`.
 - **Repasse de cohérence sur tous les jeux** (demandée par l'utilisateur après le mode simple et le bouton « Arrêter » commun) : présentation, boutons, retours.
 - **Mini-golf**, chantier en cours (5.45 : 18 trous en pièces, caméra, entraînement) ; classement de la semaine 5.47, parties entre amis 5.48, pièges entre amis 5.50, obstacles qui bougent 5.54, deuxième parcours (plage) 5.57 ; suite : éditeur, autres parcours. Note : `notes/minigolf.md`.
 - Bulle 💬 sous les fenêtres ouvertes (proposé, pas encore demandé).

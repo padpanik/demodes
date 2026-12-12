@@ -383,6 +383,12 @@ var SalonGlobal = (function () {
     if (m.type === 'INVITE') {   // « Descendre ensemble » : un ami m'attend dans un salon du Donjon
       var salon = String(m.salon || '').slice(0, 30);
       if (!/^[a-z0-9-]+$/i.test(salon)) return;
+      // 5.58, invitations du mode simple : un ami m'invite à un autre jeu → bandeau « Rejoindre / Plus tard » (sur toutes les pages)
+      if (m.jeu && m.jeu !== 'donjon' && JEUX[m.jeu] && JEUX[m.jeu].cle) {
+        ecrire(CLE_INVITATION, { pseudo: String(qui).slice(0, 20), jeu: m.jeu, salon: salon, h: Date.now() });
+        afficherInvitation(true);
+        return;
+      }
       var ev = new CustomEvent('desdale-invite', { cancelable: true, detail: { id: de, pseudo: qui, salon: salon } });
       var pris = false;
       try { pris = !window.dispatchEvent(ev); } catch (e) {}
@@ -516,6 +522,7 @@ var SalonGlobal = (function () {
   }
 
   function installer() {
+    setTimeout(() => afficherInvitation(false), 600);   // invitation reçue sur une autre page, pas encore répondue
     // Le dessin des compagnons sert à la liste des présents : on le charge s'il n'est pas déjà là
     // Le compagnon peut dire un petit mot de temps en temps, sur toutes les pages
     if (typeof CP !== 'undefined' && CP.demarrerVeille) CP.demarrerVeille(jeu);
@@ -785,7 +792,38 @@ var SalonGlobal = (function () {
   // Tous les présents (sauf moi), où qu'ils soient : la Vallée leur donne une maison
   function presents() { return listeMembres().filter(m => m.id !== monId()).map(m => ({ id: m.id, j: m.j, pseudo: m.pseudo, couleur: m.couleur, cp: m.cp, ou: m.ou })); }
   function saluer(id) { envoyerA(id, { type: 'SALUT' }); }
-  function inviter(id, salon) { envoyerA(id, { type: 'INVITE', salon: salon }); }
+  function inviter(id, salon, j) { envoyerA(id, j ? { type: 'INVITE', salon: salon, jeu: j } : { type: 'INVITE', salon: salon }); }
+
+  // ---------- Invitation reçue (5.58, mode simple) : un grand bandeau en haut, gardé 20 minutes tant qu'on n'a pas répondu ----------
+  var CLE_INVITATION = 'desdale-invitation', DUREE_INVITATION = 20 * 60000;
+  function invitationEnCours() {
+    var v = lire(CLE_INVITATION);
+    if (!v || !JEUX[v.jeu] || Date.now() - (v.h || 0) > DUREE_INVITATION) return null;
+    var o = ou();
+    if (o.jeu === v.jeu && o.salon && simplifier(o.salon) === simplifier(v.salon)) return null;   // j'y suis déjà
+    return v;
+  }
+  function oublierInvitation() { try { localStorage.removeItem(CLE_INVITATION); } catch (e) {} }
+  function afficherInvitation(nouvelle) {
+    var v = invitationEnCours(), b = document.getElementById('sg-invitation');
+    if (!v) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('div'); b.id = 'sg-invitation';
+      b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:4700;background:#fff4c2;border:2px solid #f2c94c;border-radius:18px;padding:12px 14px;' +
+        'box-shadow:0 8px 26px rgba(0,0,0,.25);font:16px system-ui,sans-serif;color:#1d2b36;max-width:520px;margin:0 auto';
+      document.body.appendChild(b);
+    }
+    b.innerHTML = '<div style="font-size:19px;font-weight:700;line-height:1.25">✉️ ' + esc(v.pseudo) + ' t\'invite à une partie ' + (/^[aeiouéèh]/i.test(JEUX[v.jeu].nom) ? 'd\'' : 'de ') + '<b>' + esc(JEUX[v.jeu].nom) + '</b></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button data-r="oui" style="flex:1;border:none;border-radius:14px;padding:13px;font:inherit;font-size:18px;font-weight:800;background:#2f9e44;color:#fff;cursor:pointer">Rejoindre</button>' +
+      '<button data-r="non" style="border:2px solid #ced4da;border-radius:14px;padding:13px 16px;font:inherit;font-size:17px;font-weight:700;background:#fff;color:#495057;cursor:pointer">Plus tard</button></div>';
+    b.querySelector('[data-r="oui"]').onclick = () => { oublierInvitation(); b.remove(); location.href = JEUX[v.jeu].page + '?amis&salon=' + encodeURIComponent(v.salon); };
+    b.querySelector('[data-r="non"]').onclick = () => { oublierInvitation(); b.remove(); };
+    if (nouvelle) {
+      try { if (lire('brillant-son') !== false && typeof Sons !== 'undefined') Sons.jouer('toc'); } catch (e) {}
+      try { if (navigator.vibrate && lire('brillant-vibration') !== false) navigator.vibrate([80, 60, 80, 60, 80]); } catch (e) {}
+    }
+  }
 
   function signalerEmote(id, e) {
     try { window.dispatchEvent(new CustomEvent('desdale-emote', { detail: { id: id, e: +e || 0 } })); } catch (x) {}
@@ -953,5 +991,5 @@ var SalonGlobal = (function () {
   if (script && script.dataset.jeu) demarrer(script.dataset.jeu);
 
   return { demarrer: demarrer, ouvrir: ouvrir_panneau, nonLus: () => { try { return nonLus(); } catch (e) { return 0; } }, estOuvert: () => ouvert, pret: () => !!role, membre: id => membres[id] || null, demander: demander, envoyerA: envoyerA,
-           membresDuSalon: membresDuSalon, emote: emote, EMOTES: EMOTES, ORDRE_EMOTES: ORDRE_EMOTES, ouvrirMenu: ouvrirMenu, emoteA: emoteA, position: position, positions: positions, presents: presents, saluer: saluer, inviter: inviter, monId: monId, reserverBas: reserverBas, dessinCompagnon: dessinCompagnon, _etat: () => ({ role: role, membres: membres, messages: messages, ou: ou() }) };
+           membresDuSalon: membresDuSalon, emote: emote, EMOTES: EMOTES, ORDRE_EMOTES: ORDRE_EMOTES, ouvrirMenu: ouvrirMenu, emoteA: emoteA, position: position, positions: positions, presents: presents, saluer: saluer, inviter: inviter, afficherInvitation: afficherInvitation, monId: monId, reserverBas: reserverBas, dessinCompagnon: dessinCompagnon, _etat: () => ({ role: role, membres: membres, messages: messages, ou: ou() }) };
 })();
