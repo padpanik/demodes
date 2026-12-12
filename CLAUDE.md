@@ -150,7 +150,7 @@ toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 3
 - Vallée : boss du monde de la semaine aux PV partagés, autres zones (collines, côte), découvertes, envies du compagnon ; carte du monde en vignette.
 - **Mode simple (personnes âgées), chantier en cours** : étape 1 faite (5.34) ; reste les invitations entre amis. Détail dans `notes/commun.md` (« Mode simple »), maquette `notes/maquette-simple.html`.
 - **Repasse de cohérence sur tous les jeux** (demandée par l'utilisateur après le mode simple et le bouton « Arrêter » commun) : présentation, boutons, retours.
-- **Mini-golf**, chantier en cours (5.45 : 18 trous en pièces, caméra, entraînement) ; suite : classement de la semaine (meilleur de chaque trou, pseudo et score), multi, pièges, éditeur. Note : `notes/minigolf.md`.
+- **Mini-golf**, chantier en cours (5.45 : 18 trous en pièces, caméra, entraînement) ; classement de la semaine fait en 5.47 ; suite : multi, pièges, éditeur. Note : `notes/minigolf.md`.
 - Bulle 💬 sous les fenêtres ouvertes (proposé, pas encore demandé).
 
 ## Tester (méthode détaillée : `notes/commun.md`)

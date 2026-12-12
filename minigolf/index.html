@@ -63,6 +63,18 @@
     .fin-mg .btn { width: 100%; margin-top: 8px; }
     .pop-enter-active { transition: opacity 0.3s, transform 0.3s cubic-bezier(.2,1.4,.4,1); }
     .pop-enter { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+    /* Classement de la semaine */
+    .classement-mg { border-radius: 10px; overflow: hidden; border: 1px solid #e3e8ec; }
+    .classement-mg > div { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 0.9em; }
+    .classement-mg > div:nth-child(even) { background: #f6f8fa; }
+    .classement-mg > div.moi { background: #e7f5ff; font-weight: 700; }
+    .classement-mg b { width: 2em; text-align: center; flex-shrink: 0; }
+    .classement-mg .p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .classement-mg .e { font-weight: 800; color: #2b8a3e; white-space: nowrap; }
+    .classement-mg .m { color: #8795a1; font-size: 0.85em; white-space: nowrap; }
+    .vide-mg { font-size: 0.88em; color: #6b7a86; text-align: center; padding: 6px 0; }
+    .lien-mg { border: none; background: none; color: #1c7ed6; font: inherit; font-weight: 700; font-size: 0.9em; padding: 8px 0 0; cursor: pointer; width: 100%; }
+    .semaine-fin { font-size: 0.85em; color: #5b6b78; margin: 6px 0 0; }
     /* Carte de score : deux rangées de 9 trous */
     .carte-mg { width: 100%; border-collapse: collapse; font-size: 0.78em; margin: 8px 0 2px; table-layout: fixed; }
     .carte-mg th, .carte-mg td { padding: 3px 0; text-align: center; border-bottom: 1px solid #eef1f4; }
@@ -81,13 +93,33 @@
 
       <!-- PARTIE -->
       <template v-slot:partie>
-        <div class="chantier-mg">🚧 <b>En chantier.</b> Le parcours de 18 trous est jouable seul. À venir : les parties entre amis et le classement de la semaine.</div>
+        <div class="chantier-mg">🚧 <b>En chantier.</b> Le parcours de 18 trous se joue seul, avec le classement de la semaine. À venir : les parties entre amis.</div>
         <div class="carte bloc-seul">
           <h2 style="margin-top:0">⛳ Le parcours du jardin</h2>
           <p class="sys-msg" style="margin-top:0">18 trous, du plus simple au plus retors.</p>
           <button class="btn principal" style="width:100%" @click="demarrerSolo">⛳ {{ soloEnCours ? 'Reprendre au trou ' + (sauve.n + 1) : 'Jouer les 18 trous' }}</button>
           <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
           <div class="records-mg" v-if="records.total">Ton record sur 18 trous : {{ records.total }} coups ({{ ecartTexte(records.total - PAR_TOTAL) }})</div>
+        </div>
+        <div class="carte">
+          <h2 style="margin-top:0">🏆 Classement de la semaine</h2>
+          <p class="sys-msg" style="margin-top:0">Remis à zéro chaque lundi. Les trous joués à l'entraînement comptent aussi.</p>
+          <div class="petit-titre">Parcours de 18 trous</div>
+          <div class="classement-mg" v-if="classementParcours.length">
+            <div v-for="(x, i) in classementParcours.slice(0, 8)" :key="x.id" :class="{ moi: x.moi }">
+              <b>{{ i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + 'e' }}</b><span class="p">{{ x.pseudo }}</span>
+              <span class="e">{{ x.v }} coups</span><span class="m">{{ ecartTexte(x.v - PAR_TOTAL) }}</span>
+            </div>
+          </div>
+          <div class="vide-mg" v-else>Personne n'a encore fini le parcours cette semaine.</div>
+          <button class="lien-mg" @click="voirTrous = !voirTrous">{{ voirTrous ? 'Cacher les trous ▲' : 'Le meilleur de chaque trou ▼' }}</button>
+          <div class="classement-mg" v-if="voirTrous" style="margin-top:6px">
+            <div v-for="(x, i) in meilleursTrous" :key="i" :class="{ moi: x.aMoi }">
+              <b>{{ i + 1 }}</b><span class="p">{{ x.v ? x.noms : '—' }}</span>
+              <span class="e" v-if="x.v">{{ x.v }}</span><span class="m">{{ x.moi ? 'moi : ' + x.moi : 'par ' + PARCOURS[i].par }}</span>
+            </div>
+          </div>
+          <div class="vide-mg" v-if="!registreActif">Ta fiche n'est pas publiée : tes scores ne figurent pas au classement (menu de ton avatar sur l'accueil).</div>
         </div>
         <div class="carte bloc-seul">
           <h2 style="margin-top:0">🎯 Entraînement</h2>
@@ -124,6 +156,7 @@
               <h3>{{ fin.titre }}</h3>
               <div class="nom-score" :style="{ background: fin.fond, color: fin.encre }">{{ fin.score }}</div>
               <p v-if="fin.record">🏆 {{ fin.record }}</p>
+              <p class="semaine-fin" v-if="fin.suite !== 'parcours' && meilleursTrous[n].v">Meilleur de la semaine : <b>{{ meilleursTrous[n].v }}</b> ({{ meilleursTrous[n].noms }})</p>
               <table class="carte-mg" v-if="mode === 'parcours'">
                 <template v-for="moitie in [0, 9]">
                   <tr class="n"><th>Trou</th><td v-for="k in 9" :key="'n' + k" :class="{ ici: moitie + k - 1 === n }">{{ moitie + k }}</td></tr>
@@ -252,6 +285,13 @@
       effets: [], sillage: [], chute: null, boucle: 0, cam: null, tPrec: 0, ensembleJusqua: 0
     };
     const PARCOURS = MGT.PARCOURS;
+    // Mes meilleurs de la semaine : { s: lundi, p: parcours, t: [meilleur de chaque trou, 0 = pas joué], tot: meilleur parcours (0 = pas fini) }
+    function lireSemaine() {
+      var s = lireStockage('minigolf-semaine');
+      if (!s || s.s !== lundiCourant() || !Array.isArray(s.t)) s = { s: lundiCourant(), p: 'jardin', t: [], tot: 0 };
+      for (var i = 0; i < PARCOURS.length; i++) s.t[i] = s.t[i] || 0;
+      return s;
+    }
     const PAR_TOTAL = PARCOURS.reduce((t, h) => t + h.par, 0);
     const NOMS_SCORE = { '-3': 'Albatros : 3 sous le par', '-2': 'Eagle : 2 sous le par', '-1': 'Birdie : 1 sous le par', '0': 'Par', '1': 'Bogey : 1 au-dessus du par', '2': 'Double bogey' };
 
@@ -270,6 +310,9 @@
         hauteurZone: 560,
         records: lireStockage('minigolf-records') || {},
         sauve: lireStockage('minigolf-solo'),
+        semaine: lireSemaine(),
+        fiches: [], voirTrous: false,
+        registreActif: typeof Registre === 'undefined' || Registre.actif(),
         sonActif: lireStockage('brillant-son') !== false,
         vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false
       },
@@ -277,7 +320,33 @@
         trouCourant: function() { return PARCOURS[this.n]; },
         soloEnCours: function() { return !!(this.sauve && this.sauve.n < PARCOURS.length); },
         totalCoups: function() { return this.scores.reduce((t, c) => t + (c || 0), 0); },
-        ecartTotal: function() { return this.scores.reduce((t, c, i) => t + (c ? c - PARCOURS[i].par : 0), 0); }
+        ecartTotal: function() { return this.scores.reduce((t, c, i) => t + (c ? c - PARCOURS[i].par : 0), 0); },
+        // Classement de la semaine (5.47) : fiches du registre dont le score r:golf est de cette semaine ; ma fiche remplacée par mon record local (plus frais)
+        golfSemaine: function() {
+          var lundi = this.semaine.s, moi = (typeof Joueur !== 'undefined' && Joueur.id) || '', l = [], vuMoi = false;
+          (this.fiches || []).forEach(f => {
+            var x = f.scores && f.scores['r:golf'], d = (x && x.d) || {};
+            var estMoi = f.id === moi;
+            if (estMoi) { vuMoi = true; l.push({ id: f.id, pseudo: f.pseudo, v: this.semaine.tot || 0, t: this.semaine.t, moi: true }); return; }
+            if (x && d.s === lundi && (d.p || 'jardin') === 'jardin' && Array.isArray(d.t)) l.push({ id: f.id, pseudo: f.pseudo, v: x.v || 0, t: d.t, moi: false });
+          });
+          if (!vuMoi && this.registreActif && this.semaine.t.some(x => x > 0)) l.push({ id: moi || 'moi', pseudo: pseudoPortail() || 'Moi', v: this.semaine.tot || 0, t: this.semaine.t, moi: true });
+          return l;
+        },
+        classementParcours: function() { return this.golfSemaine.filter(x => x.v > 0).sort((a, b) => a.v - b.v || (b.moi ? 1 : 0) - (a.moi ? 1 : 0)); },
+        meilleursTrous: function() {
+          return PARCOURS.map((h, i) => {
+            var v = 0, noms = [], aMoi = false;
+            this.golfSemaine.forEach(x => {
+              var c = x.t && x.t[i];
+              if (!(c > 0)) return;
+              if (!v || c < v) { v = c; noms = [x.pseudo]; aMoi = x.moi; }
+              else if (c === v) { noms.push(x.pseudo); aMoi = aMoi || x.moi; }
+            });
+            var txt = noms.length > 2 ? noms.slice(0, 2).join(', ') + ' +' + (noms.length - 2) : noms.join(', ');
+            return { v: v, noms: txt, aMoi: aMoi, moi: this.semaine.t[i] || 0 };
+          });
+        }
       },
       watch: {
         sonActif: function(v) { ecrireStockage('brillant-son', v); },
@@ -288,6 +357,11 @@
         window.addEventListener('resize', () => this.mesurer());
         if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this.mesurer());
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.sauver(); });
+        if (typeof Registre !== 'undefined') {
+          this.fiches = Registre.cache().fiches;
+          Registre.lire(false).then(f => { this.fiches = f; }).catch(() => {});
+          window.addEventListener('desdale-registre', () => { this.fiches = Registre.cache().fiches; this.registreActif = Registre.actif(); });
+        }
       },
       methods: {
         son: function(nom, arg) { if (this.sonActif) Sons.jouer(nom, arg); },
@@ -493,6 +567,18 @@
           this.phase = 'visee';
           this.sauver();
         },
+        // Mes meilleurs scores de la semaine (`minigolf-semaine`), publiés dans ma fiche du registre (r:golf, voir commun.js)
+        noterSemaine: function(i, nb, total) {
+          var s = lireSemaine(), change = false;
+          if (!s.t[i] || nb < s.t[i]) { s.t[i] = nb; change = true; }
+          if (total && (!s.tot || total < s.tot)) { s.tot = total; change = true; }
+          if (!change) return;
+          ecrireStockage('minigolf-semaine', s); this.semaine = s;
+          if (typeof Registre === 'undefined') return;
+          // Parcours fini : publié tout de suite ; un trou : publication groupée (au plus toutes les 2 min)
+          if (total) Registre.publier(true).then(() => Registre.lire(true)).then(f => { this.fiches = f; }).catch(() => {});
+          else Registre.publier(false).catch(() => {});
+        },
         terminer: function(dedans) {
           var h = PARCOURS[this.n], nb = dedans ? this.coups : MAX_COUPS, ecart = nb - h.par;
           var recordTrou = dedans && (!this.records[h.id] || nb < this.records[h.id]), texteRecord = '';
@@ -506,6 +592,7 @@
             this.sauver();
           }
           ecrireStockage('minigolf-records', this.records);
+          this.noterSemaine(this.n, nb, this.mode === 'parcours' && suite === 'parcours' ? this.totalCoups : 0);
           var bon = ecart <= 0;
           if (suite === 'parcours') {
             var e = this.ecartTotal;

@@ -93,9 +93,19 @@ pas de ↺ dans le parcours (pour que le score compte), 7 coups au plus par trou
 Corrigé : touffes, taches et grains groupés en quelques `Path2D`, et calques fixes créés avec `willReadFrequently` (dessinés par le processeur).
 Règle pour la suite : **dans un calque fixe, grouper les petits motifs répétés en un seul tracé par couleur**.
 
+## Classement de la semaine (5.47)
+
+Demandé par l'utilisateur : le meilleur de chaque trou avec pseudo et score, remis à zéro chaque semaine.
+- Local : `minigolf-semaine` = `{ s: lundi, p: 'jardin', t: [meilleur de chaque trou, 0 = pas joué], tot: meilleur parcours complet (0 = pas fini) }`.
+  Tout trou joué compte (parcours ou entraînement) ; « balle ramassée » compte 7.
+- Registre (`commun.js`, `Registre.scores`) : score `r:golf` = `{ v: tot, d: { s, p, t } }`, publié seulement s'il est de la semaine (`lundiCourant()`, commun).
+  Parcours fini : publication immédiate puis relecture ; trou amélioré : publication groupée (au plus toutes les 2 min).
+- Page : carte « 🏆 Classement de la semaine » (parcours, puis « Le meilleur de chaque trou » dépliable) ; fenêtre de fin d'un trou : meilleur de la semaine.
+  Fiche d'une autre semaine ou d'un autre parcours ignorée ; ma ligne vient de mon record local (plus frais que le registre) ; fiche non publiée : message.
+- Rien côté serveur : la remise à zéro vient du lundi écrit dans chaque score.
+
 ## Pistes pour la suite
 
-- **Classement de la semaine** (demandé) : meilleur score de chaque trou et du parcours, avec pseudo, remis à zéro le lundi ; par le registre (D1) comme le défi du Donjon.
 - Multi (l'hôte calcule chaque tir et diffuse le tracé), pièges et interactions, éditeur de trous (le format en plan texte s'y prête).
 - Obstacles qui bougent (moulin) : `simuler` devra recevoir l'instant de départ du tir (le tracé reste calculé d'un coup).
 - Autres parcours (ambiances : automne, plage, neige) : même boîte de pièces, autres couleurs et décors.

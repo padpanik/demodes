@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.46';
+const VERSION = '5.47';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.47', 'Mini-golf', 'Classement de la semaine : le meilleur parcours et le meilleur de chaque trou, remis à zéro le lundi.'],
   ['5.46', 'Mini-golf', 'Plus de morceaux de pelouse qui recouvraient les bordures sur téléphone.'],
   ['5.45', 'Mini-golf', 'Le parcours de 18 trous, l\'entraînement trou par trou, et un tir mieux dosé.'],
   ['5.44', 'Mode simple', 'Le mini-golf apparaît dans « Jouer seul ».'],
@@ -733,6 +734,11 @@ var Registre = (function () {
     // Défi de la semaine du Donjon (5.05) : le meilleur étage de la semaine (d.s = le lundi : un ancien record ne compte plus)
     var df = lireStockage('donjon-defi-record');
     if (df && df.n > 0 && /^\d{4}-\d{2}-\d{2}$/.test(df.s || '')) s['r:defi'] = { v: df.n, d: { s: df.s, m: df.m || 0, e: df.essais || 0 } };
+    // Mini-golf, classement de la semaine (5.47) : meilleur parcours de 18 trous (v, 0 s'il n'est pas fini) et meilleur score de chaque trou
+    // (d.t, dans l'ordre du parcours, 0 = pas joué) ; d.s = le lundi (un score d'une autre semaine ne compte plus), d.p = le parcours
+    var mg = lireStockage('minigolf-semaine');
+    if (mg && mg.s === lundiCourant() && Array.isArray(mg.t) && mg.t.some(function (x) { return x > 0; }))
+      s['r:golf'] = { v: mg.tot || 0, d: { s: mg.s, p: mg.p || 'jardin', t: mg.t.slice(0, 40).map(function (x) { return Math.max(0, Math.min(99, x | 0)); }) } };
     return s;
   }
   // Ma fiche, telle que les amis la verront (null : pas encore de pseudo)
@@ -1343,6 +1349,11 @@ var PleinEcran = (function () {
   return { suivre: suivre, entrer: entrer, sortir: sortir, dedans: dedans };
 })();
 
+// Le lundi de la semaine en cours (« 2026-12-07 ») : les classements de la semaine repartent de zéro ce jour-là
+function lundiCourant(t) {
+  var d = new Date(t || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
 function vibrer(motif) {
   try { if (navigator.vibrate) navigator.vibrate(motif); } catch (e) {}
 }
