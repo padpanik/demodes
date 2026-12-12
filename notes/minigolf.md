@@ -183,7 +183,26 @@ Demandé par l'utilisateur : finitions (sons, défis du compagnon), obstacles qu
 
 **5.56** (demandé par l'utilisateur) : plaque de glace trop petite pour avoir un effet ; rayon 28 → 46. Mesure au trou 1, plaque à mi-chemin, tir qui s'arrête à 212 sur l'herbe : 261 avant, 300 environ après.
 
+## Deuxième parcours : la plage (5.57)
+
+Choix de l'utilisateur (12 décembre 2026) : **ambiance plage**, **parcours choisi au lancement** (seul comme entre amis), records et classement séparés.
+- `MGT.LISTE` (`{ id, nom, ico, texte, trous }`) : `jardin` (`MGT.PARCOURS`, ids `p01…`) et `plage` (`MGT.PLAGE`, ids `b01…`, `theme: 'plage'`) ; `MGT.parcours(id)` ;
+  `MGT.trou(h)` prend l'objet du trou (ou un rang dans le jardin, ancien usage).
+- Page : `PARC` (choix gardé dans `minigolf-parcours`) et `PARCOURS` = ses trous ; `choisirParcours(id)` change tout (`PAR_TOTAL`, `CHOIX_TROUS`, sauvegarde, semaine).
+  Clés par parcours (rien en plus pour le jardin, compatibles avec l'existant) : `minigolf-solo[-plage]`, `minigolf-semaine[-plage]`, record `total[-plage]`
+  dans `minigolf-records` (records des trous par id), score du registre `r:golf[-plage]` (`commun.js`).
+- Entre amis : la salle d'attente a son choix de parcours ; `LANCER` porte `parc`, l'hôte le pose dans `pub.parc` ; chacun l'applique (`appliquerPub`, sauf en attente).
+- Dessin : `trou.theme` → `appliquerTheme` (`MGD`, couleurs de `THEMES` sur celles du jardin, à la création de la vue). Plage : sable autour (rides au lieu des touffes),
+  gazon menthe, bois flotté, eau turquoise ; décor `decorPlage` (palmier et parasol au-dessus de la balle ; flaque, coquillages, étoile de mer, oyats, rocher dessous,
+  liste `SOUS`) ; tunnel = dune, bloc = château de sable.
+- **Les 18 trous** (par 52, le jardin fait 49) : 1 Le ponton · 2 La crique · 3 Les dunes · 4 Les bunkers · 5 La vague (pente vers la mer) · 6 Les rochers · 7 Le château de sable ·
+  8 Marée haute · 9 La grotte (tunnel) · 10 La jetée (moulin) · 11 Le phare (ressorts) · 12 L'écluse (deux barrières) · 13 Les dunes mouvantes · 14 L'île au trésor · 15 Le bac (bloc qui coulisse) ·
+  16 Le grand large · 17 Le chenal · 18 La tempête. Solveur : `node minigolf/minigolf-parcours-test.js 0 plage` (tous dans leur par).
+- Aperçu des 18 trous d'un coup pour vérifier le dessin : une page qui appelle `MGD.creer` sur chaque trou (hors dépôt, méthode dans `commun.md` si besoin).
+
+**Choix pris par Claude, à confirmer** : les 18 trous de la plage et leurs par, le décor, le parcours retenu pour la partie = celui de qui lance.
+
 ## Pistes pour la suite
 
 - Éditeur de trous (le format en plan texte s'y prête).
-- Autres parcours (ambiances : automne, plage, neige) : même boîte de pièces, autres couleurs et décors.
+- Autres parcours (ambiances : automne, neige) : même boîte de pièces, un thème dans `MGD.THEMES` et un décor dans `MGT`.

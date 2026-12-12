@@ -52,9 +52,11 @@ function chercher(t) {
   return { coups: 99 };
 }
 
-var seul = process.argv[2] ? [+process.argv[2] - 1] : MGT.PARCOURS.map((_, i) => i), echecs = 0;
+// node minigolf/minigolf-parcours-test.js [n° de trou] [parcours : jardin, plage] (5.57)
+var LISTE = MGT.parcours(process.argv[3] || 'jardin').trous;
+var seul = process.argv[2] && process.argv[2] !== '0' ? [+process.argv[2] - 1] : LISTE.map((_, i) => i), echecs = 0;
 seul.forEach(function (i) {
-  var t = MGT.trou(i), d = Date.now(), r = chercher(t);
+  var t = MGT.trou(LISTE[i]), d = Date.now(), r = chercher(t);
   var ok = r.coups <= t.par;
   if (!ok) echecs++;
   console.log((ok ? '✓ ' : '✗ ') + (i + 1) + '. ' + t.nom + ' : par ' + t.par + ', trouvé en ' + (r.coups === 99 ? '> 6' : r.coups) + ' (' + Math.round((Date.now() - d) / 1000) + ' s)');

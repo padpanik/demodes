@@ -25,8 +25,26 @@ var MGD = (function () {
     sable: '#f3da9b', sableFonce: '#d7b765', sableBord: '#c19a4c',
     glace: '#d4f1fc', glaceClair: '#f3fcff', glaceBord: '#86c9e6',
     eau: '#3aa3de', eauFonce: '#1f6fb0', eauRive: '#9ed9f2',
-    trou: '#1b2a17', drapeau: '#f03e3e', drapeauFonce: '#b02525'
+    trou: '#1b2a17', drapeau: '#f03e3e', drapeauFonce: '#b02525',
+    riveMare: '#86c46e', riveEau: '#b9e9a0',
+    butte: '#8ad86a', butteMoy: '#4f9b3d', butteFonce: '#3a7a2c', butteTrait: 'rgba(30,70,20,0.5)',
+    blocDessus: '#c9ccd1', blocClair: '#e3e6ea', blocFlanc: '#8e939b', blocTrait: '#5a5f66', blocJoint: 'rgba(90,95,102,0.35)'
   };
+  // Ambiances (5.57) : couleurs propres à un parcours, posées sur celles du jardin à la création de la vue (une vue à la fois)
+  var BASE = Object.assign({}, C);
+  var THEMES = {
+    plage: {
+      sol: '#ecd39b', solFonce: '#d6b571', solClair: '#f9e9c4',
+      gazon1: '#5fd08c', gazon2: '#54c381',
+      boisDessus: '#dccbad', boisClair: '#efe5d2', boisFlanc: '#a08d70', boisTrait: '#64563f',   // bois flotté
+      sable: '#f7e4ae', sableFonce: '#d9b86c', sableBord: '#c9a253',
+      eau: '#2fc2d6', eauFonce: '#1484b3', eauRive: '#a9eef6',
+      riveMare: '#f6e7c3', riveEau: '#f3e2b6',
+      butte: '#fbecc6', butteMoy: '#efd49a', butteFonce: '#d6b571', butteTrait: 'rgba(150,110,40,0.45)',   // tunnel : une dune
+      blocDessus: '#efd08a', blocClair: '#fbe7b4', blocFlanc: '#c69f55', blocTrait: '#8a6a2c', blocJoint: 'rgba(150,110,40,0.4)', chateau: 1   // bloc : château de sable
+    }
+  };
+  function appliquerTheme(nom) { Object.keys(C).forEach(function (k) { delete C[k]; }); Object.assign(C, BASE, THEMES[nom] || {}); }
   var EP_BORD = 10;   // largeur visible des bordures (unités)
 
   function trace(ctx, f) {
@@ -56,6 +74,19 @@ var MGD = (function () {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 1.1;
     ctx.strokeStyle = rgba(C.solClair, 0.8); ctx.stroke(clair);
     ctx.strokeStyle = rgba(C.solFonce, 0.75); ctx.stroke(fonce);
+  }
+  // Plage (5.57) : petites rides laissées par le vent, et grains clairs ou foncés, en deux tracés
+  function ridesSable(ctx, rnd, x0, y0, x1, y1, n) {
+    var clair = new Path2D(), fonce = new Path2D(), grains = new Path2D();
+    for (var i = 0; i < n; i++) {
+      var x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0), l = 8 + rnd() * 14, c = rnd() < 0.5 ? clair : fonce;
+      c.moveTo(x - l, y); c.quadraticCurveTo(x, y - 3, x + l, y + 1);
+    }
+    for (i = 0; i < n * 3; i++) grains.rect(x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0), 1.3, 1.3);
+    ctx.lineCap = 'round'; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = rgba(C.solFonce, 0.55); ctx.stroke(fonce);
+    ctx.strokeStyle = rgba(C.solClair, 0.9); ctx.stroke(clair);
+    ctx.fillStyle = rgba(C.solFonce, 0.5); ctx.fill(grains);
   }
   // Taches claires et sombres du jardin, et grain du gazon : quelques tracés seulement
   function taches(ctx, rnd, x0, y0, w, h, n) {
@@ -138,7 +169,77 @@ var MGD = (function () {
       ctx.strokeStyle = 'rgba(60,65,72,0.45)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(d.c[0] - d.r * 0.3, d.c[1] - d.r * 0.32, d.r * 0.32, d.r * 0.18, -0.5, 0, Math.PI * 2); ctx.fill();
     },
-    mare: function (ctx, d) { eauFond(ctx, d, '#86c46e'); },
+    mare: function (ctx, d) { eauFond(ctx, d, C.riveMare); },
+    // ---- Plage (5.57) ----
+    flaque: function (ctx, d) { eauFond(ctx, d, C.riveMare); },
+    palmier: function (ctx, d, rnd) {
+      var x = d.c[0], y = d.c[1], r = d.r;
+      ombre(ctx, x + r * 0.45, y + r * 0.5, r * 1.05, r * 0.75, 0.36);
+      var n = 7, a0 = rnd() * Math.PI * 2;
+      for (var pass = 0; pass < 2; pass++) for (var k = 0; k < n; k++) {
+        var a = a0 + k * Math.PI * 2 / n + (pass ? Math.PI / n : 0), l = r * (pass ? 0.78 : 1) * (0.85 + rnd() * 0.2);
+        var ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l, px = -Math.sin(a), py = Math.cos(a), lw = r * (pass ? 0.2 : 0.24);
+        ctx.fillStyle = pass ? '#5bb33f' : '#2f8a3a';
+        ctx.beginPath(); ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + px * lw, y + Math.sin(a) * l * 0.5 + py * lw, ex, ey);
+        ctx.quadraticCurveTo(x + Math.cos(a) * l * 0.5 - px * lw * 0.6, y + Math.sin(a) * l * 0.5 - py * lw * 0.6, x, y);
+        ctx.fill();
+        ctx.strokeStyle = pass ? 'rgba(220,245,170,0.55)' : 'rgba(150,210,110,0.45)'; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + px * lw * 0.2, y + Math.sin(a) * l * 0.5 + py * lw * 0.2, ex, ey); ctx.stroke();
+      }
+      [[-0.12, 0.05], [0.1, 0.1], [0, -0.1]].forEach(function (q) {
+        ctx.fillStyle = '#7a4f24'; ctx.beginPath(); ctx.arc(x + q[0] * r, y + q[1] * r, r * 0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(x + q[0] * r - r * 0.03, y + q[1] * r - r * 0.03, r * 0.035, 0, Math.PI * 2); ctx.fill();
+      });
+    },
+    parasol: function (ctx, d, rnd) {
+      var x = d.c[0], y = d.c[1], r = d.r, couleurs = [['#ff6b6b', '#fff'], ['#339af0', '#fff'], ['#ffd43b', '#ff922b'], ['#20c997', '#fff']][Math.floor(rnd() * 4)];
+      // serviette dessous, à côté
+      var sa = rnd() * Math.PI * 2;
+      ctx.save(); ctx.translate(x + Math.cos(sa) * r * 0.9, y + Math.sin(sa) * r * 0.9); ctx.rotate(rnd() * Math.PI);
+      ctx.fillStyle = 'rgba(120,90,40,0.18)'; ctx.fillRect(-r * 0.36 + 1.5, -r * 0.7 + 2, r * 0.72, r * 1.4);
+      ctx.fillStyle = couleurs[0]; ctx.fillRect(-r * 0.36, -r * 0.7, r * 0.72, r * 1.4);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; for (var b = 0; b < 3; b++) ctx.fillRect(-r * 0.36, -r * 0.5 + b * r * 0.42, r * 0.72, r * 0.12);
+      ctx.restore();
+      ombre(ctx, x + r * 0.5, y + r * 0.6, r * 1.05, r * 0.8, 0.32);
+      for (var k = 0; k < 8; k++) {
+        ctx.fillStyle = couleurs[k % 2]; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, k * Math.PI / 4, (k + 1) * Math.PI / 4); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, 1, x, y, r);
+      g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0.12)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f1f3f5'; ctx.beginPath(); ctx.arc(x, y, r * 0.1, 0, Math.PI * 2); ctx.fill();
+    },
+    coquillages: function (ctx, d, rnd) {
+      for (var i = 0; i < Math.round(d.r * 0.35); i++) {
+        var a = rnd() * Math.PI * 2, rr = d.r * Math.sqrt(rnd()), x = d.c[0] + Math.cos(a) * rr, y = d.c[1] + Math.sin(a) * rr, s = 2 + rnd() * 2.2, o = rnd() * Math.PI * 2;
+        var coul = ['#ffd8cc', '#fff4e6', '#ffc9c9', '#f3d9fa', '#ffe8a3'][Math.floor(rnd() * 5)];
+        ctx.save(); ctx.translate(x, y); ctx.rotate(o);
+        ctx.fillStyle = 'rgba(120,90,40,0.22)'; ctx.beginPath(); ctx.moveTo(0.8, 1.6); ctx.arc(0.8, 1.6, s, Math.PI * 1.1, Math.PI * 1.9); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = coul; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, s, Math.PI * 1.1, Math.PI * 1.9); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(160,100,80,0.45)'; ctx.lineWidth = 0.5;
+        for (var k = 1; k < 4; k++) { var aa = Math.PI * (1.1 + k * 0.2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(aa) * s, Math.sin(aa) * s); ctx.stroke(); }
+        ctx.restore();
+      }
+    },
+    etoile: function (ctx, d, rnd) {
+      var x = d.c[0], y = d.c[1], r = d.r, a0 = rnd() * Math.PI;
+      var pts = []; for (var k = 0; k < 10; k++) { var a = a0 + k * Math.PI / 5, rr = k % 2 ? r * 0.42 : r; pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
+      ctx.save(); ctx.translate(1, 1.5); ctx.fillStyle = 'rgba(120,80,30,0.22)'; trace(ctx, { poly: pts }); ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#ff8a4c'; trace(ctx, { poly: pts }); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,210,0.8)'; ctx.beginPath(); ctx.arc(x, y, r * 0.16, 0, Math.PI * 2); ctx.fill();
+    },
+    oyats: function (ctx, d, rnd) {
+      var clair = new Path2D(), fonce = new Path2D();
+      for (var i = 0; i < Math.round(d.r * 1.6); i++) {
+        var a = rnd() * Math.PI * 2, rr = d.r * 0.55 * Math.sqrt(rnd()), x = d.c[0] + Math.cos(a) * rr, y = d.c[1] + Math.sin(a) * rr, h = 6 + rnd() * 7, c = rnd() < 0.5 ? clair : fonce;
+        c.moveTo(x, y); c.quadraticCurveTo(x + (rnd() - 0.5) * 4, y - h * 0.6, x + (rnd() - 0.3) * 6, y - h);
+      }
+      ctx.lineCap = 'round'; ctx.lineWidth = 1.1;
+      ctx.strokeStyle = 'rgba(120,150,60,0.9)'; ctx.stroke(fonce);
+      ctx.strokeStyle = 'rgba(190,200,110,0.95)'; ctx.stroke(clair);
+    },
     nenuphar: function (ctx, d, rnd) {
       var x = d.c[0], y = d.c[1], r = d.r, a0 = rnd() * Math.PI * 2;
       ctx.fillStyle = 'rgba(10,50,90,0.3)'; ctx.beginPath(); ctx.arc(x + 1.5, y + 2, r, 0, Math.PI * 2); ctx.fill();
@@ -147,6 +248,9 @@ var MGD = (function () {
       if (r > 7) fleur(ctx, x - 1, y - 1, 3, '#ffc9de');
     }
   };
+
+  // Décor dessiné sous la balle (le reste, arbres, buissons, palmiers, parasols, au-dessus)
+  var SOUS = { mare: 1, nenuphar: 1, fleurs: 1, rocher: 1, flaque: 1, coquillages: 1, etoile: 1, oyats: 1 };
 
   // ---------- Bordures en relief (le long d'un chemin : contour du parcours ou mur intérieur) ----------
   function bordures(ctx, chemin, ep, mat) {
@@ -172,7 +276,7 @@ var MGD = (function () {
     ctx.fillStyle = C.sol; ctx.fillRect(-400, -400, W + 800, H + 800);
     taches(ctx, rnd, -60, -60, W + 120, H + 120, 260);
     touffes(ctx, rnd, -40, -40, W + 40, H + 40, 420);
-    (trou.decor || []).forEach(function (d) { if (d.type === 'mare' || d.type === 'nenuphar' || d.type === 'fleurs' || d.type === 'rocher') DECOR[d.type](ctx, d, rnd); });
+    (trou.decor || []).forEach(function (d) { if (SOUS[d.type]) DECOR[d.type](ctx, d, rnd); });
 
     // Bordures (sous le gazon : seule leur moitié extérieure reste visible)
     bordures(ctx, function () { trace(ctx, contour); }, EP_BORD * 2, trou.bord);
@@ -253,8 +357,9 @@ var MGD = (function () {
     var W = trou.taille[0], H = trou.taille[1], i;
     ctx.fillStyle = C.sol; ctx.fillRect(-600, -600, W + 1200, H + 1200);
     taches(ctx, rnd, -120, -200, W + 240, H + 400, Math.round((W + 240) * (H + 400) / 520));
-    touffes(ctx, rnd, -100, -180, W + 100, H + 180, Math.round((W + 200) * (H + 360) / 420));
-    (trou.decor || []).forEach(function (d) { if (d.type === 'mare' || d.type === 'nenuphar' || d.type === 'fleurs' || d.type === 'rocher') DECOR[d.type](ctx, d, rnd); });
+    if (trou.theme === 'plage') ridesSable(ctx, rnd, -100, -180, W + 100, H + 180, Math.round((W + 200) * (H + 360) / 900));
+    else touffes(ctx, rnd, -100, -180, W + 100, H + 180, Math.round((W + 200) * (H + 360) / 420));
+    (trou.decor || []).forEach(function (d) { if (SOUS[d.type]) DECOR[d.type](ctx, d, rnd); });
     var bords = trou.murs.filter(function (m) { return m.bord; }), murets = trou.murs.filter(function (m) { return !m.bord; });
 
     // Le gazon, tondu en bandes, avec son grain, ses sols et ses reliefs
@@ -307,12 +412,13 @@ var MGD = (function () {
   function bloc(ctx, poly, rnd) {
     var b = boite({ poly: poly });
     ctx.save(); ctx.lineJoin = 'round';
-    ctx.translate(0, 4); trace(ctx, { poly: poly }); ctx.fillStyle = C.pierreFlanc; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.pierreTrait; ctx.stroke();
+    ctx.translate(0, 4); trace(ctx, { poly: poly }); ctx.fillStyle = C.blocFlanc; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.blocTrait; ctx.stroke();
     ctx.translate(0, -4);
-    var g = ctx.createLinearGradient(b[0], b[1], b[2], b[3]); g.addColorStop(0, C.pierreClair); g.addColorStop(1, C.pierreDessus);
-    trace(ctx, { poly: poly }); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = C.pierreTrait; ctx.stroke();
+    var g = ctx.createLinearGradient(b[0], b[1], b[2], b[3]); g.addColorStop(0, C.blocClair); g.addColorStop(1, C.blocDessus);
+    trace(ctx, { poly: poly }); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = C.blocTrait; ctx.stroke();
+    if (C.chateau) { chateau(ctx, b); ctx.restore(); return; }
     ctx.clip();
-    ctx.strokeStyle = 'rgba(90,95,102,0.35)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = C.blocJoint; ctx.lineWidth = 1;
     for (var y = b[1] + 12, k = 0; y < b[3]; y += 12, k++) {
       ctx.beginPath(); ctx.moveTo(b[0], y); ctx.lineTo(b[2], y); ctx.stroke();
       for (var x = b[0] + (k % 2 ? 9 : 18); x < b[2]; x += 18) { ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x, y); ctx.stroke(); }
@@ -320,6 +426,27 @@ var MGD = (function () {
     for (x = b[0] + 18; x < b[2]; x += 18) { ctx.beginPath(); ctx.moveTo(x - 9, b[3] - 12); ctx.lineTo(x - 9, b[3]); ctx.stroke(); }
     ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b[0] + 2, b[3] - 2); ctx.lineTo(b[0] + 2, b[1] + 2); ctx.lineTo(b[2] - 2, b[1] + 2); ctx.stroke();
     ctx.restore();
+  }
+  // Plage (5.57) : le bloc est un château de sable vu de dessus (quatre tours rondes, créneaux, un drapeau)
+  function chateau(ctx, b) {
+    var w = b[2] - b[0], h = b[3] - b[1], rt = Math.min(w, h) * 0.2;
+    ctx.save(); trace(ctx, { poly: [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]] }); ctx.clip();
+    ctx.fillStyle = C.blocDessus; ctx.fillRect(b[0] + rt, b[1] + rt, w - 2 * rt, h - 2 * rt);
+    ctx.strokeStyle = C.blocJoint; ctx.lineWidth = 1;
+    for (var x = b[0] + rt; x < b[2] - rt; x += 7) { ctx.strokeRect(x, b[1] + 2, 3.5, 3.5); ctx.strokeRect(x, b[3] - 5.5, 3.5, 3.5); }
+    ctx.restore();
+    [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].forEach(function (q) {
+      ctx.fillStyle = 'rgba(120,85,30,0.3)'; ctx.beginPath(); ctx.arc(q[0] + 2.5, q[1] + 3.5, rt, 0, Math.PI * 2); ctx.fill();
+      var g = ctx.createRadialGradient(q[0] - rt * 0.3, q[1] - rt * 0.3, 1, q[0], q[1], rt);
+      g.addColorStop(0, C.blocClair); g.addColorStop(1, C.blocDessus);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], rt, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = C.blocTrait; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = C.blocFlanc; ctx.beginPath(); ctx.arc(q[0], q[1], rt * 0.45, 0, Math.PI * 2); ctx.fill();
+    });
+    var cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+    ctx.strokeStyle = '#6b4a1f'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 14); ctx.stroke();
+    ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + 9, cy - 11); ctx.lineTo(cx, cy - 8); ctx.closePath(); ctx.fill();
+    [[-0.25, 0.2, '#fff4e6'], [0.22, -0.15, '#ffc9c9']].forEach(function (q) { ctx.fillStyle = q[2]; ctx.beginPath(); ctx.arc(cx + q[0] * w, cy + q[1] * h, 2.4, 0, Math.PI * 2); ctx.fill(); });
   }
   // Champignon à ressort : la balle y rebondit plus fort qu'elle n'est arrivée
   function ressort(ctx, o) {
@@ -353,10 +480,17 @@ var MGD = (function () {
     });
     var x0 = long ? b[0] + 12 : b[0], x1 = long ? b[2] - 12 : b[2], y0 = long ? b[1] : b[1] + 12, y1 = long ? b[3] : b[3] - 12;
     var g = ctx.createRadialGradient(cx - w * 0.15, cy - h * 0.2, 4, cx, cy, Math.max(w, h) * 0.6);
-    g.addColorStop(0, '#8ad86a'); g.addColorStop(0.7, '#4f9b3d'); g.addColorStop(1, '#3a7a2c');
+    g.addColorStop(0, C.butte); g.addColorStop(0.7, C.butteMoy); g.addColorStop(1, C.butteFonce);
     ctx.fillStyle = g; arrondi(ctx, x0, y0, x1 - x0, y1 - y0, 14); ctx.fill();
-    ctx.strokeStyle = 'rgba(30,70,20,0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = C.butteTrait; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.clip();
+    if (C.chateau) {   // plage : une dune avec des oyats et des coquillages
+      ridesSable(ctx, rnd, x0, y0, x1, y1, Math.round((x1 - x0) * (y1 - y0) / 300));
+      DECOR.oyats(ctx, { c: [cx - w * 0.15, cy - h * 0.1], r: Math.min(w, h) * 0.3 }, rnd);
+      DECOR.oyats(ctx, { c: [cx + w * 0.2, cy + h * 0.15], r: Math.min(w, h) * 0.22 }, rnd);
+      DECOR.coquillages(ctx, { c: [cx, cy], r: Math.min(w, h) * 0.35 }, rnd);
+      ctx.restore(); return;
+    }
     touffes(ctx, rnd, x0, y0, x1, y1, Math.round((x1 - x0) * (y1 - y0) / 140));
     var couleurs = ['#ffffff', '#ffe066', '#ff8fab'];
     for (var i = 0; i < 6; i++) fleur(ctx, x0 + 8 + rnd() * (x1 - x0 - 16), y0 + 8 + rnd() * (y1 - y0 - 16), 2.4, couleurs[i % 3]);
@@ -438,7 +572,7 @@ var MGD = (function () {
       trace(ctx, z); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(134,201,230,0.35)'; ctx.stroke();
       ctx.restore();
     },
-    eau: function (ctx, z) { eauFond(ctx, z, '#b9e9a0'); }
+    eau: function (ctx, z) { eauFond(ctx, z, C.riveEau); }
   };
   function relief(ctx, z, sens) {
     var r = typeof z.r === 'number' ? z.r : z.r[0], x = z.c[0], y = z.c[1];
@@ -754,9 +888,10 @@ var MGD = (function () {
   // Échelle de base : le terrain tient en largeur (sans dépasser 1,15). La caméra (cam = { x, y, z }) donne le point du monde au centre
   // de l'écran et un zoom relatif (z < 1 : vue d'ensemble). Les calques fixes sont dessinés une fois, à l'échelle de base.
   function creer(canvas, trou) {
+    appliquerTheme(trou.theme);
     var ctx = canvas.getContext('2d');
     var vue = { echelle: 1, dpr: 1, fond: null, dessus: null, L: 0, H: 0, mx: 0, my: 0, k: 1, M: 1, ox: 0, oy: 0 };
-    var eaux = (trou.zones || []).filter(function (z) { return z.type === 'eau'; }).concat((trou.decor || []).filter(function (d) { return d.type === 'mare'; }));
+    var eaux = (trou.zones || []).filter(function (z) { return z.type === 'eau'; }).concat((trou.decor || []).filter(function (d) { return d.type === 'mare' || d.type === 'flaque'; }));
     var W = trou.taille[0], Hw = trou.taille[1];
 
     vue.taille = function (L, H) {
@@ -772,7 +907,7 @@ var MGD = (function () {
       var rnd = hasard(graineDe(trou.id || 'trou'));
       vue.fond = calque(function (c) { dessinerFond(c, trou, rnd); });
       vue.dessus = calque(function (c) {
-        (trou.decor || []).forEach(function (d) { if (d.type === 'arbre' || d.type === 'buisson') DECOR[d.type](c, d, rnd); });
+        (trou.decor || []).forEach(function (d) { if (!SOUS[d.type] && DECOR[d.type]) DECOR[d.type](c, d, rnd); });
         (trou.tunnels || []).forEach(function (t) { tunnel(c, t, rnd); });
       });
     };

@@ -165,7 +165,7 @@ var MGT = (function () {
     var W = arrondi(2 * MARGE + nc * T), H = arrondi(2 * MARGE + nl * T);
     var trou = {
       id: h.id, nom: h.nom, par: h.par, bord: h.bord || 'bois', taille: [W, H], depart: P(h.depart), trou: P(h.trou),
-      sols: sols, murs: murs, blocs: blocs, poteaux: poteaux, zones: zones, tunnels: tunnels, mobiles: mobiles, saison: h.saison
+      sols: sols, murs: murs, blocs: blocs, poteaux: poteaux, zones: zones, tunnels: tunnels, mobiles: mobiles, saison: h.saison, theme: h.theme || 'jardin'
     };
     trou.decor = decorAuto(trou, cases, nc, nl, dansSol);
     return trou;
@@ -173,6 +173,7 @@ var MGT = (function () {
 
   // Décor tiré au hasard (toujours le même pour un trou) dans les tuiles vides, sans jamais déborder sur le parcours
   function decorAuto(trou, cases, nc, nl, dansSol) {
+    if (trou.theme === 'plage') return decorPlage(trou, cases, nc, nl, dansSol);
     var rnd = hasard(graineDe(trou.id)), d = [], pris = {};
     cases.forEach(function (c) { pris[c[0] + ',' + c[1]] = true; });
     var loin = function (x, y, r) {   // assez loin du sol et des autres éléments du décor
@@ -198,6 +199,39 @@ var MGT = (function () {
       poser('fleurs', x0, y0, T, T, 12, 20, 6);
       if (rnd() < 0.6) poser('buisson', x0, y0, T, T, 11, 16, 6);
       if (rnd() < 0.45) poser('rocher', x0, y0, T, T, 6, 10, 6);
+    }
+    return d;
+  }
+
+  // Décor de la plage (5.57) : palmiers et parasols (au-dessus de la balle), flaques, coquillages, étoiles de mer, oyats, rochers
+  function decorPlage(trou, cases, nc, nl, dansSol) {
+    var rnd = hasard(graineDe(trou.id)), d = [], pris = {};
+    cases.forEach(function (c) { pris[c[0] + ',' + c[1]] = true; });
+    var loin = function (x, y, r) {
+      for (var a = 0; a < 16; a++) { var t = a * Math.PI / 8; if (dansSol(x + Math.cos(t) * (r + 16), y + Math.sin(t) * (r + 16))) return false; }
+      if (dansSol(x, y)) return false;
+      for (var i = 0; i < d.length; i++) if (Math.hypot(d[i].c[0] - x, d[i].c[1] - y) < (d[i].r + r) * 0.9) return false;
+      return true;
+    };
+    var poser = function (type, x0, y0, w, h, r0, r1, essais) {
+      for (var k = 0; k < essais; k++) {
+        var r = r0 + rnd() * (r1 - r0), x = x0 + r * 0.4 + rnd() * (w - r * 0.8), y = y0 + r * 0.4 + rnd() * (h - r * 0.8);
+        var tasse = type === 'coquillages' || type === 'oyats';
+        if (loin(x, y, tasse ? r * 0.5 : r)) { d.push({ type: type, c: [arrondi(x), arrondi(y)], r: arrondi(r) }); return true; }
+      }
+      return false;
+    };
+    for (var r = -1; r <= nl; r++) for (var c = 0; c < nc; c++) {
+      if (pris[c + ',' + r]) continue;
+      var x0 = MARGE + c * T, y0 = MARGE + r * T, t = rnd();
+      if (t < 0.14) { if (poser('flaque', x0 + 6, y0 + 6, T - 12, T - 12, 30, 42, 6)) { var m = d[d.length - 1]; m.r = [m.r, arrondi(m.r * 0.7)]; } }
+      else if (t < 0.6) poser('palmier', x0, y0, T, T, 26, 36, 8);
+      else if (t < 0.8) poser('parasol', x0, y0, T, T, 17, 22, 8);
+      else poser('oyats', x0, y0, T, T, 12, 18, 8);
+      poser('coquillages', x0, y0, T, T, 12, 18, 6);
+      if (rnd() < 0.55) poser('oyats', x0, y0, T, T, 10, 15, 6);
+      if (rnd() < 0.4) poser('rocher', x0, y0, T, T, 6, 11, 6);
+      if (rnd() < 0.35) poser('etoile', x0, y0, T, T, 6, 8, 6);
     }
     return d;
   }
@@ -336,10 +370,162 @@ var MGT = (function () {
                { t: 'eau', c: [1.5, 1.42], r: [0.4, 0.17] }, { t: 'creux', c: [1.5, 0.55], r: 0.42, f: 200 }] }
   ];
 
-  var compiles = {};
-  function trouCompile(i) { var h = PARCOURS[i]; return compiles[h.id] || (compiles[h.id] = compiler(h)); }
+  // ================== LA PLAGE (5.57, deuxième parcours) ==================
+  // Choix de l'utilisateur : ambiance plage, parcours choisi au lancement. Un peu plus dur que le jardin :
+  // dunes, bunkers, bras de mer, rochers, puis les obstacles qui bougent et des trous longs.
+  var PLAGE = [
+    { id: 'b01', nom: 'Le ponton', par: 2, depart: [1.5, 3.62], trou: [1.5, 0.5],
+      plan: ['.. ## ..',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..'],
+      objets: [{ t: 'sable', c: [1.28, 1.55], r: [0.2, 0.3] }] },
+    { id: 'b02', nom: 'La crique', par: 2, depart: [0.5, 3.62], trou: [2.5, 0.5],
+      plan: ['b3 ## ##',
+             '## .. ..',
+             '## .. ..',
+             '## .. ..'],
+      objets: [{ t: 'eau', c: [0.62, 0.62], r: [0.2, 0.16] }] },
+    { id: 'b03', nom: 'Les dunes', par: 2, depart: [2.4, 3.62], trou: [0.6, 0.5],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'bosse', c: [0.95, 2.2], r: 0.58, f: 320 }, { t: 'bosse', c: [2.1, 1.25], r: 0.52, f: 320 }] },
+    { id: 'b04', nom: 'Les bunkers', par: 3, depart: [0.5, 4.62], trou: [2.25, 0.5],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## .. ..'],
+      objets: [{ t: 'sable', c: [0.75, 3.05], r: [0.5, 0.2] }, { t: 'sable', c: [2.25, 2.25], r: [0.55, 0.22] }, { t: 'sable', c: [0.95, 1.3], r: [0.55, 0.2] },
+               { t: 'sable', c: [2.25, 0.08], r: [0.45, 0.08] }] },
+    { id: 'b05', nom: 'La vague', par: 3, depart: [1.0, 4.62], trou: [1.1, 0.5],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'pente', rect: [0, 1.2, 2.4, 3.6], dir: 'e', f: 120 }, { t: 'eau', rect: [2.4, 0.9, 3, 3.9] }] },
+    { id: 'b06', nom: 'Les rochers', par: 2, depart: [1.5, 3.62], trou: [1.5, 0.5], bord: 'pierre',
+      plan: ['b3 ## b0',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'poteau', c: [1.5, 2.0], r: 0.16 }, { t: 'poteau', c: [0.75, 1.35], r: 0.12 }, { t: 'poteau', c: [2.25, 1.35], r: 0.12 }] },
+    { id: 'b07', nom: 'Le château de sable', par: 3, depart: [1.5, 3.62], trou: [1.5, 0.45],
+      plan: ['b3 ## b0',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'sable', c: [1.5, 1.95], r: [0.85, 0.6] }, { t: 'bloc', rect: [1.12, 1.6, 1.88, 2.3] }] },
+    { id: 'b08', nom: 'Marée haute', par: 3, depart: [1.5, 4.62], trou: [1.5, 0.45],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'eau', rect: [0, 2.9, 1.95, 3.35] }, { t: 'eau', rect: [1.05, 1.55, 3, 2.0] }, { t: 'sable', c: [0.45, 0.4], r: [0.3, 0.22] }] },
+    { id: 'b09', nom: 'La grotte', par: 2, depart: [0.5, 2.62], trou: [2.5, 2.5],
+      plan: ['## ## ##',
+             '## .. ##',
+             '## .. ##'],
+      objets: [{ t: 'tunnel', rect: [0.9, 0.02, 2.1, 0.98] }, { t: 'sable', c: [2.5, 1.5], r: [0.28, 0.2] }] },
+    { id: 'b10', nom: 'La jetée', par: 3, depart: [1.5, 6.62], trou: [1.5, 0.5], bord: 'pierre',
+      plan: ['.. ## ..',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..'],
+      objets: [{ t: 'bosse', c: [1.3, 5.0], r: 0.4, f: 300 }, { t: 'bosse', c: [1.7, 3.4], r: 0.4, f: 300 }, { t: 'moulin', c: [1.5, 1.8], r: 0.42, periode: 6 }] },
+    { id: 'b11', nom: 'Le phare', par: 3, depart: [1.5, 4.62], trou: [1.5, 0.45],
+      plan: ['b3 ## b0',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '.. ## ..'],
+      objets: [{ t: 'poteau', c: [1.5, 1.85], r: 0.3 }, { t: 'ressort', c: [0.7, 1.15], r: 0.1 }, { t: 'ressort', c: [2.3, 1.15], r: 0.1 },
+               { t: 'ressort', c: [0.55, 2.7], r: 0.1 }, { t: 'ressort', c: [2.45, 2.7], r: 0.1 }] },
+    { id: 'b12', nom: 'L\'écluse', par: 3, depart: [1.5, 5.62], trou: [1.5, 0.5],
+      plan: ['.. ## ..',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..'],
+      objets: [{ t: 'porte', a: [1, 4.0], b: [2, 4.0], periode: 5, ouvert: 0.45 }, { t: 'porte', a: [2, 2.2], b: [1, 2.2], periode: 4, ouvert: 0.45 },
+               { t: 'sable', c: [1.5, 1.2], r: [0.3, 0.14] }] },
+    { id: 'b13', nom: 'Les dunes mouvantes', par: 3, depart: [1.5, 4.62], trou: [1.5, 0.45],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'pente', rect: [0.35, 2.7, 3, 3.5], dir: 'o', f: 200 }, { t: 'eau', rect: [0, 2.6, 0.35, 3.6] },
+               { t: 'pente', rect: [0, 1.2, 2.65, 2.0], dir: 'e', f: 200 }, { t: 'eau', rect: [2.65, 1.1, 3, 2.1] }] },
+    { id: 'b14', nom: 'L\'île au trésor', par: 3, depart: [2.5, 4.62], trou: [1.5, 0.75],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'eau', rect: [0.7, 1.7, 3, 2.35] }, { t: 'eau', rect: [0, 1.7, 0.25, 2.35] }, { t: 'eau', c: [2.55, 0.55], r: [0.3, 0.3] },
+               { t: 'sable', c: [0.6, 0.55], r: [0.3, 0.25] }] },
+    { id: 'b15', nom: 'Le bac', par: 3, depart: [2.5, 4.62], trou: [0.5, 0.5],
+      plan: ['## ## ##',
+             '## ## ##',
+             '.. ## ..',
+             '.. ## ..',
+             '## ## ##'],
+      objets: [{ t: 'navette', de: [1.22, 2.6], a: [1.78, 2.6], l: 0.38, h: 0.2, periode: 4 }, { t: 'sable', c: [2.4, 0.5], r: [0.35, 0.3] },
+               { t: 'bosse', c: [1.0, 0.95], r: 0.35, f: 280 }] },
+    { id: 'b16', nom: 'Le grand large', par: 4, depart: [1.5, 6.62], trou: [1.5, 0.5],
+      plan: ['b3 ## b0',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'eau', c: [0.75, 4.5], r: [0.5, 0.35] }, { t: 'eau', c: [2.3, 3.0], r: [0.55, 0.38] }, { t: 'sable', c: [1.0, 2.2], r: [0.5, 0.25] },
+               { t: 'bosse', c: [2.2, 5.4], r: 0.45, f: 300 }, { t: 'eau', c: [1.5, 1.35], r: [0.35, 0.18] }, { t: 'creux', c: [1.5, 0.5], r: 0.4, f: 200 }] },
+    { id: 'b17', nom: 'Le chenal', par: 4, depart: [2.5, 4.62], trou: [0.5, 0.5],
+      plan: ['## ## ##',
+             '.. .. ##',
+             '## ## ##',
+             '## .. ..',
+             '## ## ##'],
+      objets: [{ t: 'eau', c: [1.5, 4.12], r: [0.32, 0.12] }, { t: 'porte', a: [0, 3.0], b: [1, 3.0], periode: 6, ouvert: 0.45 },
+               { t: 'sable', c: [1.5, 2.85], r: [0.3, 0.12] }, { t: 'pente', rect: [2, 1, 3, 2], dir: 's', f: 220 }, { t: 'sable', c: [1.5, 0.15], r: [0.35, 0.1] }] },
+    { id: 'b18', nom: 'La tempête', par: 4, depart: [1.5, 7.62], trou: [1.5, 0.45], bord: 'pierre',
+      plan: ['v3 ## v0',
+             '## ## ##',
+             '## .. ##',
+             '## .. ##',
+             '## ## ##',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..'],
+      objets: [{ t: 'bosse', c: [1.5, 6.1], r: 0.38, f: 300 }, { t: 'moulin', c: [1.5, 4.5], r: 0.42, periode: 6, sens: -1 },
+               { t: 'tunnel', rect: [0.02, 2.2, 0.98, 3.4] }, { t: 'pente', rect: [2, 2.2, 3, 3.3], dir: 's', f: 240 }, { t: 'sable', c: [2.5, 3.75], r: [0.3, 0.16] },
+               { t: 'eau', c: [0.6, 1.4], r: [0.32, 0.22] }, { t: 'ressort', c: [2.3, 1.3], r: 0.1 }, { t: 'ressort', c: [1.5, 1.6], r: 0.1 }, { t: 'creux', c: [1.5, 0.45], r: 0.38, f: 200 }] }
+  ];
+  PLAGE.forEach(function (h) { h.theme = 'plage'; });
 
-  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE };
+  // Les parcours au choix (5.57) : chacun ses 18 trous, ses records et son classement de la semaine
+  var LISTE = [
+    { id: 'jardin', nom: 'Le jardin', ico: '🌳', texte: '18 trous, du plus simple au plus retors.', trous: PARCOURS },
+    { id: 'plage', nom: 'La plage', ico: '🏖️', texte: '18 trous un peu plus durs : dunes, bunkers et bras de mer.', trous: PLAGE }
+  ];
+  function parcours(id) { return LISTE.find(function (p) { return p.id === id; }) || LISTE[0]; }
+
+  var compiles = {};
+  // Un trou compilé : par son objet, ou par son rang dans le jardin (ancien usage)
+  function trouCompile(x) { var h = typeof x === 'number' ? PARCOURS[x] : x; return compiles[h.id] || (compiles[h.id] = compiler(h)); }
+
+  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, PLAGE: PLAGE, LISTE: LISTE, parcours: parcours, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE };
 })();
 
 if (typeof module !== 'undefined') module.exports = MGT;

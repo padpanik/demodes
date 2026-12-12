@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.56';
+const VERSION = '5.57';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.57', 'Mini-golf', 'Un deuxième parcours : la plage, 18 trous un peu plus durs, au choix seul comme entre amis.'],
   ['5.56', 'Mini-golf', 'Pièges : la plaque de glace est bien plus grande.'],
   ['5.55', 'Mini-golf', 'Pièges : réserve pleine, on ne prend plus les caisses (elles restent pour les autres).'],
   ['5.54', 'Mini-golf', 'Moulins, barrières et blocs qui coulissent sur 6 trous, glace au bord givré, défis du compagnon dès lundi.'],
@@ -745,9 +746,12 @@ var Registre = (function () {
     if (df && df.n > 0 && /^\d{4}-\d{2}-\d{2}$/.test(df.s || '')) s['r:defi'] = { v: df.n, d: { s: df.s, m: df.m || 0, e: df.essais || 0 } };
     // Mini-golf, classement de la semaine (5.47) : meilleur parcours de 18 trous (v, 0 s'il n'est pas fini) et meilleur score de chaque trou
     // (d.t, dans l'ordre du parcours, 0 = pas joué) ; d.s = le lundi (un score d'une autre semaine ne compte plus), d.p = le parcours
-    var mg = lireStockage('minigolf-semaine');
-    if (mg && mg.s === lundiCourant() && Array.isArray(mg.t) && mg.t.some(function (x) { return x > 0; }))
-      s['r:golf'] = { v: mg.tot || 0, d: { s: mg.s, p: mg.p || 'jardin', t: mg.t.slice(0, 40).map(function (x) { return Math.max(0, Math.min(99, x | 0)); }) } };
+    // 5.57 : un score par parcours (r:golf pour le jardin, r:golf-plage pour la plage)
+    ['', '-plage'].forEach(function (suf) {
+      var mg = lireStockage('minigolf-semaine' + suf);
+      if (mg && mg.s === lundiCourant() && Array.isArray(mg.t) && mg.t.some(function (x) { return x > 0; }))
+        s['r:golf' + suf] = { v: mg.tot || 0, d: { s: mg.s, p: mg.p || 'jardin', t: mg.t.slice(0, 40).map(function (x) { return Math.max(0, Math.min(99, x | 0)); }) } };
+    });
     return s;
   }
   // Ma fiche, telle que les amis la verront (null : pas encore de pseudo)
