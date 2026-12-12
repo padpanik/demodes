@@ -971,7 +971,11 @@
             else { jq.x = Math.round(rb.x * 10) / 10; jq.y = Math.round(rb.y * 10) / 10; }
             if (rb.issue === 'trou') { jq.f = true; jq.s[P.k] = Math.max(1, Math.min(MAX_COUPS, jq.c)); if (jq.s[P.k] <= par) this.donnerBonus(q, 'Au par ou mieux', rb.trace.length / 2 * ms); }
             // 5.52 : la caisse reste affichée jusqu'au passage de la balle (image c.pris.i du tir c.pris.tir)
-            MGP.caissesTouchees(rb.trace, P.caisses).forEach(ct => {
+            // 5.55 (demandé par l'utilisateur) : réserve pleine, la balle passe sur la caisse sans la prendre ; elle reste pour les autres
+            var place = MGP.RESERVE - (jq.inv || []).length;
+            MGP.caissesTouchees(rb.trace, P.caisses).sort((a, b) => a.i - b.i).forEach(ct => {
+              if (place <= 0) return;
+              place--;
               var c = P.caisses.find(x => x.id === ct.id);
               c.pris = { tir: msg.id, i: ct.i, p: q };
               this.donnerBonus(q, 'Caisse ramassée', ct.i * ms);

@@ -179,6 +179,8 @@ Demandé par l'utilisateur : finitions (sons, défis du compagnon), obstacles qu
   une partie entre amis (moyen), les 18 trous au par ou mieux (difficile). Événement `Mini-golf` avec `i.trous`.
 - **Glace** : givre doux qui déborde sur le gazon (trois halos blancs, éclats semés le long du bord), coins arrondis, plus de trait bleu.
 
+**5.55** (demandé par l'utilisateur) : avec une réserve pleine (3), la balle passe sur une caisse sans la prendre ; la caisse reste (places libres comptées dans l'ordre du passage).
+
 ## Pistes pour la suite
 
 - Éditeur de trous (le format en plan texte s'y prête).
