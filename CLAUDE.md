@@ -148,6 +148,7 @@ toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 3
 - Donjon : la boussole du carnet du projet (cartes de lieu, préparation, carrefour, Grimoire étendu). Faits : traits et boss en deux phases (4.54), salle du lieu et caches des compagnons (4.55), carrefour (4.56).
 - Vallée : boss du monde de la semaine aux PV partagés, autres zones (collines, côte), découvertes, envies du compagnon ; carte du monde en vignette.
 - **Mode simple (personnes âgées), chantier en cours** : étape 1 faite (5.34) ; reste les invitations entre amis. Détail dans `notes/commun.md` (« Mode simple »), maquette `notes/maquette-simple.html`.
+- **Repasse de cohérence sur tous les jeux** (demandée par l'utilisateur après le mode simple et le bouton « Arrêter » commun) : présentation, boutons, retours.
 - Bulle 💬 sous les fenêtres ouvertes (proposé, pas encore demandé).
 
 ## Tester (méthode détaillée : `notes/commun.md`)
