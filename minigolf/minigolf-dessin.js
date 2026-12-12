@@ -548,6 +548,30 @@ var MGD = (function () {
     }
     ctx.restore();
   }
+  // Mes coups de pouce en attente, bien visibles : trou agrandi, champ de l'aimant ; balle de plomb sur ma balle
+  function effetsTrou(ctx, e, t, trou) {
+    var x = trou.trou[0], y = trou.trou[1], R = MG.R_TROU;
+    ctx.save();
+    if (e.aimant) {
+      for (var k = 0; k < 3; k++) {
+        var f = 1 - ((t / 1400 + k / 3) % 1);
+        ctx.strokeStyle = 'rgba(77,171,247,' + (0.75 * (1 - f)) + ')'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x, y, R + f * 60, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(77,171,247,0.35)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, 70, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (e.grosTrou) {
+      var G = R * (MGP.GROS_TROU.rTrou / MG.R_TROU);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(x, y, G + 1.5, 0, Math.PI * 2); ctx.fill();
+      var g = ctx.createRadialGradient(x + G * 0.35, y + G * 0.45, 1, x, y, G);
+      g.addColorStop(0, '#3a4a33'); g.addColorStop(0.55, '#1b2a17'); g.addColorStop(1, '#0b130a');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, G, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,212,59,' + (0.6 + 0.35 * Math.sin(t / 200)) + ')'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, G + 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function caisse(ctx, c, t) {
     var x = c.x, y = c.y + Math.sin(t / 380 + c.id) * 1.5, s = 9;
     ctx.save();
@@ -708,6 +732,7 @@ var MGD = (function () {
       (etat.obstacles || []).forEach(function (o) { obstacle(ctx, o, t, trou); });
       (etat.caisses || []).forEach(function (c) { caisse(ctx, c, t); });
       if (etat.pose) apercuPose(ctx, etat.pose, t, trou);
+      if (etat.monEffet) effetsTrou(ctx, etat.monEffet, t, trou);
       // Sillage de la balle
       (etat.sillage || []).forEach(function (p, i, l) {
         ctx.fillStyle = 'rgba(255,255,255,' + (0.28 * (i + 1) / l.length) + ')';
@@ -725,6 +750,10 @@ var MGD = (function () {
         } else balle(ctx, etat.balle, t);
       }
       if (etat.vent && etat.balle && etat.balle.visible !== false) vent(ctx, etat.balle, etat.vent, t);
+      if (etat.monEffet && etat.monEffet.lourde && etat.balle) {
+        ctx.save(); ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🪨', etat.balle.x + 13, etat.balle.y - 12 + Math.sin(t / 250) * 1.5); ctx.restore();
+      }
       if (etat.visee) visee(ctx, etat.visee);
       drapeau(ctx, t, trou.trou[0], trou.trou[1]);
       ctx.drawImage(vue.dessus, -vue.mx, -vue.my, vue.dessus.width / vue.k, vue.dessus.height / vue.k);

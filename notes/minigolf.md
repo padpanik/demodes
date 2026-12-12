@@ -149,6 +149,10 @@ Bonus obtenus des trois façons proposées : **au par ou mieux**, **caisses ? du
 - **5.51** (retours de l'utilisateur) : la balle revenait un instant à son départ en fin de tir (l'hôte ne publiait l'état qu'après l'animation) → état publié
   avec le tracé. « Pas compris comment poser les pièges » → on **fait glisser** un piège de sa pastille jusqu'au parcours (ou fiche → « 📍 Le poser » puis glisser),
   aperçu 46 px au-dessus du doigt, cercle vert / rouge et raison dans le bandeau, zones interdites en rouge (trou, départ, balles) ; bulle d'aide la 1re fois (`minigolf-aide-bonus`).
+- **5.52** (retours de l'utilisateur) : « utiliser ne marche pas » → le toucher sur la fiche du bonus remontait au terrain, qui refermait la fiche avant le clic
+  (`@pointerdown.stop` sur la fiche, les effets, le bandeau ; **tester avec de vrais touchers**, pas en appelant les méthodes). Gros trou (trou agrandi cerclé d'or),
+  aimant (ondes bleues, champ de 70), balle de plomb (🪨 près de la balle) dessinés pendant ma visée. « Les caisses disparaissent avant que la balle passe » →
+  caisse gardée avec `pris: { tir, i, p }` et cachée quand l'animation du tir atteint l'image `i` (éclat, son « or ») ; annonces avec un délai `d` (caisse, choc, trou).
 - Écran : réserve de 3 ronds en bas à gauche, fiche du bonus touché (poser / viser quelqu'un / utiliser), mes effets en attente en haut à droite,
   effets de chacun dans les pastilles, annonces en bulle (« 💥 Alice a cogné la balle de Bob », « 💨 Alice envoie à Bob : coup de vent »).
 

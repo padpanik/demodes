@@ -261,13 +261,13 @@
           <div class="aide-mg" v-if="aide && phase === 'visee' && !coups && !titre">👆 Tire en arrière, vise, puis lâche</div>
           <transition name="bulle"><div class="bulle-mg" v-if="bulle">{{ bulle }}</div></transition>
           <!-- Pièges : mes effets en attente, ma réserve de bonus, la pose d'un obstacle -->
-          <div class="effets-mg" v-if="pieges && mesEffets.length"><span v-for="e in mesEffets" :key="e" :title="TYPES[e].nom">{{ TYPES[e].ico }}</span></div>
+          <div class="effets-mg" v-if="pieges && mesEffets.length" @pointerdown.stop><span v-for="e in mesEffets" :key="e" :title="TYPES[e].nom">{{ TYPES[e].ico }}</span></div>
           <div class="reserve-mg" v-if="pieges && !bilanVisible && !pose">
             <button v-for="(t, i) in maReserve" :key="i + t" :class="{ actif: bonusChoisi === i }"
                     @pointerdown.stop="boutonBonus(i, $event)" @pointermove.stop="glisseBonus($event)" @pointerup.stop="lacheBonus($event)" @pointercancel.stop="lacheBonus(null)">{{ TYPES[t].ico }}</button>
             <span v-for="k in Math.max(0, 3 - maReserve.length)" :key="'v' + k" class="vide"></span>
           </div>
-          <div class="fiche-bonus" v-if="pieges && bonusEnCours && !pose && !bilanVisible">
+          <div class="fiche-bonus" v-if="pieges && bonusEnCours && !pose && !bilanVisible" @pointerdown.stop>
             <b>{{ bonusEnCours.ico }} {{ bonusEnCours.nom }}</b>
             <p>{{ bonusEnCours.aide }}</p>
             <template v-if="bonusEnCours.genre === 'obstacle'"><button class="btn principal" @click="commencerPose">📍 Le poser sur le parcours</button></template>
@@ -284,7 +284,7 @@
           </div>
           <div class="aide-bonus" v-if="pieges && aideBonus && maReserve.length && !pose && bonusChoisi < 0 && !bilanVisible">👇 Touche un bonus pour le voir,<br>ou glisse un piège sur le parcours</div>
           <!-- Partie entre amis : ma balle est au trou, je regarde les autres -->
-          <div class="bandeau-mg" v-if="mode === 'salon' && phase === 'fini' && !bilanVisible && !pose" :style="pieges ? 'top:auto;bottom:66px' : ''">
+          <div class="bandeau-mg" @pointerdown.stop v-if="mode === 'salon' && phase === 'fini' && !bilanVisible && !pose" :style="pieges ? 'top:auto;bottom:66px' : ''">
             <span>{{ coups >= MAX_COUPS && !dansLeTrou ? '🙈 Ramassée' : coups === 1 ? '🌟 Trou en un !' : '⛳ En ' + coups + ' coups' }} · {{ resteAJouer ? 'on regarde les autres…' : 'scores…' }}</span>
             <button v-if="resteAJouer" @click="neplusAttendre">Ne plus attendre</button>
           </div>
@@ -465,7 +465,7 @@
     // Ce qui n'a pas besoin d'être suivi par Vue (animation à chaque image)
     var J = {
       trou: null, vue: null, prep: null, balle: null, depart: null, tir: null, visee: null, doigt: null,
-      effets: [], sillage: [], chute: null, boucle: 0, cam: null, tPrec: 0, ensembleJusqua: 0, autres: {}
+      effets: [], sillage: [], chute: null, boucle: 0, cam: null, tPrec: 0, ensembleJusqua: 0, autres: {}, tirsVus: {}, caissesVisibles: {}
     };
     const PARCOURS = MGT.PARCOURS;
     // Mes meilleurs de la semaine : { s: lundi, p: parcours, t: [meilleur de chaque trou, 0 = pas joué], tot: meilleur parcours (0 = pas fini) }
@@ -659,6 +659,21 @@
         },
         finirPose: function() { this.pose = null; this.apercu = !!this._apercuAvant; },
         vuAideBonus: function() { if (this.aideBonus) { this.aideBonus = false; ecrireStockage('minigolf-aide-bonus', true); } },
+        // Une caisse prise disparaît au moment où la balle passe dessus (petit éclat), pas au moment du tir
+        caissesAffichees: function(t) {
+          var l = [];
+          (this.pub.caisses || []).forEach(c => {
+            var vue = !c.pris || (J.tirsVus[c.pris.tir] && (t - J.tirsVus[c.pris.tir]) / 1000 * MG.IMAGES_PAR_S < c.pris.i);
+            var cle = this.pub.k + ':' + c.id;
+            if (vue) { l.push(c); J.caissesVisibles[cle] = true; }
+            else if (J.caissesVisibles[cle]) {
+              delete J.caissesVisibles[cle];
+              J.effets.push({ type: 'bravo', t0: t, x: c.x, y: c.y });
+              if (c.pris.p === this.moi) { this.son('or'); this.vibre(30); }
+            }
+          });
+          return l;
+        },
         apercuPose: function() {
           var P = this.pose, interdits = [{ x: J.trou.trou[0], y: J.trou.trou[1] }, { x: J.trou.depart[0], y: J.trou.depart[1] }];
           Object.keys(this.pub.j).forEach(q => { var jq = this.pub.j[q]; if (!jq.f) interdits.push({ x: jq.x, y: jq.y }); });
@@ -749,6 +764,7 @@
         recevoirTrace: function(m) {
           if (this.mode !== 'salon' || !this.pub || m.k !== this.pub.k || !m.b) return;
           var t0 = performance.now();
+          if (m.id) J.tirsVus[m.id] = t0;
           Object.keys(m.b).forEach(q => {
             var b = m.b[q], res = { trace: b.t, evts: b.e || [], issue: b.i, x: b.t[b.t.length - 2], y: b.t[b.t.length - 1] };
             if (q === this.moi) {
@@ -873,18 +889,18 @@
         },
 
         // ================== PIÈGES : L'HÔTE ARBITRE (5.50) ==================
-        annoncer: function(txt, pour) {
+        annoncer: function(txt, pour, delai) {
           var P = pubHote;
-          P.annonces = (P.annonces || []).concat([{ n: ++P.nAnnonce, txt: txt, pour: pour || '' }]).slice(-6);
+          P.annonces = (P.annonces || []).concat([{ n: ++P.nAnnonce, txt: txt, pour: pour || '', d: Math.round(delai || 0) }]).slice(-6);
         },
-        donnerBonus: function(q, raison) {
+        donnerBonus: function(q, raison, delai) {
           var jq = pubHote.j[q];
           if (!jq) return;
           jq.inv = jq.inv || [];
           if (jq.inv.length >= MGP.RESERVE) return;
           var t = MGP.tirer();
           jq.inv.push(t);
-          this.annoncer('🎁 ' + raison + ' : ' + MGP.TYPES[t].ico + ' ' + MGP.TYPES[t].nom, q);
+          this.annoncer('🎁 ' + raison + ' : ' + MGP.TYPES[t].ico + ' ' + MGP.TYPES[t].nom, q, delai);
         },
         // Début de chaque trou : pas d'obstacle, deux caisses, un bonus pour chacun
         debutTrouPieges: function() {
@@ -910,7 +926,8 @@
           Object.keys(P.j).forEach(q => { var jq = P.j[q]; if (q !== p && !jq.f && (jq.vol || 0) <= maintenant) balles.push({ id: q, x: jq.x, y: jq.y, prep: this.prepPour(q) }); });
           var r = MG.simulerPlusieurs(balles), par = PARCOURS[P.trous[P.k]].par;
           j.prec = { x: j.x, y: j.y, c: j.c }; j.c++; j.eff = {};
-          var msg = { action: 'TRACE', k: P.k, p: p, b: {} };
+          var msg = { action: 'TRACE', k: P.k, p: p, b: {}, id: P.nTir = (P.nTir || 0) + 1 }, ms = 1000 / MG.IMAGES_PAR_S;
+          var choc = (r.balles[p].evts.find(e => e.type === 'bille') || {}).i || 0;
           balles.forEach(b0 => {
             var q = b0.id, rb = r.balles[q], jq = P.j[q];
             if (!rb.bouge) return;
@@ -918,9 +935,14 @@
             jq.vol = maintenant + r.duree * 1000 + 400;
             if (rb.issue === 'eau' || rb.issue === 'hors') { jq.x = b0.x; jq.y = b0.y; if (q === p) jq.c++; }
             else { jq.x = Math.round(rb.x * 10) / 10; jq.y = Math.round(rb.y * 10) / 10; }
-            if (rb.issue === 'trou') { jq.f = true; jq.s[P.k] = Math.max(1, Math.min(MAX_COUPS, jq.c)); if (jq.s[P.k] <= par) this.donnerBonus(q, 'Au par ou mieux'); }
-            MGP.caissesTouchees(rb.trace, P.caisses).forEach(id => { P.caisses = P.caisses.filter(c => c.id !== id); this.donnerBonus(q, 'Caisse ramassée'); });
-            if (q !== p) this.annoncer('💥 ' + p + ' a cogné la balle de ' + q + (rb.issue === 'trou' ? '… dans le trou !' : rb.issue === 'eau' ? '… dans l\'eau !' : ''));
+            if (rb.issue === 'trou') { jq.f = true; jq.s[P.k] = Math.max(1, Math.min(MAX_COUPS, jq.c)); if (jq.s[P.k] <= par) this.donnerBonus(q, 'Au par ou mieux', rb.trace.length / 2 * ms); }
+            // 5.52 : la caisse reste affichée jusqu'au passage de la balle (image c.pris.i du tir c.pris.tir)
+            MGP.caissesTouchees(rb.trace, P.caisses).forEach(ct => {
+              var c = P.caisses.find(x => x.id === ct.id);
+              c.pris = { tir: msg.id, i: ct.i, p: q };
+              this.donnerBonus(q, 'Caisse ramassée', ct.i * ms);
+            });
+            if (q !== p) this.annoncer('💥 ' + p + ' a cogné la balle de ' + q + (rb.issue === 'trou' ? '… dans le trou !' : rb.issue === 'eau' ? '… dans l\'eau !' : ''), '', choc * ms);
           });
           if (!j.f && j.c >= MAX_COUPS) { j.f = true; j.s[P.k] = MAX_COUPS; }
           connections.forEach(cn => { try { if (cn.open) cn.send(msg); } catch (e) {} });
@@ -968,9 +990,13 @@
           if (pub.annonces && pub.annonces.length) {
             var dern = pub.annonces[pub.annonces.length - 1].n;
             if (ancien && !this._restauration && nouv.length && this._vueAnnonce !== undefined) {
-              var aMoi = nouv.find(a => a.txt.indexOf(' à ' + this.moi + ' ') >= 0 || (a.pour === this.moi));
-              this.montrer(nouv.map(a => a.txt).join(' · '), 2600);
-              if (aMoi) { this.son(aMoi.pour ? 'gain' : 'erreur'); this.vibre(aMoi.pour ? 30 : [40, 40, 40]); }
+              nouv.forEach(a => {
+                setTimeout(() => {
+                  this.montrer(a.txt, 2600);
+                  if (a.pour === this.moi) { this.son('gain'); this.vibre(30); }
+                  else if (a.txt.indexOf(' à ' + this.moi + ' ') >= 0) { this.son('erreur'); this.vibre([40, 40, 40]); }
+                }, a.d || 0);
+              });
             }
             this._vueAnnonce = dern;
           } else if (pub.phase !== 'jeu') this._vueAnnonce = 0;
@@ -1430,7 +1456,7 @@
             this.avancer(t);
             this.bougerCamera(t);
             J.tPrec = t;
-            if (J.vue && J.vue.fond) J.vue.dessiner({ balle: this.balleAffichee(t), sillage: J.sillage, visee: J.visee, effets: J.effets, autres: this.autresAffiches(t), obstacles: this.obstaclesAffiches, pose: this.pose ? this.apercuPose() : null, caisses: this.pieges ? this.pub.caisses : null,
+            if (J.vue && J.vue.fond) J.vue.dessiner({ balle: this.balleAffichee(t), sillage: J.sillage, visee: J.visee, effets: J.effets, autres: this.autresAffiches(t), obstacles: this.obstaclesAffiches, pose: this.pose ? this.apercuPose() : null, caisses: this.pieges ? this.caissesAffichees(t) : null, monEffet: this.pieges && this.monJ && this.phase === 'visee' ? this.monJ.eff : null,
               vent: this.pieges && this.monJ && this.monJ.eff && this.monJ.eff.vent && this.phase === 'visee' ? this.monJ.eff.vent : null }, t, J.cam);
             J.boucle = requestAnimationFrame(image);
           };

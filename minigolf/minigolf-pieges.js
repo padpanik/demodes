@@ -81,11 +81,12 @@ var MGP = (function () {
     }
     return l;
   }
-  // Caisses touchées par une balle le long de son tracé
+  // Caisses touchées par une balle le long de son tracé : [{ id, i }] (i = image du tracé où la balle passe dessus)
   function caissesTouchees(trace, liste) {
     var prises = [];
     (liste || []).forEach(function (c) {
-      for (var i = 0; i < trace.length; i += 2) if (Math.hypot(trace[i] - c.x, trace[i + 1] - c.y) < MG_.R_BALLE + 12) { prises.push(c.id); break; }
+      if (c.pris) return;
+      for (var i = 0; i < trace.length; i += 2) if (Math.hypot(trace[i] - c.x, trace[i + 1] - c.y) < MG_.R_BALLE + 12) { prises.push({ id: c.id, i: i / 2 }); break; }
     });
     return prises;
   }
