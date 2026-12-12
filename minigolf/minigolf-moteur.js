@@ -30,6 +30,7 @@ var MG = (function () {
     herbe: { frott: 150, trainee: 0.32 },
     sable: { frott: 950, trainee: 2.6 },
     glace: { frott: 20, trainee: 0.04 },
+    boue:  { frott: 650, trainee: 1.8 },    // flaque de boue (piège posé entre amis)
     eau:   { frott: 150, trainee: 0.32 }
   };
   var MURS = { bois: { rebond: 0.72, glisse: 0.97 }, pierre: { rebond: 0.62, glisse: 0.95 }, ressort: { rebond: 1.15, glisse: 0.98 } };
@@ -207,6 +208,112 @@ var MG = (function () {
     }
   }
 
+  // ---------- Plusieurs balles (pièges entre amis, 5.50) ----------
+  // Les mêmes règles que simuler(), pour plusieurs balles à la fois, qui se percutent (masses égales, choc presque élastique).
+  // balles : [{ id, x, y, vx, vy, prep, opts }] ; chaque balle a son propre terrain (prep : celui qui pose un piège ne le subit pas)
+  // et ses effets (opts.rTrou, opts.vTombe : gros trou ; opts.aimant : attirée par le trou de près ; opts.vent : [ax, ay] tant qu'elle roule).
+  // Une balle à l'arrêt percutée repart. Rend { balles: { id: { trace, evts, issue, x, y, bouge } }, duree }.
+  var REBOND_BILLES = 0.92;
+  function simulerPlusieurs(balles) {
+    var R = R_BALLE, t = 0, pas = 0;
+    var B = balles.map(function (b) {
+      return { id: b.id, x: b.x, y: b.y, vx: b.vx || 0, vy: b.vy || 0, prep: b.prep, o: b.opts || {}, trace: [b.x, b.y], evts: [], issue: 'arret',
+               fini: false, immobile: (b.vx || b.vy) ? 0 : 99, solAvant: solEn(b.prep, b.x, b.y), dernierChoc: {}, bouge: !!(b.vx || b.vy) };
+    });
+    var image = function () { return Math.floor(pas / PAS_IMAGE); };
+    function choc(b, cle, mat, nx, ny) {
+      var vn = b.vx * nx + b.vy * ny;
+      if (vn >= 0) return;
+      var e = -vn < 40 ? Math.min(mat.rebond, 0.35) : mat.rebond;
+      var tx = b.vx - vn * nx, ty = b.vy - vn * ny;
+      b.vx = tx * mat.glisse - e * vn * nx; b.vy = ty * mat.glisse - e * vn * ny;
+      if (-vn > 30 && (b.dernierChoc[cle] === undefined || t - b.dernierChoc[cle] > 0.12)) {
+        b.evts.push({ i: image(), type: 'mur', f: Math.min(1, -vn / 600), x: b.x - nx * R, y: b.y - ny * R, ressort: mat === MURS.ressort });
+      }
+      b.dernierChoc[cle] = t;
+    }
+    while (t < DUREE_MAX) {
+      var enMouvement = false;
+      B.forEach(function (b) {
+        if (b.fini || b.immobile > 4) return;
+        enMouvement = true;
+        var prep = b.prep, o = b.o, rel = relief(prep, b.x, b.y), S = SOLS[solEn(prep, b.x, b.y)];
+        b.vx += rel[0] * DT; b.vy += rel[1] * DT;
+        if (o.vent && (b.vx || b.vy)) { b.vx += o.vent[0] * DT; b.vy += o.vent[1] * DT; }
+        var rT = o.rTrou || R_TROU, vT = o.vTombe || V_TOMBE;
+        var dtx = prep.tx - b.x, dty = prep.ty - b.y, dTrou = Math.hypot(dtx, dty);
+        if (dTrou < rT) {
+          var v0 = Math.hypot(b.vx, b.vy);
+          if (v0 < vT * (1 - 0.55 * dTrou / rT)) { b.issue = 'trou'; b.x = prep.tx; b.y = prep.ty; b.fini = true; return; }
+          if (dTrou > 1e-6) { b.vx += dtx / dTrou * ASPIRATION * DT; b.vy += dty / dTrou * ASPIRATION * DT; }
+        } else if (o.aimant && dTrou < 70 && dTrou > 1e-6) { b.vx += dtx / dTrou * 650 * DT; b.vy += dty / dTrou * 650 * DT; }
+        var v = Math.hypot(b.vx, b.vy), frein = (S.frott + S.trainee * v) * DT;
+        if (v > frein) { b.vx *= (v - frein) / v; b.vy *= (v - frein) / v; } else { b.vx = 0; b.vy = 0; }
+        b.x += b.vx * DT; b.y += b.vy * DT;
+        for (var k = 0; k < prep.segs.length; k++) {
+          var sg = prep.segs[k], ex = sg.bx - sg.ax, ey = sg.by - sg.ay, l2 = ex * ex + ey * ey;
+          var u = l2 ? ((b.x - sg.ax) * ex + (b.y - sg.ay) * ey) / l2 : 0;
+          u = u < 0 ? 0 : u > 1 ? 1 : u;
+          var qx = sg.ax + u * ex, qy = sg.ay + u * ey, dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy), lim = R + sg.r;
+          if (d >= lim) continue;
+          var nx, ny;
+          if (sg.nx !== undefined && (d < 1e-6 || (dx * sg.nx + dy * sg.ny) < 0 && u > 0 && u < 1)) { nx = sg.nx; ny = sg.ny; }
+          else if (d < 1e-6) continue;
+          else { nx = dx / d; ny = dy / d; }
+          b.x = qx + nx * lim; b.y = qy + ny * lim;
+          choc(b, k, sg.mat, nx, ny);
+        }
+        for (k = 0; k < prep.poteaux.length; k++) {
+          var po = prep.poteaux[k], ox = b.x - po.x, oy = b.y - po.y, od = Math.hypot(ox, oy), ol = R + po.r;
+          if (od >= ol || od < 1e-6) continue;
+          b.x = po.x + ox / od * ol; b.y = po.y + oy / od * ol;
+          choc(b, 'p' + k, po.mat, ox / od, oy / od);
+        }
+      });
+      // Chocs entre balles (y compris une balle à l'arrêt, qui repart)
+      for (var i = 0; i < B.length; i++) for (var j = i + 1; j < B.length; j++) {
+        var a = B[i], c = B[j];
+        if (a.fini || c.fini) continue;
+        var dx2 = c.x - a.x, dy2 = c.y - a.y, d2 = Math.hypot(dx2, dy2);
+        if (d2 >= 2 * R || d2 < 1e-6) continue;
+        var nx2 = dx2 / d2, ny2 = dy2 / d2, recul = (2 * R - d2) / 2;
+        a.x -= nx2 * recul; a.y -= ny2 * recul; c.x += nx2 * recul; c.y += ny2 * recul;
+        var va = a.vx * nx2 + a.vy * ny2, vc = c.vx * nx2 + c.vy * ny2;
+        if (va - vc <= 0) continue;
+        var imp = (1 + REBOND_BILLES) / 2 * (va - vc);
+        a.vx -= imp * nx2; a.vy -= imp * ny2; c.vx += imp * nx2; c.vy += imp * ny2;
+        a.immobile = 0; c.immobile = 0; a.bouge = true; c.bouge = true;
+        if (va - vc > 20) { var ev = { i: image(), type: 'bille', f: Math.min(1, (va - vc) / 500), x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 }; a.evts.push(ev); }
+      }
+      if (!enMouvement) break;
+      t += DT; pas++;
+      B.forEach(function (b) {
+        if (b.fini) return;
+        if (pas % PAS_IMAGE === 0) b.trace.push(b.x, b.y);   // toutes les traces suivent la même horloge, même à l'arrêt
+        if (b.immobile > 4) return;
+        var prep = b.prep;
+        if (!prep.dedans(b.x, b.y)) { b.issue = 'hors'; b.fini = true; return; }
+        var sa = solEn(prep, b.x, b.y);
+        if (sa !== b.solAvant) { b.evts.push({ i: image(), type: 'sol', sol: sa, v: Math.hypot(b.vx, b.vy) }); b.solAvant = sa; }
+        if (sa === 'eau') { b.issue = 'eau'; b.fini = true; return; }
+        if (b.vx === 0 && b.vy === 0) {
+          var r2 = relief(prep, b.x, b.y);
+          if (Math.hypot(r2[0], r2[1]) <= SOLS[sa].frott) b.immobile++; else b.immobile = 0;
+        } else b.immobile = 0;
+      });
+    }
+    var res = { balles: {}, duree: t };
+    B.forEach(function (b) {
+      var tr = b.trace;
+      // La trace suit la même horloge pour toutes les balles : une balle immobile au départ est recalée sur la première image
+      if (tr[tr.length - 2] !== b.x || tr[tr.length - 1] !== b.y) tr.push(b.x, b.y);
+      if (b.issue === 'trou') b.evts.push({ i: tr.length / 2 - 1, type: 'trou' });
+      if (b.issue === 'eau' || b.issue === 'hors') b.evts.push({ i: tr.length / 2 - 1, type: b.issue, x: b.x, y: b.y });
+      res.balles[b.id] = { trace: tr, evts: b.evts, issue: b.issue, x: b.x, y: b.y, bouge: b.bouge };
+    });
+    return res;
+  }
+
   // Position de la balle à un instant du tracé (en images, avec virgule) : pour une animation fluide à toute fréquence d'écran
   function positionA(trace, f) {
     var n = trace.length / 2 - 1;
@@ -218,7 +325,7 @@ var MG = (function () {
 
   return {
     R_BALLE: R_BALLE, R_TROU: R_TROU, VMAX: VMAX, SOLS: SOLS, MURS: MURS, IMAGES_PAR_S: 1 / (DT * PAS_IMAGE),
-    vitesse: vitesse, distanceHerbe: distanceHerbe, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA
+    vitesse: vitesse, distanceHerbe: distanceHerbe, simulerPlusieurs: simulerPlusieurs, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA
   };
 })();
 

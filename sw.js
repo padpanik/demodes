@@ -5,7 +5,7 @@
 //   version mise en ligne est donc visible dès le prochain lancement.
 // Pensez à changer VERSION à chaque mise en ligne (même numéro que dans commun.js et brilliant/index.html).
 
-const VERSION = '5.49';
+const VERSION = '5.50';
 const CACHE = 'desdale-' + VERSION;
 // Au-delà de ce délai sans réponse du réseau, on sert la copie gardée (réseau faible)
 const DELAI_RESEAU = 3000;
@@ -90,6 +90,7 @@ const FICHIERS = [
   './minigolf/minigolf-moteur.js',
   './minigolf/minigolf-trous.js',
   './minigolf/minigolf-dessin.js',
+  './minigolf/minigolf-pieges.js',
   './mahjong/',
   './mahjong/mahjong-regles.js',
   './mahjong/mahjong-tuiles.js',

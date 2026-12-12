@@ -129,8 +129,31 @@ Choix de l'utilisateur (12 décembre 2026) : **tout le monde joue le même trou 
 **Choix pris par Claude, à confirmer** : « Ne plus attendre » ouvert à tous ceux qui ont fini, n'importe qui lance la partie,
 trou manqué = 7, les trois choix de parcours.
 
+## Pièges et interactions (5.50)
+
+Choix de l'utilisateur (12 décembre 2026) : **seulement entre amis**, **au choix au lancement** (« Partie classique » / « Avec pièges »).
+Bonus obtenus des trois façons proposées : **au par ou mieux**, **caisses ? du parcours** (2 par trou, `MGP.caisses`, la première balle qui passe dessus),
+**un pour chacun au début de chaque trou** ; 3 en réserve au plus. Tout ce qui a été proposé est fait :
+- **Obstacles** posés au doigt sur le trou en cours (la caméra passe en vue d'ensemble pour viser l'endroit), qui durent le trou ; celui qui pose ne les subit pas
+  (chaque balle a son terrain, `MGP.avecObstacles(trou, obst, proprio)`) : 🟤 boue (sol `boue` : 650 + 1,8 v), 🧊 plaque de glace, 🧱 muret
+  (en travers de la ligne vers le trou), ⛰️ taupinière (bosse). Placement refusé trop près du trou, du départ, d'une balle, d'un autre piège, d'une bordure, dans l'eau.
+- **Maléfices** sur un adversaire qui n'a pas fini, pour son prochain tir : 💨 vent (force de 85 dans une direction au hasard, girouette près de sa balle),
+  🌫️ brouillard (visée sans flèche), 🪨 balle de plomb (tir × 0,67).
+- **Coups de pouce** (balle arrêtée) : 🕳️ gros trou (rayon × 1,8, tombe jusqu'à 360), 🧲 aimant (attirée à moins de 70 unités), ↩️ retour arrière (dernier tir annulé).
+- **Les balles se cognent** (`MG.simulerPlusieurs`, choc presque élastique 0,92) : une balle poussée dans le trou y est (score = ses coups, 1 au moins),
+  poussée dans l'eau elle revient à sa place sans pénalité.
+- **L'hôte calcule chaque tir** (`tirPieges`) avec toutes les balles arrêtées et les pièges, et envoie `TRACE` (tracés arrondis au dixième des balles qui ont bougé) ;
+  chaque téléphone anime, puis reprend de l'état du salon sa balle, ses coups et la fin de son trou (`syncPiege`) : pas de `POS`/`FINI` avec les pièges.
+  Une balle en vol (`j.vol`) ne peut ni tirer ni être percutée. Tir sans réponse en 6 s : on peut rejouer.
+- État en plus : `pub.pieges`, `obst` (`{ id, t, p, x, y }`), `caisses`, `annonces` (6 dernières, `pour` = un seul joueur) ; `j.inv`, `j.eff`, `j.prec`, `j.vol`.
+- Écran : réserve de 3 ronds en bas à gauche, fiche du bonus touché (poser / viser quelqu'un / utiliser), mes effets en attente en haut à droite,
+  effets de chacun dans les pastilles, annonces en bulle (« 💥 Alice a cogné la balle de Bob », « 💨 Alice envoie à Bob : coup de vent »).
+
+**Choix pris par Claude, à confirmer** : la liste des bonus et leurs chances (`MGP.TIRAGE`), leurs forces, 3 en réserve, les règles de placement,
+qu'une balle poussée dans le trou compte comme réussie, qu'on puisse piéger après avoir fini son trou.
+
 ## Pistes pour la suite
 
-- Pièges et interactions entre joueurs (l'hôte calculera alors les tirs), éditeur de trous (le format en plan texte s'y prête).
+- Éditeur de trous (le format en plan texte s'y prête).
 - Obstacles qui bougent (moulin) : `simuler` devra recevoir l'instant de départ du tir (le tracé reste calculé d'un coup).
 - Autres parcours (ambiances : automne, plage, neige) : même boîte de pièces, autres couleurs et décors.

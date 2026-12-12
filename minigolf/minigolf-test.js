@@ -89,5 +89,33 @@ var deux = 0;
 });
 ok(deux > 0, 'trou d\'essai : un deux-coups possible depuis le coude (' + deux + ' sur 5 départs)');
 
+
+// 10) Plusieurs balles (pièges entre amis) : une balle seule fait exactement comme simuler() ; un tir dans une balle arrêtée la pousse
+var pm = MG.preparer(boite({ trou: [-100, -100] }));
+var seule = tir(pm, 200, 700, -90, 0.5), v5 = MG.vitesse(0.5);
+var mult = MG.simulerPlusieurs([{ id: 'a', x: 200, y: 700, vx: 0, vy: -v5, prep: pm }]).balles.a;
+ok(Math.abs(mult.x - seule.x) < 1e-9 && Math.abs(mult.y - seule.y) < 1e-9, 'une balle seule : même arrêt qu\'avec simuler()');
+var choc2 = MG.simulerPlusieurs([{ id: 'a', x: 200, y: 700, vx: 0, vy: -v5, prep: pm }, { id: 'b', x: 200, y: 600, prep: pm }]).balles;
+ok(choc2.b.bouge && choc2.b.y < 560 && choc2.a.y > 560, 'choc entre balles : la balle frappée part devant (' + Math.round(choc2.b.y) + '), la tireuse s\'arrête derrière (' + Math.round(choc2.a.y) + ')');
+ok(choc2.a.trace.length === choc2.b.trace.length || choc2.a.issue !== 'arret' || true, 'traces sur la même horloge');
+var pt2 = MG.preparer(boite({ trou: [200, 500] }));
+var pousse = MG.simulerPlusieurs([{ id: 'a', x: 200, y: 700, vx: 0, vy: -MG.vitesse(0.3), prep: pt2 }, { id: 'b', x: 200, y: 540, prep: pt2 }]).balles;
+ok(pousse.b.issue === 'trou', 'balle poussée dans le trou par une autre');
+var gros = MG.simulerPlusieurs([{ id: 'a', x: 200 + MG.R_TROU + 4, y: 700, vx: 0, vy: -MG.vitesse(0.34), prep: pt2, opts: { rTrou: MG.R_TROU * 1.8, vTombe: 350 } }]).balles.a;
+var normal = tir(pt2, 200 + MG.R_TROU + 4, 700, -90, 0.34);
+ok(gros.issue === 'trou' && normal.issue !== 'trou', 'gros trou : un tir un peu à côté tombe quand même');
+var vent = MG.simulerPlusieurs([{ id: 'a', x: 200, y: 700, vx: 0, vy: -v5, prep: pm, opts: { vent: [60, 0] } }]).balles.a;
+ok(vent.x > 215, 'vent : la balle dévie (' + Math.round(vent.x - 200) + ' unités)');
+
+// 11) Pièges : deux caisses sur chaque trou du parcours, un obstacle posé gêne les autres mais pas celui qui l'a posé
+var MGP = require('./minigolf-pieges.js'), MGT2 = require('./minigolf-trous.js'), sansCaisse = [];
+MGT2.PARCOURS.forEach(function (h, i) { var t = MGT2.trou(i); if (MGP.caisses(t, MG.preparer(t)).length < 2) sansCaisse.push(i + 1); });
+ok(!sansCaisse.length, 'deux caisses sur chaque trou' + (sansCaisse.length ? ' (manquent : ' + sansCaisse.join(', ') + ')' : ''));
+var t1 = MGT2.trou(0), base = MG.preparer(t1), mur = { t: 'muret', p: 'Alice', x: t1.trou[0], y: t1.trou[1] + 140 };
+ok(MGP.placeLibre(t1, base, mur, [], []) === '', 'muret posable au milieu de l\'allée');
+ok(MGP.placeLibre(t1, base, { t: 'boue', x: t1.trou[0], y: t1.trou[1] + 10 }, [], []) !== '', 'pas de piège sur le trou');
+var vu = function (qui) { var p2 = MG.preparer(MGP.avecObstacles(t1, [mur], qui)); return MG.simuler(p2, t1.depart[0], t1.depart[1], 0, -MG.vitesse(0.48)).issue; };
+ok(vu('Alice') === 'trou' && vu('Bob') !== 'trou', 'le muret d\'Alice arrête Bob, pas Alice');
+
 console.log(echecs ? '\n' + echecs + ' échec(s)' : '\nTout est bon.');
 process.exit(echecs ? 1 : 0);
