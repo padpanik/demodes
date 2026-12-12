@@ -22,3 +22,7 @@
   formule, durée, recave, antes, montée des blindes, blindes du cash game, places, temps pour jouer, **niveau des ordinateurs** (`poker-niveau-solo`, 0 = au hasard, appliqué à tous).
   `optsPartie` / `reglerPartie` écrivent `poker-options-solo`. Le bouton « Jouer seul » appelle `lancerSeul()` (REGLAGES avec ces options, niveau des ordinateurs, `commencer`) :
   plus d'écran « Ma table » en solo ; la salle d'attente garde ses réglages pour le salon (l'hôte).
+- 5.42 (choix de l'utilisateur, comme au Tarot) : en haut à gauche de la table, **retour aux onglets** (`retourOnglets`, la table reste ouverte) au lieu du menu ☰, retiré.
+  Son contenu va dans l'onglet **Réglages** : cases « Bilan de chaque main » et « Cacher les barres du téléphone », et une carte **« La table en cours »**
+  (journal, structure des blindes, recaver, m'asseoir, me lever, paysage / portrait, et pour l'hôte d'un salon seulement « Arrêter la table ») ;
+  chaque bouton ramène à la table et y ouvre la fenêtre voulue (`versTable`). Seul, plus d'« Arrêter la table » : « Abandonner la partie en cours » de l'onglet Partie.

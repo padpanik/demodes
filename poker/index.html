@@ -222,9 +222,9 @@
     .pk-feuille.centre { border-radius: 20px; margin: auto; max-width: 340px; width: 90%; }
     .pk-feuille h2 { margin: 0 0 8px; font-size: 1.15em; text-align: center; }
     .pk-feuille .btn { width: 100%; margin-top: 8px; }
-    .pk-menu button.ligne { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 6px; font: inherit; font-weight: 700; color: #1d2b36; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
-    .pk-menu button.ligne small { display: block; font-weight: 600; color: #6b7a86; font-size: 0.82em; }
-    .pk-menu button.ligne.danger { color: #b02a2a; }
+    .lignes-pk { display: grid; gap: 8px; }
+    .lignes-pk .btn { text-align: left; }
+    .lignes-pk small { color: #6b7a86; font-weight: 600; }
     .pk-journal { font-size: 0.84em; line-height: 1.5; color: #3b4b57; }
     .pk-journal div { border-bottom: 1px solid #eef1f3; padding: 3px 0; }
     .pk-journal .pk-jcartes { display: flex; align-items: center; gap: 2px; margin: 3px 0 1px; }
@@ -516,6 +516,22 @@
           <div class="titre-carte">Réglages</div>
           <reglages-base :son.sync="sonActif" :vibration.sync="vibrationActive"></reglages-base>
           <label style="display:flex;gap:8px;align-items:center;padding:5px 0"><input type="checkbox" v-model="cartes4"> Cartes en 4 couleurs (carreau bleu, trèfle vert)</label>
+          <label style="display:flex;gap:8px;align-items:center;padding:5px 0"><input type="checkbox" v-model="bilanActif"> Bilan de chaque main (les cartes de chacun, ce qu'il a gagné ou perdu ; à fermer par OK)</label>
+          <label v-if="!appliPlein" style="display:flex;gap:8px;align-items:center;padding:5px 0"><input type="checkbox" :checked="barresCachees" @change="basculerBarres"> Cacher les barres du téléphone à la table</label>
+        </section>
+        <!-- Ce qui était dans le menu de la table (choix de l'utilisateur : tout au même endroit que dans les autres jeux) ; chaque bouton ramène à la table -->
+        <section class="carte" v-if="e && pub && pub.phase === 'jeu'">
+          <div class="titre-carte">La table en cours</div>
+          <div class="lignes-pk">
+            <button class="btn" @click="versTable(() => { journalOuvert = true; })">📜 Journal de la table</button>
+            <button class="btn" v-if="e.mode === 'tournoi'" @click="versTable(() => { structureOuverte = true; })">📈 Structure des blindes <small>niveau {{ e.niveau + 1 }} · {{ blindesTexte }}</small></button>
+            <button class="btn" v-if="peutRecaverCash" @click="versTable(() => { caveOuverte = 'recave'; })">➕ Recaver <small>jusqu'à {{ caveMax }}</small></button>
+            <button class="btn" v-if="e.mode === 'cash' && peutSAsseoir" @click="versTable(() => { caveOuverte = 'asseoir'; })">🪑 M'asseoir <small>cave de {{ caveMin }} à {{ caveMax }}</small></button>
+            <button class="btn" v-if="e.mode === 'cash' && monSiege && monSiege.statut === 'jeu'" @click="versTable(seLever)">🚪 Me lever de la table</button>
+            <button class="btn" v-if="!paysageCourant" @click="versTable(passerPaysage)">📱 Jouer en paysage</button>
+            <button class="btn" v-else @click="versTable(() => { forcerPortrait = true; revenirPortrait(); })">📱 Revenir en portrait</button>
+            <button class="btn danger" v-if="estHote && !solo" @click="versTable(() => { arreterOuvert = true; })">⏹ Arrêter la table <small>{{ e.mode === 'tournoi' && e.opts.monnaie === 'etoiles' ? 'chacun retrouve sa mise' : 'retour à la salle d\'attente' }}</small></button>
+          </div>
         </section>
       </template>
 
@@ -557,7 +573,8 @@
     <!-- ================== LA TABLE ================== -->
     <div class="pk-ecran" v-if="tableVisible" :class="{ serre: nbSieges > 6 && !paysageCourant }" :style="{ '--ct': tailleCarte + 'px' }">
       <div class="pk-haut">
-        <button class="pk-rond" @click="menuOuvert = true" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <!-- En haut à gauche, comme au Tarot : retour aux onglets (Partie, Réglages…) ; ce qu'il y avait dans le menu est dans l'onglet Réglages -->
+        <button class="pk-rond" @click="retourOnglets" aria-label="Retour aux onglets"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
         <div class="pk-niveau"><b>{{ titreTable }}</b><small>{{ sousTitreTable }}</small></div>
         <button class="pk-rond" @click="sonActif = !sonActif" :aria-label="sonActif ? 'Couper le son' : 'Remettre le son'">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path v-if="sonActif" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path v-else d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -675,24 +692,6 @@
         </div>
       </div>
 
-      <!-- Menu -->
-      <div v-if="menuOuvert" class="pk-voile" @click.self="menuOuvert = false">
-        <div class="pk-feuille pk-menu">
-          <h2>{{ e.mode === 'tournoi' ? 'Tournoi' : 'Cash game' }} · {{ VARIANTE.court }}</h2>
-          <button class="ligne" @click="menuOuvert = false; onglet = 'config'">↩ Retour aux onglets<small>Salon, réglages, règles</small></button>
-          <button class="ligne" @click="menuOuvert = false; journalOuvert = true">📜 Journal de la table<small>Les dernières actions</small></button>
-          <button class="ligne" @click="bilanActif = !bilanActif">{{ bilanActif ? '☑' : '☐' }} Bilan de chaque main<small>Les cartes de chacun, ce qu'il a gagné ou perdu ; à fermer par OK, la partie continue</small></button>
-          <button class="ligne" v-if="e.mode === 'tournoi'" @click="menuOuvert = false; structureOuverte = true">📈 Structure des blindes<small>Niveau {{ e.niveau + 1 }} · {{ blindesTexte }}</small></button>
-          <button class="ligne" v-if="peutRecaverCash" @click="menuOuvert = false; caveOuverte = 'recave'">➕ Recaver<small>Compléter mon tapis (jusqu'à {{ caveMax }})</small></button>
-          <button class="ligne" v-if="e.mode === 'cash' && monSiege && monSiege.statut === 'jeu'" @click="menuOuvert = false; seLever()">🚪 Me lever de la table<small>{{ e.opts.monnaie === 'poussieres' ? 'Mes jetons redeviennent des étoiles' : 'Je garde ma place pour plus tard' }}</small></button>
-          <button class="ligne" v-if="e.mode === 'cash' && peutSAsseoir" @click="menuOuvert = false; caveOuverte = 'asseoir'">🪑 M'asseoir<small>Cave de {{ caveMin }} à {{ caveMax }}</small></button>
-          <button class="ligne" v-if="!appliPlein" @click="basculerBarres">{{ barresCachees ? '☑' : '☐' }} Cacher les barres du téléphone<small>Plein écran, comme au Donjon</small></button>
-          <button class="ligne" v-if="!paysageCourant" @click="menuOuvert = false; passerPaysage()">📱 Passer en paysage</button>
-          <button class="ligne" v-else @click="menuOuvert = false; forcerPortrait = true; revenirPortrait()">📱 Revenir en portrait</button>
-          <button class="ligne danger" v-if="estHote || solo" @click="menuOuvert = false; arreterOuvert = true">⏹ Arrêter la table<small>{{ e.mode === 'tournoi' && e.opts.monnaie === 'etoiles' ? 'Chacun retrouve sa mise' : 'Retour à la salle d\'attente' }}</small></button>
-          <button class="btn" @click="menuOuvert = false">Fermer</button>
-        </div>
-      </div>
       <!-- Journal -->
       <div v-if="journalOuvert" class="pk-voile" @click.self="journalOuvert = false">
         <div class="pk-feuille">
@@ -904,7 +903,7 @@
         // Table
         maintenant: Date.now(), decalage: 0,
         relanceOuverte: false, montantRelance: 0,
-        menuOuvert: false, journalOuvert: false, structureOuverte: false, retirerQui: null, arreterOuvert: false, caveOuverte: null, montantCave: 0,
+        journalOuvert: false, structureOuverte: false, retirerQui: null, arreterOuvert: false, caveOuverte: null, montantCave: 0,
         finVue: null, forcerPortrait: false, zoneW: 360, zoneH: 580, largeur: window.innerWidth, hauteur: window.innerHeight,
         nouvellesCartes: {}, annonceVue: null,
         nonLus: 0,
@@ -1410,6 +1409,10 @@
         regler: function(o) { if (this.regleur) this.envoyerJeu({ type: 'REGLAGES', opts: o }); },
         changerNiveau: function(nom, v) { this.envoyerJeu({ type: 'ROBOT_NIVEAU', nom: nom, niveau: v }); },
         commencer: function() { this.envoyerJeu({ type: 'COMMENCER' }); },
+        // Bouton du haut de la table (comme au Tarot) : retour aux onglets, la table reste ouverte (Réglages › « La table en cours », Jouer pour y revenir)
+        retourOnglets: function() { this.onglet = 'config'; },
+        // Réglages → table : on revient à la table, puis on ouvre ce qu'il faut (journal, structure, cave…)
+        versTable: function(f) { this.onglet = 'play'; this.$nextTick(() => { if (this.tableVisible) f.call(this); }); },
         // « Jouer seul » de l'accueil (?seul, fiche-jeu.js) : la table se lance tout de suite avec les derniers réglages, sans passer par « Ma table »
         // « Jouer seul » (onglet Partie, ou accueil en mode simple) : la table part tout de suite avec les réglages de l'onglet Partie
         lancerSeul: function() {
@@ -1468,7 +1471,6 @@
         basculerBarres: function() {
           this.barresCachees = !this.barresCachees;
           ecrireStockage('poker-barres', this.barresCachees);
-          this.menuOuvert = false;
           if (this.barresCachees) { this._fsDemande = true; this.pleinEcran(); }
           else if (!this._paysage) this.sortirPleinEcran();
         },
