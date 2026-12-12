@@ -1,0 +1,462 @@
+// ================== MINI-GOLF : DESSIN ==================
+// Vue de dessus en 2D sur un canevas, au trait soigné : jardin, gazon tondu en bandes, bordures en bois en relief avec leur ombre,
+// sable, glace, eau qui ondule, reliefs ombrés, drapeau qui flotte, balle avec reflet et ombre. Lumière venant d'en haut à gauche.
+// Dessins maison (aucun visuel repris d'un jeu existant).
+//
+//   var vue = MGD.creer(canvas, trou);
+//   vue.taille(largeurCss, hauteurCss);     // à chaque changement de taille : recalcule l'échelle et redessine les calques fixes
+//   vue.dessiner(etat, tempsMs);            // une image ; etat : { balle: { x, y, echelle, alpha, attente }, sillage: [[x, y]…], visee, effets: […] }
+//   vue.versMonde(xCss, yCss) → [x, y] ;  vue.echelle : unités du monde → px CSS
+
+var MGD = (function () {
+
+  // Hasard reproductible (le décor est le même à chaque ouverture)
+  function hasard(graine) {
+    var a = graine >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function graineDe(txt) { var h = 2166136261; for (var i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  var C = {
+    sol: '#4f9b3d', solFonce: '#3f8531', solClair: '#67b24e',
+    gazon1: '#74d14b', gazon2: '#69c443',
+    boisDessus: '#e8b56b', boisClair: '#f5cf8f', boisFlanc: '#b5763a', boisTrait: '#7a4a22',
+    pierreDessus: '#c9ccd1', pierreClair: '#e3e6ea', pierreFlanc: '#8e939b', pierreTrait: '#5a5f66',
+    sable: '#f3da9b', sableFonce: '#d7b765', sableBord: '#c19a4c',
+    glace: '#d4f1fc', glaceClair: '#f3fcff', glaceBord: '#86c9e6',
+    eau: '#3aa3de', eauFonce: '#1f6fb0', eauRive: '#9ed9f2',
+    trou: '#1b2a17', drapeau: '#f03e3e', drapeauFonce: '#b02525'
+  };
+  var EP_BORD = 10;   // largeur visible des bordures (unités)
+
+  function trace(ctx, f) {
+    ctx.beginPath();
+    if (f.poly) { f.poly.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }
+    else { var rx = typeof f.r === 'number' ? f.r : f.r[0], ry = typeof f.r === 'number' ? f.r : f.r[1]; ctx.ellipse(f.c[0], f.c[1], rx, ry, 0, 0, Math.PI * 2); }
+  }
+  function boite(f) {   // rectangle englobant d'une forme
+    if (f.poly) {
+      var xs = f.poly.map(function (p) { return p[0]; }), ys = f.poly.map(function (p) { return p[1]; });
+      return [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
+    }
+    var rx = typeof f.r === 'number' ? f.r : f.r[0], ry = typeof f.r === 'number' ? f.r : f.r[1];
+    return [f.c[0] - rx, f.c[1] - ry, f.c[0] + rx, f.c[1] + ry];
+  }
+  function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+
+  // ---------- Décor ----------
+  function touffes(ctx, rnd, x0, y0, x1, y1, n) {
+    ctx.lineCap = 'round';
+    for (var i = 0; i < n; i++) {
+      var x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0), h = 3 + rnd() * 3.5, clair = rnd() < 0.45;
+      ctx.strokeStyle = clair ? rgba(C.solClair, 0.8) : rgba(C.solFonce, 0.75); ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(x - 2, y - h * 0.8); ctx.lineTo(x, y); ctx.lineTo(x + 0.3, y - h); ctx.moveTo(x, y); ctx.lineTo(x + 2.2, y - h * 0.75); ctx.stroke();
+    }
+  }
+  function ombre(ctx, x, y, rx, ry, a) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, rx);
+    g.addColorStop(0, 'rgba(15,40,10,' + a + ')'); g.addColorStop(0.65, 'rgba(15,40,10,' + a * 0.7 + ')'); g.addColorStop(1, 'rgba(15,40,10,0)');
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  function feuillage(ctx, rnd, x, y, r, fonce, moyen, clair, nb) {
+    ctx.fillStyle = fonce; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    for (var i = 0; i < nb; i++) {
+      var a = rnd() * Math.PI * 2, d = r * (0.25 + rnd() * 0.5), rr = r * (0.38 + rnd() * 0.22);
+      ctx.fillStyle = moyen; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d - r * 0.08, y + Math.sin(a) * d - r * 0.1, rr, 0, Math.PI * 2); ctx.fill();
+    }
+    for (i = 0; i < Math.ceil(nb / 2); i++) {
+      var a2 = Math.PI * (1.05 + rnd() * 0.7), d2 = r * (0.3 + rnd() * 0.35), r2 = r * (0.2 + rnd() * 0.15);
+      ctx.fillStyle = clair; ctx.beginPath(); ctx.arc(x + Math.cos(a2) * d2, y + Math.sin(a2) * d2, r2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function fleur(ctx, x, y, r, couleur) {
+    ctx.fillStyle = couleur;
+    for (var k = 0; k < 5; k++) { var a = k * Math.PI * 2 / 5; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.48, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(x, y, r * 0.36, 0, Math.PI * 2); ctx.fill();
+  }
+  function eauFond(ctx, f, rive) {
+    var b = boite(f), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, R = Math.max(b[2] - b[0], b[3] - b[1]) / 2;
+    ctx.save();
+    trace(ctx, f); ctx.lineWidth = 7; ctx.strokeStyle = rive; ctx.stroke();
+    trace(ctx, f); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke();
+    var g = ctx.createRadialGradient(cx + R * 0.15, cy + R * 0.2, R * 0.1, cx, cy, R * 1.05);
+    g.addColorStop(0, C.eau); g.addColorStop(1, C.eauFonce);
+    trace(ctx, f); ctx.fillStyle = g; ctx.fill();
+    ctx.clip();
+    trace(ctx, f); ctx.translate(3, 4); ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(10,40,80,0.28)'; ctx.stroke();
+    ctx.restore();
+  }
+  var DECOR = {
+    arbre: function (ctx, d, rnd) {
+      ombre(ctx, d.c[0] + d.r * 0.35, d.c[1] + d.r * 0.42, d.r * 1.05, d.r * 0.9, 0.42);
+      feuillage(ctx, rnd, d.c[0], d.c[1], d.r, '#2c6f31', '#3d9142', '#62b85a', 7);
+    },
+    buisson: function (ctx, d, rnd) {
+      ombre(ctx, d.c[0] + d.r * 0.3, d.c[1] + d.r * 0.4, d.r * 1.1, d.r * 0.85, 0.35);
+      feuillage(ctx, rnd, d.c[0], d.c[1], d.r, '#2f7d36', '#459c45', '#74c165', 5);
+      for (var i = 0; i < 4; i++) {
+        var a = rnd() * Math.PI * 2, r = d.r * 0.6 * rnd();
+        ctx.fillStyle = rnd() < 0.5 ? '#ff6b6b' : '#fff3bf'; ctx.beginPath(); ctx.arc(d.c[0] + Math.cos(a) * r, d.c[1] + Math.sin(a) * r, 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+    },
+    fleurs: function (ctx, d, rnd) {
+      var couleurs = ['#ffffff', '#ffe066', '#ff8fab', '#b197fc', '#ff922b'];
+      for (var i = 0; i < Math.round(d.r * 0.6); i++) {
+        var a = rnd() * Math.PI * 2, r = d.r * Math.sqrt(rnd()), x = d.c[0] + Math.cos(a) * r, y = d.c[1] + Math.sin(a) * r;
+        ctx.fillStyle = '#3d8a33'; ctx.beginPath(); ctx.ellipse(x + 2, y + 2.5, 2.6, 1.3, 0.6, 0, Math.PI * 2); ctx.fill();
+        fleur(ctx, x, y, 2.2 + rnd() * 1.2, couleurs[Math.floor(rnd() * couleurs.length)]);
+      }
+    },
+    rocher: function (ctx, d, rnd) {
+      ombre(ctx, d.c[0] + d.r * 0.4, d.c[1] + d.r * 0.5, d.r * 1.15, d.r * 0.8, 0.4);
+      var pts = [];
+      for (var k = 0; k < 7; k++) { var a = k * Math.PI * 2 / 7, r = d.r * (0.82 + rnd() * 0.25); pts.push([d.c[0] + Math.cos(a) * r, d.c[1] + Math.sin(a) * r * 0.85]); }
+      var g = ctx.createLinearGradient(d.c[0] - d.r, d.c[1] - d.r, d.c[0] + d.r, d.c[1] + d.r);
+      g.addColorStop(0, '#d9dde2'); g.addColorStop(0.55, '#a5abb3'); g.addColorStop(1, '#757b84');
+      ctx.fillStyle = g; trace(ctx, { poly: pts }); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,65,72,0.45)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(d.c[0] - d.r * 0.3, d.c[1] - d.r * 0.32, d.r * 0.32, d.r * 0.18, -0.5, 0, Math.PI * 2); ctx.fill();
+    },
+    mare: function (ctx, d) { eauFond(ctx, d, '#86c46e'); },
+    nenuphar: function (ctx, d, rnd) {
+      var x = d.c[0], y = d.c[1], r = d.r, a0 = rnd() * Math.PI * 2;
+      ctx.fillStyle = 'rgba(10,50,90,0.3)'; ctx.beginPath(); ctx.arc(x + 1.5, y + 2, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5cb848'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0 + 0.35, a0 + Math.PI * 2 - 0.15); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#3f9134'; ctx.lineWidth = 0.8; ctx.stroke();
+      if (r > 7) fleur(ctx, x - 1, y - 1, 3, '#ffc9de');
+    }
+  };
+
+  // ---------- Bordures en relief (le long d'un chemin : contour du parcours ou mur intérieur) ----------
+  function bordures(ctx, chemin, ep, mat) {
+    var pierre = mat === 'pierre', dessus = pierre ? C.pierreDessus : C.boisDessus, clair = pierre ? C.pierreClair : C.boisClair,
+        flanc = pierre ? C.pierreFlanc : C.boisFlanc, trait = pierre ? C.pierreTrait : C.boisTrait;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.translate(5, 7); chemin(); ctx.lineWidth = ep + 6; ctx.strokeStyle = 'rgba(15,40,10,0.30)'; ctx.stroke();       // ombre portée
+    ctx.translate(-1, -1); chemin(); ctx.lineWidth = ep + 3; ctx.strokeStyle = 'rgba(15,40,10,0.22)'; ctx.stroke();
+    ctx.translate(-4, -2); chemin(); ctx.lineWidth = ep + 2.5; ctx.strokeStyle = trait; ctx.stroke();                   // flanc
+    chemin(); ctx.lineWidth = ep; ctx.strokeStyle = flanc; ctx.stroke();
+    ctx.translate(0, -4); chemin(); ctx.lineWidth = ep + 2.5; ctx.strokeStyle = trait; ctx.stroke();                    // dessus
+    chemin(); ctx.lineWidth = ep; ctx.strokeStyle = dessus; ctx.stroke();
+    chemin(); ctx.lineWidth = Math.max(1, ep - 7); ctx.strokeStyle = clair; ctx.stroke();
+    chemin(); ctx.lineWidth = Math.max(1, ep - 13); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- Le parcours : calque fixe ----------
+  function dessinerFond(ctx, trou, rnd) {
+    var W = trou.taille[0], H = trou.taille[1], contour = { poly: trou.contour };
+    // Le jardin (déborde de tous côtés : le canevas peut être plus grand que le terrain)
+    ctx.fillStyle = C.sol; ctx.fillRect(-400, -400, W + 800, H + 800);
+    for (var i = 0; i < 260; i++) {
+      var x = -60 + rnd() * (W + 120), y = -60 + rnd() * (H + 120), r = 8 + rnd() * 26;
+      ctx.fillStyle = rnd() < 0.5 ? rgba(C.solClair, 0.10) : rgba(C.solFonce, 0.12);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    touffes(ctx, rnd, -40, -40, W + 40, H + 40, 420);
+    (trou.decor || []).forEach(function (d) { if (d.type === 'mare' || d.type === 'nenuphar' || d.type === 'fleurs' || d.type === 'rocher') DECOR[d.type](ctx, d, rnd); });
+
+    // Bordures (sous le gazon : seule leur moitié extérieure reste visible)
+    bordures(ctx, function () { trace(ctx, contour); }, EP_BORD * 2, trou.bord);
+
+    // Le gazon, tondu en bandes, avec son grain
+    ctx.save(); trace(ctx, contour); ctx.clip();
+    for (var yb = -40, k = 0; yb < H + 40; yb += 34, k++) {
+      ctx.fillStyle = k % 2 ? C.gazon1 : C.gazon2;
+      ctx.beginPath(); ctx.moveTo(-10, yb); ctx.lineTo(W + 10, yb - 18); ctx.lineTo(W + 10, yb + 16); ctx.lineTo(-10, yb + 34); ctx.closePath(); ctx.fill();
+    }
+    for (i = 0; i < 1600; i++) {
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(20,70,10,0.10)';
+      ctx.fillRect(rnd() * W, rnd() * H, 1.2, 1.2);
+    }
+    // Reliefs, sols, puis l'ombre des bordures sur le gazon
+    (trou.zones || []).forEach(function (z) { if (ZONES[z.type]) ZONES[z.type](ctx, z, rnd); });
+    ctx.translate(3, 4); trace(ctx, contour); ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(20,60,10,0.22)'; ctx.stroke();
+    ctx.translate(-3, -4); trace(ctx, contour); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,60,10,0.18)'; ctx.stroke();
+    // Le tapis de départ
+    var d = trou.depart;
+    ctx.fillStyle = 'rgba(30,90,20,0.25)'; arrondi(ctx, d[0] - 24, d[1] - 15, 48, 30, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); arrondi(ctx, d[0] - 24, d[1] - 15, 48, 30, 8); ctx.stroke(); ctx.setLineDash([]);
+    [-1, 1].forEach(function (s) {
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.arc(d[0] + s * 18 + 1, d[1] + 1.5, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = s < 0 ? '#4dabf7' : '#ff6b6b'; ctx.beginPath(); ctx.arc(d[0] + s * 18, d[1], 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(d[0] + s * 18 - 1, d[1] - 1, 1.1, 0, Math.PI * 2); ctx.fill();
+    });
+    // Le trou, avec sa couronne de gazon plus ras
+    var t = trou.trou, R = MG.R_TROU;
+    var gc = ctx.createRadialGradient(t[0], t[1], R, t[0], t[1], R * 2.6);
+    gc.addColorStop(0, 'rgba(160,240,110,0.35)'); gc.addColorStop(1, 'rgba(160,240,110,0)');
+    ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(t[0], t[1], R * 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(t[0], t[1], R + 1.3, 0, Math.PI * 2); ctx.fill();
+    var gt = ctx.createRadialGradient(t[0] + R * 0.35, t[1] + R * 0.45, 1, t[0], t[1], R);
+    gt.addColorStop(0, '#3a4a33'); gt.addColorStop(0.55, C.trou); gt.addColorStop(1, '#0b130a');
+    ctx.fillStyle = gt; ctx.beginPath(); ctx.arc(t[0], t[1], R, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Murs intérieurs et poteaux
+    (trou.murs || []).forEach(function (m) {
+      bordures(ctx, function () { ctx.beginPath(); ctx.moveTo(m.a[0], m.a[1]); ctx.lineTo(m.b[0], m.b[1]); }, m.ep || 8, m.mat || 'bois');
+    });
+    (trou.poteaux || []).forEach(function (o) {
+      bordures(ctx, function () { ctx.beginPath(); ctx.arc(o.c[0], o.c[1], o.r / 2, 0, Math.PI * 2); }, o.r, o.mat || 'pierre');
+    });
+  }
+  function arrondi(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  var ZONES = {
+    pente: function (ctx, z) {
+      var b = boite(z), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, a = Math.hypot(z.a[0], z.a[1]) || 1, ux = z.a[0] / a, uy = z.a[1] / a;
+      var demi = Math.abs(ux) * (b[2] - b[0]) / 2 + Math.abs(uy) * (b[3] - b[1]) / 2;
+      ctx.save(); trace(ctx, z); ctx.clip();
+      var g = ctx.createLinearGradient(cx - ux * demi, cy - uy * demi, cx + ux * demi, cy + uy * demi);   // haut de la pente clair, bas plus sombre
+      g.addColorStop(0, 'rgba(255,255,230,0.30)'); g.addColorStop(0.5, 'rgba(255,255,255,0.04)'); g.addColorStop(1, 'rgba(20,70,10,0.24)');
+      ctx.fillStyle = g; ctx.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+      // Chevrons qui montrent la descente
+      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      var vx = -uy, vy = ux;   // en travers de la pente
+      for (var s = -2; s <= 2; s++) for (var p = -1; p <= 1; p++) {
+        var x = cx + vx * s * 30 + ux * p * 22, y = cy + vy * s * 30 + uy * p * 22;
+        ctx.beginPath(); ctx.moveTo(x - vx * 6 - ux * 4, y - vy * 6 - uy * 4); ctx.lineTo(x + ux * 3, y + uy * 3); ctx.lineTo(x + vx * 6 - ux * 4, y + vy * 6 - uy * 4); ctx.stroke();
+      }
+      ctx.restore();
+      // Arêtes du haut et du bas de la rampe
+      ctx.save(); trace(ctx, z); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; trace(ctx, z); ctx.stroke();
+      ctx.restore();
+    },
+    bosse: function (ctx, z) { relief(ctx, z, 1); },
+    creux: function (ctx, z) { relief(ctx, z, -1); },
+    sable: function (ctx, z, rnd) {
+      var b = boite(z), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, R = Math.max(b[2] - b[0], b[3] - b[1]) / 2;
+      ctx.save();
+      trace(ctx, z); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.stroke();
+      var g = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.25, 2, cx, cy, R);
+      g.addColorStop(0, '#fae6b4'); g.addColorStop(1, C.sable);
+      trace(ctx, z); ctx.fillStyle = g; ctx.fill(); ctx.clip();
+      for (var i = 0; i < (b[2] - b[0]) * (b[3] - b[1]) / 9; i++) {
+        ctx.fillStyle = rnd() < 0.6 ? rgba(C.sableFonce, 0.55) : 'rgba(255,255,255,0.7)';
+        ctx.fillRect(b[0] + rnd() * (b[2] - b[0]), b[1] + rnd() * (b[3] - b[1]), 1, 1);
+      }
+      ctx.strokeStyle = rgba(C.sableFonce, 0.45); ctx.lineWidth = 1;   // traces de râteau
+      for (var k = -3; k <= 3; k++) { ctx.beginPath(); ctx.ellipse(cx + R * 0.15, cy + k * 6, R * 0.9, R * 0.35, -0.15, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }
+      trace(ctx, z); ctx.translate(2.5, 3.5); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(150,105,30,0.35)'; ctx.stroke();
+      ctx.restore();
+    },
+    glace: function (ctx, z, rnd) {
+      var b = boite(z);
+      ctx.save();
+      var g = ctx.createLinearGradient(b[0], b[1], b[2], b[3]);
+      g.addColorStop(0, C.glaceClair); g.addColorStop(1, C.glace);
+      trace(ctx, z); ctx.fillStyle = g; ctx.fill(); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineCap = 'round';
+      for (var i = 0; i < 14; i++) {
+        var x = b[0] + rnd() * (b[2] - b[0]), y = b[1] + rnd() * (b[3] - b[1]), l = 6 + rnd() * 16;
+        ctx.lineWidth = 1 + rnd() * 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + l, y - l * 0.6); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(120,190,220,0.35)'; ctx.lineWidth = 0.8;
+      for (i = 0; i < 6; i++) {
+        var x2 = b[0] + rnd() * (b[2] - b[0]), y2 = b[1] + rnd() * (b[3] - b[1]);
+        ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 + 9 * (rnd() - 0.5), y2 + 12 * rnd()); ctx.lineTo(x2 + 14 * (rnd() - 0.5), y2 + 20 * rnd()); ctx.stroke();
+      }
+      trace(ctx, z); ctx.lineWidth = 3; ctx.strokeStyle = C.glaceBord; ctx.stroke();
+      ctx.translate(-1, -1); trace(ctx, z); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
+      ctx.restore();
+    },
+    eau: function (ctx, z) { eauFond(ctx, z, '#b9e9a0'); }
+  };
+  function relief(ctx, z, sens) {
+    var r = typeof z.r === 'number' ? z.r : z.r[0], x = z.c[0], y = z.c[1];
+    ctx.save(); trace(ctx, z); ctx.clip();
+    var o = sens > 0 ? -1 : 1;   // bosse : éclairée en haut à gauche ; creux : l'inverse
+    var g = ctx.createRadialGradient(x + o * r * 0.35, y + o * r * 0.35, 0, x + o * r * 0.2, y + o * r * 0.2, r * 0.95);
+    g.addColorStop(0, 'rgba(255,255,220,0.55)'); g.addColorStop(1, 'rgba(255,255,220,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    var g2 = ctx.createRadialGradient(x - o * r * 0.4, y - o * r * 0.4, 0, x - o * r * 0.2, y - o * r * 0.2, r * 0.9);
+    g2.addColorStop(0, 'rgba(15,60,10,0.42)'); g2.addColorStop(1, 'rgba(15,60,10,0)');
+    ctx.fillStyle = g2; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2;   // courbes de niveau
+    [0.35, 0.62, 0.88].forEach(function (k) { ctx.beginPath(); ctx.arc(x, y, r * k, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.restore();
+  }
+
+  // ---------- Animations : eau, drapeau, balle, visée, effets ----------
+  function rides(ctx, f, t, rnd0) {
+    var b = boite(f), w = b[2] - b[0], h = b[3] - b[1];
+    ctx.save(); trace(ctx, f); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    for (var i = 0; i < 6; i++) {
+      var ph = (t / 2600 + i * 0.37) % 1, x = b[0] + ((i * 0.53 + ph * 0.25) % 1) * w, y = b[1] + ((i * 0.31 + 0.15) % 0.8 + 0.1) * h, l = 5 + (i % 3) * 3;
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.8;
+      ctx.beginPath(); ctx.moveTo(x - l, y); ctx.quadraticCurveTo(x, y - 2.5, x + l, y); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t / 700);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(b[0] + w * 0.32, b[1] + h * 0.3, w * 0.12, h * 0.06, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function drapeau(ctx, t, x, y) {
+    var H = 44;
+    // Ombre du mât et du drapeau sur le gazon
+    ctx.save(); ctx.strokeStyle = 'rgba(15,40,10,0.25)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + 1, y + 1); ctx.lineTo(x + 24, y + 13); ctx.stroke();
+    ctx.fillStyle = 'rgba(15,40,10,0.2)'; ctx.beginPath(); ctx.moveTo(x + 24, y + 13); ctx.lineTo(x + 40, y + 16); ctx.lineTo(x + 19, y + 21); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // Mât
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#8c939b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 0.6, y); ctx.lineTo(x + 0.6, y - H); ctx.stroke();
+    ctx.strokeStyle = '#f8f9fa'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 0.3, y); ctx.lineTo(x - 0.3, y - H); ctx.stroke();
+    // Drapeau qui flotte
+    var o = function (k) { return Math.sin(t / 260 - k * 2.2) * 2.2 * k; };
+    ctx.fillStyle = C.drapeau;
+    ctx.beginPath(); ctx.moveTo(x + 1, y - H + 1);
+    ctx.quadraticCurveTo(x + 11, y - H + 2 + o(0.5), x + 23, y - H + 7 + o(1));
+    ctx.quadraticCurveTo(x + 11, y - H + 12 + o(0.5), x + 1, y - H + 15);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.drapeauFonce;
+    ctx.beginPath(); ctx.moveTo(x + 1, y - H + 9); ctx.quadraticCurveTo(x + 11, y - H + 9 + o(0.5), x + 23, y - H + 7 + o(1)); ctx.quadraticCurveTo(x + 11, y - H + 12 + o(0.5), x + 1, y - H + 15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc(x + 0.3, y - H - 1, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  function balle(ctx, b, t) {
+    var R = MG.R_BALLE * (b.echelle == null ? 1 : b.echelle), x = b.x, y = b.y;
+    ctx.save(); ctx.globalAlpha = b.alpha == null ? 1 : b.alpha;
+    if (b.attente) {   // à toi de tirer : un anneau qui respire autour de la balle
+      var k = (t % 1600) / 1600;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.75 * (1 - k)) + ')'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, R + 3 + k * 13, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(15,40,10,0.32)'; ctx.beginPath(); ctx.ellipse(x + R * 0.35, y + R * 0.5, R * 1.02, R * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+    var g = ctx.createRadialGradient(x - R * 0.38, y - R * 0.42, R * 0.1, x, y, R);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#f1f3f5'); g.addColorStop(1, '#bfc8d2');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,50,60,0.35)'; ctx.lineWidth = 0.7; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.arc(x - R * 0.4, y - R * 0.45, R * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function couleurPuissance(p) { return 'hsl(' + Math.round(125 - 125 * p) + ',88%,' + (p > 0.85 ? 52 : 47) + '%)'; }
+  function visee(ctx, v, s) {
+    var x = v.x, y = v.y, ux = v.ux, uy = v.uy, p = v.p, col = couleurPuissance(p), R = MG.R_BALLE;
+    ctx.save(); ctx.lineCap = 'round';
+    // L'élastique, vers l'arrière (là où tire le doigt)
+    var tire = 14 + p * 40;
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x - ux * (R + 2), y - uy * (R + 2)); ctx.lineTo(x - ux * (R + tire), y - uy * (R + tire)); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(x - ux * (R + tire), y - uy * (R + tire), 3.6, 0, Math.PI * 2); ctx.fill();
+    // La direction : des points de plus en plus nombreux avec la force, puis une pointe
+    var L = 28 + p * 150, n = Math.floor(L / 9);
+    for (var i = 1; i <= n; i++) {
+      var d = R + 4 + i * 9, a = 1 - i / (n + 2);
+      ctx.fillStyle = 'rgba(15,40,10,' + 0.25 * a + ')'; ctx.beginPath(); ctx.arc(x + ux * d + 1, y + uy * d + 1.5, 2.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.6 * a) + ')'; ctx.beginPath(); ctx.arc(x + ux * d, y + uy * d, 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+    var bx = x + ux * (R + 10 + L), by = y + uy * (R + 10 + L), px = -uy, py = ux;
+    ctx.fillStyle = 'rgba(15,40,10,0.3)'; ctx.beginPath(); ctx.moveTo(bx + ux * 9 + 1, by + uy * 9 + 1.5); ctx.lineTo(bx + px * 7 + 1, by + py * 7 + 1.5); ctx.lineTo(bx - px * 7 + 1, by - py * 7 + 1.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(bx + ux * 9, by + uy * 9); ctx.lineTo(bx + px * 7, by + py * 7); ctx.lineTo(bx - px * 7, by - py * 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // La jauge de force, en anneau autour de la balle
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, R + 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, R + 9, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  var EFFETS = {
+    choc: function (ctx, e, k) {
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - k)) + ')'; ctx.lineWidth = 2 * (1 - k) + 0.5;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 3 + k * (6 + e.f * 10), 0, Math.PI * 2); ctx.stroke();
+    },
+    eau: function (ctx, e, k) {
+      for (var i = 0; i < 3; i++) {
+        var kk = Math.max(0, Math.min(1, k * 1.3 - i * 0.18));
+        if (kk <= 0 || kk >= 1) continue;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * (1 - kk)) + ')'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(e.x, e.y, 4 + kk * 22, 3 + kk * 15, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (k < 0.5) for (var j = 0; j < 8; j++) {
+        var a = j * Math.PI / 4 + 0.3, d = 4 + k * 40, h = Math.sin(k * 2 * Math.PI) * 10;
+        ctx.fillStyle = 'rgba(220,245,255,' + (1 - k * 2) + ')'; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d * 0.7 - h, 2, 0, Math.PI * 2); ctx.fill();
+      }
+    },
+    sable: function (ctx, e, k) {
+      for (var j = 0; j < 9; j++) {
+        var a = j * 0.7 + 0.2, d = 3 + k * 16 * (0.6 + (j % 3) * 0.2);
+        ctx.fillStyle = 'rgba(214,180,100,' + (0.9 * (1 - k)) + ')'; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d - Math.sin(k * Math.PI) * 6, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+    },
+    bravo: function (ctx, e, k) {
+      var couleurs = ['#ffd43b', '#ff6b6b', '#4dabf7', '#69db7c', '#f783ac', '#ffffff'];
+      for (var j = 0; j < 22; j++) {
+        var a = j * 2.39996, v = 30 + (j * 37 % 50), d = v * k * 1.6, chute = 60 * k * k;
+        var px = e.x + Math.cos(a) * d, py = e.y + Math.sin(a) * d * 0.8 - 30 * Math.sin(k * Math.PI) + chute;
+        ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(px, py); ctx.rotate(k * 9 + j);
+        ctx.fillStyle = couleurs[j % couleurs.length]; ctx.fillRect(-2.5, -1.4, 5, 2.8); ctx.restore();
+      }
+      ctx.strokeStyle = 'rgba(255,240,150,' + (1 - k) + ')'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 8 + k * 40, 0, Math.PI * 2); ctx.stroke();
+    }
+  };
+  var DUREES = { choc: 260, eau: 900, sable: 450, bravo: 1400 };
+
+  // ---------- La vue ----------
+  function creer(canvas, trou) {
+    var ctx = canvas.getContext('2d'), rnd = hasard(graineDe(trou.id || 'trou'));
+    var vue = { echelle: 1, ox: 0, oy: 0, dpr: 1, fond: null, dessus: null, L: 0, H: 0 };
+    var eaux = (trou.zones || []).filter(function (z) { return z.type === 'eau'; }).concat((trou.decor || []).filter(function (d) { return d.type === 'mare'; }));
+
+    vue.taille = function (L, H) {
+      var dpr = Math.min(window.devicePixelRatio || 1, 3), W = trou.taille[0], Ht = trou.taille[1];
+      vue.L = L; vue.H = H; vue.dpr = dpr;
+      vue.echelle = Math.min(L / W, H / Ht);
+      vue.ox = (L - W * vue.echelle) / 2; vue.oy = (H - Ht * vue.echelle) / 2;
+      canvas.width = Math.round(L * dpr); canvas.height = Math.round(H * dpr);
+      canvas.style.width = L + 'px'; canvas.style.height = H + 'px';
+      // Calques fixes, dessinés une fois à la résolution de l'écran
+      rnd = hasard(graineDe(trou.id || 'trou'));
+      vue.fond = calque(function (c) { dessinerFond(c, trou, rnd); });
+      vue.dessus = calque(function (c) {
+        (trou.decor || []).forEach(function (d) { if (d.type === 'arbre' || d.type === 'buisson') DECOR[d.type](c, d, rnd); });
+      });
+    };
+    function calque(dessin) {
+      var cv = document.createElement('canvas'); cv.width = canvas.width; cv.height = canvas.height;
+      var c = cv.getContext('2d'); c.setTransform(vue.dpr * vue.echelle, 0, 0, vue.dpr * vue.echelle, vue.dpr * vue.ox, vue.dpr * vue.oy);
+      dessin(c);
+      return cv;
+    }
+    vue.versMonde = function (x, y) { return [(x - vue.ox) / vue.echelle, (y - vue.oy) / vue.echelle]; };
+
+    vue.dessiner = function (etat, t) {
+      if (!vue.fond) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(vue.fond, 0, 0);
+      ctx.setTransform(vue.dpr * vue.echelle, 0, 0, vue.dpr * vue.echelle, vue.dpr * vue.ox, vue.dpr * vue.oy);
+      eaux.forEach(function (f) { rides(ctx, f, t); });
+      // Sillage de la balle
+      (etat.sillage || []).forEach(function (p, i, l) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.28 * (i + 1) / l.length) + ')';
+        ctx.beginPath(); ctx.arc(p[0], p[1], MG.R_BALLE * (0.45 + 0.4 * (i + 1) / l.length), 0, Math.PI * 2); ctx.fill();
+      });
+      (etat.effets || []).forEach(function (e) {
+        var k = (t - e.t0) / DUREES[e.type];
+        if (k >= 0 && k < 1 && e.type !== 'bravo') EFFETS[e.type](ctx, e, k);
+      });
+      if (etat.balle && etat.balle.visible !== false) {
+        if (etat.balle.echelle != null && etat.balle.echelle < 1) {   // la balle tombe dans le trou : dessinée dans le trou, sans ombre
+          ctx.save(); ctx.beginPath(); ctx.arc(trou.trou[0], trou.trou[1], MG.R_TROU, 0, Math.PI * 2); ctx.clip();
+          balle(ctx, etat.balle, t); ctx.restore();
+        } else balle(ctx, etat.balle, t);
+      }
+      if (etat.visee) visee(ctx, etat.visee);
+      drapeau(ctx, t, trou.trou[0], trou.trou[1]);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(vue.dessus, 0, 0);
+      ctx.setTransform(vue.dpr * vue.echelle, 0, 0, vue.dpr * vue.echelle, vue.dpr * vue.ox, vue.dpr * vue.oy);
+      (etat.effets || []).forEach(function (e) {
+        var k = (t - e.t0) / DUREES[e.type];
+        if (k >= 0 && k < 1 && e.type === 'bravo') EFFETS.bravo(ctx, e, k);
+      });
+    };
+    return vue;
+  }
+
+  return { creer: creer, DUREES: DUREES, couleurPuissance: couleurPuissance };
+})();

@@ -1,0 +1,189 @@
+// ================== MINI-GOLF : MOTEUR PHYSIQUE ==================
+// Moteur maison, sans hasard : un même tir donne toujours le même résultat (le multi s'appuiera dessus : l'hôte calcule, diffuse le tracé).
+// Utilisé par minigolf/index.html ; testable avec Node (module.exports en bas) : node minigolf/minigolf-test.js
+//
+// Monde en « unités » (1 unité = 1 px à l'échelle 1 ; une case de la future grille de pièces = 40 unités), axe y vers le bas.
+// Balle = cercle de rayon MG.R_BALLE. Murs = segments épais (capsules) ; le contour du parcours est un polygone dont chaque côté est un mur.
+// Sols : herbe, sable (freine fort), glace (glisse), eau (balle perdue : retour au point de tir, un coup de pénalité).
+// Reliefs : pente (force constante), bosse et creux (force radiale), ajoutés au sol en dessous.
+// Trou : aspiration vers le centre ; la balle tombe si elle y arrive assez lentement (plus de marge au centre qu'au bord).
+// Pas de temps fixe et petit (1/480 s) : à la vitesse maximale, la balle avance de moins de 2 unités par pas, elle ne traverse aucun mur.
+//
+//   var p = MG.preparer(trou);                   // une fois par trou (murs et zones prêts à l'emploi)
+//   var r = MG.simuler(p, x, y, vx, vy);         // un tir complet
+//   r.trace : [x0, y0, x1, y1, …] à 60 images par seconde ; r.evts : [{ i, type: 'mur' | 'sol' | 'trou' | 'eau', … }] (i = image) ;
+//   r.issue : 'arret' | 'trou' | 'eau' | 'hors' ; r.x, r.y : position finale.
+
+var MG = (function () {
+
+  var R_BALLE = 6;
+  var R_TROU = 10.5;
+  var DT = 1 / 480;            // pas de temps
+  var PAS_IMAGE = 8;           // une image du tracé tous les 8 pas (60 images par seconde)
+  var DUREE_MAX = 40;          // secondes : au-delà, la balle est arrêtée là où elle est
+  var VMAX = 820;              // vitesse d'un tir à pleine puissance (unités par seconde)
+  var V_TOMBE = 250;           // au-dessous de cette vitesse (centre du trou), la balle tombe
+  var ASPIRATION = 2200;       // attraction vers le centre quand la balle passe au-dessus du trou
+
+  // Sols : frott = freinage constant (unités/s²), trainee = freinage proportionnel à la vitesse (par seconde), rebond = sur les murs
+  var SOLS = {
+    herbe: { frott: 150, trainee: 0.32 },
+    sable: { frott: 950, trainee: 2.6 },
+    glace: { frott: 20, trainee: 0.04 },
+    eau:   { frott: 150, trainee: 0.32 }
+  };
+  var MURS = { bois: { rebond: 0.72, glisse: 0.97 }, pierre: { rebond: 0.62, glisse: 0.95 }, ressort: { rebond: 1.15, glisse: 0.98 } };
+
+  // Puissance du tir (0 à 1) → vitesse : la courbe donne de la finesse aux petits coups
+  function vitesse(p) { p = Math.max(0, Math.min(1, p)); return VMAX * Math.pow(p, 1.35); }
+
+  // ---------- Formes : polygone { poly: [[x, y], …] } ou ellipse { c: [x, y], r: rayon | [rx, ry] } ----------
+  function dansPoly(poly, x, y) {
+    var dedans = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) dedans = !dedans;
+    }
+    return dedans;
+  }
+  function dans(f, x, y) {
+    if (f.poly) return dansPoly(f.poly, x, y);
+    var rx = typeof f.r === 'number' ? f.r : f.r[0], ry = typeof f.r === 'number' ? f.r : f.r[1];
+    var dx = (x - f.c[0]) / rx, dy = (y - f.c[1]) / ry;
+    return dx * dx + dy * dy <= 1;
+  }
+
+  // ---------- Préparation d'un trou ----------
+  // trou.contour : polygone du parcours (ses côtés sont des murs) ; trou.murs : [{ a: [x, y], b: [x, y], ep, mat }] ;
+  // trou.poteaux : [{ c: [x, y], r, mat }] ; trou.zones : [{ type, poly | c + r, a (pente : [ax, ay] ; bosse, creux : force) }]
+  function preparer(trou) {
+    var segs = [], c = trou.contour, matBord = trou.bord || 'bois';
+    // Sens du contour (aire signée) : la normale de chaque côté est tournée vers l'intérieur du parcours
+    var aire = 0;
+    for (var i = 0; i < c.length; i++) { var a = c[i], b = c[(i + 1) % c.length]; aire += a[0] * b[1] - b[0] * a[1]; }
+    var sens = aire > 0 ? 1 : -1;
+    for (i = 0; i < c.length; i++) {
+      var p = c[i], q = c[(i + 1) % c.length], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1;
+      segs.push({ ax: p[0], ay: p[1], bx: q[0], by: q[1], r: 0, mat: MURS[matBord], nx: -dy / l * sens, ny: dx / l * sens });
+    }
+    (trou.murs || []).forEach(function (m) {
+      segs.push({ ax: m.a[0], ay: m.a[1], bx: m.b[0], by: m.b[1], r: (m.ep || 8) / 2, mat: MURS[m.mat || 'bois'] });
+    });
+    var poteaux = (trou.poteaux || []).map(function (o) { return { x: o.c[0], y: o.c[1], r: o.r, mat: MURS[o.mat || 'pierre'] }; });
+    var zones = trou.zones || [];
+    return {
+      trou: trou, segs: segs, poteaux: poteaux,
+      sols: zones.filter(function (z) { return SOLS[z.type]; }),
+      reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
+      tx: trou.trou[0], ty: trou.trou[1]
+    };
+  }
+
+  // Sol sous un point : la dernière zone de sol qui le contient l'emporte, sinon l'herbe
+  function solEn(prep, x, y) {
+    for (var i = prep.sols.length - 1; i >= 0; i--) if (dans(prep.sols[i], x, y)) return prep.sols[i].type;
+    return 'herbe';
+  }
+  // Force des reliefs en un point (unités/s²)
+  function relief(prep, x, y) {
+    var ax = 0, ay = 0;
+    prep.reliefs.forEach(function (z) {
+      if (z.type === 'pente') { if (dans(z, x, y)) { ax += z.a[0]; ay += z.a[1]; } return; }
+      var rx = typeof z.r === 'number' ? z.r : z.r[0], ry = typeof z.r === 'number' ? z.r : z.r[1];
+      var dx = x - z.c[0], dy = y - z.c[1], u = Math.hypot(dx / rx, dy / ry);
+      if (u >= 1 || u < 1e-6) return;
+      var f = (z.type === 'bosse' ? 1 : -1) * z.a * Math.sin(Math.PI * u);   // pente d'une colline en cosinus : nulle au sommet et au pied
+      ax += f * dx / (u * rx * rx) * rx; ay += f * dy / (u * ry * ry) * ry;
+    });
+    return [ax, ay];
+  }
+
+  // ---------- Un tir ----------
+  function simuler(prep, x, y, vx, vy) {
+    var trace = [x, y], evts = [], t = 0, pas = 0, issue = 'arret', R = R_BALLE;
+    var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0;
+    var contour = prep.trou.contour;
+    while (t < DUREE_MAX) {
+      // 1) Forces : reliefs, aspiration du trou
+      var rel = relief(prep, x, y), sol = solEn(prep, x, y), S = SOLS[sol];
+      vx += rel[0] * DT; vy += rel[1] * DT;
+      var dtx = prep.tx - x, dty = prep.ty - y, dTrou = Math.hypot(dtx, dty);
+      if (dTrou < R_TROU) {
+        var v0 = Math.hypot(vx, vy);
+        if (v0 < V_TOMBE * (1 - 0.55 * dTrou / R_TROU)) { issue = 'trou'; x = prep.tx; y = prep.ty; break; }
+        if (dTrou > 1e-6) { vx += dtx / dTrou * ASPIRATION * DT; vy += dty / dTrou * ASPIRATION * DT; }
+      }
+      // 2) Freinage du sol (jamais au-delà de l'arrêt)
+      var v = Math.hypot(vx, vy), frein = (S.frott + S.trainee * v) * DT;
+      if (v > frein) { vx *= (v - frein) / v; vy *= (v - frein) / v; } else { vx = 0; vy = 0; }
+      // 3) Déplacement
+      x += vx * DT; y += vy * DT;
+      // 4) Murs et poteaux
+      for (var k = 0; k < prep.segs.length; k++) {
+        var s = prep.segs[k], ex = s.bx - s.ax, ey = s.by - s.ay, l2 = ex * ex + ey * ey;
+        var u = l2 ? ((x - s.ax) * ex + (y - s.ay) * ey) / l2 : 0;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        var qx = s.ax + u * ex, qy = s.ay + u * ey, dx = x - qx, dy = y - qy, d = Math.hypot(dx, dy), lim = R + s.r;
+        if (d >= lim) continue;
+        var nx, ny;
+        if (s.nx !== undefined && (d < 1e-6 || (dx * s.nx + dy * s.ny) < 0 && u > 0 && u < 1)) { nx = s.nx; ny = s.ny; }   // côté du contour : toujours vers l'intérieur
+        else if (d < 1e-6) continue;
+        else { nx = dx / d; ny = dy / d; }
+        x = qx + nx * lim; y = qy + ny * lim;
+        choc(k, s.mat, nx, ny);
+      }
+      for (k = 0; k < prep.poteaux.length; k++) {
+        var o = prep.poteaux[k], ox = x - o.x, oy = y - o.y, od = Math.hypot(ox, oy), ol = R + o.r;
+        if (od >= ol || od < 1e-6) continue;
+        x = o.x + ox / od * ol; y = o.y + oy / od * ol;
+        choc('p' + k, o.mat, ox / od, oy / od);
+      }
+      t += DT; pas++;
+      if (pas % PAS_IMAGE === 0) trace.push(x, y);
+      // 5) Hors du parcours (ne devrait pas arriver), changement de sol, eau
+      if (!dansPoly(contour, x, y)) { issue = 'hors'; break; }
+      var solApres = solEn(prep, x, y);
+      if (solApres !== solAvant) { evts.push({ i: image(), type: 'sol', sol: solApres, v: Math.hypot(vx, vy) }); solAvant = solApres; }
+      if (solApres === 'eau') { issue = 'eau'; break; }
+      // 6) Arrêt : immobile sans relief assez fort pour la remettre en route
+      if (vx === 0 && vy === 0) {
+        var r2 = relief(prep, x, y);
+        if (Math.hypot(r2[0], r2[1]) <= SOLS[solApres].frott) { immobile++; if (immobile > 4) break; } else immobile = 0;
+      } else immobile = 0;
+    }
+    if (trace[trace.length - 2] !== x || trace[trace.length - 1] !== y) trace.push(x, y);
+    if (issue === 'trou') evts.push({ i: trace.length / 2 - 1, type: 'trou' });
+    if (issue === 'eau' || issue === 'hors') evts.push({ i: trace.length / 2 - 1, type: issue, x: x, y: y });
+    return { trace: trace, evts: evts, issue: issue, x: x, y: y, duree: t };
+
+    function image() { return Math.floor(pas / PAS_IMAGE); }
+    // Rebond : composante normale renvoyée (amortie), composante le long du mur un peu freinée ; un petit choc ne fait pas de bruit
+    function choc(cle, mat, nx, ny) {
+      var vn = vx * nx + vy * ny;
+      if (vn >= 0) return;
+      var e = -vn < 40 ? Math.min(mat.rebond, 0.35) : mat.rebond;   // contact doux : la balle ne sautille pas contre le mur
+      var tx = vx - vn * nx, ty = vy - vn * ny;
+      vx = tx * mat.glisse - e * vn * nx; vy = ty * mat.glisse - e * vn * ny;
+      if (-vn > 30 && (dernierChoc[cle] === undefined || t - dernierChoc[cle] > 0.12)) {
+        evts.push({ i: image(), type: 'mur', f: Math.min(1, -vn / 600), x: x - nx * R, y: y - ny * R });
+      }
+      dernierChoc[cle] = t;
+    }
+  }
+
+  // Position de la balle à un instant du tracé (en images, avec virgule) : pour une animation fluide à toute fréquence d'écran
+  function positionA(trace, f) {
+    var n = trace.length / 2 - 1;
+    if (f >= n) return [trace[2 * n], trace[2 * n + 1]];
+    if (f <= 0) return [trace[0], trace[1]];
+    var i = Math.floor(f), u = f - i;
+    return [trace[2 * i] + (trace[2 * i + 2] - trace[2 * i]) * u, trace[2 * i + 1] + (trace[2 * i + 3] - trace[2 * i + 1]) * u];
+  }
+
+  return {
+    R_BALLE: R_BALLE, R_TROU: R_TROU, VMAX: VMAX, SOLS: SOLS, MURS: MURS, IMAGES_PAR_S: 1 / (DT * PAS_IMAGE),
+    vitesse: vitesse, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = MG;

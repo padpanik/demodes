@@ -133,6 +133,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
   Failles du jour (2 par jour, difficulté au choix) → reliques du reliquaire, emportées au Donjon (`av.r`).
   Balade (5.07) : glissement entre écrans, faune (`faune`), trouvailles du compagnon (`VL.TROUVAILLES`, 12 par vraie saison, 3 par jour).
   Vie du village (5.08) : habitants selon l'heure (`VL.HORAIRES`, `vieHabitants`, dessinés par la page), potager au ruisseau (`VL.CARRES`, `e.pot`), commandes du jour (`commandesDuJour`, mêmes pour tous).
+- **Mini-golf** (`notes/minigolf.md`) : vue de dessus sur canevas ; moteur `MG` sans hasard (`simuler` rend le tracé complet d'un tir), trous en données (`MGT`), dessin `MGD`. **Après retouche du moteur ou d'un trou : `node minigolf/minigolf-test.js`.**
 - **Calendrier de l'Avent** (`compagnon/compagnon-avent.js`, `notes/compagnon.md`) : article de la boutique de Noël, fenêtre à lui ; cartes de fête du Donjon (`fete`) hors de `LEGENDAIRES`.
 - **Compagnon obligatoire** pour entrer dans la Vallée ou au Donjon : `exigerCompagnon()` (`commun.js`) envoie vers l'adoption (`compagnon/?puis=`), qui propose d'y repartir.
 
@@ -149,7 +150,7 @@ toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 3
 - Vallée : boss du monde de la semaine aux PV partagés, autres zones (collines, côte), découvertes, envies du compagnon ; carte du monde en vignette.
 - **Mode simple (personnes âgées), chantier en cours** : étape 1 faite (5.34) ; reste les invitations entre amis. Détail dans `notes/commun.md` (« Mode simple »), maquette `notes/maquette-simple.html`.
 - **Repasse de cohérence sur tous les jeux** (demandée par l'utilisateur après le mode simple et le bouton « Arrêter » commun) : présentation, boutons, retours.
-- **Mini-golf** (demandé par l'utilisateur le 12 décembre 2026, chantier ambitieux) : d'abord le look et le moteur physique, puis le multi avec interactions (pièges…) ; parcours pensés comme un **assemblage de pièces** (données), pour un éditeur à terme et de nouveaux parcours réguliers Vue de dessus 2D, surfaces et décors soignés. Note : `notes/minigolf.md`.
+- **Mini-golf**, chantier en cours (étape 1 faite en 5.43 : moteur, trou d'essai, tir) ; suite : boîte de pièces, 9 trous, multi, pièges, éditeur. Note : `notes/minigolf.md`.
 - Bulle 💬 sous les fenêtres ouvertes (proposé, pas encore demandé).
 
 ## Tester (méthode détaillée : `notes/commun.md`)

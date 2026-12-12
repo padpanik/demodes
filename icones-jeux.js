@@ -12,7 +12,7 @@ var IconesJeux = (function () {
     brilliant: ['#9775fa', '#6741d9'], yams: ['#ff6b6b', '#e03131'], backgammon: ['#e8a061', '#a8591f'],
     assaut: ['#94b04a', '#55701c'], bataille: ['#4dabf7', '#1864ab'], gribouille: ['#f783ac', '#d6336c'],
     petitbac: ['#3bc9db', '#0c8599'], agents: ['#68727c', '#25292e'], quatre: ['#748ffc', '#3b5bdb'],
-    domino: ['#51cf66', '#2b8a3e'], lettres: ['#ffa94d', '#e8590c'], expedition: ['#da77f2', '#9c36b5'], donjon: ['#ffa94d', '#a8590f'], joyaux: ['#38d9a9', '#087f5b'], dix: ['#fcc419', '#e67700'], chinchon: ['#f06595', '#a61e4d'], cieljo: ['#74c0fc', '#1971c2'], harmonie: ['#b197fc', '#5f3dc4'], tarot: ['#e8738a', '#8c1d2f'], poker: ['#20c997', '#0b6e4f'], mahjong: ['#ff8787', '#c92a2a']
+    domino: ['#51cf66', '#2b8a3e'], lettres: ['#ffa94d', '#e8590c'], expedition: ['#da77f2', '#9c36b5'], donjon: ['#ffa94d', '#a8590f'], joyaux: ['#38d9a9', '#087f5b'], dix: ['#fcc419', '#e67700'], chinchon: ['#f06595', '#a61e4d'], cieljo: ['#74c0fc', '#1971c2'], harmonie: ['#b197fc', '#5f3dc4'], tarot: ['#e8738a', '#8c1d2f'], poker: ['#20c997', '#0b6e4f'], mahjong: ['#ff8787', '#c92a2a'], minigolf: ['#94d82d', '#4f8a0b']
   };
   var B = '#fff';   // couleur du dessin (blanc sur fond plein, couleur du jeu sur fond clair) ; c[1] = touche d'accent
   function pips(cx, cy, s, n, c) {   // points d'un dé de côté s centré en cx, cy
@@ -104,6 +104,12 @@ var IconesJeux = (function () {
       return '<rect x="9" y="27" width="17" height="22" rx="3" fill="' + B + '" opacity="0.6"/><rect x="30" y="27" width="17" height="22" rx="3" fill="' + B + '" opacity="0.6"/>' +
              '<rect x="19.5" y="9" width="17" height="22" rx="3" fill="' + B + '" stroke="' + c[1] + '" stroke-width="1.6"/>' +
              '<circle cx="28" cy="20" r="5.2" fill="none" stroke="' + c[1] + '" stroke-width="2.2"/><circle cx="28" cy="20" r="1.8" fill="' + c[1] + '"/>';
+    },
+    // Mini-golf : un green, son trou et son drapeau, la balle qui arrive
+    minigolf: function (c) {
+      return '<ellipse cx="28" cy="38" rx="19" ry="9" fill="' + B + '"/><ellipse cx="33" cy="38" rx="3.6" ry="2" fill="' + c[1] + '"/>' +
+             '<path d="M33 38 V11" stroke="' + c[1] + '" stroke-width="2.2" stroke-linecap="round"/><path d="M33.5 11.5 L45 16 L33.5 21 Z" fill="#f03e3e"/>' +
+             '<circle cx="17" cy="38" r="3.4" fill="' + B + '" stroke="' + c[1] + '" stroke-width="1.6"/>';
     },
     // Tarot : trois cartes en éventail, une étoile sur celle du dessus (l'Excuse)
     tarot: function (c) {

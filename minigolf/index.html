@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- La page est rangée dans son dossier : les adresses relatives partent de la racine du site (fichiers communs) -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Mini-golf · Désdale</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f3f5f7">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Désdale">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="reseau.js"></script>
+  <link rel="stylesheet" href="commun.css">
+  <style>
+    .chantier-mg { background: #fff8e6; border: 1.5px dashed #f0c36d; border-radius: 12px; padding: 9px 11px; font-size: 0.86em; color: #7a5a12; line-height: 1.4; margin-bottom: 10px; }
+    .records-mg { font-size: 0.85em; color: #5b6b78; margin-top: 8px; text-align: center; }
+
+    /* Écran de jeu : le terrain occupe toute la largeur de l'écran */
+    .infos-mg { display: flex; align-items: center; gap: 8px; font-size: 0.9em; color: #3b4b57; min-height: 30px; margin-bottom: 4px; }
+    .infos-mg .nom { font-weight: 800; color: #1d2b36; }
+    .infos-mg .par { background: #e3e8ec; border-radius: 8px; padding: 2px 7px; font-weight: 700; font-size: 0.9em; }
+    .infos-mg .coups { margin-left: auto; font-weight: 700; }
+    .infos-mg .coups b { font-size: 1.25em; color: #1d2b36; }
+    .infos-mg .recommencer { border: none; background: #e3e8ec; color: #3b5568; border-radius: 9px; font: inherit; font-weight: 700; font-size: 0.9em; padding: 5px 9px; cursor: pointer; }
+    .zone-mg { position: relative; margin: 0 -10px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: #4f9b3d; }
+    .zone-mg canvas { display: block; }
+    .aide-mg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(20,45,15,0.72); color: #fff; border-radius: 14px;
+               padding: 8px 14px; font-size: 0.9em; font-weight: 600; white-space: nowrap; pointer-events: none; animation: aide-mg 2.4s ease-in-out infinite; }
+    @keyframes aide-mg { 50% { transform: translateX(-50%) translateY(-3px); } }
+    .bulle-mg { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: #fff; color: #1d2b36; border-radius: 14px; padding: 7px 14px;
+                font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,0.25); pointer-events: none; white-space: nowrap; }
+    .bulle-enter-active, .bulle-leave-active { transition: opacity 0.25s, transform 0.25s; }
+    .bulle-enter, .bulle-leave-to { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+    .fin-mg { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 82%; max-width: 300px; background: #fff; border-radius: 20px;
+              padding: 16px 14px 14px; text-align: center; box-shadow: 0 10px 34px rgba(0,0,0,0.4); }
+    .fin-mg .grand { font-size: 2.6em; line-height: 1.1; }
+    .fin-mg h3 { margin: 6px 0 2px; font-size: 1.35em; }
+    .fin-mg .nom-score { display: inline-block; margin: 4px 0; padding: 3px 12px; border-radius: 10px; font-weight: 800; font-size: 0.95em; }
+    .fin-mg p { margin: 4px 0; color: #3b4b57; font-size: 0.92em; }
+    .fin-mg .btn { width: 100%; margin-top: 10px; }
+    .pop-enter-active { transition: opacity 0.3s, transform 0.3s cubic-bezier(.2,1.4,.4,1); }
+    .pop-enter { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+  </style>
+</head>
+<body>
+  <div id="app" v-cloak class="app">
+
+    <fiche-jeu jeu="minigolf" nom="Mini-golf" resume="Désdale · vise, tire, et dans le trou !" :onglet.sync="onglet" :son.sync="sonActif">
+
+      <!-- PARTIE -->
+      <template v-slot:partie>
+        <div class="chantier-mg">🚧 <b>En chantier.</b> Un premier trou pour essayer le tir et la balle. Les parcours de 9 trous, puis les parties entre amis, viendront ensuite.</div>
+        <div class="carte bloc-seul">
+          <h2 style="margin-top:0">⛳ Seul</h2>
+          <button class="btn principal" style="width:100%" @click="demarrerSolo">⛳ {{ enJeu && phase !== 'fini' ? 'Reprendre le trou' : 'Jouer le trou d\'essai' }}</button>
+          <div class="records-mg" v-if="records.essai">Ton record : {{ records.essai }} coup{{ records.essai > 1 ? 's' : '' }} (par {{ TROU.par }})</div>
+        </div>
+      </template>
+
+      <!-- JOUER -->
+      <template v-slot:jouer>
+        <div class="infos-mg">
+          <span class="nom">{{ TROU.nom }}</span><span class="par">Par {{ TROU.par }}</span>
+          <span class="coups">Coups : <b>{{ coups }}</b></span>
+          <button class="recommencer" @click="recommencer" title="Recommencer le trou">↺</button>
+        </div>
+        <div class="zone-mg" ref="zone" :style="{ height: hauteurZone + 'px' }"
+             @pointerdown="appui" @pointermove="glisse" @pointerup="lache" @pointercancel="annuleVisee" @contextmenu.prevent>
+          <canvas ref="toile"></canvas>
+          <div class="aide-mg" v-if="aide && phase === 'visee' && !coups">👆 Tire en arrière, vise, puis lâche</div>
+          <transition name="bulle"><div class="bulle-mg" v-if="bulle">{{ bulle }}</div></transition>
+          <transition name="pop">
+            <div class="fin-mg" v-if="fin">
+              <div class="grand">{{ fin.emoji }}</div>
+              <h3>{{ fin.titre }}</h3>
+              <div class="nom-score" :style="{ background: fin.fond, color: fin.encre }">{{ fin.score }}</div>
+              <p v-if="fin.record">🏆 Nouveau record !</p>
+              <p v-else-if="records.essai">Ton record : {{ records.essai }} coup{{ records.essai > 1 ? 's' : '' }}</p>
+              <button class="btn principal" @click="recommencer">⛳ Rejouer le trou</button>
+            </div>
+          </transition>
+        </div>
+      </template>
+
+      <!-- RÉGLAGES -->
+      <template v-slot:reglages>
+        <div class="carte">
+          <reglages-base :son.sync="sonActif" :vibration.sync="vibrationActive"></reglages-base>
+        </div>
+      </template>
+
+      <!-- RÈGLES -->
+      <template v-slot:regles>
+        <div class="carte regles">
+          <h2 style="margin-top:0">Comment jouer</h2>
+          <ul>
+            <li>Pose le doigt n'importe où sur le terrain et <b>tire en arrière</b>, comme un lance-pierre : la flèche montre la direction, l'anneau autour de la balle la force.</li>
+            <li><b>Lâche</b> pour tirer. Reviens près du point de départ avant de lâcher pour annuler.</li>
+            <li>Mets la balle dans le trou en le moins de coups possible. Le <b>par</b> est le nombre de coups prévu pour un bon joueur.</li>
+            <li>Les bordures renvoient la balle. Le <b>sable</b> la freine, la <b>glace</b> la fait glisser, les <b>rampes</b> (flèches blanches) la font redescendre si elle manque d'élan, les <b>bosses</b> la dévient.</li>
+            <li>Dans l'<b>eau</b>, la balle revient là d'où elle est partie, avec un coup de pénalité.</li>
+            <li>Si la balle va trop vite, elle saute par-dessus le trou : il faut arriver doucement.</li>
+            <li>Au bout de {{ MAX_COUPS }} coups, la balle est ramassée et le trou compte {{ MAX_COUPS }}.</li>
+          </ul>
+        </div>
+      </template>
+    </fiche-jeu>
+
+    <div class="version">Désdale v{{ version }}</div>
+  </div>
+
+  <script src="icones-jeux.js"></script>
+  <script src="fiche-jeu.js"></script>
+  <script src="joueur.js"></script>
+  <script src="commun.js"></script>
+  <script src="etoiles.js"></script>
+  <script src="minigolf/minigolf-moteur.js"></script>
+  <script src="minigolf/minigolf-trous.js"></script>
+  <script src="minigolf/minigolf-dessin.js"></script>
+  <script>
+    if (!ACCES.memorise()) location.replace('index.html');
+
+    const MAX_COUPS = 7;
+    const TIRE_MAX = 130;   // px d'écran tirés en arrière pour la pleine puissance
+    const TIRE_MIN = 0.05;  // en dessous, lâcher n'est pas un tir (annulé)
+
+    // ---------- Sons du mini-golf (fabriqués par le code, comme les sons de secours de commun.js) ----------
+    // Tir : le « toc » du putter ; plus fort quand on tire fort
+    Sons.golfTir = function(ctx, dest, t, f) {
+      f = f == null ? 0.6 : f;
+      var src = ctx.createBufferSource(); src.buffer = this.bruit(ctx);
+      var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.6;
+      var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25 + 0.6 * f, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      src.connect(bp); bp.connect(g); g.connect(dest); src.start(t, Math.random() * 0.3); src.stop(t + 0.05);
+      [[1250, 0.35], [2100, 0.18]].forEach(function(p) {
+        var o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = p[0];
+        var g2 = ctx.createGain(); g2.gain.setValueAtTime(p[1] * (0.4 + f), t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+        o.connect(g2); g2.connect(dest); o.start(t); o.stop(t + 0.1);
+      });
+    };
+    // Rebond sur une bordure en bois : un « tonk » sourd
+    Sons.golfMur = function(ctx, dest, t, f) {
+      f = Math.max(0.15, f || 0.5);
+      [[340, 0.5, 0.1], [790, 0.22, 0.05]].forEach(function(p) {
+        var o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(p[0] * (0.95 + Math.random() * 0.1), t); o.frequency.exponentialRampToValueAtTime(p[0] * 0.8, t + p[2]);
+        var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p[1] * f, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
+        o.connect(g); g.connect(dest); o.start(t); o.stop(t + p[2] + 0.02);
+      });
+      this.choc(ctx, dest, t, 0.35 * f);
+    };
+    // Dans le trou : le « plop », la balle qui tinte au fond, puis un petit air joyeux
+    Sons.golfTrou = function(ctx, dest, t) {
+      var o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.14);
+      var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.2);
+      [0.16, 0.25, 0.31, 0.35].forEach((d, i) => this.choc(ctx, dest, t + d, 0.5 - i * 0.1));
+      [784, 988, 1175, 1568].forEach((fr, i) => this.note(ctx, dest, t + 0.42 + i * 0.09, fr, 0.4, 0.2, 'triangle'));
+    };
+    // Plouf dans l'eau
+    Sons.golfPlouf = function(ctx, dest, t) {
+      var src = ctx.createBufferSource(); src.buffer = this.bruit(ctx);
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(250, t + 0.45);
+      var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      src.connect(lp); lp.connect(g); g.connect(dest); src.start(t); src.stop(t + 0.5);
+      var o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.12);
+      var g2 = ctx.createGain(); g2.gain.setValueAtTime(0.4, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      o.connect(g2); g2.connect(dest); o.start(t); o.stop(t + 0.16);
+    };
+    // La balle entre dans le sable : un « pfff » feutré
+    Sons.golfSable = function(ctx, dest, t, f) {
+      var src = ctx.createBufferSource(); src.buffer = this.bruit(ctx);
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+      var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25 + 0.4 * (f || 0.5), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      src.connect(lp); lp.connect(g); g.connect(dest); src.start(t, Math.random() * 0.2); src.stop(t + 0.25);
+    };
+
+    // Ce qui n'a pas besoin d'être suivi par Vue (animation à chaque image)
+    var J = {
+      vue: null, prep: null, balle: null, depart: null, tir: null, visee: null, doigt: null,
+      effets: [], sillage: [], chute: null, boucle: 0
+    };
+
+    new Vue({
+      el: '#app',
+      data: {
+        version: VERSION, TROU: MGT.ESSAI, MAX_COUPS: MAX_COUPS,
+        onglet: 'config',
+        enJeu: false,
+        coups: 0,
+        phase: 'visee',              // visee | roule | fini
+        fin: null, bulle: '', aide: true,
+        hauteurZone: 560,
+        records: lireStockage('minigolf-records') || {},
+        sonActif: lireStockage('brillant-son') !== false,
+        vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false
+      },
+      watch: {
+        sonActif: function(v) { ecrireStockage('brillant-son', v); },
+        vibrationActive: function(v) { ecrireStockage('brillant-vibration', v); if (v) vibrer(40); },
+        onglet: function(o) { if (o === 'play') this.$nextTick(() => this.mesurer()); }
+      },
+      created: function() {
+        J.prep = MG.preparer(MGT.ESSAI);
+        window.addEventListener('resize', () => this.mesurer());
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this.mesurer());
+      },
+      methods: {
+        son: function(nom, arg) { if (this.sonActif) Sons.jouer(nom, arg); },
+        vibre: function(m) { if (this.vibrationActive) vibrer(m); },
+        montrer: function(txt, ms) { this.bulle = txt; clearTimeout(this._tb); this._tb = setTimeout(() => { this.bulle = ''; }, ms || 1800); },
+
+        // Taille du terrain : toute la largeur, toute la hauteur restante (barres de Chrome comprises, par 100svh)
+        mesurer: function() {
+          var z = this.$refs.zone;
+          if (!z || this.onglet !== 'play') return;
+          if (!this._sonde) { this._sonde = document.createElement('div'); this._sonde.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(this._sonde); }
+          var ecran = Math.min(window.innerHeight, this._sonde.offsetHeight || window.innerHeight);
+          var haut = z.getBoundingClientRect().top + (window.scrollY || 0);
+          this.hauteurZone = Math.max(320, Math.floor(ecran - haut - 30));
+          this.$nextTick(() => {
+            var L = z.clientWidth, H = this.hauteurZone;
+            if (!L) return;
+            if (!J.vue) J.vue = MGD.creer(this.$refs.toile, MGT.ESSAI);
+            if (L !== J.vue.L || H !== J.vue.H) J.vue.taille(L, H);
+          });
+        },
+
+        // ---------- Partie ----------
+        demarrerSolo: function() {
+          if (!this.enJeu || this.phase === 'fini') this.nouveauTrou();
+          this.onglet = 'play';
+          this.lancerBoucle();
+        },
+        quitterSolo: function() { this.onglet = 'config'; },
+        nouveauTrou: function() {
+          var d = MGT.ESSAI.depart;
+          J.balle = { x: d[0], y: d[1] }; J.depart = [d[0], d[1]]; J.tir = null; J.visee = null; J.doigt = null; J.chute = null; J.effets = []; J.sillage = [];
+          this.coups = 0; this.phase = 'visee'; this.fin = null; this.bulle = ''; this.enJeu = true;
+          this.aide = !lireStockage('minigolf-aide-vue');
+        },
+        recommencer: function() { this.nouveauTrou(); },
+
+        // ---------- Le tir au doigt, façon lance-pierre ----------
+        appui: function(e) {
+          if (this.phase !== 'visee' || this.fin || !J.vue) return;
+          try { this.$refs.zone.setPointerCapture(e.pointerId); } catch (er) {}
+          J.doigt = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          J.visee = null;
+          try { Sons.obtenir(); } catch (er) {}
+        },
+        glisse: function(e) {
+          if (!J.doigt || e.pointerId !== J.doigt.id) return;
+          var dx = J.doigt.x - e.clientX, dy = J.doigt.y - e.clientY, d = Math.hypot(dx, dy);
+          if (d < 10) { J.visee = null; return; }
+          var p = Math.min(1, d / TIRE_MAX), avant = J.visee ? J.visee.p : 0;
+          J.visee = { x: J.balle.x, y: J.balle.y, ux: dx / d, uy: dy / d, p: p };
+          // Un petit cran sonore et tactile à chaque quart de puissance
+          if (Math.floor(p * 4) !== Math.floor(avant * 4) && p > avant) { this.vibre(6); }
+          if (this.aide) { this.aide = false; ecrireStockage('minigolf-aide-vue', true); }
+        },
+        lache: function(e) {
+          if (!J.doigt || e.pointerId !== J.doigt.id) return;
+          var v = J.visee;
+          J.doigt = null; J.visee = null;
+          if (!v || v.p < TIRE_MIN) return;
+          this.tirer(v.ux, v.uy, v.p);
+        },
+        annuleVisee: function() { J.doigt = null; J.visee = null; },
+
+        tirer: function(ux, uy, p) {
+          var vit = MG.vitesse(p);
+          J.depart = [J.balle.x, J.balle.y];
+          J.tir = { res: MG.simuler(J.prep, J.balle.x, J.balle.y, ux * vit, uy * vit), t0: performance.now(), lus: 0 };
+          J.sillage = [];
+          this.coups++;
+          this.phase = 'roule';
+          this.son('golfTir', p);
+          this.vibre(Math.round(10 + 25 * p));
+        },
+
+        // ---------- Animation ----------
+        lancerBoucle: function() {
+          if (J.boucle) return;
+          var image = (t) => {
+            J.boucle = 0;
+            if (this.onglet !== 'play') return;
+            this.avancer(t);
+            if (J.vue) J.vue.dessiner({ balle: this.balleAffichee(t), sillage: J.sillage, visee: J.visee, effets: J.effets }, t);
+            J.boucle = requestAnimationFrame(image);
+          };
+          J.boucle = requestAnimationFrame(image);
+        },
+        balleAffichee: function(t) {
+          var b = { x: J.balle.x, y: J.balle.y, attente: this.phase === 'visee' && !J.visee && !this.fin };
+          if (J.chute) {   // dans le trou, ou plouf
+            var k = Math.min(1, (t - J.chute.t0) / J.chute.duree);
+            if (J.chute.type === 'trou') { b.echelle = 1 - 0.55 * k; b.alpha = 1 - 0.7 * k; }
+            else if (J.chute.type === 'retour') { b.alpha = k; b.echelle = 0.6 + 0.4 * k; }
+            else b.visible = false;
+          }
+          return b;
+        },
+        avancer: function(t) {
+          J.effets = J.effets.filter(e => t - e.t0 < MGD.DUREES[e.type]);
+          if (J.chute && t - J.chute.t0 >= J.chute.duree) { var c = J.chute; J.chute = null; if (c.puis) c.puis(t); }
+          var tir = J.tir;
+          if (!tir) return;
+          var f = (t - tir.t0) / 1000 * MG.IMAGES_PAR_S, r = tir.res, n = r.trace.length / 2 - 1;
+          var pos = MG.positionA(r.trace, f);
+          // Sillage : quelques positions récentes, seulement quand la balle va vite
+          var prec = J.sillage[J.sillage.length - 1];
+          if (!prec || Math.hypot(pos[0] - prec[0], pos[1] - prec[1]) > 3) { J.sillage.push(pos); if (J.sillage.length > 9) J.sillage.shift(); }
+          else if (J.sillage.length) J.sillage.shift();
+          J.balle.x = pos[0]; J.balle.y = pos[1];
+          // Événements atteints
+          while (tir.lus < r.evts.length && r.evts[tir.lus].i <= f) this.evenement(r.evts[tir.lus++], t);
+          if (f >= n) { J.tir = null; J.sillage = []; this.finTir(r, t); }
+        },
+        evenement: function(e, t) {
+          if (e.type === 'mur') {
+            J.effets.push({ type: 'choc', t0: t, x: e.x, y: e.y, f: e.f });
+            this.son('golfMur', e.f);
+            if (e.f > 0.25) this.vibre(Math.round(8 + 20 * e.f));
+          } else if (e.type === 'sol' && e.sol === 'sable') {
+            J.effets.push({ type: 'sable', t0: t, x: J.balle.x, y: J.balle.y });
+            this.son('golfSable', Math.min(1, e.v / 500));
+          }
+        },
+        finTir: function(r, t) {
+          if (r.issue === 'trou') {
+            J.balle.x = MGT.ESSAI.trou[0]; J.balle.y = MGT.ESSAI.trou[1];
+            J.chute = { type: 'trou', t0: t, duree: 320, puis: () => { J.chute = { type: 'cache', t0: performance.now(), duree: 1e9 }; } };
+            J.effets.push({ type: 'bravo', t0: t + 150, x: J.balle.x, y: J.balle.y });
+            this.son('golfTrou');
+            this.vibre([25, 60, 40]);
+            this.phase = 'fini';
+            setTimeout(() => this.terminer(true), 950);
+            return;
+          }
+          if (r.issue === 'eau' || r.issue === 'hors') {
+            J.effets.push({ type: 'eau', t0: t, x: r.x, y: r.y });
+            if (r.issue === 'eau') this.son('golfPlouf');
+            this.vibre(30);
+            this.coups++;
+            this.montrer(r.issue === 'eau' ? '💦 Plouf ! Un coup de pénalité' : 'Hors du parcours : un coup de pénalité', 2000);
+            J.chute = { type: 'cache', t0: t, duree: 850, puis: (t2) => {
+              J.balle.x = J.depart[0]; J.balle.y = J.depart[1];
+              J.chute = { type: 'retour', t0: t2, duree: 300 };
+              this.apresCoup();
+            } };
+            return;
+          }
+          this.apresCoup();
+        },
+        apresCoup: function() {
+          if (this.coups >= MAX_COUPS) { this.phase = 'fini'; this.montrer('La balle est ramassée', 1500); setTimeout(() => this.terminer(false), 900); return; }
+          this.phase = 'visee';
+        },
+        terminer: function(dedans) {
+          var n = dedans ? this.coups : MAX_COUPS, ecart = n - MGT.ESSAI.par, ancien = this.records.essai, record = dedans && (!ancien || n < ancien);
+          if (record) { this.records = Object.assign({}, this.records, { essai: n }); ecrireStockage('minigolf-records', this.records); }
+          var noms = { '-3': 'Albatros : 3 sous le par', '-2': 'Eagle : 2 sous le par', '-1': 'Birdie : 1 sous le par', '0': 'Par', '1': 'Bogey : 1 au-dessus du par', '2': 'Double bogey' };
+          var bon = ecart <= 0;
+          this.fin = {
+            emoji: !dedans ? '🙈' : n === 1 ? '🌟' : bon ? '🎉' : '⛳',
+            titre: !dedans ? 'Balle ramassée' : n === 1 ? 'Trou en un !' : 'Dans le trou en ' + n + ' coups',
+            score: dedans && n === 1 ? 'Le coup parfait' : noms[String(ecart)] || ('+' + ecart + ' au-dessus du par'),
+            fond: ecart < 0 ? '#fff3bf' : ecart === 0 ? '#d3f9d8' : '#e9ecef', encre: ecart < 0 ? '#8a5a00' : ecart === 0 ? '#2b8a3e' : '#495057',
+            record: record
+          };
+          if (dedans) this.son(bon ? 'victoire' : 'gain');
+        }
+      }
+    });
+  </script>
+  <script src="salon-global.js" data-jeu="minigolf"></script>
+</body>
+</html>
