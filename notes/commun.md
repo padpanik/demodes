@@ -278,6 +278,11 @@ n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeu
   (Assaut, Bataille navale) ; le paramètre est retiré de l'adresse. Vérifié sur les 14 jeux de `JEUX_SEUL` (Poker : ouvre « Ma table » à régler).
   **Un nouveau jeu avec un solo** : l'ajouter à `JEUX_SEUL` si `demarrerSolo` lance bien la partie.
 - Maison du compagnon : « Retour aux jeux » bien visible en mode simple (`simple` dans sa page).
+- **5.35 : page du jeu selon l'entrée** (demandé par l'utilisateur : l'onglet Partie restait aussi chargé qu'en mode normal). L'accueil ouvre le jeu avec `?seul` ou `?amis` ;
+  `modeEntree(jeu)` (`fiche-jeu.js`) le garde pour ce jeu le temps de la session (`sessionStorage` `desdale-entree-<jeu>`), seulement en mode simple.
+  `<fiche-jeu>` prend la classe `fj-entree-seul` / `fj-entree-amis`, qui cache le bloc `.bloc-amis` ou `.bloc-seul` de l'onglet Partie, et affiche en tête
+  « Je joue seul / avec mes amis » avec un bouton pour changer. Les blocs portent ces classes dans les 15 jeux à deux blocs ; **un nouveau jeu les met aussi**.
+  Les options communes (version, variante, niveau…) restent visibles. Piste suivante si besoin : alléger encore (options par défaut repliées).
 - « Jouer avec mes amis » : pour l'instant la liste des jeux, qui ouvre la page du jeu (salon par son nom) ; les invitations viendront à l'étape 2.
 
 **Étapes** : maquette (`notes/maquette-simple.html`, 5 écrans à 360 × 800 : accueil, jouer seul, inviter, salle d'attente, profil),

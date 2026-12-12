@@ -18,6 +18,10 @@
 
 (function () {
   var CSS = `
+  /* Mode simple : la page n'affiche que le bloc choisi sur l'accueil (« Jouer seul » ou « Jouer avec mes amis ») */
+  .fj-entree-seul .bloc-amis, .fj-entree-amis .bloc-seul { display: none !important; }
+  .fj-entree { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; font-size: 1.05em; }
+  .fj-entree button { flex-shrink: 0; white-space: nowrap; border: 2px solid #ced4da; background: #f6f8fa; border-radius: 12px; font: inherit; font-size: 0.92em; font-weight: 700; padding: 6px 10px; color: #3b4a56; cursor: pointer; }
   .fiche-jeu { width: 100%; }
   .fj-tete { position: relative; display: flex; align-items: center; gap: 12px; padding: 2px 94px 10px 4px; }
   .fj-tete .fj-logo { flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-width: 44px; }
@@ -79,6 +83,16 @@
     { cle: 'regles', ico: ICONES.regles, nom: 'Règles' }
   ];
 
+  // Mode simple : « seul » ou « amis », choisi sur l'accueil (?seul / ?amis), gardé pour ce jeu le temps de la session ('' hors mode simple)
+  function modeEntree(jeu) {
+    if (typeof modeSimple !== 'function' || !modeSimple()) return '';
+    var m = /[?&](seul|amis)\b/.exec(location.search), k = 'desdale-entree-' + (jeu || location.pathname);
+    try {
+      if (m) sessionStorage.setItem(k, m[1]);
+      return m ? m[1] : sessionStorage.getItem(k) || '';
+    } catch (e) { return m ? m[1] : ''; }
+  }
+
   Vue.component('fiche-jeu', {
     props: {
       jeu: String,                                     // identifiant du jeu, pour sa nouvelle icône (icones-jeux.js)
@@ -88,13 +102,15 @@
       son: { type: Boolean, default: undefined },     // bouton 🔊 pendant le jeu (absent si non fourni)
       connexion: { type: String, default: '' }         // '' : pas de salon ; 'ok' : point vert ; autre : point orange
     },
-    data: function () { return { ONGLETS: ONGLETS, RETOUR: RETOUR, SON: SON, icNeuves: typeof IconesJeux !== 'undefined', vallee: typeof depuisVallee === 'function' && depuisVallee() }; },
+    data: function () { return { ONGLETS: ONGLETS, RETOUR: RETOUR, SON: SON, icNeuves: typeof IconesJeux !== 'undefined', vallee: typeof depuisVallee === 'function' && depuisVallee(), entree: modeEntree(this.jeu) }; },
     computed: { iconeNeuve: function () { return this.jeu && this.icNeuves ? IconesJeux.svg(this.jeu, 64) : ''; } },
     // Mode simple, « Jouer seul » de l'accueil : la page est ouverte avec ?seul → la partie solo démarre (ou reprend) tout de suite.
     // La page a fini de se monter (setTimeout) ; demarrerSolo reprend la partie en cours s'il y en a une ; Assaut et Bataille navale : nouvellePartie.
     mounted: function () {
-      if (!/[?&]seul\b/.test(location.search)) return;
+      var m = /[?&](seul|amis)\b/.exec(location.search);
+      if (!m) return;
       try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+      if (m[1] !== 'seul') return;
       var p = this.$root;
       setTimeout(() => {
         if (!p || p.role) return;
@@ -105,6 +121,11 @@
     },
     methods: {
       choisir: function (cle) { this.$emit('update:onglet', cle); this.$emit('onglet', cle); },
+      // Mode simple : passer de « seul » à « avec mes amis » (ou l'inverse) sans repasser par l'accueil
+      changerEntree: function () {
+        this.entree = this.entree === 'seul' ? 'amis' : 'seul';
+        try { sessionStorage.setItem('desdale-entree-' + this.jeu, this.entree); } catch (e) {}
+      },
       basculerSon: function () {
         var v = !this.son;
         this.$emit('update:son', v);
@@ -112,7 +133,7 @@
       }
     },
     template: `
-      <div class="fiche-jeu">
+      <div class="fiche-jeu" :class="entree ? 'fj-entree-' + entree : ''">
         <header class="fj-tete" v-show="onglet !== 'play'">
           <div class="fj-logo" v-if="iconeNeuve" v-html="iconeNeuve"></div><div class="fj-logo" v-else><slot name="logo"></slot></div>
           <div class="fj-titre"><h1>{{ nom }}</h1><p>{{ resume }}</p></div>
@@ -128,7 +149,11 @@
             <span v-if="connexion" class="fj-point" :class="{ attente: connexion !== 'ok' }"></span>
           </div>
         </div>
-        <div v-show="onglet === 'config'"><slot name="partie"></slot></div>
+        <div v-show="onglet === 'config'">
+          <div v-if="entree && !$root.role" class="fj-entree"><b>{{ entree === 'seul' ? '🎲 Je joue seul' : '👥 Je joue avec mes amis' }}</b>
+            <button @click="changerEntree">{{ entree === 'seul' ? 'Avec mes amis ?' : 'Seul plutôt ?' }}</button></div>
+          <slot name="partie"></slot>
+        </div>
         <div v-show="onglet === 'play'"><slot name="jouer"></slot></div>
         <div v-show="onglet === 'reglages'"><slot name="reglages"></slot></div>
         <div v-show="onglet === 'regles'"><slot name="regles"></slot></div>

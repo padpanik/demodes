@@ -89,7 +89,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
   Option « Boutons du téléphone toujours visibles » (5.00-5.02) **retirée en 5.24** (demandé par l'utilisateur : jamais arrivée à marcher) ; `barresVisibles()` rend toujours `false`.
 - Onglet Jouer dans Chrome (barres affichées, pas de plein écran hors Vallée, Donjon, Poker) : plateau à la taille de son contenu, hauteur dispo mesurée en `100svh`.
 - **Grand écran** (ordinateur, tablette) : le téléphone reste la priorité ; un plein écran de jeu se cadre en colonne au format téléphone par `@media (min-width: 700px) and (min-height: 600px)` (fait pour le Donjon en 5.32), sans toucher au rendu téléphone, couché compris.
-- **Mode simple** : un jeu ouvert avec `?seul` lance sa partie solo (`fiche-jeu.js`) ; un nouveau jeu solo va dans `JEUX_SEUL` (`index.html`). « Mes jeux » cache des jeux dans les deux modes.
+- **Mode simple** : un jeu ouvert avec `?seul` lance sa partie solo (`fiche-jeu.js`) ; un nouveau jeu solo va dans `JEUX_SEUL` (`index.html`). « Mes jeux » cache des jeux dans les deux modes. Blocs de l'onglet Partie : classes `bloc-amis` / `bloc-seul` (masqués selon l'entrée choisie en mode simple).
 - Toutes les pages Vue : `<div id="app" v-cloak>`. Penser **générique et commun** quand c'est possible (principe de l'utilisateur).
 
 ## Salon global (`salon-global.js`)

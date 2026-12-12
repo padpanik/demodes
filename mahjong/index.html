@@ -106,7 +106,7 @@
         </section>
 
         <template v-if="!role">
-          <section class="carte">
+          <section class="carte bloc-amis">
             <div class="titre-carte">À plusieurs : la course</div>
             <div class="aide-mj">Tout le monde reçoit la même pyramide, chacun sur son téléphone : le premier qui la vide gagne.</div>
             <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
@@ -122,7 +122,7 @@
             <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
           </section>
 
-          <section class="carte">
+          <section class="carte bloc-seul">
             <div class="titre-carte">Seul</div>
             <div class="dispos">
               <button v-for="d in DISPOSITIONS" :key="d.id" class="dispo" :class="{ actif: dispo === d.id }" @click="dispo = d.id">

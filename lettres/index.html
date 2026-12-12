@@ -167,7 +167,7 @@
           <button v-if="role === 'hote' && e && e.phase !== 'fin'" class="btn" style="width:100%;margin-top:8px" @click="arreter">Arrêter la partie en cours (salle d'attente)</button>
         </section>
 
-        <section class="carte" v-if="!role">
+        <section class="carte bloc-amis" v-if="!role">
           <div class="titre-carte">À plusieurs (2 à 4), chacun sur son téléphone</div>
           <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button v-if="!role" class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
           <label class="champ">Nom du salon
@@ -181,7 +181,7 @@
           </div>
           <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
         </section>
-        <section class="carte" v-if="!role">
+        <section class="carte bloc-seul" v-if="!role">
           <div class="titre-carte">Seul contre l'ordinateur</div>
           <div class="petit-titre">Niveau de l'ordinateur</div>
           <div class="segment">

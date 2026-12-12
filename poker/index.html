@@ -297,7 +297,7 @@
         </section>
 
         <template v-if="!role">
-          <section class="carte">
+          <section class="carte bloc-amis">
             <div class="titre-carte">À plusieurs (2 à 9), chacun sur son téléphone</div>
             <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
             <label class="champ">Nom du salon
@@ -312,7 +312,7 @@
             <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
             <div class="aide">Le premier arrivé ouvre le salon et règle la table : tournoi ou cash game, places, durée, mise en étoiles…</div>
           </section>
-          <section class="carte">
+          <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
             <div class="aide" style="margin:0 0 8px">Tournoi gratuit ou cash game en jetons fictifs : on n'y gagne ni ne perd d'étoiles.</div>
             <button class="btn principal" style="width:100%" @click="demarrerSolo">🤖 {{ soloEnCours ? 'Reprendre la table' : 'Préparer ma table' }}</button>

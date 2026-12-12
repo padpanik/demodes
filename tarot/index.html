@@ -215,7 +215,7 @@
               <button v-for="n in [1, 2, 3, 4]" :key="n" :class="{ actif: options.niveau === n }" @click="options.niveau = n">{{ NOMS_NIVEAUX[n] }}</button>
             </div>
           </section>
-          <section class="carte">
+          <section class="carte bloc-amis">
             <div class="titre-carte">À plusieurs (3 à 5), chacun sur son téléphone</div>
             <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
             <label class="champ">Nom du salon
@@ -230,7 +230,7 @@
             <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
             <div class="aide">Il manque du monde ? L'hôte complète la table avec des ordinateurs.</div>
           </section>
-          <section class="carte">
+          <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
             <div class="petit-titre">Nombre de joueurs à la table</div>
             <div class="segment">

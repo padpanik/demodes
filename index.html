@@ -236,8 +236,8 @@
     .s-txt { display: flex; flex-direction: column; min-width: 0; }
     .s-tuile b { font-size: 1.6em; line-height: 1.1; }
     .s-tuile small { font-size: 1em; opacity: 0.93; margin-top: 5px; line-height: 1.3; }
-    .s-quitter { display: block; width: 100%; margin-top: 6px; background: #fff; border: 2px solid #ced4da; border-radius: 16px; font: inherit; font-size: 1.15em; font-weight: 700;
-                 color: #495057; padding: 13px; cursor: pointer; }
+    .s-quitter { width: 100%; margin-top: 6px; background: #fff; border: 2px solid #ced4da; border-radius: 16px; font: inherit; font-size: 1.15em; font-weight: 700;
+                 color: #495057; padding: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
     .s-retour { background: #fff; border: 2px solid #ced4da; border-radius: 14px; font: inherit; font-size: 1.15em; font-weight: 800; padding: 9px 16px; color: #1d2b36; cursor: pointer; }
     .s-titre { font-size: 1.65em; margin: 14px 2px 2px; }
     .s-aide { font-size: 1em; color: #5b6b78; margin: 0 2px 12px; line-height: 1.35; }
@@ -450,13 +450,13 @@
             <span class="s-ico s-ico-cp"><svg v-if="compagnon" viewBox="0 -6 200 216" width="70" height="76" v-html="compagnon.dessin"></svg><template v-else>🐾</template></span>
             <span class="s-txt"><b>{{ compagnon ? compagnon.nom : 'Mon compagnon' }}</b><small>{{ compagnon ? 't\'attend à la maison' : 'Adopte-le, il t\'attend' }}</small></span>
           </a>
-          <button class="s-quitter" @click="quitterAppli">⏻ Quitter Désdale</button>
+          <button class="s-quitter" @click="quitterAppli"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5v8"/><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/></svg>Quitter Désdale</button>
         </template>
         <template v-else>
           <button class="s-retour" @click="vueSimple = ''">‹ Accueil</button>
           <h2 class="s-titre">{{ vueSimple === 'seul' ? 'Jouer seul' : 'Jouer avec mes amis' }}</h2>
           <p class="s-aide">{{ vueSimple === 'seul' ? 'Touche un jeu, la partie commence.' : 'Touche un jeu, puis entre dans le salon avec tes amis.' }}</p>
-          <a v-for="j in jeuxSimples" :key="j.id" class="s-jeu" :href="j.page + (vueSimple === 'seul' ? '?seul' : '')" @click="retenir(j.id)">
+          <a v-for="j in jeuxSimples" :key="j.id" class="s-jeu" :href="j.page + '?' + vueSimple" @click="retenir(j.id)">
             <span class="s-jeu-ico" v-html="icone(j.id)"></span>
             <span class="s-txt"><b>{{ j.nom }}</b><small v-if="j.ligne">● {{ j.ligne }}</small></span><span class="fl">›</span>
           </a>

@@ -166,7 +166,7 @@
               <button v-for="b in BUTS[jeuChoisi]" :key="b" :class="{ actif: buts[jeuChoisi] === b }" @click="choisirBut(b)">{{ b }} points</button>
             </div>
           </section>
-          <section class="carte">
+          <section class="carte bloc-amis">
             <div class="titre-carte">À plusieurs (2 à 4), chacun sur son téléphone</div>
             <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button v-if="!role" class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
             <label class="champ">Nom du salon
@@ -180,7 +180,7 @@
             </div>
             <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
           </section>
-          <section class="carte">
+          <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
             <div class="petit-titre">Nombre d'ordinateurs contre toi</div>
             <div class="segment">

@@ -304,7 +304,7 @@
             <div class="aide" style="margin-top:0" v-if="modeChoisi === 'duel'">À deux, chacun son tour : cartes en pyramide, merveilles, piste militaire et jetons Progrès. Seul : contre 1 ordinateur.</div>
             <div class="aide" style="margin-top:0" v-else>3 cités au moins, tout le monde choisit en même temps et passe sa main ; des ordinateurs complètent la table.</div>
           </section>
-          <section class="carte">
+          <section class="carte bloc-amis">
             <div class="titre-carte">À plusieurs, chacun sur son téléphone</div>
             <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
             <label class="champ">Nom du salon
@@ -319,7 +319,7 @@
             <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
             <div class="aide">Le salon s'ouvre dans la version choisie ci-dessus. Si tu rejoins le salon d'un ami, c'est sa version ; l'hôte peut encore la changer dans la salle d'attente.</div>
           </section>
-          <section class="carte">
+          <section class="carte bloc-seul">
             <div class="titre-carte">Seul contre l'ordinateur</div>
             <template v-if="modeChoisi !== 'duel'">
               <div class="petit-titre">Nombre d'ordinateurs autour de la table</div>

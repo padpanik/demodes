@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.34';
+const VERSION = '5.35';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.35', 'Mode simple', 'Dans un jeu, seul le choix fait sur l\'accueil s\'affiche : jouer seul ou avec mes amis.'],
   ['5.34', 'Mode simple', 'Nouveau : grosses tuiles sur l\'accueil, et choix des jeux montrés (menu de ton avatar, « Mes jeux et affichage »).'],
   ['5.33', '7 piliers', 'La pyramide de cartes du Duel est bien centrée sur tous les écrans.'],
   ['5.32', 'Donjon', 'Sur ordinateur ou tablette, le Donjon garde son format téléphone, centré à l\'écran.'],
