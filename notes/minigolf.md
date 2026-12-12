@@ -146,6 +146,9 @@ Bonus obtenus des trois façons proposées : **au par ou mieux**, **caisses ? du
   chaque téléphone anime, puis reprend de l'état du salon sa balle, ses coups et la fin de son trou (`syncPiege`) : pas de `POS`/`FINI` avec les pièges.
   Une balle en vol (`j.vol`) ne peut ni tirer ni être percutée. Tir sans réponse en 6 s : on peut rejouer.
 - État en plus : `pub.pieges`, `obst` (`{ id, t, p, x, y }`), `caisses`, `annonces` (6 dernières, `pour` = un seul joueur) ; `j.inv`, `j.eff`, `j.prec`, `j.vol`.
+- **5.51** (retours de l'utilisateur) : la balle revenait un instant à son départ en fin de tir (l'hôte ne publiait l'état qu'après l'animation) → état publié
+  avec le tracé. « Pas compris comment poser les pièges » → on **fait glisser** un piège de sa pastille jusqu'au parcours (ou fiche → « 📍 Le poser » puis glisser),
+  aperçu 46 px au-dessus du doigt, cercle vert / rouge et raison dans le bandeau, zones interdites en rouge (trou, départ, balles) ; bulle d'aide la 1re fois (`minigolf-aide-bonus`).
 - Écran : réserve de 3 ronds en bas à gauche, fiche du bonus touché (poser / viser quelqu'un / utiliser), mes effets en attente en haut à droite,
   effets de chacun dans les pastilles, annonces en bulle (« 💥 Alice a cogné la balle de Bob », « 💨 Alice envoie à Bob : coup de vent »).
 

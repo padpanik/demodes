@@ -531,6 +531,23 @@ var MGD = (function () {
     }
     ctx.restore();
   }
+  // Pose d'un piège : zones interdites en rouge, aperçu du piège entouré de vert (bonne place) ou de rouge
+  function apercuPose(ctx, p, t, trou) {
+    ctx.save();
+    (p.interdits || []).forEach(function (z) {
+      ctx.fillStyle = 'rgba(224,49,49,0.16)'; ctx.strokeStyle = 'rgba(224,49,49,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(z.x, z.y, (p.r || 26) + 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    if (p.x != null) {
+      ctx.globalAlpha = 0.8; obstacle(ctx, { t: p.t, x: p.x, y: p.y, r: p.r }, t, trou); ctx.globalAlpha = 1;
+      ctx.strokeStyle = p.ok ? '#2f9e44' : '#e03131'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, (p.r || 26) + 6 + Math.sin(t / 150) * 1.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = p.ok ? '#2f9e44' : '#e03131'; ctx.font = '900 16px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(p.ok ? '✓' : '✕', p.x, p.y - (p.r || 26) - 16);
+    }
+    ctx.restore();
+  }
   function caisse(ctx, c, t) {
     var x = c.x, y = c.y + Math.sin(t / 380 + c.id) * 1.5, s = 9;
     ctx.save();
@@ -690,6 +707,7 @@ var MGD = (function () {
       eaux.forEach(function (f) { rides(ctx, f, t); });
       (etat.obstacles || []).forEach(function (o) { obstacle(ctx, o, t, trou); });
       (etat.caisses || []).forEach(function (c) { caisse(ctx, c, t); });
+      if (etat.pose) apercuPose(ctx, etat.pose, t, trou);
       // Sillage de la balle
       (etat.sillage || []).forEach(function (p, i, l) {
         ctx.fillStyle = 'rgba(255,255,255,' + (0.28 * (i + 1) / l.length) + ')';
