@@ -260,7 +260,6 @@
 
             <div class="actions-cj">
               <button v-if="!solo && role === 'hote' && absentAttendu" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">Jouer à la place de {{ absentAttendu }}</button>
-              <button v-if="solo" class="btn" @click="quitterSolo">{{ boss ? '↩ Plus tard' : 'Arrêter' }}</button>
             </div>
           </template>
         </template>

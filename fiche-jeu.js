@@ -140,6 +140,7 @@
       // défi d'un boss (Vallée, Expédition) : on y retourne ; en salon : simple retour à l'onglet Partie (on y reste dans le salon).
       arreter: function () {
         var r = this.$root;
+        if (typeof r.demanderArret === 'function') return r.demanderArret();   // la page a sa propre question (Donjon, Expédition)
         if (r.boss && typeof r.retourVallee === 'function') return r.retourVallee();
         if (r.boss && typeof r.retourExpedition === 'function') return r.retourExpedition();
         if (!r.role && typeof r.quitterSolo === 'function' && (r.solo || r.jeu)) return r.quitterSolo();

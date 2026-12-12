@@ -150,7 +150,6 @@
             <button v-if="pub.phase === 'fin' && (solo || estJoueur) && !boss" class="btn principal" @click="nouvellePartie">Nouvelle partie</button>
             <button v-if="!solo && pub.phase === 'jeu' && estJoueur && adversaireAbsent" class="btn" @click="nouvellePartie">L'autre est parti : nouvelle partie</button>
             <button v-if="solo && !boss && pub.phase === 'jeu' && pub.coups.length >= 2 && pub.tour === 1" class="btn" @click="annulerSolo">↶ Annuler mon coup</button>
-            <button v-if="boss && pub.phase === 'jeu'" class="btn" @click="retourExpedition">↩ Plus tard</button>
           </div>
           <div class="journal-ql" v-if="!solo && spectateurs.length">👀 {{ spectateurs.join(', ') }} regarde{{ spectateurs.length > 1 ? 'nt' : '' }}</div>
         </template>

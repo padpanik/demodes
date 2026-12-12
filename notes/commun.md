@@ -260,6 +260,10 @@ avec une marge en haut pour l'œilleton de la caméra (`env(safe-area-inset-top)
 `retourExpedition()` de la page ; partie seule (`solo` ou `jeu`, hors salon) → `quitterSolo()` de la page (ordinateurs arrêtés, partie à reprendre) ;
 sinon (salon, jeux sans `quitterSolo`) → onglet Partie. Les boutons « Arrêter » propres aux jeux (Cieljo, Harmonie, Quatre en ligne, Dominos, Chinchón,
 7 piliers) sont retirés. Exceptions voulues : Tarot et Poker, dont la table couvre l'écran et garde son propre bouton retour en haut.
+5.38 : retirés aussi « Arrêter / ↩ Plus tard » de Cieljo, « ↩ Plus tard » des Dominos et de Quatre en ligne (boss d'expédition), « Pause » du Mahjong.
+Une page qui veut sa propre question avant d'arrêter fournit **`demanderArret()`**, appelée en premier : Expédition (« Arrêter l'expédition ? »,
+son bouton « 🏳️ Quitter » retiré) et Donjon (« Quitter le donjon ? », hors plein écran). Gardés exprès : « Abandonner » d'Assaut, de la Bataille navale
+et du Backgammon (une défaite, pas un arrêt), « Arrêter la partie (salle d'attente) » de l'hôte en salon, « Changer de pyramide » en fin de Mahjong.
 **Un nouveau jeu n'a rien à faire** (un solo qui se reprend : fournir `quitterSolo`).
 
 ## Mode simple (personnes âgées) : chantier ouvert le 12 décembre 2026

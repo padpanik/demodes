@@ -179,7 +179,6 @@
             <span class="coeurs" :aria-label="e.coeurs + ' cœurs'"><span v-for="i in COEURS" :key="i" class="coeur-exp" :class="{ perdu: coeurPerdu === i }" v-html="dessinCoeur(i <= e.coeurs)"></span></span>
             <span class="sac">🎒 {{ e.sac }} ⭐ · ✨ {{ e.poussiere || 0 }}</span>
             <span class="ou"></span>
-            <button v-if="!e.fin" class="quitter-exp" @click="demandeQuitter = true" aria-label="Abandonner l'expédition">🏳️ Quitter</button>
           </div>
           <!-- Abandon à tout moment : on garde la moitié du sac et on revient à l'accueil -->
           <div class="fond-quitter" v-if="demandeQuitter" @click.self="demandeQuitter = false">
@@ -482,6 +481,8 @@
         this.lireResultatBoss();
       },
       methods: {
+        // « Arrêter » commun (fiche-jeu.js) : en pleine expédition, la même question que l'ancien bouton « Quitter » (moitié du sac gardée)
+        demanderArret: function() { if (this.e && !this.e.fin) this.demandeQuitter = true; else this.onglet = 'config'; },
         dessinCoeur: coeurSvg,
         son: function(nom) { if (this.sonActif) try { Sons.jouer(nom); } catch (x) {} },
         vibre: function(m) { if (this.vibrationActive) vibrer(m); },

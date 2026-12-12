@@ -215,7 +215,6 @@
             <button class="btn" @click="donnerIndice" :disabled="!peutJouer">💡 Indice</button>
             <button class="btn" @click="annuler" :disabled="!peutJouer || !jeu.hist.length">↶ Annuler</button>
             <button class="btn" :class="{ urgent: bloque }" @click="melanger" :disabled="!peutJouer">🔀 Mélanger</button>
-            <button v-if="!role" class="btn" @click="quitterSolo" style="flex:0.8">Pause</button>
             <button v-else-if="pub && pub.phase === 'course' && jeu.phase === 'fin'" class="btn" @click="finirCourse" style="flex:1.2">🏁 Clore</button>
           </div>
         </template>

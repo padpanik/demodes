@@ -2255,6 +2255,8 @@
         window.addEventListener('keyup', ev => this.clavier(ev, false));
       },
       methods: {
+        // « Arrêter » commun (fiche-jeu.js, visible hors plein écran) : la question « Quitter le donjon ? » du menu, si une exploration est en cours
+        demanderArret: function() { if (this.partie) this.demandeQuitter = true; else this.onglet = 'config'; },
         // Venu de la Vallée (la crypte) : on y retourne au lieu de l'accueil (3.48)
         retourAdr: function() { return adresseRetour(); },
         vientDeVallee: function() { return depuisVallee(); },
