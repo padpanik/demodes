@@ -253,6 +253,15 @@ Demandé par l'utilisateur : « améliorer le côté son, il existe des banques 
   Pas encore de son propre : Gribouille, Petit bac, Harmonie (seulement `toc`, `zone`, `victoire`) ; ambiances de la Vallée (oiseaux, ruisseau) à venir.
 - Testé : navigateur sans tête (37 fichiers décodés, chaque nom joué sans erreur, nom inconnu et `grelots` du calendrier de l'Avent sur le secours).
 
+## Quitter une partie : « Arrêter » commun (5.37, demandé par l'utilisateur, **pour tout le monde**)
+
+Sur l'onglet Jouer, `<fiche-jeu>` ne montre plus les onglets : à leur place, un bouton **« ‹ Arrêter »** en haut à gauche (son, connexion à droite),
+avec une marge en haut pour l'œilleton de la caméra (`env(safe-area-inset-top)`, 4 px au moins). `arreter()` : défi d'un boss → `retourVallee()` ou
+`retourExpedition()` de la page ; partie seule (`solo` ou `jeu`, hors salon) → `quitterSolo()` de la page (ordinateurs arrêtés, partie à reprendre) ;
+sinon (salon, jeux sans `quitterSolo`) → onglet Partie. Les boutons « Arrêter » propres aux jeux (Cieljo, Harmonie, Quatre en ligne, Dominos, Chinchón,
+7 piliers) sont retirés. Exceptions voulues : Tarot et Poker, dont la table couvre l'écran et garde son propre bouton retour en haut.
+**Un nouveau jeu n'a rien à faire** (un solo qui se reprend : fournir `quitterSolo`).
+
 ## Mode simple (personnes âgées) : chantier ouvert le 12 décembre 2026
 
 Constat de l'utilisateur après essais (testeurs d'environ 80 ans) : passer de la Vallée aux jeux est compliqué, et dans un jeu « Jouer seul »

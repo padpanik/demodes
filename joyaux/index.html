@@ -432,7 +432,6 @@
           </button>
           <div class="actions-sj" v-if="e.phase !== 'fin'">
             <button v-if="!solo && role === 'hote' && duelAbsent" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">🤖 Jouer à la place de {{ duelAbsent }}</button>
-            <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
           </div>
 
           <!-- Fin du duel -->
@@ -590,7 +589,6 @@
           <div class="aide pouvoir-sj" v-if="messagePause">{{ messagePause }}</div>
           <div class="actions-sj" v-if="e.phase === 'jeu' || e.phase === 'pouvoir'">
             <button v-if="!solo && role === 'hote' && absentsAttendus.length" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">🤖 Jouer à la place de {{ absentsAttendus.join(', ') }}</button>
-            <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
           </div>
 
           <!-- Révélation d'un tour : ce qu'a joué chacun des autres, un moment en haut de l'écran (toucher = fermer) -->

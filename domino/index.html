@@ -301,7 +301,6 @@
             <button v-if="peutPasser" class="btn principal" @click="agir({ type: 'passer' })">Passer{{ e.jeu === 'triomino' ? ' (−10)' : '' }}</button>
             <button v-if="!solo && role === 'hote' && joueurDuTourAbsent" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">Jouer à la place de {{ e.joueurs[e.tour] }}</button>
             <button v-if="estJoueur && maMain.length > 1" class="btn" @click="trier = !trier">{{ trier ? '↕ Ordre d\'arrivée' : '↕ Trier' }}</button>
-            <button v-if="solo && !boss" class="btn" @click="quitterSolo">Arrêter</button>
             <button v-if="boss" class="btn" @click="retourExpedition">↩ Plus tard</button>
           </div>
           <div class="journal-dm">{{ e.journal[e.journal.length - 1] }}</div>

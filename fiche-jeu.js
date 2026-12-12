@@ -45,6 +45,10 @@
   .fj-onglets button.actif { background: #fff; color: #1d2b36; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
   .fj-onglets .ico { display: flex; line-height: 0; color: #8795a1; transition: color 0.15s, transform 0.15s; }
   .fj-onglets button.actif .ico { color: #1c7ed6; transform: translateY(-1px); }
+  .fj-barre.fj-en-jeu { margin-top: max(4px, env(safe-area-inset-top)); }   /* place pour l'œilleton de la caméra */
+  .fj-arreter { display: inline-flex; align-items: center; gap: 2px; border: none; background: #e3e8ec; color: #3b5568; border-radius: 11px; font: inherit;
+                font-weight: 700; font-size: 0.95em; padding: 8px 12px 8px 6px; cursor: pointer; }
+  .fj-en-jeu .fj-infos { margin-left: auto; }
   .fj-infos { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
   .fj-son { border: none; background: transparent; color: #3b5568; line-height: 0; padding: 4px; border-radius: 8px; cursor: pointer; }
   .fj-son.off { color: #9aa7b1; }
@@ -132,6 +136,15 @@
       choisir: function (cle) { this.$emit('update:onglet', cle); this.$emit('onglet', cle); },
       // Mode simple : options de la partie (blocs .bloc-options et .opt-seul) repliées ; ce bouton les déplie
       basculerOptions: function () { this.options = !this.options; },
+      // « Arrêter » : retour aux onglets. Partie seule : quitterSolo de la page (arrête les ordinateurs, la partie reste à reprendre) ;
+      // défi d'un boss (Vallée, Expédition) : on y retourne ; en salon : simple retour à l'onglet Partie (on y reste dans le salon).
+      arreter: function () {
+        var r = this.$root;
+        if (r.boss && typeof r.retourVallee === 'function') return r.retourVallee();
+        if (r.boss && typeof r.retourExpedition === 'function') return r.retourExpedition();
+        if (!r.role && typeof r.quitterSolo === 'function' && (r.solo || r.jeu)) return r.quitterSolo();
+        this.choisir('config');
+      },
       basculerSon: function () {
         var v = !this.son;
         this.$emit('update:son', v);
@@ -145,8 +158,10 @@
           <div class="fj-titre"><h1>{{ nom }}</h1><p>{{ resume }}</p></div>
           <a class="fj-retour" :href="vallee ? 'vallee/' : 'index.html?choix'" :title="vallee ? 'Retour dans la Vallée' : 'Retour à la liste des jeux'"><span class="fj-retour-ico" v-html="RETOUR"></span>{{ vallee ? 'Vallée' : 'Jeux' }}</a>
         </header>
-        <div class="fj-barre">
-          <nav class="fj-onglets">
+        <div class="fj-barre" :class="{ 'fj-en-jeu': onglet === 'play' }">
+          <!-- Pendant la partie (onglet Jouer) : pas d'onglets, un bouton « Arrêter » qui y ramène (pour tous les jeux, demandé par l'utilisateur) -->
+          <button v-if="onglet === 'play'" class="fj-arreter" @click="arreter"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>Arrêter</button>
+          <nav v-else class="fj-onglets">
             <button v-for="o in ONGLETS" :key="o.cle" :class="{ actif: onglet === o.cle }" @click="choisir(o.cle)"><span class="ico" v-html="o.ico"></span>{{ o.nom }}</button>
           </nav>
           <div class="fj-infos" v-if="onglet === 'play'">

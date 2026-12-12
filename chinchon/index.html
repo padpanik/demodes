@@ -231,7 +231,6 @@
 
           <div class="actions-cc" v-if="e.phase === 'jeu'">
             <button v-if="!solo && role === 'hote' && joueurDuTourAbsent" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">Jouer à la place de {{ e.joueurs[e.tour] }}</button>
-            <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
           </div>
 
           <!-- Fin de manche / de partie -->
@@ -251,7 +250,6 @@
             <div class="actions-cc">
               <button v-if="e.phase === 'finManche' && (solo || estJoueur)" class="btn principal" @click="mancheSuivante">Manche suivante</button>
               <button v-if="e.phase === 'finPartie' && (solo || estJoueur)" class="btn principal" @click="nouvellePartie">Nouvelle partie</button>
-              <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
               <button v-if="!solo && role === 'hote'" class="btn" @click="envoyerJeu({ type: 'ARRETER' })">Salle d'attente</button>
             </div>
           </div>

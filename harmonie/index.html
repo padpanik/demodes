@@ -182,7 +182,6 @@
             <div class="aide" v-if="solo && record">Meilleur score seul : {{ record }} points.</div>
             <div class="actions-hm">
               <button v-if="solo || estJoueur" class="btn principal" @click="nouvellePartie">Nouvelle partie</button>
-              <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
               <button v-if="!solo && role === 'hote'" class="btn" @click="envoyerJeu({ type: 'ARRETER' })">Salle d'attente</button>
             </div>
           </div>
@@ -223,7 +222,6 @@
               <button v-if="peutAnnuler && choisi === null" class="btn" @click="annulerCoup">↶ Annuler</button>
               <button v-if="peutPasser" class="btn" @click="agir({ type: 'passer' })">{{ maContrainte.mode === 'joker' ? 'Garder mon plateau' : 'Passer' }}</button>
               <button v-if="!solo && role === 'hote' && absents.length" class="btn" @click="envoyerJeu({ type: 'REMPLACER' })">Passer pour {{ absents.join(', ') }}</button>
-              <button v-if="solo" class="btn" @click="quitterSolo">Arrêter</button>
             </div>
           </div>
         </template>

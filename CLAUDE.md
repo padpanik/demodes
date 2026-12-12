@@ -78,7 +78,8 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
 ## Présentation commune des pages de jeu (demandée par l'utilisateur : « que tout le monde s'y retrouve »)
 
 - **`<fiche-jeu>`** (`fiche-jeu.js`) : en-tête, 4 onglets à icône (Partie, Jouer, Réglages, Règles), slots `logo`, `partie`, `jouer`, `reglages`,
-  `regles` (`infos` facultatif). Modifier l'en-tête ou les onglets = modifier **seulement** `fiche-jeu.js`. En-tête caché sur Jouer.
+  `regles` (`infos` facultatif). Modifier l'en-tête ou les onglets = modifier **seulement** `fiche-jeu.js`. Sur Jouer : ni en-tête ni onglets,
+  un bouton commun **« Arrêter »** en haut (`arreter()` : `quitterSolo` de la page, sinon onglet Partie) ; pas de bouton « Arrêter » propre au jeu.
 - **Onglet Partie** : bloc « À plusieurs » en haut, bloc « Seul » en bas ; options communes au-dessus. **`<abandon-solo>`** sous « Reprendre la partie » :
   tout nouveau jeu avec un solo qui se reprend l'utilise (la page écrit seulement `abandonnerSolo`). Options de règles en tête de l'onglet Règles.
 - Réglages : `<reglages-base>` puis les réglages propres au jeu. **Pseudo unique choisi sur le portail** (`pseudoPortail()`, `pseudoPour()`), pas de champ pseudo dans les jeux.

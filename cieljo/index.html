@@ -218,7 +218,6 @@
               <button v-if="boss && e.phase === 'finPartie'" class="btn principal" @click="retourVallee">⛰️ Retour à la Vallée</button>
               <button v-if="boss && e.phase === 'finPartie' && issueBoss !== 'gagne'" class="btn" @click="nouvellePartie">{{ boss.ico }} Revanche</button>
               <button v-if="!boss && e.phase === 'finPartie' && (solo || estJoueur)" class="btn principal" @click="nouvellePartie">Nouvelle partie</button>
-              <button v-if="solo && !boss" class="btn" @click="quitterSolo">Arrêter</button>
               <button v-if="!solo && role === 'hote'" class="btn" @click="envoyerJeu({ type: 'ARRETER' })">Salle d'attente</button>
             </div>
             <button class="lien-fin" @click="finVue = null">← Revoir les grilles dévoilées</button>
