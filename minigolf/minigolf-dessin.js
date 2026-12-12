@@ -45,13 +45,33 @@ var MGD = (function () {
   function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
   // ---------- Décor ----------
+  // 5.46 : toutes les touffes d'une couleur en UN seul tracé (des milliers de petits ordres de dessin faisaient perdre
+  // des pans entiers du calque de fond au navigateur des téléphones : rectangles unis qui recouvraient les bordures)
   function touffes(ctx, rnd, x0, y0, x1, y1, n) {
-    ctx.lineCap = 'round';
+    var clair = new Path2D(), fonce = new Path2D();
     for (var i = 0; i < n; i++) {
-      var x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0), h = 3 + rnd() * 3.5, clair = rnd() < 0.45;
-      ctx.strokeStyle = clair ? rgba(C.solClair, 0.8) : rgba(C.solFonce, 0.75); ctx.lineWidth = 1.1;
-      ctx.beginPath(); ctx.moveTo(x - 2, y - h * 0.8); ctx.lineTo(x, y); ctx.lineTo(x + 0.3, y - h); ctx.moveTo(x, y); ctx.lineTo(x + 2.2, y - h * 0.75); ctx.stroke();
+      var x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0), h = 3 + rnd() * 3.5, c = rnd() < 0.45 ? clair : fonce;
+      c.moveTo(x - 2, y - h * 0.8); c.lineTo(x, y); c.lineTo(x + 0.3, y - h); c.moveTo(x, y); c.lineTo(x + 2.2, y - h * 0.75);
     }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 1.1;
+    ctx.strokeStyle = rgba(C.solClair, 0.8); ctx.stroke(clair);
+    ctx.strokeStyle = rgba(C.solFonce, 0.75); ctx.stroke(fonce);
+  }
+  // Taches claires et sombres du jardin, et grain du gazon : quelques tracés seulement
+  function taches(ctx, rnd, x0, y0, w, h, n) {
+    var clair = new Path2D(), fonce = new Path2D();
+    for (var i = 0; i < n; i++) {
+      var x = x0 + rnd() * w, y = y0 + rnd() * h, r = 8 + rnd() * 26, c = rnd() < 0.5 ? clair : fonce;
+      c.moveTo(x + r, y); c.arc(x, y, r, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = rgba(C.solClair, 0.10); ctx.fill(clair);
+    ctx.fillStyle = rgba(C.solFonce, 0.12); ctx.fill(fonce);
+  }
+  function grain(ctx, rnd, W, H, n) {
+    var clair = new Path2D(), fonce = new Path2D();
+    for (var i = 0; i < n; i++) (rnd() < 0.5 ? clair : fonce).rect(rnd() * W, rnd() * H, 1.2, 1.2);
+    ctx.fillStyle = 'rgba(255,255,255,0.09)'; ctx.fill(clair);
+    ctx.fillStyle = 'rgba(20,70,10,0.10)'; ctx.fill(fonce);
   }
   function ombre(ctx, x, y, rx, ry, a) {
     var g = ctx.createRadialGradient(x, y, 0, x, y, rx);
@@ -150,11 +170,7 @@ var MGD = (function () {
     var W = trou.taille[0], H = trou.taille[1], contour = { poly: trou.contour };
     // Le jardin (déborde de tous côtés : le canevas peut être plus grand que le terrain)
     ctx.fillStyle = C.sol; ctx.fillRect(-400, -400, W + 800, H + 800);
-    for (var i = 0; i < 260; i++) {
-      var x = -60 + rnd() * (W + 120), y = -60 + rnd() * (H + 120), r = 8 + rnd() * 26;
-      ctx.fillStyle = rnd() < 0.5 ? rgba(C.solClair, 0.10) : rgba(C.solFonce, 0.12);
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    }
+    taches(ctx, rnd, -60, -60, W + 120, H + 120, 260);
     touffes(ctx, rnd, -40, -40, W + 40, H + 40, 420);
     (trou.decor || []).forEach(function (d) { if (d.type === 'mare' || d.type === 'nenuphar' || d.type === 'fleurs' || d.type === 'rocher') DECOR[d.type](ctx, d, rnd); });
 
@@ -167,10 +183,7 @@ var MGD = (function () {
       ctx.fillStyle = k % 2 ? C.gazon1 : C.gazon2;
       ctx.beginPath(); ctx.moveTo(-10, yb); ctx.lineTo(W + 10, yb - 18); ctx.lineTo(W + 10, yb + 16); ctx.lineTo(-10, yb + 34); ctx.closePath(); ctx.fill();
     }
-    for (i = 0; i < 1600; i++) {
-      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(20,70,10,0.10)';
-      ctx.fillRect(rnd() * W, rnd() * H, 1.2, 1.2);
-    }
+    grain(ctx, rnd, W, H, 1600);
     // Reliefs, sols, puis l'ombre des bordures sur le gazon
     (trou.zones || []).forEach(function (z) { if (ZONES[z.type]) ZONES[z.type](ctx, z, rnd); });
     ctx.translate(3, 4); trace(ctx, contour); ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(20,60,10,0.22)'; ctx.stroke();
@@ -239,11 +252,7 @@ var MGD = (function () {
   function dessinerFondPieces(ctx, trou, rnd) {
     var W = trou.taille[0], H = trou.taille[1], i;
     ctx.fillStyle = C.sol; ctx.fillRect(-600, -600, W + 1200, H + 1200);
-    for (i = 0; i < (W + 240) * (H + 400) / 520; i++) {
-      var x = -120 + rnd() * (W + 240), y = -200 + rnd() * (H + 400), r = 8 + rnd() * 26;
-      ctx.fillStyle = rnd() < 0.5 ? rgba(C.solClair, 0.10) : rgba(C.solFonce, 0.12);
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    }
+    taches(ctx, rnd, -120, -200, W + 240, H + 400, Math.round((W + 240) * (H + 400) / 520));
     touffes(ctx, rnd, -100, -180, W + 100, H + 180, Math.round((W + 200) * (H + 360) / 420));
     (trou.decor || []).forEach(function (d) { if (d.type === 'mare' || d.type === 'nenuphar' || d.type === 'fleurs' || d.type === 'rocher') DECOR[d.type](ctx, d, rnd); });
     var bords = trou.murs.filter(function (m) { return m.bord; }), murets = trou.murs.filter(function (m) { return !m.bord; });
@@ -254,10 +263,7 @@ var MGD = (function () {
       ctx.fillStyle = k % 2 ? C.gazon1 : C.gazon2;
       ctx.beginPath(); ctx.moveTo(-10, yb); ctx.lineTo(W + 10, yb - 18); ctx.lineTo(W + 10, yb + 16); ctx.lineTo(-10, yb + 34); ctx.closePath(); ctx.fill();
     }
-    for (i = 0; i < W * H / 110; i++) {
-      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(20,70,10,0.10)';
-      ctx.fillRect(rnd() * W, rnd() * H, 1.2, 1.2);
-    }
+    grain(ctx, rnd, W, H, Math.round(W * H / 110));
     (trou.zones || []).forEach(function (z) { if (ZONES[z.type]) ZONES[z.type](ctx, z, rnd); });
     // Ombre des bordures, des murets et des blocs sur le gazon (lumière en haut à gauche)
     ctx.save(); ctx.translate(3, 4); ctx.lineCap = 'round';
@@ -390,10 +396,9 @@ var MGD = (function () {
       var g = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.25, 2, cx, cy, R);
       g.addColorStop(0, '#fae6b4'); g.addColorStop(1, C.sable);
       trace(ctx, z); ctx.fillStyle = g; ctx.fill(); ctx.clip();
-      for (var i = 0; i < (b[2] - b[0]) * (b[3] - b[1]) / 9; i++) {
-        ctx.fillStyle = rnd() < 0.6 ? rgba(C.sableFonce, 0.55) : 'rgba(255,255,255,0.7)';
-        ctx.fillRect(b[0] + rnd() * (b[2] - b[0]), b[1] + rnd() * (b[3] - b[1]), 1, 1);
-      }
+      var gf = new Path2D(), gc = new Path2D();
+      for (var i = 0; i < (b[2] - b[0]) * (b[3] - b[1]) / 9; i++) (rnd() < 0.6 ? gf : gc).rect(b[0] + rnd() * (b[2] - b[0]), b[1] + rnd() * (b[3] - b[1]), 1, 1);
+      ctx.fillStyle = rgba(C.sableFonce, 0.55); ctx.fill(gf); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill(gc);
       ctx.strokeStyle = rgba(C.sableFonce, 0.45); ctx.lineWidth = 1;   // traces de râteau
       for (var k = -3; k <= 3; k++) { ctx.beginPath(); ctx.ellipse(cx + R * 0.15, cy + k * 6, R * 0.9, R * 0.35, -0.15, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }
       trace(ctx, z); ctx.translate(2.5, 3.5); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(150,105,30,0.35)'; ctx.stroke();
@@ -579,7 +584,8 @@ var MGD = (function () {
     function calque(dessin) {
       var cv = document.createElement('canvas');
       cv.width = Math.ceil((W + 2 * vue.mx) * vue.k); cv.height = Math.ceil((Hw + 2 * vue.my) * vue.k);
-      var c = cv.getContext('2d'); c.setTransform(vue.k, 0, 0, vue.k, vue.mx * vue.k, vue.my * vue.k);
+      // willReadFrequently : calque dessiné par le processeur, une fois pour toutes (fiable sur téléphone, voir touffes)
+      var c = cv.getContext('2d', { willReadFrequently: true }); c.setTransform(vue.k, 0, 0, vue.k, vue.mx * vue.k, vue.my * vue.k);
       dessin(c);
       return cv;
     }

@@ -88,6 +88,11 @@ Records : `minigolf-records` = `{ p01…p18: meilleur score du trou, total: meil
 **Choix pris par Claude, à confirmer** : les 18 trous eux-mêmes et leurs par, l'exposant 1,45 et les 150 px du dosage, le décor tiré au hasard,
 pas de ↺ dans le parcours (pour que le score compte), 7 coups au plus par trou.
 
+**5.46, rectangles unis sur téléphone** (signalé à l'écran par l'utilisateur) : Chrome sur Android perdait des pans du calque de fond
+(des milliers de petits ordres de dessin : touffes, taches, grain) ; ils apparaissaient en rectangles de couleur unie par-dessus les bordures.
+Corrigé : touffes, taches et grains groupés en quelques `Path2D`, et calques fixes créés avec `willReadFrequently` (dessinés par le processeur).
+Règle pour la suite : **dans un calque fixe, grouper les petits motifs répétés en un seul tracé par couleur**.
+
 ## Pistes pour la suite
 
 - **Classement de la semaine** (demandé) : meilleur score de chaque trou et du parcours, avec pseudo, remis à zéro le lundi ; par le registre (D1) comme le défi du Donjon.

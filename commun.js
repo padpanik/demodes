@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.45';
+const VERSION = '5.46';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.46', 'Mini-golf', 'Plus de morceaux de pelouse qui recouvraient les bordures sur téléphone.'],
   ['5.45', 'Mini-golf', 'Le parcours de 18 trous, l\'entraînement trou par trou, et un tir mieux dosé.'],
   ['5.44', 'Mode simple', 'Le mini-golf apparaît dans « Jouer seul ».'],
   ['5.43', 'Mini-golf', 'Nouveau, en chantier : un premier trou pour essayer le tir au doigt.'],
