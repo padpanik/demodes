@@ -146,6 +146,7 @@ var MGD = (function () {
 
   // ---------- Le parcours : calque fixe ----------
   function dessinerFond(ctx, trou, rnd) {
+    if (!trou.contour) return dessinerFondPieces(ctx, trou, rnd);
     var W = trou.taille[0], H = trou.taille[1], contour = { poly: trou.contour };
     // Le jardin (déborde de tous côtés : le canevas peut être plus grand que le terrain)
     ctx.fillStyle = C.sol; ctx.fillRect(-400, -400, W + 800, H + 800);
@@ -201,6 +202,159 @@ var MGD = (function () {
     (trou.poteaux || []).forEach(function (o) {
       bordures(ctx, function () { ctx.beginPath(); ctx.arc(o.c[0], o.c[1], o.r / 2, 0, Math.PI * 2); }, o.r, o.mat || 'pierre');
     });
+  }
+  // ---------- Trou en pièces : sols multiples, bordures posées par le compilateur, blocs, ressorts ----------
+  function cheminSols(ctx, trou) {
+    ctx.beginPath();
+    trou.sols.forEach(function (poly) { poly.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); });
+  }
+  // Les bordures sont des segments : on les relie bout à bout en lignes continues (jonctions arrondies, sans bosse aux raccords)
+  function chainer(murs) {
+    var reste = murs.map(function (m) { return [m.a, m.b]; }), lignes = [], proche = function (p, q) { return Math.abs(p[0] - q[0]) < 1 && Math.abs(p[1] - q[1]) < 1; };
+    while (reste.length) {
+      var l = reste.shift(), change = true;
+      while (change) {
+        change = false;
+        for (var i = 0; i < reste.length; i++) {
+          var s = reste[i], fin = l[l.length - 1], debut = l[0];
+          if (proche(s[0], fin)) l.push(s[1]); else if (proche(s[1], fin)) l.push(s[0]);
+          else if (proche(s[1], debut)) l.unshift(s[0]); else if (proche(s[0], debut)) l.unshift(s[1]);
+          else continue;
+          reste.splice(i, 1); change = true; break;
+        }
+      }
+      lignes.push(l);
+    }
+    return lignes;
+  }
+  function cheminMurs(ctx, murs) {
+    if (!murs._lignes) murs._lignes = chainer(murs);
+    ctx.beginPath();
+    murs._lignes.forEach(function (l) {
+      var ferme = l.length > 2 && Math.abs(l[0][0] - l[l.length - 1][0]) < 1 && Math.abs(l[0][1] - l[l.length - 1][1]) < 1;
+      l.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+      if (ferme) ctx.closePath();
+    });
+  }
+  function dessinerFondPieces(ctx, trou, rnd) {
+    var W = trou.taille[0], H = trou.taille[1], i;
+    ctx.fillStyle = C.sol; ctx.fillRect(-600, -600, W + 1200, H + 1200);
+    for (i = 0; i < (W + 240) * (H + 400) / 520; i++) {
+      var x = -120 + rnd() * (W + 240), y = -200 + rnd() * (H + 400), r = 8 + rnd() * 26;
+      ctx.fillStyle = rnd() < 0.5 ? rgba(C.solClair, 0.10) : rgba(C.solFonce, 0.12);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    touffes(ctx, rnd, -100, -180, W + 100, H + 180, Math.round((W + 200) * (H + 360) / 420));
+    (trou.decor || []).forEach(function (d) { if (d.type === 'mare' || d.type === 'nenuphar' || d.type === 'fleurs' || d.type === 'rocher') DECOR[d.type](ctx, d, rnd); });
+    var bords = trou.murs.filter(function (m) { return m.bord; }), murets = trou.murs.filter(function (m) { return !m.bord; });
+
+    // Le gazon, tondu en bandes, avec son grain, ses sols et ses reliefs
+    ctx.save(); cheminSols(ctx, trou); ctx.clip();
+    for (var yb = -40, k = 0; yb < H + 40; yb += 34, k++) {
+      ctx.fillStyle = k % 2 ? C.gazon1 : C.gazon2;
+      ctx.beginPath(); ctx.moveTo(-10, yb); ctx.lineTo(W + 10, yb - 18); ctx.lineTo(W + 10, yb + 16); ctx.lineTo(-10, yb + 34); ctx.closePath(); ctx.fill();
+    }
+    for (i = 0; i < W * H / 110; i++) {
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(20,70,10,0.10)';
+      ctx.fillRect(rnd() * W, rnd() * H, 1.2, 1.2);
+    }
+    (trou.zones || []).forEach(function (z) { if (ZONES[z.type]) ZONES[z.type](ctx, z, rnd); });
+    // Ombre des bordures, des murets et des blocs sur le gazon (lumière en haut à gauche)
+    ctx.save(); ctx.translate(3, 4); ctx.lineCap = 'round';
+    cheminMurs(ctx, trou.murs); ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(20,60,10,0.20)'; ctx.stroke();
+    ctx.restore();
+    ctx.save(); ctx.translate(1.5, 2); ctx.lineCap = 'round';
+    cheminMurs(ctx, bords); ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(20,60,10,0.16)'; ctx.stroke();
+    ctx.restore();
+    (trou.blocs || []).forEach(function (b) { ctx.fillStyle = 'rgba(15,40,10,0.28)'; ctx.save(); ctx.translate(6, 8); trace(ctx, { poly: b }); ctx.fill(); ctx.restore(); });
+    departEtTrou(ctx, trou);
+    ctx.restore();
+
+    // Bordures du parcours, puis murets, blocs et poteaux
+    bordures(ctx, function () { cheminMurs(ctx, bords); }, 10, trou.bord);
+    murets.forEach(function (m) { var un = [m]; bordures(ctx, function () { cheminMurs(ctx, un); }, m.ep || 10, m.mat || 'bois'); });
+    (trou.blocs || []).forEach(function (b) { bloc(ctx, b, rnd); });
+    (trou.poteaux || []).forEach(function (o) {
+      if (o.mat === 'ressort') ressort(ctx, o);
+      else bordures(ctx, function () { ctx.beginPath(); ctx.arc(o.c[0], o.c[1], o.r / 2, 0, Math.PI * 2); }, o.r, 'pierre');
+    });
+  }
+  function departEtTrou(ctx, trou) {
+    var d = trou.depart;
+    ctx.fillStyle = 'rgba(30,90,20,0.25)'; arrondi(ctx, d[0] - 24, d[1] - 15, 48, 30, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); arrondi(ctx, d[0] - 24, d[1] - 15, 48, 30, 8); ctx.stroke(); ctx.setLineDash([]);
+    [-1, 1].forEach(function (s) {
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.arc(d[0] + s * 18 + 1, d[1] + 1.5, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = s < 0 ? '#4dabf7' : '#ff6b6b'; ctx.beginPath(); ctx.arc(d[0] + s * 18, d[1], 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(d[0] + s * 18 - 1, d[1] - 1, 1.1, 0, Math.PI * 2); ctx.fill();
+    });
+    var t = trou.trou, R = MG.R_TROU;
+    var gc = ctx.createRadialGradient(t[0], t[1], R, t[0], t[1], R * 2.6);
+    gc.addColorStop(0, 'rgba(160,240,110,0.35)'); gc.addColorStop(1, 'rgba(160,240,110,0)');
+    ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(t[0], t[1], R * 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(t[0], t[1], R + 1.3, 0, Math.PI * 2); ctx.fill();
+    var gt = ctx.createRadialGradient(t[0] + R * 0.35, t[1] + R * 0.45, 1, t[0], t[1], R);
+    gt.addColorStop(0, '#3a4a33'); gt.addColorStop(0.55, C.trou); gt.addColorStop(1, '#0b130a');
+    ctx.fillStyle = gt; ctx.beginPath(); ctx.arc(t[0], t[1], R, 0, Math.PI * 2); ctx.fill();
+  }
+  // Bloc de pierre en relief : flanc vers le bas, dessus clair, joints des pierres
+  function bloc(ctx, poly, rnd) {
+    var b = boite({ poly: poly });
+    ctx.save(); ctx.lineJoin = 'round';
+    ctx.translate(0, 4); trace(ctx, { poly: poly }); ctx.fillStyle = C.pierreFlanc; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.pierreTrait; ctx.stroke();
+    ctx.translate(0, -4);
+    var g = ctx.createLinearGradient(b[0], b[1], b[2], b[3]); g.addColorStop(0, C.pierreClair); g.addColorStop(1, C.pierreDessus);
+    trace(ctx, { poly: poly }); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = C.pierreTrait; ctx.stroke();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(90,95,102,0.35)'; ctx.lineWidth = 1;
+    for (var y = b[1] + 12, k = 0; y < b[3]; y += 12, k++) {
+      ctx.beginPath(); ctx.moveTo(b[0], y); ctx.lineTo(b[2], y); ctx.stroke();
+      for (var x = b[0] + (k % 2 ? 9 : 18); x < b[2]; x += 18) { ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x, y); ctx.stroke(); }
+    }
+    for (x = b[0] + 18; x < b[2]; x += 18) { ctx.beginPath(); ctx.moveTo(x - 9, b[3] - 12); ctx.lineTo(x - 9, b[3]); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b[0] + 2, b[3] - 2); ctx.lineTo(b[0] + 2, b[1] + 2); ctx.lineTo(b[2] - 2, b[1] + 2); ctx.stroke();
+    ctx.restore();
+  }
+  // Champignon à ressort : la balle y rebondit plus fort qu'elle n'est arrivée
+  function ressort(ctx, o) {
+    var x = o.c[0], y = o.c[1], r = o.r;
+    ctx.fillStyle = 'rgba(15,40,10,0.32)'; ctx.beginPath(); ctx.ellipse(x + 4, y + 6, r * 1.1, r, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#9e1c1c'; ctx.beginPath(); ctx.arc(x, y + 3, r, 0, Math.PI * 2); ctx.fill();
+    var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    g.addColorStop(0, '#ff8a8a'); g.addColorStop(0.6, '#f03e3e'); g.addColorStop(1, '#c92a2a');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    for (var k = 0; k < 5; k++) { var a = k * Math.PI * 2 / 5 - 0.6; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.58, y + Math.sin(a) * r * 0.58, r * 0.17, 0, Math.PI * 2); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(x, y, r * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.45, r * 0.3, r * 0.17, -0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  // Tunnel : une butte herbue avec des fleurs, posée au-dessus du chemin (la balle passe dessous) ; bouches sombres aux deux bouts
+  function tunnel(ctx, poly, rnd) {
+    var b = boite({ poly: poly }), w = b[2] - b[0], h = b[3] - b[1], long = w > h, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15,40,10,0.35)'; arrondi(ctx, b[0] + 6, b[1] + 8, w, h, 16); ctx.fill();
+    // Bouches : pierres en arc à chaque bout
+    var bouts = long ? [[b[0], cy, 0], [b[2], cy, Math.PI]] : [[cx, b[1], Math.PI / 2], [cx, b[3], -Math.PI / 2]];
+    var demi = (long ? h : w) / 2;
+    bouts.forEach(function (q) {
+      ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(q[2]);
+      ctx.fillStyle = '#1d2a1a'; ctx.beginPath(); ctx.ellipse(4, 0, 8, demi - 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.pierreFlanc; ctx.fillRect(4, -demi, 9, demi * 2);
+      ctx.fillStyle = C.pierreDessus; ctx.fillRect(6, -demi, 7, demi * 2);
+      ctx.strokeStyle = C.pierreTrait; ctx.lineWidth = 1;
+      for (var k = -demi + 10; k < demi; k += 10) { ctx.beginPath(); ctx.moveTo(6, k); ctx.lineTo(13, k); ctx.stroke(); }
+      ctx.restore();
+    });
+    var x0 = long ? b[0] + 12 : b[0], x1 = long ? b[2] - 12 : b[2], y0 = long ? b[1] : b[1] + 12, y1 = long ? b[3] : b[3] - 12;
+    var g = ctx.createRadialGradient(cx - w * 0.15, cy - h * 0.2, 4, cx, cy, Math.max(w, h) * 0.6);
+    g.addColorStop(0, '#8ad86a'); g.addColorStop(0.7, '#4f9b3d'); g.addColorStop(1, '#3a7a2c');
+    ctx.fillStyle = g; arrondi(ctx, x0, y0, x1 - x0, y1 - y0, 14); ctx.fill();
+    ctx.strokeStyle = 'rgba(30,70,20,0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.clip();
+    touffes(ctx, rnd, x0, y0, x1, y1, Math.round((x1 - x0) * (y1 - y0) / 140));
+    var couleurs = ['#ffffff', '#ffe066', '#ff8fab'];
+    for (var i = 0; i < 6; i++) fleur(ctx, x0 + 8 + rnd() * (x1 - x0 - 16), y0 + 8 + rnd() * (y1 - y0 - 16), 2.4, couleurs[i % 3]);
+    ctx.restore();
   }
   function arrondi(ctx, x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
@@ -396,39 +550,60 @@ var MGD = (function () {
   };
   var DUREES = { choc: 260, eau: 900, sable: 450, bravo: 1400 };
 
-  // ---------- La vue ----------
+  // ---------- La vue, avec sa caméra ----------
+  // Échelle de base : le terrain tient en largeur (sans dépasser 1,15). La caméra (cam = { x, y, z }) donne le point du monde au centre
+  // de l'écran et un zoom relatif (z < 1 : vue d'ensemble). Les calques fixes sont dessinés une fois, à l'échelle de base.
   function creer(canvas, trou) {
-    var ctx = canvas.getContext('2d'), rnd = hasard(graineDe(trou.id || 'trou'));
-    var vue = { echelle: 1, ox: 0, oy: 0, dpr: 1, fond: null, dessus: null, L: 0, H: 0 };
+    var ctx = canvas.getContext('2d');
+    var vue = { echelle: 1, dpr: 1, fond: null, dessus: null, L: 0, H: 0, mx: 0, my: 0, k: 1, M: 1, ox: 0, oy: 0 };
     var eaux = (trou.zones || []).filter(function (z) { return z.type === 'eau'; }).concat((trou.decor || []).filter(function (d) { return d.type === 'mare'; }));
+    var W = trou.taille[0], Hw = trou.taille[1];
 
     vue.taille = function (L, H) {
-      var dpr = Math.min(window.devicePixelRatio || 1, 3), W = trou.taille[0], Ht = trou.taille[1];
+      var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       vue.L = L; vue.H = H; vue.dpr = dpr;
-      vue.echelle = Math.min(L / W, H / Ht);
-      vue.ox = (L - W * vue.echelle) / 2; vue.oy = (H - Ht * vue.echelle) / 2;
+      vue.echelle = Math.min(L / W, 1.15, trou.contour ? H / Hw : 9);
+      // Ce que montre l'écran à l'échelle de base, en unités du monde
+      vue.largeurVue = L / vue.echelle; vue.hauteurVue = H / vue.echelle;
+      vue.mx = Math.max(0, (vue.largeurVue - W) / 2) + 24; vue.my = Math.max(0, (vue.hauteurVue - Hw) / 2) + 24;
+      vue.k = dpr * vue.echelle;
       canvas.width = Math.round(L * dpr); canvas.height = Math.round(H * dpr);
       canvas.style.width = L + 'px'; canvas.style.height = H + 'px';
-      // Calques fixes, dessinés une fois à la résolution de l'écran
-      rnd = hasard(graineDe(trou.id || 'trou'));
+      var rnd = hasard(graineDe(trou.id || 'trou'));
       vue.fond = calque(function (c) { dessinerFond(c, trou, rnd); });
       vue.dessus = calque(function (c) {
         (trou.decor || []).forEach(function (d) { if (d.type === 'arbre' || d.type === 'buisson') DECOR[d.type](c, d, rnd); });
+        (trou.tunnels || []).forEach(function (t) { tunnel(c, t, rnd); });
       });
     };
     function calque(dessin) {
-      var cv = document.createElement('canvas'); cv.width = canvas.width; cv.height = canvas.height;
-      var c = cv.getContext('2d'); c.setTransform(vue.dpr * vue.echelle, 0, 0, vue.dpr * vue.echelle, vue.dpr * vue.ox, vue.dpr * vue.oy);
+      var cv = document.createElement('canvas');
+      cv.width = Math.ceil((W + 2 * vue.mx) * vue.k); cv.height = Math.ceil((Hw + 2 * vue.my) * vue.k);
+      var c = cv.getContext('2d'); c.setTransform(vue.k, 0, 0, vue.k, vue.mx * vue.k, vue.my * vue.k);
       dessin(c);
       return cv;
     }
-    vue.versMonde = function (x, y) { return [(x - vue.ox) / vue.echelle, (y - vue.oy) / vue.echelle]; };
+    // Caméra : centre bloqué pour ne jamais montrer au-delà du terrain quand il est plus grand que l'écran
+    vue.borner = function (x, y, z) {
+      var demiL = vue.largeurVue / (2 * z), demiH = vue.hauteurVue / (2 * z);
+      return [W <= 2 * demiL ? W / 2 : Math.max(demiL, Math.min(W - demiL, x)), Hw <= 2 * demiH ? Hw / 2 : Math.max(demiH, Math.min(Hw - demiH, y))];
+    };
+    // Zoom de la vue d'ensemble (1 si le trou tient déjà à l'écran)
+    vue.zoomEnsemble = function () { return Math.min(1, vue.largeurVue / W, vue.hauteurVue / Hw); };
+    vue.toutVisible = function () { return vue.zoomEnsemble() >= 0.999; };
+    vue.versMonde = function (x, y) { return [(x - vue.ox) / vue.M, (y - vue.oy) / vue.M]; };
+    vue.versEcran = function (x, y) { return [x * vue.M + vue.ox, y * vue.M + vue.oy]; };
 
-    vue.dessiner = function (etat, t) {
+    vue.dessiner = function (etat, t, cam) {
       if (!vue.fond) return;
+      cam = cam || { x: W / 2, y: Hw / 2, z: 1 };
+      var M = vue.echelle * cam.z, d = vue.dpr;
+      vue.M = M; vue.ox = vue.L / 2 - cam.x * M; vue.oy = vue.H / 2 - cam.y * M;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(vue.fond, 0, 0);
-      ctx.setTransform(vue.dpr * vue.echelle, 0, 0, vue.dpr * vue.echelle, vue.dpr * vue.ox, vue.dpr * vue.oy);
+      if (cam.z < 0.999) { ctx.fillStyle = C.sol; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      var monde = function () { ctx.setTransform(d * M, 0, 0, d * M, d * vue.ox, d * vue.oy); };
+      monde();
+      ctx.drawImage(vue.fond, -vue.mx, -vue.my, vue.fond.width / vue.k, vue.fond.height / vue.k);
       eaux.forEach(function (f) { rides(ctx, f, t); });
       // Sillage de la balle
       (etat.sillage || []).forEach(function (p, i, l) {
@@ -440,20 +615,19 @@ var MGD = (function () {
         if (k >= 0 && k < 1 && e.type !== 'bravo') EFFETS[e.type](ctx, e, k);
       });
       if (etat.balle && etat.balle.visible !== false) {
-        if (etat.balle.echelle != null && etat.balle.echelle < 1) {   // la balle tombe dans le trou : dessinée dans le trou, sans ombre
+        if (etat.balle.dansTrou) {   // la balle tombe dans le trou : dessinée dans le trou, sans ombre
           ctx.save(); ctx.beginPath(); ctx.arc(trou.trou[0], trou.trou[1], MG.R_TROU, 0, Math.PI * 2); ctx.clip();
           balle(ctx, etat.balle, t); ctx.restore();
         } else balle(ctx, etat.balle, t);
       }
       if (etat.visee) visee(ctx, etat.visee);
       drapeau(ctx, t, trou.trou[0], trou.trou[1]);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(vue.dessus, 0, 0);
-      ctx.setTransform(vue.dpr * vue.echelle, 0, 0, vue.dpr * vue.echelle, vue.dpr * vue.ox, vue.dpr * vue.oy);
+      ctx.drawImage(vue.dessus, -vue.mx, -vue.my, vue.dessus.width / vue.k, vue.dessus.height / vue.k);
       (etat.effets || []).forEach(function (e) {
         var k = (t - e.t0) / DUREES[e.type];
         if (k >= 0 && k < 1 && e.type === 'bravo') EFFETS.bravo(ctx, e, k);
       });
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
     return vue;
   }

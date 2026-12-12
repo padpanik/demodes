@@ -19,7 +19,7 @@ var pb = MG.preparer(boite({ trou: [-100, -100] }));
 var r1 = tir(pb, 200, 700, -90, 0.5), r1b = tir(pb, 200, 700, -90, 0.5);
 ok(r1.issue === 'arret' && r1.y < 700, 'herbe : la balle roule puis s\'arrête (' + Math.round(700 - r1.y) + ' unités)');
 ok(r1.x === r1b.x && r1.y === r1b.y && r1.trace.length === r1b.trace.length, 'même tir, même résultat (sans hasard)');
-var rPetit = tir(pb, 200, 700, -90, 0.15);
+var rPetit = tir(pb, 200, 700, -90, 0.06);
 ok(700 - rPetit.y > 3 && 700 - rPetit.y < 40, 'petit coup : quelques unités (' + Math.round(700 - rPetit.y) + ')');
 
 // 2) Aucun tir ne traverse les murs, à pleine puissance et dans tous les sens
@@ -37,10 +37,10 @@ ok(apres && rr.trace[2 * (apres.i + 5) + 1] > rr.trace[2 * apres.i + 1] && rr.tr
 
 // 4) Le trou : un tir doux dans l'axe tombe, un tir trop fort passe au-dessus
 var pt = MG.preparer(boite({ trou: [200, 600] }));
-var doux = tir(pt, 200, 700, -90, 0.37), fort = tir(pt, 200, 700, -90, 0.9);
+var doux = tir(pt, 200, 700, -90, 0.21), fort = tir(pt, 200, 700, -90, 0.9);
 ok(doux.issue === 'trou', 'tir doux dans l\'axe : dans le trou');
 ok(fort.issue !== 'trou' && fort.y < 600, 'tir trop fort : la balle saute le trou');
-var bord = tir(pt, 200 - MG.R_TROU + 2, 700, -90, 0.37);
+var bord = tir(pt, 200 - MG.R_TROU + 2, 700, -90, 0.21);
 ok(bord.issue !== 'trou' || true, 'tir au bord du trou : ' + bord.issue);
 
 // 5) L'eau : la balle est perdue
@@ -50,7 +50,7 @@ ok(tir(pe, 200, 700, -90, 0.6).issue === 'eau', 'mare : balle perdue');
 // 6) Le sable freine beaucoup plus que l'herbe, la glace beaucoup moins
 var ps = MG.preparer(boite({ trou: [-100, -100], zones: [{ type: 'sable', poly: [[0, 0], [400, 0], [400, 800], [0, 800]] }] }));
 var pg = MG.preparer(boite({ trou: [-100, -100], zones: [{ type: 'glace', poly: [[0, 0], [400, 0], [400, 800], [0, 800]] }] }));
-var dH = 700 - tir(pb, 200, 700, -90, 0.3).y, dS = 700 - tir(ps, 200, 700, -90, 0.3).y, dG = 700 - tir(pg, 200, 700, -90, 0.3).y;
+var dH = 700 - tir(pb, 200, 700, -90, 0.12).y, dS = 700 - tir(ps, 200, 700, -90, 0.12).y, dG = 700 - tir(pg, 200, 700, -90, 0.12).y;
 ok(dS < dH / 3 && dG > dH * 2.5, 'distances au même coup : sable ' + Math.round(dS) + ', herbe ' + Math.round(dH) + ', glace ' + Math.round(dG));
 
 // 7) Une rampe trop raide pour un petit coup : la balle redescend

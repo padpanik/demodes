@@ -21,14 +21,23 @@
   <style>
     .chantier-mg { background: #fff8e6; border: 1.5px dashed #f0c36d; border-radius: 12px; padding: 9px 11px; font-size: 0.86em; color: #7a5a12; line-height: 1.4; margin-bottom: 10px; }
     .records-mg { font-size: 0.85em; color: #5b6b78; margin-top: 8px; text-align: center; }
+    .trous-mg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+    .trous-mg button { border: 1.5px solid #d6dde3; background: #fff; border-radius: 10px; padding: 5px 0 4px; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+    .trous-mg b { font-size: 1.05em; color: #1d2b36; }
+    .trous-mg small { font-size: 0.7em; color: #6b7a86; }
+    .trous-mg .fait { border-color: #8ce99a; background: #ebfbee; }
 
     /* Écran de jeu : le terrain occupe toute la largeur de l'écran */
-    .infos-mg { display: flex; align-items: center; gap: 8px; font-size: 0.9em; color: #3b4b57; min-height: 30px; margin-bottom: 4px; }
-    .infos-mg .nom { font-weight: 800; color: #1d2b36; }
-    .infos-mg .par { background: #e3e8ec; border-radius: 8px; padding: 2px 7px; font-weight: 700; font-size: 0.9em; }
-    .infos-mg .coups { margin-left: auto; font-weight: 700; }
+    .infos-mg { display: flex; align-items: center; gap: 7px; font-size: 0.9em; color: #3b4b57; min-height: 30px; margin-bottom: 4px; }
+    .infos-mg .nom { font-weight: 800; color: #1d2b36; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .infos-mg .par { flex-shrink: 0; background: #e3e8ec; border-radius: 8px; padding: 2px 7px; font-weight: 700; font-size: 0.9em; }
+    .infos-mg .coups { margin-left: auto; font-weight: 700; white-space: nowrap; }
     .infos-mg .coups b { font-size: 1.25em; color: #1d2b36; }
-    .infos-mg .recommencer { border: none; background: #e3e8ec; color: #3b5568; border-radius: 9px; font: inherit; font-weight: 700; font-size: 0.9em; padding: 5px 9px; cursor: pointer; }
+    .infos-mg .bouton { flex-shrink: 0; border: none; background: #e3e8ec; color: #3b5568; border-radius: 9px; font: inherit; font-weight: 700; font-size: 0.95em; padding: 5px 8px; cursor: pointer; }
+    .infos-mg .bouton.actif { background: #1c7ed6; color: #fff; }
+    .total-mg { font-weight: 800; font-size: 0.85em; border-radius: 9px; padding: 3px 8px; background: #e3e8ec; color: #3b5568; }
+    .total-mg.sous { background: #fff3bf; color: #8a5a00; }
+    .total-mg.egal { background: #d3f9d8; color: #2b8a3e; }
     .zone-mg { position: relative; margin: 0 -10px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: #4f9b3d; }
     .zone-mg canvas { display: block; }
     .aide-mg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(20,45,15,0.72); color: #fff; border-radius: 14px;
@@ -36,17 +45,33 @@
     @keyframes aide-mg { 50% { transform: translateX(-50%) translateY(-3px); } }
     .bulle-mg { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: #fff; color: #1d2b36; border-radius: 14px; padding: 7px 14px;
                 font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,0.25); pointer-events: none; white-space: nowrap; }
+    .titre-trou { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); text-align: center; color: #fff; pointer-events: none;
+                  text-shadow: 0 2px 8px rgba(0,0,0,0.55); white-space: nowrap; }
+    .titre-trou small { display: block; font-weight: 700; font-size: 0.95em; opacity: 0.9; }
+    .titre-trou b { display: block; font-size: 1.9em; line-height: 1.15; }
+    .titre-trou span { display: inline-block; margin-top: 4px; background: rgba(0,0,0,0.35); border-radius: 10px; padding: 2px 10px; font-weight: 700; }
     .bulle-enter-active, .bulle-leave-active { transition: opacity 0.25s, transform 0.25s; }
     .bulle-enter, .bulle-leave-to { opacity: 0; transform: translateX(-50%) translateY(-8px); }
-    .fin-mg { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 82%; max-width: 300px; background: #fff; border-radius: 20px;
-              padding: 16px 14px 14px; text-align: center; box-shadow: 0 10px 34px rgba(0,0,0,0.4); }
-    .fin-mg .grand { font-size: 2.6em; line-height: 1.1; }
-    .fin-mg h3 { margin: 6px 0 2px; font-size: 1.35em; }
+    .fondu-enter-active, .fondu-leave-active { transition: opacity 0.5s; }
+    .fondu-enter, .fondu-leave-to { opacity: 0; }
+    .fin-mg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 330px; background: #fff; border-radius: 20px;
+              padding: 14px 12px 12px; text-align: center; box-shadow: 0 10px 34px rgba(0,0,0,0.4); }
+    .fin-mg .grand { font-size: 2.4em; line-height: 1.1; }
+    .fin-mg h3 { margin: 4px 0 2px; font-size: 1.3em; }
     .fin-mg .nom-score { display: inline-block; margin: 4px 0; padding: 3px 12px; border-radius: 10px; font-weight: 800; font-size: 0.95em; }
     .fin-mg p { margin: 4px 0; color: #3b4b57; font-size: 0.92em; }
-    .fin-mg .btn { width: 100%; margin-top: 10px; }
+    .fin-mg .btn { width: 100%; margin-top: 8px; }
     .pop-enter-active { transition: opacity 0.3s, transform 0.3s cubic-bezier(.2,1.4,.4,1); }
     .pop-enter { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+    /* Carte de score : deux rangées de 9 trous */
+    .carte-mg { width: 100%; border-collapse: collapse; font-size: 0.78em; margin: 8px 0 2px; table-layout: fixed; }
+    .carte-mg th, .carte-mg td { padding: 3px 0; text-align: center; border-bottom: 1px solid #eef1f4; }
+    .carte-mg th { color: #8795a1; font-weight: 600; width: 34px; text-align: left; }
+    .carte-mg .n td { color: #6b7a86; font-weight: 700; }
+    .carte-mg .p td { color: #8795a1; }
+    .carte-mg td.s { font-weight: 800; }
+    .carte-mg td.sous { color: #c77700; } .carte-mg td.egal { color: #2b8a3e; } .carte-mg td.dessus { color: #495057; }
+    .carte-mg td.ici { background: #e7f5ff; border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -56,34 +81,63 @@
 
       <!-- PARTIE -->
       <template v-slot:partie>
-        <div class="chantier-mg">🚧 <b>En chantier.</b> Un premier trou pour essayer le tir et la balle. Les parcours de 9 trous, puis les parties entre amis, viendront ensuite.</div>
+        <div class="chantier-mg">🚧 <b>En chantier.</b> Le parcours de 18 trous est jouable seul. À venir : les parties entre amis et le classement de la semaine.</div>
         <div class="carte bloc-seul">
-          <h2 style="margin-top:0">⛳ Seul</h2>
-          <button class="btn principal" style="width:100%" @click="demarrerSolo">⛳ {{ enJeu && phase !== 'fini' ? 'Reprendre le trou' : 'Jouer le trou d\'essai' }}</button>
-          <div class="records-mg" v-if="records.essai">Ton record : {{ records.essai }} coup{{ records.essai > 1 ? 's' : '' }} (par {{ TROU.par }})</div>
+          <h2 style="margin-top:0">⛳ Le parcours du jardin</h2>
+          <p class="sys-msg" style="margin-top:0">18 trous, du plus simple au plus retors.</p>
+          <button class="btn principal" style="width:100%" @click="demarrerSolo">⛳ {{ soloEnCours ? 'Reprendre au trou ' + (sauve.n + 1) : 'Jouer les 18 trous' }}</button>
+          <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
+          <div class="records-mg" v-if="records.total">Ton record sur 18 trous : {{ records.total }} coups ({{ ecartTexte(records.total - PAR_TOTAL) }})</div>
         </div>
+        <div class="carte bloc-seul">
+          <h2 style="margin-top:0">🎯 Entraînement</h2>
+          <p class="sys-msg" style="margin-top:0">Rejoue le trou de ton choix autant que tu veux.</p>
+          <div class="trous-mg">
+            <button v-for="(h, i) in PARCOURS" :key="h.id" :class="{ fait: records[h.id] }" @click="entrainer(i)" :title="h.nom">
+              <b>{{ i + 1 }}</b><small>{{ records[h.id] ? '🏆 ' + records[h.id] : 'par ' + h.par }}</small>
+            </button>
+          </div>
+        </div>
+      </template>
+
+      <template v-slot:infos>
+        <span v-if="mode === 'parcours' && scores.length" class="total-mg" :class="classeEcart(ecartTotal)">{{ ecartTexte(ecartTotal) }}</span>
       </template>
 
       <!-- JOUER -->
       <template v-slot:jouer>
         <div class="infos-mg">
-          <span class="nom">{{ TROU.nom }}</span><span class="par">Par {{ TROU.par }}</span>
+          <span class="nom">{{ n + 1 }}. {{ trouCourant.nom }}</span><span class="par">Par {{ trouCourant.par }}</span>
           <span class="coups">Coups : <b>{{ coups }}</b></span>
-          <button class="recommencer" @click="recommencer" title="Recommencer le trou">↺</button>
+          <button v-if="!toutVisible" class="bouton" :class="{ actif: apercu }" @click="apercu = !apercu" title="Voir tout le trou">🔍</button>
+          <button v-if="mode === 'entrainement'" class="bouton" @click="recommencer" title="Recommencer le trou">↺</button>
         </div>
         <div class="zone-mg" ref="zone" :style="{ height: hauteurZone + 'px' }"
              @pointerdown="appui" @pointermove="glisse" @pointerup="lache" @pointercancel="annuleVisee" @contextmenu.prevent>
           <canvas ref="toile"></canvas>
-          <div class="aide-mg" v-if="aide && phase === 'visee' && !coups">👆 Tire en arrière, vise, puis lâche</div>
+          <transition name="fondu"><div class="titre-trou" v-if="titre"><small>Trou {{ n + 1 }}{{ mode === 'parcours' ? ' sur 18' : '' }}</small><b>{{ trouCourant.nom }}</b><span>Par {{ trouCourant.par }}</span></div></transition>
+          <div class="aide-mg" v-if="aide && phase === 'visee' && !coups && !titre">👆 Tire en arrière, vise, puis lâche</div>
           <transition name="bulle"><div class="bulle-mg" v-if="bulle">{{ bulle }}</div></transition>
           <transition name="pop">
             <div class="fin-mg" v-if="fin">
               <div class="grand">{{ fin.emoji }}</div>
               <h3>{{ fin.titre }}</h3>
               <div class="nom-score" :style="{ background: fin.fond, color: fin.encre }">{{ fin.score }}</div>
-              <p v-if="fin.record">🏆 Nouveau record !</p>
-              <p v-else-if="records.essai">Ton record : {{ records.essai }} coup{{ records.essai > 1 ? 's' : '' }}</p>
-              <button class="btn principal" @click="recommencer">⛳ Rejouer le trou</button>
+              <p v-if="fin.record">🏆 {{ fin.record }}</p>
+              <table class="carte-mg" v-if="mode === 'parcours'">
+                <template v-for="moitie in [0, 9]">
+                  <tr class="n"><th>Trou</th><td v-for="k in 9" :key="'n' + k" :class="{ ici: moitie + k - 1 === n }">{{ moitie + k }}</td></tr>
+                  <tr class="p"><th>Par</th><td v-for="k in 9" :key="'p' + k">{{ PARCOURS[moitie + k - 1].par }}</td></tr>
+                  <tr><th>Moi</th><td v-for="k in 9" :key="'s' + k" class="s" :class="classeScore(moitie + k - 1)">{{ scores[moitie + k - 1] || '' }}</td></tr>
+                </template>
+              </table>
+              <p v-if="mode === 'parcours'">Total : <b>{{ totalCoups }}</b> coup{{ totalCoups > 1 ? 's' : '' }} · {{ ecartTexte(ecartTotal) }}</p>
+              <button v-if="fin.suite === 'suivant'" class="btn principal" @click="trouSuivant">Trou {{ n + 2 }} ›</button>
+              <button v-if="fin.suite === 'parcours'" class="btn principal" @click="nouveauParcours">⛳ Rejouer le parcours</button>
+              <template v-if="fin.suite === 'entrainement'">
+                <button class="btn principal" @click="recommencer">↺ Rejouer ce trou</button>
+                <button v-if="n < PARCOURS.length - 1" class="btn" @click="entrainer(n + 1)">Trou {{ n + 2 }} ›</button>
+              </template>
             </div>
           </transition>
         </div>
@@ -104,9 +158,11 @@
             <li>Pose le doigt n'importe où sur le terrain et <b>tire en arrière</b>, comme un lance-pierre : la flèche montre la direction, l'anneau autour de la balle la force.</li>
             <li><b>Lâche</b> pour tirer. Reviens près du point de départ avant de lâcher pour annuler.</li>
             <li>Mets la balle dans le trou en le moins de coups possible. Le <b>par</b> est le nombre de coups prévu pour un bon joueur.</li>
-            <li>Les bordures renvoient la balle. Le <b>sable</b> la freine, la <b>glace</b> la fait glisser, les <b>rampes</b> (flèches blanches) la font redescendre si elle manque d'élan, les <b>bosses</b> la dévient.</li>
+            <li>Les bordures renvoient la balle ; les <b>champignons rouges</b> la renvoient plus fort. Le <b>sable</b> la freine, la <b>glace</b> la fait glisser,
+                les <b>rampes</b> (chevrons blancs) la font redescendre si elle manque d'élan, les <b>bosses</b> la dévient, les <b>cuvettes</b> l'attirent.</li>
             <li>Dans l'<b>eau</b>, la balle revient là d'où elle est partie, avec un coup de pénalité.</li>
             <li>Si la balle va trop vite, elle saute par-dessus le trou : il faut arriver doucement.</li>
+            <li>Trou plus grand que l'écran : la caméra suit la balle ; 🔍 montre tout le trou.</li>
             <li>Au bout de {{ MAX_COUPS }} coups, la balle est ramassée et le trou compte {{ MAX_COUPS }}.</li>
           </ul>
         </div>
@@ -128,7 +184,7 @@
     if (!ACCES.memorise()) location.replace('index.html');
 
     const MAX_COUPS = 7;
-    const TIRE_MAX = 130;   // px d'écran tirés en arrière pour la pleine puissance
+    const TIRE_MAX = 150;   // px d'écran tirés en arrière pour la pleine puissance
     const TIRE_MIN = 0.05;  // en dessous, lâcher n'est pas un tir (annulé)
 
     // ---------- Sons du mini-golf (fabriqués par le code, comme les sons de secours de commun.js) ----------
@@ -181,40 +237,65 @@
       src.connect(lp); lp.connect(g); g.connect(dest); src.start(t, Math.random() * 0.2); src.stop(t + 0.25);
     };
 
+    // Champignon à ressort : un « boing »
+    Sons.golfRessort = function(ctx, dest, t, f) {
+      f = Math.max(0.3, f || 0.5);
+      var o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.09); o.frequency.exponentialRampToValueAtTime(420, t + 0.22);
+      var v = ctx.createOscillator(); v.frequency.value = 28; var vg = ctx.createGain(); vg.gain.value = 40; v.connect(vg); vg.connect(o.frequency);
+      var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4 * f, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.3); v.start(t); v.stop(t + 0.3);
+    };
+
     // Ce qui n'a pas besoin d'être suivi par Vue (animation à chaque image)
     var J = {
-      vue: null, prep: null, balle: null, depart: null, tir: null, visee: null, doigt: null,
-      effets: [], sillage: [], chute: null, boucle: 0
+      trou: null, vue: null, prep: null, balle: null, depart: null, tir: null, visee: null, doigt: null,
+      effets: [], sillage: [], chute: null, boucle: 0, cam: null, tPrec: 0, ensembleJusqua: 0
     };
+    const PARCOURS = MGT.PARCOURS;
+    const PAR_TOTAL = PARCOURS.reduce((t, h) => t + h.par, 0);
+    const NOMS_SCORE = { '-3': 'Albatros : 3 sous le par', '-2': 'Eagle : 2 sous le par', '-1': 'Birdie : 1 sous le par', '0': 'Par', '1': 'Bogey : 1 au-dessus du par', '2': 'Double bogey' };
 
     new Vue({
       el: '#app',
       data: {
-        version: VERSION, TROU: MGT.ESSAI, MAX_COUPS: MAX_COUPS,
+        version: VERSION, PARCOURS: PARCOURS, PAR_TOTAL: PAR_TOTAL, MAX_COUPS: MAX_COUPS,
         onglet: 'config',
-        enJeu: false,
+        mode: 'parcours',            // parcours (18 trous) | entrainement (un trou)
+        n: 0,                        // trou joué (0 à 17)
+        scores: [],                  // coups de chaque trou du parcours
         coups: 0,
         phase: 'visee',              // visee | roule | fini
-        fin: null, bulle: '', aide: true,
+        enJeu: false,
+        fin: null, bulle: '', aide: !lireStockage('minigolf-aide-vue'), titre: false, apercu: false, toutVisible: true,
         hauteurZone: 560,
         records: lireStockage('minigolf-records') || {},
+        sauve: lireStockage('minigolf-solo'),
         sonActif: lireStockage('brillant-son') !== false,
         vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false
+      },
+      computed: {
+        trouCourant: function() { return PARCOURS[this.n]; },
+        soloEnCours: function() { return !!(this.sauve && this.sauve.n < PARCOURS.length); },
+        totalCoups: function() { return this.scores.reduce((t, c) => t + (c || 0), 0); },
+        ecartTotal: function() { return this.scores.reduce((t, c, i) => t + (c ? c - PARCOURS[i].par : 0), 0); }
       },
       watch: {
         sonActif: function(v) { ecrireStockage('brillant-son', v); },
         vibrationActive: function(v) { ecrireStockage('brillant-vibration', v); if (v) vibrer(40); },
-        onglet: function(o) { if (o === 'play') this.$nextTick(() => this.mesurer()); }
+        onglet: function(o) { if (o === 'play') { this.$nextTick(() => this.mesurer()); this.lancerBoucle(); } else this.sauver(); }
       },
       created: function() {
-        J.prep = MG.preparer(MGT.ESSAI);
         window.addEventListener('resize', () => this.mesurer());
         if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this.mesurer());
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.sauver(); });
       },
       methods: {
         son: function(nom, arg) { if (this.sonActif) Sons.jouer(nom, arg); },
         vibre: function(m) { if (this.vibrationActive) vibrer(m); },
         montrer: function(txt, ms) { this.bulle = txt; clearTimeout(this._tb); this._tb = setTimeout(() => { this.bulle = ''; }, ms || 1800); },
+        ecartTexte: function(e) { return e === 0 ? 'au par' : e < 0 ? (-e) + ' sous le par' : '+' + e; },
+        classeEcart: function(e) { return e < 0 ? 'sous' : e === 0 ? 'egal' : ''; },
+        classeScore: function(i) { var c = this.scores[i]; if (!c) return ''; var e = c - PARCOURS[i].par; return e < 0 ? 'sous' : e === 0 ? 'egal' : 'dessus'; },
 
         // Taille du terrain : toute la largeur, toute la hauteur restante (barres de Chrome comprises, par 100svh)
         mesurer: function() {
@@ -224,28 +305,74 @@
           var ecran = Math.min(window.innerHeight, this._sonde.offsetHeight || window.innerHeight);
           var haut = z.getBoundingClientRect().top + (window.scrollY || 0);
           this.hauteurZone = Math.max(320, Math.floor(ecran - haut - 30));
-          this.$nextTick(() => {
-            var L = z.clientWidth, H = this.hauteurZone;
-            if (!L) return;
-            if (!J.vue) J.vue = MGD.creer(this.$refs.toile, MGT.ESSAI);
-            if (L !== J.vue.L || H !== J.vue.H) J.vue.taille(L, H);
-          });
+          this.$nextTick(() => this.preparerVue());
+        },
+        preparerVue: function() {
+          var z = this.$refs.zone;
+          if (!z || !J.trou) return;
+          var L = z.clientWidth, H = this.hauteurZone;
+          if (!L) return;
+          if (!J.vue || J.vue.trou !== J.trou) { J.vue = MGD.creer(this.$refs.toile, J.trou); J.vue.trou = J.trou; J.vue.L = 0; }
+          if (L !== J.vue.L || H !== J.vue.H) {
+            J.vue.taille(L, H);
+            this.toutVisible = J.vue.toutVisible();
+            if (!J.cam) J.cam = this.camEnsemble();
+          }
         },
 
-        // ---------- Partie ----------
+        // ---------- Parcours, entraînement, sauvegarde ----------
         demarrerSolo: function() {
-          if (!this.enJeu || this.phase === 'fini') this.nouveauTrou();
+          var s = lireStockage('minigolf-solo');
+          if (s && s.n < PARCOURS.length) {
+            this.mode = 'parcours'; this.scores = s.scores || [];
+            this.chargerTrou(s.n, s);
+          } else this.nouveauParcours();
           this.onglet = 'play';
+        },
+        nouveauParcours: function() { this.mode = 'parcours'; this.scores = []; this.chargerTrou(0); this.sauver(); this.onglet = 'play'; },
+        entrainer: function(i) { this.mode = 'entrainement'; this.chargerTrou(i); this.onglet = 'play'; },
+        trouSuivant: function() { this.chargerTrou(this.n + 1); this.sauver(); },
+        recommencer: function() { this.chargerTrou(this.n); },
+        quitterSolo: function() { this.sauver(); this.onglet = 'config'; },
+        abandonnerSolo: function() { localStorage.removeItem('minigolf-solo'); this.sauve = null; if (this.mode === 'parcours') this.enJeu = false; },
+        sauver: function() {
+          if (this.mode !== 'parcours' || !this.enJeu) return;
+          var s = this.phase === 'fini' && this.scores[this.n] ? { n: this.n + 1, scores: this.scores.slice() }
+                : { n: this.n, scores: this.scores.slice(), coups: this.coups, x: J.depart ? J.depart[0] : null, y: J.depart ? J.depart[1] : null };
+          if (s.n >= PARCOURS.length) { localStorage.removeItem('minigolf-solo'); this.sauve = null; return; }
+          ecrireStockage('minigolf-solo', s); this.sauve = s;
+        },
+        chargerTrou: function(i, reprise) {
+          this.n = i;
+          J.trou = MGT.trou(i); J.prep = MG.preparer(J.trou);
+          var d = J.trou.depart, x = reprise && reprise.x != null ? reprise.x : d[0], y = reprise && reprise.x != null ? reprise.y : d[1];
+          J.balle = { x: x, y: y }; J.depart = [x, y]; J.tir = null; J.visee = null; J.doigt = null; J.chute = null; J.effets = []; J.sillage = [];
+          this.coups = reprise && reprise.coups || 0; this.phase = 'visee'; this.fin = null; this.bulle = ''; this.enJeu = true; this.apercu = false;
+          J.cam = null;
+          // Présentation du trou : son nom, et la vue d'ensemble quelques instants s'il est plus grand que l'écran
+          this.titre = true; clearTimeout(this._tt); this._tt = setTimeout(() => { this.titre = false; }, 1600);
+          J.ensembleJusqua = performance.now() + 2000;
+          this.$nextTick(() => { this.preparerVue(); J.cam = this.camEnsemble(); });
           this.lancerBoucle();
         },
-        quitterSolo: function() { this.onglet = 'config'; },
-        nouveauTrou: function() {
-          var d = MGT.ESSAI.depart;
-          J.balle = { x: d[0], y: d[1] }; J.depart = [d[0], d[1]]; J.tir = null; J.visee = null; J.doigt = null; J.chute = null; J.effets = []; J.sillage = [];
-          this.coups = 0; this.phase = 'visee'; this.fin = null; this.bulle = ''; this.enJeu = true;
-          this.aide = !lireStockage('minigolf-aide-vue');
+
+        // ---------- Caméra ----------
+        camEnsemble: function() { var t = J.trou.taille, z = J.vue ? J.vue.zoomEnsemble() : 1; return { x: t[0] / 2, y: t[1] / 2, z: z }; },
+        camCible: function(t) {
+          if (!J.vue) return null;
+          if (this.apercu || t < J.ensembleJusqua) return this.camEnsemble();
+          var x = J.balle.x, y = J.balle.y;
+          if (J.visee) { x += J.visee.ux * J.visee.p * 150; y += J.visee.uy * J.visee.p * 150; }   // on voit où l'on vise
+          var b = J.vue.borner(x, y, 1);
+          return { x: b[0], y: b[1], z: 1 };
         },
-        recommencer: function() { this.nouveauTrou(); },
+        bougerCamera: function(t) {
+          var c = this.camCible(t);
+          if (!c) return;
+          if (!J.cam) { J.cam = c; return; }
+          var dt = Math.min(0.1, (t - (J.tPrec || t)) / 1000), k = 1 - Math.exp(-dt * (J.tir ? 7 : 4.5));
+          J.cam.x += (c.x - J.cam.x) * k; J.cam.y += (c.y - J.cam.y) * k; J.cam.z += (c.z - J.cam.z) * k;
+        },
 
         // ---------- Le tir au doigt, façon lance-pierre ----------
         appui: function(e) {
@@ -253,6 +380,8 @@
           try { this.$refs.zone.setPointerCapture(e.pointerId); } catch (er) {}
           J.doigt = { id: e.pointerId, x: e.clientX, y: e.clientY };
           J.visee = null;
+          if (this.titre) this.titre = false;
+          J.ensembleJusqua = 0;
           try { Sons.obtenir(); } catch (er) {}
         },
         glisse: function(e) {
@@ -261,8 +390,7 @@
           if (d < 10) { J.visee = null; return; }
           var p = Math.min(1, d / TIRE_MAX), avant = J.visee ? J.visee.p : 0;
           J.visee = { x: J.balle.x, y: J.balle.y, ux: dx / d, uy: dy / d, p: p };
-          // Un petit cran sonore et tactile à chaque quart de puissance
-          if (Math.floor(p * 4) !== Math.floor(avant * 4) && p > avant) { this.vibre(6); }
+          if (Math.floor(p * 4) !== Math.floor(avant * 4) && p > avant) this.vibre(6);   // un petit cran à chaque quart de puissance
           if (this.aide) { this.aide = false; ecrireStockage('minigolf-aide-vue', true); }
         },
         lache: function(e) {
@@ -280,7 +408,7 @@
           J.tir = { res: MG.simuler(J.prep, J.balle.x, J.balle.y, ux * vit, uy * vit), t0: performance.now(), lus: 0 };
           J.sillage = [];
           this.coups++;
-          this.phase = 'roule';
+          this.phase = 'roule'; this.apercu = false;
           this.son('golfTir', p);
           this.vibre(Math.round(10 + 25 * p));
         },
@@ -290,9 +418,11 @@
           if (J.boucle) return;
           var image = (t) => {
             J.boucle = 0;
-            if (this.onglet !== 'play') return;
+            if (this.onglet !== 'play' || !J.trou) return;
             this.avancer(t);
-            if (J.vue) J.vue.dessiner({ balle: this.balleAffichee(t), sillage: J.sillage, visee: J.visee, effets: J.effets }, t);
+            this.bougerCamera(t);
+            J.tPrec = t;
+            if (J.vue && J.vue.fond) J.vue.dessiner({ balle: this.balleAffichee(t), sillage: J.sillage, visee: J.visee, effets: J.effets }, t, J.cam);
             J.boucle = requestAnimationFrame(image);
           };
           J.boucle = requestAnimationFrame(image);
@@ -301,7 +431,7 @@
           var b = { x: J.balle.x, y: J.balle.y, attente: this.phase === 'visee' && !J.visee && !this.fin };
           if (J.chute) {   // dans le trou, ou plouf
             var k = Math.min(1, (t - J.chute.t0) / J.chute.duree);
-            if (J.chute.type === 'trou') { b.echelle = 1 - 0.55 * k; b.alpha = 1 - 0.7 * k; }
+            if (J.chute.type === 'trou') { b.echelle = 1 - 0.55 * k; b.alpha = 1 - 0.7 * k; b.dansTrou = true; }
             else if (J.chute.type === 'retour') { b.alpha = k; b.echelle = 0.6 + 0.4 * k; }
             else b.visible = false;
           }
@@ -314,20 +444,18 @@
           if (!tir) return;
           var f = (t - tir.t0) / 1000 * MG.IMAGES_PAR_S, r = tir.res, n = r.trace.length / 2 - 1;
           var pos = MG.positionA(r.trace, f);
-          // Sillage : quelques positions récentes, seulement quand la balle va vite
-          var prec = J.sillage[J.sillage.length - 1];
+          var prec = J.sillage[J.sillage.length - 1];   // sillage : quelques positions récentes, quand la balle va vite
           if (!prec || Math.hypot(pos[0] - prec[0], pos[1] - prec[1]) > 3) { J.sillage.push(pos); if (J.sillage.length > 9) J.sillage.shift(); }
           else if (J.sillage.length) J.sillage.shift();
           J.balle.x = pos[0]; J.balle.y = pos[1];
-          // Événements atteints
           while (tir.lus < r.evts.length && r.evts[tir.lus].i <= f) this.evenement(r.evts[tir.lus++], t);
           if (f >= n) { J.tir = null; J.sillage = []; this.finTir(r, t); }
         },
         evenement: function(e, t) {
           if (e.type === 'mur') {
             J.effets.push({ type: 'choc', t0: t, x: e.x, y: e.y, f: e.f });
-            this.son('golfMur', e.f);
-            if (e.f > 0.25) this.vibre(Math.round(8 + 20 * e.f));
+            if (e.ressort) this.son('golfRessort', e.f); else this.son('golfMur', e.f);
+            if (e.f > 0.25 || e.ressort) this.vibre(Math.round(8 + 20 * e.f));
           } else if (e.type === 'sol' && e.sol === 'sable') {
             J.effets.push({ type: 'sable', t0: t, x: J.balle.x, y: J.balle.y });
             this.son('golfSable', Math.min(1, e.v / 500));
@@ -335,7 +463,7 @@
         },
         finTir: function(r, t) {
           if (r.issue === 'trou') {
-            J.balle.x = MGT.ESSAI.trou[0]; J.balle.y = MGT.ESSAI.trou[1];
+            J.balle.x = J.trou.trou[0]; J.balle.y = J.trou.trou[1];
             J.chute = { type: 'trou', t0: t, duree: 320, puis: () => { J.chute = { type: 'cache', t0: performance.now(), duree: 1e9 }; } };
             J.effets.push({ type: 'bravo', t0: t + 150, x: J.balle.x, y: J.balle.y });
             this.son('golfTrou');
@@ -357,23 +485,41 @@
             } };
             return;
           }
+          J.depart = [J.balle.x, J.balle.y];
           this.apresCoup();
         },
         apresCoup: function() {
           if (this.coups >= MAX_COUPS) { this.phase = 'fini'; this.montrer('La balle est ramassée', 1500); setTimeout(() => this.terminer(false), 900); return; }
           this.phase = 'visee';
+          this.sauver();
         },
         terminer: function(dedans) {
-          var n = dedans ? this.coups : MAX_COUPS, ecart = n - MGT.ESSAI.par, ancien = this.records.essai, record = dedans && (!ancien || n < ancien);
-          if (record) { this.records = Object.assign({}, this.records, { essai: n }); ecrireStockage('minigolf-records', this.records); }
-          var noms = { '-3': 'Albatros : 3 sous le par', '-2': 'Eagle : 2 sous le par', '-1': 'Birdie : 1 sous le par', '0': 'Par', '1': 'Bogey : 1 au-dessus du par', '2': 'Double bogey' };
+          var h = PARCOURS[this.n], nb = dedans ? this.coups : MAX_COUPS, ecart = nb - h.par;
+          var recordTrou = dedans && (!this.records[h.id] || nb < this.records[h.id]), texteRecord = '';
+          if (recordTrou) { this.records = Object.assign({}, this.records, { [h.id]: nb }); texteRecord = 'Nouveau record sur ce trou !'; }
+          var suite = this.mode === 'entrainement' ? 'entrainement' : this.n < PARCOURS.length - 1 ? 'suivant' : 'parcours';
+          if (this.mode === 'parcours') {
+            this.scores.splice(this.n, 1, nb);
+            if (suite === 'parcours' && (!this.records.total || this.totalCoups < this.records.total)) {
+              this.records = Object.assign({}, this.records, { total: this.totalCoups }); texteRecord = 'Nouveau record sur le parcours !';
+            }
+            this.sauver();
+          }
+          ecrireStockage('minigolf-records', this.records);
           var bon = ecart <= 0;
+          if (suite === 'parcours') {
+            var e = this.ecartTotal;
+            this.fin = { emoji: e <= 0 ? '🏆' : '⛳', titre: 'Parcours terminé !', score: this.totalCoups + ' coups · ' + this.ecartTexte(e),
+                         fond: e < 0 ? '#fff3bf' : e === 0 ? '#d3f9d8' : '#e9ecef', encre: e < 0 ? '#8a5a00' : e === 0 ? '#2b8a3e' : '#495057', record: texteRecord, suite: suite };
+            this.son('victoire');
+            return;
+          }
           this.fin = {
-            emoji: !dedans ? '🙈' : n === 1 ? '🌟' : bon ? '🎉' : '⛳',
-            titre: !dedans ? 'Balle ramassée' : n === 1 ? 'Trou en un !' : 'Dans le trou en ' + n + ' coups',
-            score: dedans && n === 1 ? 'Le coup parfait' : noms[String(ecart)] || ('+' + ecart + ' au-dessus du par'),
+            emoji: !dedans ? '🙈' : nb === 1 ? '🌟' : bon ? '🎉' : '⛳',
+            titre: !dedans ? 'Balle ramassée' : nb === 1 ? 'Trou en un !' : 'Dans le trou en ' + nb + ' coups',
+            score: dedans && nb === 1 ? 'Le coup parfait' : NOMS_SCORE[String(ecart)] || ('+' + ecart + ' au-dessus du par'),
             fond: ecart < 0 ? '#fff3bf' : ecart === 0 ? '#d3f9d8' : '#e9ecef', encre: ecart < 0 ? '#8a5a00' : ecart === 0 ? '#2b8a3e' : '#495057',
-            record: record
+            record: texteRecord, suite: suite
           };
           if (dedans) this.son(bon ? 'victoire' : 'gain');
         }

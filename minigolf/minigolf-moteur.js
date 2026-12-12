@@ -34,8 +34,22 @@ var MG = (function () {
   };
   var MURS = { bois: { rebond: 0.72, glisse: 0.97 }, pierre: { rebond: 0.62, glisse: 0.95 }, ressort: { rebond: 1.15, glisse: 0.98 } };
 
-  // Puissance du tir (0 à 1) → vitesse : la courbe donne de la finesse aux petits coups
-  function vitesse(p) { p = Math.max(0, Math.min(1, p)); return VMAX * Math.pow(p, 1.35); }
+  // Puissance du tir (0 à 1) → vitesse. 5.45 : réglée sur la DISTANCE parcourue sur herbe à plat, et non plus sur la vitesse
+  // (avant : vitesse ∝ p^1,35, donc distance ∝ p^2,7, pas assez linéaire au doigt). Distance = DMAX × p^EXPOSANT :
+  // un peu de courbe pour garder de la finesse aux petits coups, mais doubler la tirée double à peu près la distance.
+  var EXPOSANT = 1.45;
+  function distanceHerbe(v) {   // distance d'arrêt sur herbe à plat d'une balle lancée à v (freinage a + k·v)
+    var a = SOLS.herbe.frott, k = SOLS.herbe.trainee;
+    return v / k - a / (k * k) * Math.log(1 + k * v / a);
+  }
+  var DMAX = 0;
+  function vitesse(p) {
+    p = Math.max(0, Math.min(1, p));
+    if (!DMAX) DMAX = distanceHerbe(VMAX);
+    var cible = DMAX * Math.pow(p, EXPOSANT), bas = 0, haut = VMAX;
+    for (var i = 0; i < 40; i++) { var m = (bas + haut) / 2; if (distanceHerbe(m) < cible) bas = m; else haut = m; }
+    return (bas + haut) / 2;
+  }
 
   // ---------- Formes : polygone { poly: [[x, y], …] } ou ellipse { c: [x, y], r: rayon | [rx, ry] } ----------
   function dansPoly(poly, x, y) {
@@ -56,7 +70,9 @@ var MG = (function () {
   // ---------- Préparation d'un trou ----------
   // trou.contour : polygone du parcours (ses côtés sont des murs) ; trou.murs : [{ a: [x, y], b: [x, y], ep, mat }] ;
   // trou.poteaux : [{ c: [x, y], r, mat }] ; trou.zones : [{ type, poly | c + r, a (pente : [ax, ay] ; bosse, creux : force) }]
+  // Deux façons de décrire un trou : un contour (trou d'essai) ou des sols et des murs tout prêts (trous en pièces, voir MGT.compiler)
   function preparer(trou) {
+    if (!trou.contour) return preparerPieces(trou);
     var segs = [], c = trou.contour, matBord = trou.bord || 'bois';
     // Sens du contour (aire signée) : la normale de chaque côté est tournée vers l'intérieur du parcours
     var aire = 0;
@@ -72,7 +88,28 @@ var MG = (function () {
     var poteaux = (trou.poteaux || []).map(function (o) { return { x: o.c[0], y: o.c[1], r: o.r, mat: MURS[o.mat || 'pierre'] }; });
     var zones = trou.zones || [];
     return {
+      trou: trou, segs: segs, poteaux: poteaux, dedans: function (x, y) { return dansPoly(c, x, y); },
+      sols: zones.filter(function (z) { return SOLS[z.type]; }),
+      reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
+      tx: trou.trou[0], ty: trou.trou[1]
+    };
+  }
+
+  // Trou en pièces : sols = polygones (leur réunion est le terrain), murs = capsules déjà placées hors du sol, blocs = polygones infranchissables
+  function preparerPieces(trou) {
+    var segs = [];
+    (trou.murs || []).forEach(function (m) {
+      segs.push({ ax: m.a[0], ay: m.a[1], bx: m.b[0], by: m.b[1], r: (m.ep || 10) / 2, mat: MURS[m.mat || trou.bord || 'bois'] });
+    });
+    (trou.blocs || []).forEach(function (b) {
+      var p = b.poly || b;
+      for (var i = 0; i < p.length; i++) { var a = p[i], q = p[(i + 1) % p.length]; segs.push({ ax: a[0], ay: a[1], bx: q[0], by: q[1], r: 0, mat: MURS[b.mat || 'pierre'] }); }
+    });
+    var poteaux = (trou.poteaux || []).map(function (o) { return { x: o.c[0], y: o.c[1], r: o.r, mat: MURS[o.mat || 'pierre'] }; });
+    var zones = trou.zones || [], sols = trou.sols;
+    return {
       trou: trou, segs: segs, poteaux: poteaux,
+      dedans: function (x, y) { for (var i = 0; i < sols.length; i++) if (dansPoly(sols[i], x, y)) return true; return false; },
       sols: zones.filter(function (z) { return SOLS[z.type]; }),
       reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
       tx: trou.trou[0], ty: trou.trou[1]
@@ -102,7 +139,6 @@ var MG = (function () {
   function simuler(prep, x, y, vx, vy) {
     var trace = [x, y], evts = [], t = 0, pas = 0, issue = 'arret', R = R_BALLE;
     var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0;
-    var contour = prep.trou.contour;
     while (t < DUREE_MAX) {
       // 1) Forces : reliefs, aspiration du trou
       var rel = relief(prep, x, y), sol = solEn(prep, x, y), S = SOLS[sol];
@@ -141,7 +177,7 @@ var MG = (function () {
       t += DT; pas++;
       if (pas % PAS_IMAGE === 0) trace.push(x, y);
       // 5) Hors du parcours (ne devrait pas arriver), changement de sol, eau
-      if (!dansPoly(contour, x, y)) { issue = 'hors'; break; }
+      if (!prep.dedans(x, y)) { issue = 'hors'; break; }
       var solApres = solEn(prep, x, y);
       if (solApres !== solAvant) { evts.push({ i: image(), type: 'sol', sol: solApres, v: Math.hypot(vx, vy) }); solAvant = solApres; }
       if (solApres === 'eau') { issue = 'eau'; break; }
@@ -165,7 +201,7 @@ var MG = (function () {
       var tx = vx - vn * nx, ty = vy - vn * ny;
       vx = tx * mat.glisse - e * vn * nx; vy = ty * mat.glisse - e * vn * ny;
       if (-vn > 30 && (dernierChoc[cle] === undefined || t - dernierChoc[cle] > 0.12)) {
-        evts.push({ i: image(), type: 'mur', f: Math.min(1, -vn / 600), x: x - nx * R, y: y - ny * R });
+        evts.push({ i: image(), type: 'mur', f: Math.min(1, -vn / 600), x: x - nx * R, y: y - ny * R, ressort: mat === MURS.ressort });
       }
       dernierChoc[cle] = t;
     }
@@ -182,7 +218,7 @@ var MG = (function () {
 
   return {
     R_BALLE: R_BALLE, R_TROU: R_TROU, VMAX: VMAX, SOLS: SOLS, MURS: MURS, IMAGES_PAR_S: 1 / (DT * PAS_IMAGE),
-    vitesse: vitesse, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA
+    vitesse: vitesse, distanceHerbe: distanceHerbe, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA
   };
 })();
 

@@ -53,8 +53,44 @@ Sons fabriqués par le code dans la page (`Sons.golfTir`, `golfMur`, `golfTrou`,
 **Choix pris par Claude, à confirmer avec l'utilisateur** : tous les chiffres du moteur ci-dessus (freinages, rebonds, vitesse de chute, puissance),
 le tir depuis n'importe où sur le terrain (plutôt que depuis la balle), 7 coups au plus, retour au point de tir après l'eau, le trou d'essai lui-même.
 
+## Étape 2 (5.45) : boîte de pièces, 18 trous, caméra
+
+Choix de l'utilisateur (12 décembre 2026) : le système de tir est « parfait » ; le dosage lui semblait peu linéaire (à voir) ;
+**18 trous pour commencer, avec une montée en complexité**, des trous courts et des trous longs ; plus tard, un **classement de la semaine
+(remis à zéro chaque semaine) : le meilleur de chaque trou, avec pseudo et score**.
+
+**Dosage** : `MG.vitesse(p)` est réglée sur la distance parcourue sur herbe à plat : distance = 1 081 × p^1,45 (avant : distance ∝ p^2,7).
+Pleine puissance = 150 px tirés (130 avant). Sur herbe : 10 % → 38 unités, 30 % → 189, 50 % → 396, 100 % → 1 081.
+
+**Pièces** (`MGT.compiler`, plan en texte, tuiles de 120 unités) : `##` carré, `v0-3` virage en quart de disque, `b0-3` coin coupé à 45°,
+`d0-3` demi-tuile en diagonale, `..` vide ; rotation par quarts de tour (sens des aiguilles). Bordures posées toutes seules sur chaque bord de sol
+qui ne touche pas un autre sol (bord découpé en morceaux de 8 unités, mur décalé dehors de 5 : sa face intérieure suit le bord).
+Objets en coordonnées de tuiles : sable, glace, eau (ellipse, rectangle ou polygone), pente (sens de descente, force), bosse, creux,
+poteau, ressort (champignon rouge, rebond 1,15), muret, bloc de pierre, tunnel (butte herbue au-dessus du chemin, la balle passe dessous).
+Décor tiré au hasard mais toujours le même pour un trou (graine = id), dans les tuiles vides et une rangée au-dessus et au-dessous ; jamais sur le parcours.
+Moteur : un trou en pièces a `sols` (réunion = terrain), `murs` (capsules), `blocs` ; `prep.dedans(x, y)`.
+
+**Les 18 trous** (`MGT.PARCOURS`, par total 50), une nouveauté à la fois puis combinées :
+1 Tout droit · 2 Le coude (virage) · 3 La bosse · 4 Le bunker · 5 La rampe · 6 Par la bande (coins à 45°) · 7 La patinoire · 8 La passerelle (eau) ·
+9 La cuvette (creux et poteaux) · 10 Le serpent (long) · 11 Les champignons (ressorts) · 12 Le tunnel · 13 Les deux rampes (et un bloc) ·
+14 L'îlot · 15 Le labyrinthe (murets) · 16 Glace et sable · 17 Le grand détour (long, par 4) · 18 La grande finale (tout, par 4).
+`node minigolf/minigolf-parcours-test.js [n]` : recherche automatique de coups (faisceau de 4 positions, distance à pied au trou, recherche fine vers le trou) ;
+chaque trou est réussi dans son par (souvent en 1 ou 2 : le solveur est d'une précision qu'aucun doigt n'a, les par sont pensés pour un joueur).
+
+**Caméra** (`MGD`) : terrain à la largeur de l'écran (3 tuiles), caméra `{ x, y, z }` ; calques fixes à l'échelle de base, couvrant aussi les marges.
+Au début d'un trou : son nom et le trou en entier 2 s, puis la caméra glisse vers la balle et la suit ; pendant la visée elle regarde un peu vers où l'on vise.
+🔍 (trou plus grand que l'écran) : vue d'ensemble, on peut viser depuis elle.
+
+**Page** : parcours de 18 trous (sauvegardé à chaque coup, `minigolf-solo` = `{ n, scores, coups, x, y }`, repris où l'on en était, `<abandon-solo>`),
+entraînement trou par trou (↺ seulement là), carte de score en deux rangées de 9 dans la fenêtre de fin, total et écart au par en haut.
+Records : `minigolf-records` = `{ p01…p18: meilleur score du trou, total: meilleur parcours }`.
+
+**Choix pris par Claude, à confirmer** : les 18 trous eux-mêmes et leurs par, l'exposant 1,45 et les 150 px du dosage, le décor tiré au hasard,
+pas de ↺ dans le parcours (pour que le score compte), 7 coups au plus par trou.
+
 ## Pistes pour la suite
 
-- Étape 2 : boîte de pièces (grille de 40, rotation par quarts), caméra qui suit la balle pour les trous plus grands que l'écran, 3 à 5 trous.
+- **Classement de la semaine** (demandé) : meilleur score de chaque trou et du parcours, avec pseudo, remis à zéro le lundi ; par le registre (D1) comme le défi du Donjon.
+- Multi (l'hôte calcule chaque tir et diffuse le tracé), pièges et interactions, éditeur de trous (le format en plan texte s'y prête).
 - Obstacles qui bougent (moulin) : `simuler` devra recevoir l'instant de départ du tir (le tracé reste calculé d'un coup).
-- Sons enregistrés (packs libres) à la place des sons fabriqués, si l'utilisateur le souhaite.
+- Autres parcours (ambiances : automne, plage, neige) : même boîte de pièces, autres couleurs et décors.
