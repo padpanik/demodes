@@ -1383,7 +1383,7 @@
         simple: typeof modeSimple === 'function' && modeSimple(),   // mode simple : bouton « Retour aux jeux » bien visible
         ICO: ICONES_CP,
         PIC_BESOIN: { repas: 'crepe', eau: 'goutte', toilette: 'bulles', calin: 'coeur' },
-        PIC_BLOC: { salon: 'maison', trophees: 'couronne', jardin: 'arbre', chambre: 'sommeil', cuisine: 'crepe', jeux: 'jouer' },
+        PIC_BLOC: { salon: 'maison', trophees: 'couronne', jardin: 'arbre', chambre: 'sommeil', cuisine: 'crepe', jeux: 'jouer', sdb: 'bulles', entree: 'accueil' },
         CP: CP, ORDRE_REFUGE: { coussin: 'Sur ton coussin !', panier: 'Au panier !', niche: 'À la niche !', chateau: 'Au château !' }, GRILLE4: GRILLE4, ESPECES: ESPECES, BESOINS: BESOINS, RAYONS: RAYONS, Etoiles: Etoiles, RECOMPENSE_JOUR: RECOMPENSE_JOUR, RECOMPENSE_SEMAINE: RECOMPENSE_SEMAINE,
         animal: lireStockage('compagnon-animal'),
         adoption: { espece: '', couleur: '', nom: '' },
@@ -1482,7 +1482,7 @@
         pieceIci: function() { return this.iso.pieces[this.ouEst] || this.iso.pieces.salon || PIECE_VIDE; },
         infoPieceVue: function() { var id = this.pieceVueId; return CPM.PIECES.find(P => P.id === id) || CPM.PIECES[0]; },
         pieceVueNom: function() { var b = CP.BLOCS.find(x => x.id === this.pieceVueId); return b ? b.nom : this.infoPieceVue.nom; },
-        phraseRepos: function() { return this.pieceVueId === this.ouEst ? (this.dort ? 'Chut… je dors.' : this.infoPieceVue.phrase) : 'Je suis ' + ({ salon: 'au salon', cuisine: 'à la cuisine', chambre: 'dans la chambre', jeux: 'dans la salle de jeux', trophees: 'dans la salle des trophées', jardin: 'au jardin' }[this.ouEst] || 'à côté') + '.'; },
+        phraseRepos: function() { return this.pieceVueId === this.ouEst ? (this.dort ? 'Chut… je dors.' : this.infoPieceVue.phrase) : 'Je suis ' + ({ salon: 'au salon', cuisine: 'à la cuisine', chambre: 'dans la chambre', jeux: 'dans la salle de jeux', trophees: 'dans la salle des trophées', jardin: 'au jardin', sdb: 'dans la salle de bain', entree: 'dans l\'entrée' }[this.ouEst] || 'à côté') + '.'; },
         viewBox: function() { return this.zoom > 1 && this.centre ? CPM.camera(this.pieceM, this.zoom, this.centre.x, this.centre.y) : CPM.camera(this.pieceM, 1); },
         ratio: function() { var b = CPM.bornes(this.pieceM); return (b.x1 - b.x0) + ' / ' + (b.y1 - b.y0); },
         // L'éclairage suit le vrai soleil (4.34) ; le sommeil du compagnon garde ses heures (21 h - 7 h, estNuit)
@@ -1642,7 +1642,7 @@
         'animal.possede': { deep: true, handler: function() { if (this.visite || !this.animal) return; var n = this.convertirDecos(); if (!n.length) return;
           // on montre la pièce où il vient d'être posé, et on la nomme (sinon on le cherchait dans la mauvaise pièce)
           var P = n[0].piece && CPM.PIECES.find(x => x.id === n[0].piece);
-          if (P) { this.voirPiece(P.id); this.dire(n[0].nom + ' : installé ' + ({ salon: 'au salon', cuisine: 'à la cuisine', chambre: 'dans la chambre', jeux: 'dans la salle de jeux', trophees: 'dans la salle des trophées', jardin: 'au jardin' }[P.id] || '')); } else this.dire(n[0].nom + (n[0].dehors ? ' : dans ta malle, il attend un jardin' : ' : dans ta malle')); } }
+          if (P) { this.voirPiece(P.id); this.dire(n[0].nom + ' : installé ' + ({ salon: 'au salon', cuisine: 'à la cuisine', chambre: 'dans la chambre', jeux: 'dans la salle de jeux', trophees: 'dans la salle des trophées', jardin: 'au jardin', sdb: 'dans la salle de bain', entree: 'dans l\'entrée' }[P.id] || '')); } else this.dire(n[0].nom + (n[0].dehors ? ' : dans ta malle, il attend un jardin' : ' : dans ta malle')); } }
       },
       created: function() {
         if (this.fete) this.rayon = 'saison';
@@ -2031,6 +2031,8 @@
           var bouge = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
           // Il a faim et il a une cuisine : il va attendre près de sa gamelle
           if (bouge && this.signes.faim && this.aBloc('cuisine') && this.ouEst !== 'cuisine' && r < 0.3) return this.allerALaCuisine();
+          // Il est tout sale et il a une salle de bain : il file à la baignoire (5.73)
+          if (bouge && this.signes.toilette && this.aBloc('sdb') && this.ouEst !== 'sdb' && r < 0.25) return this.allerAuBain();
           // Le plus souvent, il va voir un objet de la pièce et s'en sert
           var objets = bouge ? this.objetsDeLaPiece() : [];
           if (objets.length && Math.random() < (triste ? 0.25 : 0.45)) return this.utiliserObjet(objets[Math.floor(Math.random() * objets.length)]);
@@ -2154,7 +2156,9 @@
               this._levee = t + 15000 + Math.random() * 15000; this._occupe = t + 2000;
               dire(o.ob.m === 'arbre' ? 'Une petite sieste à l\'ombre… 😌' : o.ob.m === 'lit' ? 'Un petit somme près du lit… 😴' : 'Une petite sieste… 😴');
               break;
-            case 'jouer': this.geste('queue', 2400); setTimeout(() => this.animer('🎲', 1), 300); dire(o.ob.m === 'ballon' ? 'À moi le ballon !' : o.ob.m === 'arcade' ? 'Encore une partie !' : 'On joue ?'); break;
+            case 'jouer': this.geste('queue', 2400); setTimeout(() => this.animer('🎲', 1), 300); dire(o.ob.m === 'ballon' ? 'À moi le ballon !' : o.ob.m === 'arcade' ? 'Encore une partie !' : o.ob.m === 'canard' ? 'Coin coin !' : 'On joue ?'); break;
+            case 'bain': this.geste('queue', 2400); this.animer('🫧', 3); dire(this.signes.toilette ? 'Vite, un bon bain ! 🛁' : 'Plouf ! 🫧'); break;
+            case 'sortir': this.geste('regard', 2400); dire(o.ob.m === 'porteManteau' ? 'Mon écharpe et on y va ?' : this.estNuit ? 'Il fait nuit dehors…' : 'On va se promener ?'); break;
             case 'calin': this.geste('penche', 1800); this.animer('❤️', 2); dire('Mon doudou 🥰'); break;
             case 'renifler': this.geste('penche', 1800); this.animer('🌼', 1); dire('Hmm, ça sent bon !'); break;
             case 'lire': this.geste('regard', 2400); this.animer('📚', 1); dire('Une belle histoire…'); break;
@@ -2177,6 +2181,19 @@
             default: this.geste('regard', 2400);
           }
           setTimeout(() => { if (dit && this.message === dit) this.message = ''; }, 5000);   // sa petite phrase s'efface toute seule
+        },
+        // Il part tout seul à la salle de bain, près de sa baignoire
+        allerAuBain: function() {
+          this.message = 'Je vais prendre un bain';
+          this.$set(this.maison, 'piece', 'sdb');
+          this.ecrireMaison();
+          this.placerDansPiece('sdb');
+          this.voirPiece('sdb');
+          this._occupe = Date.now() + 2500;
+          setTimeout(() => {
+            var g = this.pieceIci.objets.find(o => o.m === 'baignoire'), c = g && this.caseDevant(this.pieceIci, g);
+            if (c) this.utiliserObjet({ c: c, action: 'bain', ob: g });
+          }, 1200);
         },
         // Il part tout seul à la cuisine attendre son repas (on le voit y aller)
         allerALaCuisine: function() {
@@ -2616,7 +2633,7 @@
           this.placerDansPiece(id);
           this.voirPiece(id);
           this.message = { salon: 'Me voilà ! 🐾', trophees: 'Elles brillent, nos coupes ! ✨', jardin: 'Youpi, dehors ! 🌼', chambre: 'Une petite sieste ? 😌',
-                           cuisine: 'Ça sent bon par ici ! 😋', jeux: 'On fait une partie ? 🎲' }[id] || 'Me voilà ! 🐾';
+                           cuisine: 'Ça sent bon par ici ! 😋', jeux: 'On fait une partie ? 🎲', sdb: 'Un bain moussant ? 🫧', entree: 'On va se promener ? 🧣' }[id] || 'Me voilà ! 🐾';
           this.$nextTick(() => this.animer('🐾', 2));
         },
         construire: function(b) {

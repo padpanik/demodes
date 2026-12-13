@@ -875,6 +875,138 @@ var CPM = (function () {
         return s;
       } }
   });
+  // ---------- Salle de bain et entrée (5.73, demandé par l'utilisateur) ----------
+  Object.assign(MEUBLES, {
+    // ----- salle de bain -----
+    baignoire: { nom: 'Baignoire', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 0.85, t: 'blanc', chez: 'sdb', usage: 'bain',
+      dessin: function (k, t) {
+        var P = k.P, s = ombreSol(k, 0.04, 0.06, 1.92, 0.88), or = '#d8a73a';
+        [[0.14, 0.14], [1.74, 0.14], [0.14, 0.74], [1.74, 0.74]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.12, 0.12, 0.14, or, 1); });
+        s += boite(k, 0.04, 0.06, 0.14, 1.92, 0.88, 0.62, t, 6);
+        // l'eau et la mousse dans la cuve
+        s += poly([P(0.18, 0.2, 0.76), P(1.82, 0.2, 0.76), P(1.82, 0.8, 0.76), P(0.18, 0.8, 0.76)], '#a9d8f0', 7, 1);
+        [[0.5, 0.45, 5], [0.72, 0.62, 3.6], [1.1, 0.4, 4.4], [1.35, 0.6, 3], [0.9, 0.55, 2.6]].forEach(function (b) {
+          var c = P(b[0], b[1], 0.78); s += '<circle cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" r="' + b[2] + '" fill="#fff" stroke="#9cc6dc" stroke-width="0.8"/>';
+        });
+        // le robinet au bout
+        s += cylindre(k, 1.8, 0.5, 0.76, 0.05, 0.26, '#b8c4cc', null, false) + boite(k, 1.62, 0.46, 0.98, 0.2, 0.08, 0.05, '#b8c4cc', 1);
+        var r = P(1.8, 0.5, 1.02); s += rond(r[0] - 6, r[1] - 1, 2, '#e5533d', 0.7) + rond(r[0] + 6, r[1] + 1, 2, '#4dabf7', 0.7);
+        return s;
+      } },
+    lavabo: { nom: 'Lavabo', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 1.0, t: 'blanc', chez: 'sdb', usage: 'boire',
+      dessin: function (k, t) {
+        var P = k.P, c0 = P(0.5, 0.4, 0), s = '<ellipse cx="' + n1(c0[0]) + '" cy="' + n1(c0[1]) + '" rx="14" ry="7" fill="#000" opacity="0.16"/>';
+        s += cylindre(k, 0.5, 0.4, 0, 0.13, 0.72, t, 0.09, false);
+        s += boite(k, 0.08, 0.06, 0.72, 0.84, 0.66, 0.16, t, 5);
+        var c = P(0.5, 0.42, 0.88);
+        s += '<ellipse cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" rx="15" ry="7.5" fill="#a9d8f0" stroke="' + O + '" stroke-width="1"/><circle cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" r="1.3" fill="#6b7785"/>';
+        s += cylindre(k, 0.5, 0.14, 0.88, 0.04, 0.18, '#b8c4cc', null, false);
+        var r = P(0.5, 0.2, 1.04); s += ligne([P(0.5, 0.14, 1.04), r], '#b8c4cc', 3) + ligne([P(0.5, 0.14, 1.04), r], O, 0.6);
+        s += boite(k, 0.72, 0.12, 0.88, 0.14, 0.1, 0.07, '#f4a6c0', 1);
+        return s;
+      } },
+    serviettes: { nom: 'Porte-serviettes', rayon: 'deco', plan: 'mur', w: 1, h: 0.9, z: 1.0, t: 'sauge', chez: 'sdb',
+      dessin: function (k, t) {
+        var s = '<g transform="' + plan(k, [0, 0, k.z + 0.9], [1, 0, 0], [0, 0, -1]) + '">';
+        s += '<rect x="5" y="2" width="3" height="6" rx="1" fill="#9aa6b0" stroke="' + O + '" stroke-width="0.8"/><rect x="32" y="2" width="3" height="6" rx="1" fill="#9aa6b0" stroke="' + O + '" stroke-width="0.8"/>';
+        s += '<rect x="3" y="5" width="34" height="3" rx="1.5" fill="#b8c4cc" stroke="' + O + '" stroke-width="1"/>';
+        s += '<path d="M8 7 H32 V30 Q32 33 29 33 H11 Q8 33 8 30Z" fill="' + t + '" stroke="' + O + '" stroke-width="1.3"/>';
+        s += '<path d="M8 25 H32 M8 28 H32" stroke="' + nuance(t, 0.3) + '" stroke-width="1.4"/><path d="M10 9 V23" stroke="' + nuance(t, -0.15) + '" stroke-width="1"/>';
+        s += '<path d="M18 7 H28 V20 Q28 22 26 22 H20 Q18 22 18 20Z" fill="' + nuance(t, 0.35) + '" stroke="' + O + '" stroke-width="1"/>';
+        return s + '</g>';
+      } },
+    panierLinge: { nom: 'Panier à linge', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 0.85, t: 'sable', chez: 'sdb',
+      dessin: function (k, t) {
+        var P = k.P, c = P(0.5, 0.5, 0), s = '<ellipse cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" rx="16" ry="8" fill="#000" opacity="0.18"/>';
+        s += cylindre(k, 0.5, 0.5, 0, 0.27, 0.62, t, 0.31, false);
+        for (var z = 0.12; z < 0.6; z += 0.14) { var a = P(0.5, 0.5, z); s += '<path d="M' + n1(a[0] - 11) + ' ' + n1(a[1] + 4) + ' Q' + n1(a[0]) + ' ' + n1(a[1] + 9) + ' ' + n1(a[0] + 11) + ' ' + n1(a[1] + 4) + '" stroke="' + nuance(t, -0.25) + '" stroke-width="1" fill="none"/>'; }
+        var h = P(0.5, 0.5, 0.62);
+        s += '<ellipse cx="' + n1(h[0]) + '" cy="' + n1(h[1]) + '" rx="14" ry="7" fill="' + nuance(t, -0.3) + '" stroke="' + O + '" stroke-width="' + EP + '"/>';
+        s += '<path d="M' + n1(h[0] - 10) + ' ' + n1(h[1]) + ' q4 -9 10 -5 q5 -5 9 2 q-8 6 -19 3z" fill="#7f9bb0" stroke="' + O + '" stroke-width="1"/>' +
+          '<path d="M' + n1(h[0] + 2) + ' ' + n1(h[1] - 3) + ' q3 -8 8 -6 l1 6z" fill="#e3b3b8" stroke="' + O + '" stroke-width="1"/>';
+        return s;
+      } },
+    canard: { nom: 'Canard en plastique', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 0.45, t: 'citron', chez: 'sdb', lieu: 'partout', usage: 'jouer',
+      dessin: function (k, t) {
+        var c = k.P(0.5, 0.5, 0), x = c[0], y = c[1], f = nuance(t, -0.2);
+        var s = '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="12" ry="5" fill="#000" opacity="0.18"/>';
+        s += '<path d="M' + n1(x - 11) + ' ' + n1(y - 8) + ' Q' + n1(x - 12) + ' ' + n1(y) + ' ' + n1(x) + ' ' + n1(y) + ' Q' + n1(x + 11) + ' ' + n1(y) + ' ' + n1(x + 10) + ' ' + n1(y - 8) + ' Q' + n1(x + 4) + ' ' + n1(y - 11) + ' ' + n1(x - 3) + ' ' + n1(y - 9) + ' Q' + n1(x - 8) + ' ' + n1(y - 13) + ' ' + n1(x - 11) + ' ' + n1(y - 8) + 'Z" fill="' + t + '" stroke="' + O + '" stroke-width="1.3"/>';
+        s += '<path d="M' + n1(x + 1) + ' ' + n1(y - 6) + ' q4 3 7 -1" stroke="' + f + '" stroke-width="1.2" fill="none"/>';
+        s += rond(x + 4, y - 15, 6.5, t, 1.3) + '<path d="M' + n1(x + 9.5) + ' ' + n1(y - 15.5) + ' l5 1 l-5 2.2z" fill="#f08c00" stroke="' + O + '" stroke-width="0.9"/>' +
+          '<circle cx="' + n1(x + 6) + '" cy="' + n1(y - 17) + '" r="1.2" fill="' + O + '"/>';
+        return s;
+      } },
+    // ----- entrée -----
+    porte: { nom: 'Porte d\'entrée', rayon: 'deco', plan: 'mur', w: 1, h: 2.1, z: 0.15, t: 'canard', chez: 'entree', usage: 'sortir',
+      dessin: function (k, t) {
+        var s = '<g transform="' + plan(k, [0, 0, k.z + 2.1], [1, 0, 0], [0, 0, -1]) + '">';
+        s += '<rect x="1.5" y="0" width="37" height="90" fill="' + nuance(t, -0.25) + '" stroke="' + O + '" stroke-width="1.5"/>';
+        s += '<rect x="5" y="3.5" width="30" height="86.5" rx="1" fill="' + t + '" stroke="' + O + '" stroke-width="1.3"/>';
+        s += '<path d="M13 12 a7 7 0 0 1 14 0 v4 h-14z" fill="#cfe3ec" stroke="' + O + '" stroke-width="1"/><path d="M20 5 v11 M13 12 h14" stroke="' + O + '" stroke-width="0.8"/>';
+        s += '<rect x="9" y="24" width="22" height="24" rx="1.5" fill="none" stroke="' + nuance(t, -0.2) + '" stroke-width="1.2"/><rect x="9" y="54" width="22" height="30" rx="1.5" fill="none" stroke="' + nuance(t, -0.2) + '" stroke-width="1.2"/>';
+        s += rond(30.5, 50, 2, '#e9b949', 0.8) + '<rect x="16" y="50" width="8" height="2" rx="0.8" fill="#e9b949" stroke="' + O + '" stroke-width="0.6"/>';
+        return s + '</g>';
+      } },
+    porteManteau: { nom: 'Porte-manteau', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 2.1, t: 'chocolat', chez: 'entree', usage: 'sortir',
+      dessin: function (k, t) {
+        var P = k.P, c = P(0.5, 0.5, 0), s = '<ellipse cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" rx="15" ry="7.5" fill="#000" opacity="0.16"/>';
+        s += cylindre(k, 0.5, 0.5, 0, 0.22, 0.06, nuance(t, -0.1));
+        var a = P(0.5, 0.5, 0.06), b = P(0.5, 0.5, 1.95);
+        s += ligne([a, b], O, 5) + ligne([a, b], t, 3);
+        var h = P(0.5, 0.5, 1.78);
+        s += ligne([[h[0] - 9, h[1] - 6], [h[0], h[1]], [h[0] + 9, h[1] - 6]], O, 3.4) + ligne([[h[0] - 9, h[1] - 6], [h[0], h[1]], [h[0] + 9, h[1] - 6]], t, 1.6);
+        // un manteau et une écharpe
+        var m = P(0.5, 0.5, 1.72);
+        s += '<path d="M' + n1(m[0] - 7) + ' ' + n1(m[1] + 2) + ' Q' + n1(m[0]) + ' ' + n1(m[1] - 4) + ' ' + n1(m[0] + 7) + ' ' + n1(m[1] + 2) + ' L' + n1(m[0] + 12) + ' ' + n1(m[1] + 38) + ' Q' + n1(m[0]) + ' ' + n1(m[1] + 42) + ' ' + n1(m[0] - 12) + ' ' + n1(m[1] + 38) + 'Z" fill="#a8483a" stroke="' + O + '" stroke-width="1.4" stroke-linejoin="round"/>';
+        s += '<path d="M' + n1(m[0]) + ' ' + n1(m[1] - 1) + ' V' + n1(m[1] + 40) + '" stroke="' + O + '" stroke-width="0.8"/>' + [10, 20, 30].map(function (d) { return rond(m[0] + 2.5, m[1] + d, 1.2, '#e9b949', 0.5); }).join('');
+        s += '<path d="M' + n1(m[0] - 8) + ' ' + n1(m[1] + 3) + ' Q' + n1(m[0]) + ' ' + n1(m[1] + 9) + ' ' + n1(m[0] + 8) + ' ' + n1(m[1] + 3) + ' l1 4 Q' + n1(m[0]) + ' ' + n1(m[1] + 13) + ' ' + n1(m[0] - 9) + ' ' + n1(m[1] + 7) + 'Z M' + n1(m[0] - 6) + ' ' + n1(m[1] + 8) + ' l-2 16 h5 l1 -15z" fill="#e9b949" stroke="' + O + '" stroke-width="1"/>';
+        // un chapeau sur le dessus
+        var c2 = P(0.5, 0.5, 1.98);
+        s += '<ellipse cx="' + n1(c2[0]) + '" cy="' + n1(c2[1]) + '" rx="11" ry="4" fill="#3d5378" stroke="' + O + '" stroke-width="1.2"/>' +
+          '<path d="M' + n1(c2[0] - 6) + ' ' + n1(c2[1]) + ' V' + n1(c2[1] - 9) + ' Q' + n1(c2[0]) + ' ' + n1(c2[1] - 12) + ' ' + n1(c2[0] + 6) + ' ' + n1(c2[1] - 9) + ' V' + n1(c2[1]) + 'Z" fill="#3d5378" stroke="' + O + '" stroke-width="1.2"/>' +
+          '<rect x="' + n1(c2[0] - 6) + '" y="' + n1(c2[1] - 3.5) + '" width="12" height="2.4" fill="#c25b4a"/>';
+        return s;
+      } },
+    banquette: { nom: 'Banquette à chaussures', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 0.75, t: 'miel', chez: 'entree', usage: 'sieste',
+      dessin: function (k, t) {
+        var s = ombreSol(k, 0.04, 0.08, 1.92, 0.84), b = nuance(t, -0.15);
+        [[0.06, 0.1], [1.84, 0.1]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.1, 0.45, b, 1); });
+        s += boite(k, 0.06, 0.1, 0.08, 1.88, 0.8, 0.05, b, 1.5);
+        // des chaussures sur l'étagère du bas
+        [[0.25, '#5c3a26'], [0.7, '#c25b4a'], [1.2, '#3d5378'], [1.55, '#4f8a46']].forEach(function (c) {
+          s += boite(k, c[0], 0.3, 0.13, 0.12, 0.42, 0.1, c[1], 2) + boite(k, c[0] + 0.14, 0.3, 0.13, 0.12, 0.42, 0.1, c[1], 2);
+        });
+        [[0.06, 0.8], [1.84, 0.8]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.1, 0.45, b, 1); });
+        s += boite(k, 0.02, 0.06, 0.45, 1.96, 0.88, 0.1, t, 2) + coussin(k, 0.1, 0.14, 0.55, 1.8, 0.72, 0.12, '#7f9bb0');
+        return s;
+      } },
+    parapluies: { nom: 'Porte-parapluies', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 1.2, t: 'ardoise', chez: 'entree',
+      dessin: function (k, t) {
+        var P = k.P, c = P(0.5, 0.5, 0), s = '<ellipse cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" rx="12" ry="6" fill="#000" opacity="0.18"/>';
+        var h = P(0.5, 0.5, 0.6);
+        // les parapluies, derrière le bord du pot
+        [[-6, -30, '#c25b4a'], [2, -36, '#e9b949'], [8, -27, '#4f8a46']].forEach(function (u) {
+          var x = h[0] + u[0], y = h[1] + u[1], x0 = h[0] + u[0] * 0.5;
+          s += '<path d="M' + n1(x0 - 2) + ' ' + n1(h[1] + 2) + ' Q' + n1(x - 7) + ' ' + n1(y + 14) + ' ' + n1(x - 1) + ' ' + n1(y + 3) + ' L' + n1(x + 1) + ' ' + n1(y + 3) +
+            ' Q' + n1(x + 6) + ' ' + n1(y + 14) + ' ' + n1(x0 + 2) + ' ' + n1(h[1] + 2) + 'Z" fill="' + u[2] + '" stroke="' + O + '" stroke-width="1.2" stroke-linejoin="round"/>';
+          s += '<path d="M' + n1(x0) + ' ' + n1(h[1]) + ' L' + n1(x - 1.5) + ' ' + n1(y + 8) + '" stroke="' + nuance(u[2], -0.25) + '" stroke-width="0.8"/>';
+          s += '<path d="M' + n1(x) + ' ' + n1(y + 3) + ' V' + n1(y - 2) + ' a3 3 0 0 1 6 0" stroke="#5c3a26" stroke-width="2" fill="none" stroke-linecap="round"/>';
+        });
+        s += cylindre(k, 0.5, 0.5, 0, 0.2, 0.62, t, 0.23);
+        var m = P(0.5, 0.5, 0.31); s += '<path d="M' + n1(m[0] - 11) + ' ' + n1(m[1]) + ' Q' + n1(m[0]) + ' ' + n1(m[1] + 5) + ' ' + n1(m[0] + 11) + ' ' + n1(m[1]) + '" stroke="' + nuance(t, 0.3) + '" stroke-width="1.6" fill="none"/>';
+        return s;
+      } },
+    paillasson: { nom: 'Paillasson', rayon: 'deco', plan: 'sol', w: 2, d: 1, h: 0, plat: true, t: 'sable', chez: 'entree',
+      dessin: function (k, t) {
+        var s = '<g transform="' + plan(k, [0, 0, 0], [1, 0, 0], [0, 1, 0]) + '">';
+        s += '<rect x="6" y="5" width="68" height="30" rx="4" fill="' + t + '" stroke="' + O + '" stroke-width="' + EP * 1.4 + '"/>';
+        for (var x = 10; x < 72; x += 3) s += '<path d="M' + x + ' 8 v24" stroke="' + nuance(t, -0.12) + '" stroke-width="0.8"/>';
+        s += '<rect x="10" y="9" width="60" height="22" rx="2" fill="none" stroke="' + nuance(t, -0.35) + '" stroke-width="1.6"/>';
+        s += '<path d="M33 20 c-3 -4 -8 -1 -5 3 l5 4 l5 -4 c3 -4 -2 -7 -5 -3z" fill="#a8483a" stroke="' + O + '" stroke-width="0.8"/>' +
+          [17, 23, 57, 63].map(function (px, n) { return rond(px, n % 2 ? 18 : 22, 2.2, nuance(t, -0.4), 0.6); }).join('');
+        return s + '</g>';
+      } }
+  });
   MEUBLES.plante.lieu = 'partout'; MEUBLES.pouf.lieu = 'partout';
   // Un meuble va-t-il dans cette pièce ? (le jardin n'a ni mur ni plafond)
   // aid : l'article d'une déco (bibelot) ; le bonhomme de neige ne va que dehors (4.82, demandé par l'utilisateur)
@@ -893,7 +1025,9 @@ var CPM = (function () {
     { id: 'chambre', nom: 'Chambre', phrase: 'Un petit somme me ferait du bien.' },
     { id: 'jeux', nom: 'Salle de jeux', phrase: 'On fait une partie ?' },
     { id: 'trophees', nom: 'Salle des trophées', phrase: 'Regarde toutes nos coupes !', cp: { i: 4, j: 3 } },
-    { id: 'jardin', nom: 'Jardin', phrase: 'Quel bon air !', exterieur: true }
+    { id: 'jardin', nom: 'Jardin', phrase: 'Quel bon air !', exterieur: true },
+    { id: 'sdb', nom: 'Salle de bain', phrase: 'Plouf ! Qui veut des bulles ?', cp: { i: 3, j: 3 } },
+    { id: 'entree', nom: 'Entrée', phrase: 'On sort se promener ?', cp: { i: 3, j: 3 } }
   ];
   function pieceDepart(id) {
     var base = { l: 6, p: 6, h: HAUTEUR, murD: null, plinthe: { type: 'simple', teinte: null }, corniche: false, fenetre: { vue: 'pre', cadre: null }, lumiere: { ambiance: 'chaude' } };
@@ -921,7 +1055,15 @@ var CPM = (function () {
         { m: 'lampadaire', i: 0, j: 0, o: 0 }, { m: 'plante', i: 5, j: 5, o: 0 }] },
       jardin: { exterieur: true, h: 1.05, murs: { motif: 'haie', teinte: 'foret' }, sol: { type: 'herbe', teinte: 'sauge' }, plinthe: { type: 'aucune', teinte: null }, lumiere: { ambiance: 'neutre' }, objets: [
         { m: 'arbre', i: 0, j: 0, o: 0 }, { m: 'banc', i: 2, j: 0, o: 0 }, { m: 'massif', i: 5, j: 0, o: 0 }, { m: 'massif', i: 0, j: 4, o: 0, t: 'prune' },
-        { m: 'bassin', i: 3, j: 3, o: 0 }, { m: 'lanterne', i: 1, j: 2, o: 0 }, { m: 'plante', i: 5, j: 2, o: 0 }, { m: 'ballon', i: 1, j: 5, o: 0 }] }
+        { m: 'bassin', i: 3, j: 3, o: 0 }, { m: 'lanterne', i: 1, j: 2, o: 0 }, { m: 'plante', i: 5, j: 2, o: 0 }, { m: 'ballon', i: 1, j: 5, o: 0 }] },
+      sdb: { murs: { motif: 'faience', teinte: 'ciel' }, sol: { type: 'damier', teinte: 'ardoise' }, plinthe: { type: 'aucune', teinte: null }, fenetre: { vue: 'pre', cadre: 'blanc' }, lumiere: { ambiance: 'neutre' }, objets: [
+        { m: 'fenetre', i: 0, j: 2.5, o: 1, z: 1.15 }, { m: 'miroir', i: 3, j: 0, o: 0, z: 1.25, t: 'blanc' }, { m: 'serviettes', i: 4.5, j: 0, o: 0, z: 1.0 },
+        { m: 'baignoire', i: 0, j: 0, o: 0 }, { m: 'lavabo', i: 3, j: 0, o: 0 }, { m: 'panierLinge', i: 5, j: 0, o: 0 }, { m: 'tapis', i: 1, j: 1, o: 0, t: 'sauge' },
+        { m: 'canard', i: 2, j: 1, o: 0 }, { m: 'plante', i: 0, j: 5, o: 0 }, { m: 'suspension', i: 2, j: 3, o: 0 }] },
+      entree: { murs: { motif: 'rayures', teinte: 'moutarde' }, sol: { type: 'tomettes', teinte: 'terracotta' }, plinthe: { type: 'haute', teinte: 'chocolat' }, fenetre: { vue: 'village', cadre: null }, objets: [
+        { m: 'porte', i: 1.5, j: 0, o: 0, z: 0.15 }, { m: 'horloge', i: 3, j: 0, o: 0, z: 1.45 }, { m: 'miroir', i: 0, j: 4, o: 1, z: 1.05 }, { m: 'fenetre', i: 0, j: 0.5, o: 1, z: 1.05 },
+        { m: 'paillasson', i: 1, j: 1, o: 0 }, { m: 'porteManteau', i: 4, j: 0, o: 0 }, { m: 'parapluies', i: 5, j: 0, o: 0 },
+        { m: 'banquette', i: 0, j: 2, o: 1 }, { m: 'plante', i: 0, j: 5, o: 0 }, { m: 'suspension', i: 3, j: 3, o: 0 }] }
     }[id] || {};
     var p = JSON.parse(JSON.stringify(base));
     Object.keys(d).forEach(function (cle) { p[cle] = JSON.parse(JSON.stringify(d[cle])); });
@@ -1319,6 +1461,7 @@ var CPM = (function () {
     fenetre: 15, tableau: 8, etagere: 8, horloge: 10, suspension: 12, planTravail: 25, cuisiniere: 25, frigo: 30, tableRonde: 15, grandeTable: 25, chaise: 8, gamelle: 6, ustensiles: 6,
     lit: 30, chevet: 15, armoire: 25, nounours: 8, miroir: 10, tableJeu: 25, arcade: 40, coffreJouets: 12, ballon: 4, cible: 8, vitrine: 25, piedestal: 18, ecu: 10,
     arbre: 20, banc: 15, massif: 8, bassin: 30, lanterne: 12,
+    baignoire: 35, lavabo: 18, serviettes: 6, panierLinge: 8, canard: 4, porte: 20, porteManteau: 14, banquette: 18, parapluies: 8, paillasson: 6,
     fauteuilBascule: 35, aquarium: 45, cheminee: 60, guirlande: 20, lustre: 40, tapisRond: 25, fontaine: 50, nichoir: 20
   };
   Object.keys(PRIX).forEach(function (id) { if (MEUBLES[id]) MEUBLES[id].prix = PRIX[id]; });

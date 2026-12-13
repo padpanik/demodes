@@ -939,7 +939,9 @@ var CP = (function () {
     { id: 'jardin', nom: 'Jardin', ico: '🌳', desc: 'De l\'herbe, des fleurs et des papillons' },
     { id: 'chambre', nom: 'Chambre', ico: '🛏️', desc: 'Il y dort la nuit, bien au chaud' },
     { id: 'cuisine', nom: 'Cuisine', ico: '🍲', desc: 'Ses gamelles et le goûter' },
-    { id: 'jeux', nom: 'Salle de jeux', ico: '🎲', desc: 'Pour les soirées entre amis' }
+    { id: 'jeux', nom: 'Salle de jeux', ico: '🎲', desc: 'Pour les soirées entre amis' },
+    { id: 'sdb', nom: 'Salle de bain', ico: '🛁', desc: 'Bain moussant et canard en plastique' },
+    { id: 'entree', nom: 'Entrée', ico: '🚪', desc: 'Pour accueillir les visiteurs' }
   ];
   var ETAGERE_MAX = 3;
   function lundi(t) { var d = new Date(t || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
