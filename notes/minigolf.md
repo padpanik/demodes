@@ -312,7 +312,7 @@ Demandé par l'utilisateur (« c'est la bonne approche, tu peux faire la plage �
 - Solveur et mesure : le ravin devant un tremplin compte comme passable dans la carte des distances (sinon l'autre rive semblait injoignable et le solveur échouait à l'anse).
 - Remise à zéro : `GOLF_PARCOURS_V` = 4. Chaque trou jouable dans son par.
 
-**Choix pris par Claude, à confirmer** : les 18 trous et leurs par (l'anse en par 3 : saut à 55-65 % de puissance seulement).
+**Choix pris par Claude, à confirmer** : les 18 trous (par revus par l'utilisateur en 5.83).
 
 ## Retouches des pièges (5.72, demandées par l'utilisateur)
 
@@ -347,6 +347,19 @@ quand la balle s'arrête à portée et `reprise` quand la pièce la pousse ; mê
 repasse à `visee` pendant que le tracé continue (anneau de la balle, bulle « ⏳ Rejoue, ou attends le moulin » une fois par page) ; tirer coupe le tracé
 et repart de la balle immobile ; `reprise` annule une visée en cours. **Avec pièges** (l'hôte calcule tout, `j.vol` jusqu'à la fin du tracé) :
 seulement la bulle « ⏳ Le moulin va pousser ta balle… ».
+
+## Par de la plage, balle coincée, couleurs des scores (5.83)
+
+- **Par donnés par l'utilisateur** (13 décembre 2026, après ses essais) : 1 → 2, 3 → 2, 4 → 2, 5 → 2, 8 → 4, 9 → 2, 10 → 2, 13 → 3, 15 → 3, 17 → 2, 18 → 4 (les autres inchangés).
+  Ce sont ses choix : ne pas les changer sans lui.
+- **Balle coincée par une pièce qui bouge** (signalé au bac) : elle entrait dans les recoins où le bac se rangeait, puis il l'écrasait contre le mur (tir de 40 s).
+  Moteur : `degager` (`simuler` et `simulerPlusieurs`) : si la pièce qui vient de pousser la balle (`b.touche`) la plaque dans un mur, ou si la balle est dans
+  le bloc d'une navette, elle passe à côté de la pièce, perpendiculairement à son mouvement (navette), à la barrière ou à la pale, du côté où elle est
+  (l'autre côté si celui-là est bouché). Trou 8 : châteaux pleins de chaque côté du chenal, bac court (0,2 tuile) qui va d'un bord à l'autre :
+  le passage s'ouvre d'un côté ou de l'autre. Mesure : 8 640 tirs et 900 balles posées autour du bac, aucune coincée.
+- **Couleurs des scores** (demandé par l'utilisateur) : vert sous le par, noir au par, rouge au-dessus ; `classeEcart` rend `ec-sous` / `ec-egal` / `ec-dessus`
+  (règles `#app .ec-*`), appliqué partout : total en haut, cartes de score (seul et entre amis), bilan d'un trou, pastilles des joueurs, classements,
+  meilleur de chaque trou, records de l'entraînement, fenêtre de fin (fond vert, gris ou rouge pâle).
 
 ## Pistes pour la suite
 

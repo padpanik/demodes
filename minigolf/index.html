@@ -35,8 +35,9 @@
     .infos-mg .bouton { flex-shrink: 0; border: none; background: #e3e8ec; color: #3b5568; border-radius: 9px; font: inherit; font-weight: 700; font-size: 0.95em; padding: 5px 8px; cursor: pointer; }
     .infos-mg .bouton.actif { background: #1c7ed6; color: #fff; }
     .total-mg { font-weight: 800; font-size: 0.85em; border-radius: 9px; padding: 3px 8px; background: #e3e8ec; color: #3b5568; }
-    .total-mg.sous { background: #fff3bf; color: #8a5a00; }
-    .total-mg.egal { background: #d3f9d8; color: #2b8a3e; }
+    /* 5.83 (demandé par l'utilisateur) : vert sous le par, noir au par, rouge au-dessus, partout où un score s'affiche */
+    #app .ec-sous { color: #2b8a3e; font-weight: 800; } #app .ec-egal { color: #1d2b36; font-weight: 800; } #app .ec-dessus { color: #e03131; font-weight: 800; }
+    .total-mg.ec-sous { background: #d3f9d8; } .total-mg.ec-egal { background: #e3e8ec; } .total-mg.ec-dessus { background: #ffe3e3; color: #c92a2a; }
     .zone-mg { position: relative; margin: 0 -10px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: #4f9b3d; }
     .zone-mg canvas { display: block; }
     .aide-mg { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(20,45,15,0.72); color: #fff; border-radius: 14px;
@@ -127,7 +128,7 @@
     .carte-mg .n td { color: #6b7a86; font-weight: 700; }
     .carte-mg .p td { color: #8795a1; }
     .carte-mg td.s { font-weight: 800; }
-    .carte-mg td.sous { color: #c77700; } .carte-mg td.egal { color: #2b8a3e; } .carte-mg td.dessus { color: #495057; }
+    .carte-mg td.ec-dessus { color: #e03131; }
     .carte-mg td.ici { background: #e7f5ff; border-radius: 6px; }
   </style>
 </head>
@@ -176,7 +177,7 @@
           <p class="sys-msg" style="margin-top:0">{{ LISTE_PARCOURS.find(x => x.id === parc).texte }}</p>
           <button class="btn principal" style="width:100%" @click="demarrerSolo">⛳ {{ soloEnCours ? 'Reprendre au trou ' + (sauve.n + 1) : 'Jouer les 18 trous' }}</button>
           <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
-          <div class="records-mg" v-if="records[parc === 'jardin' ? 'total' : 'total-' + parc]">Ton record sur 18 trous : {{ records[parc === 'jardin' ? 'total' : 'total-' + parc] }} coups ({{ ecartTexte(records[parc === 'jardin' ? 'total' : 'total-' + parc] - PAR_TOTAL) }})</div>
+          <div class="records-mg" v-if="records[parc === 'jardin' ? 'total' : 'total-' + parc]">Ton record sur 18 trous : {{ records[parc === 'jardin' ? 'total' : 'total-' + parc] }} coups (<span :class="classeEcart(records[parc === 'jardin' ? 'total' : 'total-' + parc] - PAR_TOTAL)">{{ ecartTexte(records[parc === 'jardin' ? 'total' : 'total-' + parc] - PAR_TOTAL) }}</span>)</div>
         </div>
         <div class="carte">
           <h2 style="margin-top:0">🏆 Classement de la semaine</h2>
@@ -188,7 +189,7 @@
           <div class="classement-mg" v-if="classementParcours.length">
             <div v-for="(x, i) in classementParcours.slice(0, 8)" :key="x.id" :class="{ moi: x.moi }">
               <b>{{ i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + 'e' }}</b><span class="p">{{ x.pseudo }}</span>
-              <span class="e">{{ x.v }} coups</span><span class="m">{{ ecartTexte(x.v - PAR_TOTAL) }}</span>
+              <span class="e">{{ x.v }} coups</span><span class="m" :class="classeEcart(x.v - PAR_TOTAL)">{{ ecartTexte(x.v - PAR_TOTAL) }}</span>
             </div>
           </div>
           <div class="vide-mg" v-else>Personne n'a encore fini le parcours cette semaine.</div>
@@ -196,7 +197,7 @@
           <div class="classement-mg" v-if="voirTrous" style="margin-top:6px">
             <div v-for="(x, i) in meilleursTrous" :key="i" :class="{ moi: x.aMoi }">
               <b>{{ i + 1 }}</b><span class="p">{{ x.v ? x.noms : '—' }}</span>
-              <span class="e" v-if="x.v">{{ x.v }}</span><span class="m">{{ x.moi ? 'moi : ' + x.moi : 'par ' + PARCOURS[i].par }}</span>
+              <span class="e" v-if="x.v" :class="classeEcart(x.v - PARCOURS[i].par)">{{ x.v }}</span><span class="m">{{ x.moi ? 'moi : ' + x.moi : 'par ' + PARCOURS[i].par }}</span>
             </div>
           </div>
           <div class="vide-mg" v-if="!registreActif">Ta fiche n'est pas publiée : tes scores ne figurent pas au classement (menu de ton avatar sur l'accueil).</div>
@@ -206,7 +207,7 @@
           <p class="sys-msg" style="margin-top:0">Rejoue le trou de ton choix autant que tu veux.</p>
           <div class="trous-mg">
             <button v-for="(h, i) in PARCOURS" :key="h.id" :class="{ fait: records[h.id] }" @click="entrainer(i)" :title="h.nom">
-              <b>{{ i + 1 }}</b><small>{{ records[h.id] ? '🏆 ' + records[h.id] : 'par ' + h.par }}</small>
+              <b>{{ i + 1 }}</b><small :class="records[h.id] ? classeEcart(records[h.id] - h.par) : ''">{{ records[h.id] ? '🏆 ' + records[h.id] : 'par ' + h.par }}</small>
             </button>
           </div>
         </div>
@@ -248,15 +249,15 @@
             <div class="classement-mg">
               <div v-for="(x, i) in classementSalon" :key="x.pseudo" :class="{ moi: x.pseudo === moi }">
                 <b>{{ i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + 'e' }}</b><span class="p"><i class="pastille-mg" :style="{ background: couleurDe(x.pseudo) }"></i>{{ x.pseudo }}</span>
-                <span class="e">{{ x.total }} coups</span><span class="m">{{ ecartTexte(x.ecart) }}</span>
+                <span class="e">{{ x.total }} coups</span><span class="m" :class="classeEcart(x.ecart)">{{ ecartTexte(x.ecart) }}</span>
               </div>
             </div>
             <table class="carte-mg" v-if="pub.j[moi]">
               <tr class="n"><th>Trou</th><td v-for="(t, k) in pub.trous" :key="'n' + k" v-if="k < 9">{{ t + 1 }}</td></tr>
-              <tr><th>Moi</th><td v-for="(t, k) in pub.trous" :key="'s' + k" v-if="k < 9" class="s">{{ pub.j[moi].s[k] || '–' }}</td></tr>
+              <tr><th>Moi</th><td v-for="(t, k) in pub.trous" :key="'s' + k" v-if="k < 9" class="s" :class="classeScoreSalon(k)">{{ pub.j[moi].s[k] || '–' }}</td></tr>
               <template v-if="pub.trous.length > 9">
                 <tr class="n"><th>Trou</th><td v-for="(t, k) in pub.trous" :key="'n2' + k" v-if="k >= 9">{{ t + 1 }}</td></tr>
-                <tr><th>Moi</th><td v-for="(t, k) in pub.trous" :key="'s2' + k" v-if="k >= 9" class="s">{{ pub.j[moi].s[k] || '–' }}</td></tr>
+                <tr><th>Moi</th><td v-for="(t, k) in pub.trous" :key="'s2' + k" v-if="k >= 9" class="s" :class="classeScoreSalon(k)">{{ pub.j[moi].s[k] || '–' }}</td></tr>
               </template>
             </table>
             <button class="btn principal" style="width:100%;margin-top:10px" @click="nouvellePartieSalon">⛳ Nouvelle partie</button>
@@ -266,7 +267,7 @@
         <div v-show="!role || (pub && pub.phase === 'jeu')">
         <div class="joueurs-jeu-mg" v-if="mode === 'salon' && pub && pub.j">
           <span v-for="x in classementSalon" :key="x.pseudo" :class="{ moi: x.pseudo === moi, absent: !x.connecte }">
-            <i :style="{ background: couleurDe(x.pseudo) }"></i>{{ x.pseudo }} <b>{{ ecartTexte(x.ecart, true) }}</b>{{ x.fini ? ' ✓' : '' }}{{ x.effets ? ' ' + x.effets : '' }}
+            <i :style="{ background: couleurDe(x.pseudo) }"></i>{{ x.pseudo }} <b :class="classeEcart(x.ecart)">{{ ecartTexte(x.ecart, true) }}</b>{{ x.fini ? ' ✓' : '' }}{{ x.effets ? ' ' + x.effets : '' }}
           </span>
         </div>
         <div class="infos-mg">
@@ -322,8 +323,8 @@
               <div class="classement-mg" style="margin-top:6px">
                 <div v-for="x in bilanTrou" :key="x.pseudo" :class="{ moi: x.pseudo === moi }">
                   <span class="p" style="text-align:left"><i class="pastille-mg" :style="{ background: couleurDe(x.pseudo) }"></i>{{ x.pseudo }}</span>
-                  <span class="e">{{ x.trou }}</span><span class="m" style="min-width:3.2em;text-align:right">{{ ecartTexte(x.ecartTrou, true) }}</span>
-                  <span class="m" style="min-width:3.8em;text-align:right">total {{ ecartTexte(x.ecart, true) }}</span>
+                  <span class="e">{{ x.trou }}</span><span class="m" :class="classeEcart(x.ecartTrou)" style="min-width:3.2em;text-align:right">{{ ecartTexte(x.ecartTrou, true) }}</span>
+                  <span class="m" style="min-width:3.8em;text-align:right">total <span :class="classeEcart(x.ecart)">{{ ecartTexte(x.ecart, true) }}</span></span>
                   <span style="width:1.2em">{{ x.ok ? '✓' : '' }}</span>
                 </div>
               </div>
@@ -345,7 +346,7 @@
                   <tr><th>Moi</th><td v-for="k in 9" :key="'s' + k" class="s" :class="classeScore(moitie + k - 1)">{{ scores[moitie + k - 1] || '' }}</td></tr>
                 </template>
               </table>
-              <p v-if="mode === 'parcours' || mode === 'salon'">Total : <b>{{ totalCoups }}</b> coup{{ totalCoups > 1 ? 's' : '' }} · {{ ecartTexte(ecartTotal) }}</p>
+              <p v-if="mode === 'parcours' || mode === 'salon'">Total : <b>{{ totalCoups }}</b> coup{{ totalCoups > 1 ? 's' : '' }} · <b :class="classeEcart(ecartTotal)">{{ ecartTexte(ecartTotal) }}</b></p>
               <button v-if="fin.suite === 'suivant'" class="btn principal" @click="trouSuivant">Trou {{ n + 2 }} ›</button>
               <button v-if="fin.suite === 'parcours'" class="btn principal" @click="nouveauParcours">⛳ Rejouer le parcours</button>
               <template v-if="fin.suite === 'essai'">
@@ -684,7 +685,7 @@
         vibre: function(m) { if (this.vibrationActive) vibrer(m); },
         montrer: function(txt, ms) { this.bulle = txt; clearTimeout(this._tb); this._tb = setTimeout(() => { this.bulle = ''; }, ms || 1800); },
         ecartTexte: function(e, court) { return court ? (e === 0 ? 'par' : e < 0 ? '−' + (-e) : '+' + e) : e === 0 ? 'au par' : e < 0 ? (-e) + ' sous le par' : '+' + e; },
-        classeEcart: function(e) { return e < 0 ? 'sous' : e === 0 ? 'egal' : ''; },
+        classeEcart: function(e) { return e < 0 ? 'ec-sous' : e === 0 ? 'ec-egal' : 'ec-dessus'; },
         // Changer de parcours (5.57) : seul, depuis l'onglet Partie ; entre amis, celui du salon (appliquerPub, LANCER)
         choisirParcours: function(id) {
           if (!MGT.LISTE.some(p => p.id === id) || id === PARC) return;
@@ -695,7 +696,8 @@
           if (!this.role) { this.enJeu = false; this.fin = null; this.scores = []; }
         },
         nomParcours: function(id) { return MGT.parcours(id || PARC).nom; },
-        classeScore: function(i) { var c = this.scores[i]; if (!c) return ''; var e = c - PARCOURS[i].par; return e < 0 ? 'sous' : e === 0 ? 'egal' : 'dessus'; },
+        classeScore: function(i) { var c = this.scores[i]; return c ? this.classeEcart(c - PARCOURS[i].par) : ''; },
+        classeScoreSalon: function(k) { var c = this.pub && this.pub.j[this.moi] && this.pub.j[this.moi].s[k]; return c ? this.classeEcart(c - PARCOURS[this.pub.trous[k]].par) : ''; },
 
         // Taille du terrain : toute la largeur, toute la hauteur restante (barres de Chrome comprises, par 100svh)
         mesurer: function() {
@@ -1745,7 +1747,7 @@
           if (suite === 'parcours') {
             var e = this.ecartTotal;
             this.fin = { emoji: e <= 0 ? '🏆' : '⛳', titre: 'Parcours terminé !', score: this.totalCoups + ' coups · ' + this.ecartTexte(e),
-                         fond: e < 0 ? '#fff3bf' : e === 0 ? '#d3f9d8' : '#e9ecef', encre: e < 0 ? '#8a5a00' : e === 0 ? '#2b8a3e' : '#495057', record: texteRecord, suite: suite };
+                         fond: e < 0 ? '#d3f9d8' : e === 0 ? '#e9ecef' : '#ffe3e3', encre: e < 0 ? '#2b8a3e' : e === 0 ? '#1d2b36' : '#c92a2a', record: texteRecord, suite: suite };
             this.son('victoire');
             return;
           }
@@ -1753,7 +1755,7 @@
             emoji: !dedans ? '🙈' : nb === 1 ? '🌟' : bon ? '🎉' : '⛳',
             titre: !dedans ? 'Balle ramassée' : nb === 1 ? 'Trou en un !' : 'Dans le trou en ' + nb + ' coups',
             score: dedans && nb === 1 ? 'Le coup parfait' : NOMS_SCORE[String(ecart)] || ('+' + ecart + ' au-dessus du par'),
-            fond: ecart < 0 ? '#fff3bf' : ecart === 0 ? '#d3f9d8' : '#e9ecef', encre: ecart < 0 ? '#8a5a00' : ecart === 0 ? '#2b8a3e' : '#495057',
+            fond: ecart < 0 ? '#d3f9d8' : ecart === 0 ? '#e9ecef' : '#ffe3e3', encre: ecart < 0 ? '#2b8a3e' : ecart === 0 ? '#1d2b36' : '#c92a2a',
             record: texteRecord, suite: suite
           };
           if (dedans) this.son(bon ? 'victoire' : 'gain');

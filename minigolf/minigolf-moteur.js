@@ -109,6 +109,7 @@ var MG = (function () {
       if (d >= lim || d < 1e-6) continue;
       var nx = dx / d, ny = dy / d, vs = sg.vit ? sg.vit(qx, qy) : [0, 0];
       b.x = qx + nx * lim; b.y = qy + ny * lim;
+      b.touche = +String(sg.cle).slice(1);   // 5.83 : la pièce qui a poussé la balle (pour la dégager si elle l'écrase contre un mur)
       var rx = b.vx - vs[0], ry = b.vy - vs[1], vn = rx * nx + ry * ny;
       if (vn >= 0) continue;
       var e = -vn < 40 ? Math.min(sg.mat.rebond, 0.35) : sg.mat.rebond, tx = rx - vn * nx, ty = ry - vn * ny;
@@ -136,6 +137,44 @@ var MG = (function () {
       if (ok && m.periode > p) { p = m.periode; porteeMobiles.type = m.type; }
     });
     return p;
+  }
+
+  // 5.83 : balle écrasée entre une pièce qui bouge et un mur (elle restait coincée, signalé au bac de la plage) : on la fait passer
+  // à côté de la pièce, perpendiculairement à son mouvement (navette), à la barrière (porte) ou à la pale (moulin), du côté où elle est déjà.
+  function ecrasee(prep, x, y, R) {
+    if (!prep.dedans(x, y)) return true;
+    for (var k = 0; k < prep.segs.length; k++) {
+      var s = prep.segs[k], ex = s.bx - s.ax, ey = s.by - s.ay, l2 = ex * ex + ey * ey, u = l2 ? ((x - s.ax) * ex + (y - s.ay) * ey) / l2 : 0;
+      u = u < 0 ? 0 : u > 1 ? 1 : u;
+      if (Math.hypot(x - s.ax - u * ex, y - s.ay - u * ey) < R + s.r - 1.5) return true;
+    }
+    for (k = 0; k < prep.poteaux.length; k++) { var o = prep.poteaux[k]; if (Math.hypot(x - o.x, y - o.y) < R + o.r - 1.5) return true; }
+    return false;
+  }
+  function degager(b, prep, t, R) {
+    var im = b.touche; b.touche = undefined;
+    if (im === undefined || isNaN(im)) return false;
+    var m = prep.mobiles[im], e = etatMobile(m, t), cx, cy, px, py, ext;
+    var dansBloc = m.type === 'navette' && Math.abs(b.x - e.x) < m.l / 2 && Math.abs(b.y - e.y) < m.h / 2;   // passée dans le bloc : à sortir aussi
+    if (!dansBloc && !ecrasee(prep, b.x, b.y, R)) return false;
+    if (m.type === 'navette') {
+      var mx = m.a[0] - m.de[0], my = m.a[1] - m.de[1], ml = Math.hypot(mx, my) || 1;
+      cx = e.x; cy = e.y; px = -my / ml; py = mx / ml; ext = Math.abs(px) * m.l / 2 + Math.abs(py) * m.h / 2 + R + 0.5;
+    } else if (m.type === 'porte') {
+      var gx = m.b[0] - m.a[0], gy = m.b[1] - m.a[1], gl = Math.hypot(gx, gy) || 1;
+      cx = m.a[0]; cy = m.a[1]; px = -gy / gl; py = gx / gl; ext = 4.5 + R + 0.5;
+    } else if (m.type === 'moulin') {
+      var dx = b.x - m.c[0], dy = b.y - m.c[1], a = Math.atan2(dy, dx), meilleur = 9, ab = 0;
+      for (var i = 0; i < (m.n || 4); i++) { var ai = e.angle + i * Math.PI * 2 / (m.n || 4), da = Math.atan2(Math.sin(a - ai), Math.cos(a - ai)); if (Math.abs(da) < Math.abs(meilleur)) { meilleur = da; ab = ai; } }
+      cx = m.c[0]; cy = m.c[1]; px = -Math.sin(ab); py = Math.cos(ab); ext = 5 + R + 0.5;
+    } else return false;
+    var cote = (b.x - cx) * px + (b.y - cy) * py, sg = cote >= 0 ? 1 : -1;
+    var essais = [sg, -sg];
+    for (var k = 0; k < 2; k++) {
+      var dec = essais[k] * ext - cote, nx = b.x + px * dec, ny = b.y + py * dec;
+      if (!ecrasee(prep, nx, ny, R)) { b.x = nx; b.y = ny; b.vx = 0; b.vy = 0; return true; }
+    }
+    return false;
   }
 
   // ---------- Formes : polygone { poly: [[x, y], …] } ou ellipse { c: [x, y], r: rayon | [rx, ry] } ----------
@@ -343,6 +382,7 @@ var MG = (function () {
           if (c.f > 0.05 && (dernierChoc[c.cle] === undefined || t - dernierChoc[c.cle] > 0.12)) evts.push({ i: image(), type: 'mur', f: c.f, x: c.x, y: c.y, mobile: true });
           dernierChoc[c.cle] = t;
         });
+        degager(bm, prep, tm + t, R);
         x = bm.x; y = bm.y; vx = bm.vx; vy = bm.vy;
       }
       t += DT; pas++;
@@ -470,6 +510,7 @@ var MG = (function () {
             if (c.f > 0.05 && (b.dernierChoc[c.cle] === undefined || t - b.dernierChoc[c.cle] > 0.12)) b.evts.push({ i: image(), type: 'mur', f: c.f, x: c.x, y: c.y, mobile: true });
             b.dernierChoc[c.cle] = t;
           });
+          degager(b, prep, tm + t, R);
         }
       });
       // Chocs entre balles (y compris une balle à l'arrêt, qui repart)
