@@ -102,9 +102,11 @@
       <!-- Le plan -->
       <div class="carte" ref="colPlan">
         <div class="outils-ed">
-          <button v-for="(k, i) in ['#', 'v', 'b', 'd']" :key="k" class="outil" :class="{ actif: outil === k }" @click="choisirOutil(k)" :title="NOMS_PIECES[k]">
-            <svg viewBox="-0.08 -0.08 1.16 1.16"><rect x="0" y="0" width="1" height="1" fill="#eef2ea"/><polygon :points="pointsPiece(k === '#' ? '##' : k + rot, 0, 0)" fill="#6dbb5c" stroke="#3f7d33" stroke-width="0.05"/></svg>
-            <kbd>{{ i + 1 }}</kbd>
+          <button v-for="(x, i) in PIECES" :key="x.k" class="outil" :class="{ actif: outil === x.k }" @click="choisirOutil(x.k)" :title="x.nom + (i < 10 ? ' (' + (i + 1) % 10 + ')' : '')">
+            <svg viewBox="-0.08 -0.08 1.16 1.16"><rect x="0" y="0" width="1" height="1" fill="#eef2ea"/>
+              <polygon :points="pointsPiece(codeDe(x.k, rot), 0, 0)" :fill="fondPiece(x.k)" stroke="#3f7d33" stroke-width="0.05"/>
+              <polygon v-if="marque(codeDe(x.k, rot), 0, 0)" :points="marque(codeDe(x.k, rot), 0, 0)" fill="#fff" opacity="0.9"/></svg>
+            <kbd v-if="i < 10">{{ (i + 1) % 10 }}</kbd>
           </button>
           <button class="outil" :class="{ actif: outil === 'tourner' }" @click="choisirOutil('tourner')" title="Tourner les pièces posées : clic sur une pièce (ou R / molette au-dessus d'elle, avec n'importe quel outil)">↻<kbd>R</kbd></button>
           <button class="outil" :class="{ actif: outil === 'gomme' }" @click="choisirOutil('gomme')" title="Gomme (clic droit aussi)">🧽<kbd>E</kbd></button>
@@ -120,7 +122,9 @@
             <!-- Cases vides -->
             <g v-for="c in casesVides" :key="'v' + c.c + '-' + c.r"><rect :x="c.c + 0.02" :y="c.r + 0.02" width="0.96" height="0.96" rx="0.06" fill="#e7ece3" stroke="#cdd6c8" stroke-width="0.015" stroke-dasharray="0.06 0.05"/></g>
             <!-- Pièces posées -->
-            <g v-for="p in piecesPosees" :key="'p' + p.c + '-' + p.r"><polygon :points="p.pts" fill="#6dbb5c" stroke="#3f7d33" stroke-width="0.025" stroke-linejoin="round"/></g>
+            <g v-for="p in piecesPosees" :key="'p' + p.c + '-' + p.r"><polygon :points="p.pts" :fill="p.fond" stroke="#3f7d33" stroke-width="0.025" stroke-linejoin="round"/>
+              <polygon v-if="p.marque" :points="p.marque" fill="#fff" opacity="0.85"/>
+              <line v-if="p.levre" :x1="p.levre[0]" :y1="p.levre[1]" :x2="p.levre[2]" :y2="p.levre[3]" stroke="#e8590c" stroke-width="0.06" stroke-dasharray="0.08 0.06"/></g>
             <!-- Objets du trou (repris d'un trou du jeu ou d'un texte collé ; pas encore modifiables) -->
             <g v-for="(o, i) in formesObjets" :key="'o' + i" opacity="0.85">
               <polygon v-if="o.poly" :points="o.poly" :fill="o.fond" :stroke="o.trait" stroke-width="0.02"/>
@@ -225,7 +229,7 @@
       return g.map(l => { while (l.length < nc) l.push('..'); return l; });
     }
     function planDe(g) { return g.map(l => l.join(' ')); }
-    const CODE_OK = /^(##|\.\.|[vbd][0-3])$/;
+    const CODE_OK = new RegExp('^(##|\\.\\.|[' + MGT.PIECES.filter(p => p.k !== '#').map(p => p.k).join('') + '][0-3])$');
 
     // ---------- Texte d'un trou : écrit au format du fichier minigolf-trous.js, relu sans eval ----------
     function js(v) {
@@ -318,7 +322,7 @@
         return {
           trous: trous, courant: courant, g: [], outil: '#', rot: 0, survol: null, pile: [],
           LISTE: MGT.LISTE, THEMES: THEMES, BORDS: [{ id: 'bois', nom: 'Bois' }, { id: 'pierre', nom: 'Pierre' }],
-          NOMS_PIECES: { '#': 'Carré (1)', v: 'Virage (2)', b: 'Coin coupé (3)', d: 'Diagonale (4)' }, MARGE_PLAN: 0.55,
+          PIECES: MGT.PIECES, MARGE_PLAN: 0.55,
           modele: '', importOuvert: false, texteImport: '', erreurImport: '', voirTexte: false, bulle: '', largeurDispo: 600, hauteurDispo: 700
         };
       },
@@ -332,11 +336,20 @@
           return { viewBox: (-m) + ' ' + (-m) + ' ' + w + ' ' + hh, width: Math.round(px), height: Math.round(px * hh / w) };
         },
         casesVides: function() { var l = []; this.g.forEach((ligne, r) => ligne.forEach((c, k) => { if (c === '..') l.push({ c: k, r: r }); })); return l; },
-        piecesPosees: function() { var l = []; this.g.forEach((ligne, r) => ligne.forEach((c, k) => { if (c !== '..') l.push({ c: k, r: r, pts: this.pointsPiece(c, k, r) }); })); return l; },
+        piecesPosees: function() {
+          var l = [];
+          this.g.forEach((ligne, r) => ligne.forEach((c, k) => {
+            if (c === '..') return;
+            var p = { c: k, r: r, pts: this.pointsPiece(c, k, r), fond: this.fondPiece(c[0]), marque: this.marque(c, k, r) };
+            if (c[0] === 'j') { var a = MGT.tourne([0, 0], +c[1]), b = MGT.tourne([T, 0], +c[1]); p.levre = [k + a[0] / T, r + a[1] / T, k + b[0] / T, r + b[1] / T]; }
+            l.push(p);
+          }));
+          return l;
+        },
         formesObjets: function() { return (this.h && this.h.objets || []).map(forme); },
-        codeCourant: function() { return this.outil === '#' ? '##' : this.outil + this.rot; },
+        codeCourant: function() { return this.codeDe(this.outil, this.rot); },
         fantome: function() {
-          if (!this.survol || this._peint || 'vbd#'.indexOf(this.outil) < 0) return null;
+          if (!this.survol || this._peint || !this.estPiece(this.outil)) return null;
           return this.pointsPiece(this.codeCourant, this.survol.c, this.survol.r);
         },
         boutonsBord: function() {
@@ -392,6 +405,16 @@
           this.largeurDispo = col.clientWidth - 32;
           this.hauteurDispo = Math.max(320, window.innerHeight - (window.innerWidth >= 900 ? 190 : 120));
           this.dessinerApercu();
+        },
+        estPiece: function(k) { return MGT.PIECES.some(p => p.k === k); },
+        nbRot: function(k) { var p = MGT.PIECES.find(x => x.k === k); return p ? p.rot : 1; },
+        codeDe: function(k, rot) { return k === '#' ? '##' : k + (rot % this.nbRot(k)); },
+        fondPiece: function(k) { return k === 'j' ? '#d9a86c' : k === 'a' ? '#5c6470' : '#6dbb5c'; },
+        // Flèche du tremplin (vers la lèvre) et de l'accélérateur (sens de la poussée)
+        marque: function(code, c, r) {
+          if (code[0] !== 'j' && code[0] !== 'a') return null;
+          var f = [[0.5, 0.15], [0.76, 0.45], [0.6, 0.45], [0.6, 0.82], [0.4, 0.82], [0.4, 0.45], [0.24, 0.45]];
+          return f.map(p => { var q = MGT.tourne([p[0] * T, p[1] * T], +code[1]); return arrondi(c + q[0] / T) + ',' + arrondi(r + q[1] / T); }).join(' ');
         },
         pointsPiece: function(code, c, r) {
           var k = code[0], rot = k === '#' ? 0 : +code[1];
@@ -451,13 +474,14 @@
         },
         // ---------- Outils ----------
         // Clic sur la pièce déjà choisie dans la palette : elle tourne
-        choisirOutil: function(o) { if (o === this.outil && 'vbd'.indexOf(o) >= 0) this.rot = (this.rot + 1) % 4; this.outil = o; },
+        choisirOutil: function(o) { if (o === this.outil && this.nbRot(o) > 1) this.rot = (this.rot + 1) % 4; this.outil = o; },
         // Tourner une pièce posée sur le plan (sens : 1 = sens des aiguilles d'une montre, −1 = l'inverse)
-        tournable: function(cs) { var c = cs && this.g[cs.r] && this.g[cs.r][cs.c]; return !!c && c !== '..' && c !== '##'; },
+        tournable: function(cs) { var c = cs && this.g[cs.r] && this.g[cs.r][cs.c]; return !!c && c !== '..' && this.nbRot(c[0]) > 1; },
         tournerCase: function(cs, sens) {
           if (!this.tournable(cs)) return false;
           var c = this.g[cs.r][cs.c];
-          this.memoriser(); this.poser(cs, c[0] + ((+c[1] + (sens || 1) + 4) % 4)); this.enregistrer();
+          var n = this.nbRot(c[0]);
+          this.memoriser(); this.poser(cs, c[0] + ((+c[1] % n + (sens || 1) + n) % n)); this.enregistrer();
           return true;
         },
         molette: function(e) {
@@ -468,14 +492,15 @@
         },
         tourner: function() {
           if (this.tournerCase(this.survol, 1)) return;   // R au-dessus d'une pièce posée : c'est elle qui tourne
-          this.rot = (this.rot + 1) % 4; if ('vbd'.indexOf(this.outil) < 0 && this.outil !== '#') this.outil = 'v';
+          this.rot = (this.rot + 1) % 4; if (!this.estPiece(this.outil)) this.outil = 'v';
         },
         touche: function(e) {
           if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName) || this.importOuvert) return;
           var k = e.key.toLowerCase();
           if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); this.annuler(); return; }
           if (e.ctrlKey || e.metaKey || e.altKey) return;
-          var o = { '1': '#', '2': 'v', '3': 'b', '4': 'd', e: 'gomme', d: 'depart', t: 'trou' }[k];
+          var o = { e: 'gomme', d: 'depart', t: 'trou' }[k];
+          if (/^[0-9]$/.test(k)) { var x = MGT.PIECES[(+k + 9) % 10]; o = x && x.k; }
           if (o) this.outil = o; else if (k === 'r') this.tourner(); else return;
           e.preventDefault();
         },
@@ -555,11 +580,14 @@
         // Toutes les pièces se touchent-elles ? (par les côtés des tuiles)
         relie: function() {
           var cases = this.piecesPosees.map(p => p.c + ',' + p.r); if (cases.length < 2) return true;
+          var lien = {}, ajoute = (a, b) => { if (cases.indexOf(b) < 0) return; (lien[a] = lien[a] || []).push(b); (lien[b] = lien[b] || []).push(a); };
+          this.piecesPosees.forEach(p => {
+            var ici = p.c + ',' + p.r, code = this.g[p.r][p.c];
+            [[1, 0], [0, 1]].forEach(d => ajoute(ici, (p.c + d[0]) + ',' + (p.r + d[1])));
+            if (code[0] === 'j') { var n = MGT.dirPiece(+code[1]); for (var q = 2; q <= 4; q++) ajoute(ici, (p.c + n[0] * q) + ',' + (p.r + n[1] * q)); }   // le tremplin saute le vide
+          });
           var vu = {}, file = [cases[0]]; vu[cases[0]] = 1;
-          while (file.length) {
-            var k = file.pop().split(',').map(Number);
-            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(d => { var v = (k[0] + d[0]) + ',' + (k[1] + d[1]); if (!vu[v] && cases.indexOf(v) >= 0) { vu[v] = 1; file.push(v); } });
-          }
+          while (file.length) (lien[file.pop()] || []).forEach(v => { if (!vu[v]) { vu[v] = 1; file.push(v); } });
           return cases.every(c => vu[c]);
         },
         // ---------- Aperçu, essai, texte ----------

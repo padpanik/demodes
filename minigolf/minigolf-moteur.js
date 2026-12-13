@@ -155,6 +155,7 @@ var MG = (function () {
       trou: trou, segs: segs, poteaux: poteaux, mobiles: trou.mobiles || [], dedans: function (x, y) { return dansPoly(c, x, y); },
       sols: zones.filter(function (z) { return SOLS[z.type]; }),
       reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
+      sauts: (trou.sauts || []).map(function (s) { return { ax: s.a[0], ay: s.a[1], bx: s.b[0], by: s.b[1], nx: s.n[0], ny: s.n[1] }; }),
       tx: trou.trou[0], ty: trou.trou[1]
     };
   }
@@ -177,6 +178,7 @@ var MG = (function () {
       dedans: function (x, y) { for (var i = 0; i < sols.length; i++) if (dansPoly(sols[i], x, y)) return true; return false; },
       sols: zones.filter(function (z) { return SOLS[z.type]; }),
       reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
+      sauts: (trou.sauts || []).map(function (s) { return { ax: s.a[0], ay: s.a[1], bx: s.b[0], by: s.b[1], nx: s.n[0], ny: s.n[1] }; }),
       tx: trou.trou[0], ty: trou.trou[1]
     };
   }
@@ -200,12 +202,49 @@ var MG = (function () {
     return [ax, ay];
   }
 
+  // ---------- Tremplins (5.63) ----------
+  // La balle qui passe la lèvre d'un tremplin assez vite s'envole : en l'air, ni frein, ni relief, ni mur, ni trou, ni eau ;
+  // elle retombe plus loin (plus vite = plus haut et plus loin) en perdant un peu d'élan. Trop lente, elle tombe dans le vide (hors du parcours).
+  var V_SAUT = 160, ATTERRISSAGE = 0.8;
+  function decollage(prep, x0, y0, x, y, vx, vy) {
+    for (var i = 0; i < prep.sauts.length; i++) {
+      var s = prep.sauts[i], d0 = (x0 - s.ax) * s.nx + (y0 - s.ay) * s.ny, d1 = (x - s.ax) * s.nx + (y - s.ay) * s.ny;
+      if (!(d0 < 0 && d1 >= 0)) continue;
+      var ex = s.bx - s.ax, ey = s.by - s.ay, u = ((x - s.ax) * ex + (y - s.ay) * ey) / (ex * ex + ey * ey);
+      if (u < 0 || u > 1) continue;
+      var vn = vx * s.nx + vy * s.ny;
+      return vn > V_SAUT ? 0.2 + vn / 1500 : 0;   // durée du vol, en secondes
+    }
+    return 0;
+  }
+  // Hauteur de la balle (0 à 1) à l'image f d'un tracé, d'après ses événements « saut » : pour le dessin
+  function hauteurA(evts, f) {
+    for (var i = 0; i < evts.length; i++) {
+      var e = evts[i];
+      if (e.type === 'saut' && f >= e.i && f < e.fin) { var k = (f - e.i) / (e.fin - e.i); return 4 * k * (1 - k); }
+    }
+    return 0;
+  }
+
   // ---------- Un tir ----------
   function simuler(prep, x, y, vx, vy, tm) {
     var trace = [x, y], evts = [], t = 0, pas = 0, issue = 'arret', R = R_BALLE, mob = prep.mobiles && prep.mobiles.length ? prep.mobiles : null;
     tm = tm || 0;
-    var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0, ancX = x, ancY = y, ancT = 0;
+    var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0, ancX = x, ancY = y, ancT = 0, vol = 0;
     while (t < DUREE_MAX) {
+      if (vol > 0) {   // en l'air (tremplin)
+        x += vx * DT; y += vy * DT; vol -= DT; t += DT; pas++;
+        if (pas % PAS_IMAGE === 0) trace.push(x, y);
+        if (vol > 0) continue;
+        vx *= ATTERRISSAGE; vy *= ATTERRISSAGE;
+        evts.push({ i: image(), type: 'mur', f: 0.4, x: x, y: y, atterrit: true });
+        if (!prep.dedans(x, y)) { issue = 'hors'; break; }
+        solAvant = solEn(prep, x, y);
+        if (solAvant === 'eau') { issue = 'eau'; break; }
+        ancX = x; ancY = y; ancT = t;
+        continue;
+      }
+      var x0 = x, y0 = y;
       // 1) Forces : reliefs, aspiration du trou
       var rel = relief(prep, x, y), sol = solEn(prep, x, y), S = SOLS[sol];
       vx += rel[0] * DT; vy += rel[1] * DT;
@@ -250,6 +289,10 @@ var MG = (function () {
       }
       t += DT; pas++;
       if (pas % PAS_IMAGE === 0) trace.push(x, y);
+      if (prep.sauts.length) {
+        var dv = decollage(prep, x0, y0, x, y, vx, vy);
+        if (dv) { vol = dv; evts.push({ i: image(), type: 'saut', fin: Math.floor((pas + Math.ceil(dv / DT - 1e-9)) / PAS_IMAGE) }); continue; }
+      }
       // 5) Hors du parcours (ne devrait pas arriver), changement de sol, eau
       if (!prep.dedans(x, y)) { issue = 'hors'; break; }
       var solApres = solEn(prep, x, y);
@@ -295,7 +338,7 @@ var MG = (function () {
     var B = balles.map(function (b) {
       return { id: b.id, x: b.x, y: b.y, vx: b.vx || 0, vy: b.vy || 0, prep: b.prep, o: b.opts || {}, trace: [b.x, b.y], evts: [], issue: 'arret',
                fini: false, immobile: (b.vx || b.vy) ? 0 : 99, solAvant: solEn(b.prep, b.x, b.y), dernierChoc: {}, bouge: !!(b.vx || b.vy),
-               ancX: b.x, ancY: b.y, ancT: 0 };
+               ancX: b.x, ancY: b.y, ancT: 0, vol: 0, px: b.x, py: b.y };
     });
     var image = function () { return Math.floor(pas / PAS_IMAGE); };
     function choc(b, cle, mat, nx, ny) {
@@ -314,6 +357,8 @@ var MG = (function () {
       B.forEach(function (b) {
         if (b.fini || b.immobile > 4) return;
         enMouvement = true;
+        b.px = b.x; b.py = b.y;
+        if (b.vol > 0) { b.x += b.vx * DT; b.y += b.vy * DT; return; }   // en l'air (tremplin)
         var prep = b.prep, o = b.o, rel = relief(prep, b.x, b.y), S = SOLS[solEn(prep, b.x, b.y)];
         b.vx += rel[0] * DT; b.vy += rel[1] * DT;
         if (o.vent && (b.vx || b.vy)) { b.vx += o.vent[0] * DT; b.vy += o.vent[1] * DT; }
@@ -356,7 +401,7 @@ var MG = (function () {
       // Chocs entre balles (y compris une balle à l'arrêt, qui repart)
       for (var i = 0; i < B.length; i++) for (var j = i + 1; j < B.length; j++) {
         var a = B[i], c = B[j];
-        if (a.fini || c.fini) continue;
+        if (a.fini || c.fini || a.vol > 0 || c.vol > 0) continue;
         var dx2 = c.x - a.x, dy2 = c.y - a.y, d2 = Math.hypot(dx2, dy2);
         if (d2 >= 2 * R || d2 < 1e-6) continue;
         var nx2 = dx2 / d2, ny2 = dy2 / d2, recul = (2 * R - d2) / 2;
@@ -375,6 +420,15 @@ var MG = (function () {
         if (pas % PAS_IMAGE === 0) b.trace.push(b.x, b.y);   // toutes les traces suivent la même horloge, même à l'arrêt
         if (b.immobile > 4) return;
         var prep = b.prep;
+        if (b.vol > 0) {
+          b.vol -= DT;
+          if (b.vol > 0) return;
+          b.vx *= ATTERRISSAGE; b.vy *= ATTERRISSAGE; b.ancX = b.x; b.ancY = b.y; b.ancT = t;
+          b.evts.push({ i: image(), type: 'mur', f: 0.4, x: b.x, y: b.y, atterrit: true });
+        } else if (prep.sauts.length) {
+          var dv = decollage(prep, b.px, b.py, b.x, b.y, b.vx, b.vy);
+          if (dv) { b.vol = dv; b.evts.push({ i: image(), type: 'saut', fin: Math.floor((pas + Math.ceil(dv / DT - 1e-9)) / PAS_IMAGE) }); return; }
+        }
         if (!prep.dedans(b.x, b.y)) { b.issue = 'hors'; b.fini = true; return; }
         var sa = solEn(prep, b.x, b.y);
         if (sa !== b.solAvant) { b.evts.push({ i: image(), type: 'sol', sol: sa, v: Math.hypot(b.vx, b.vy) }); b.solAvant = sa; }
@@ -410,7 +464,7 @@ var MG = (function () {
 
   return {
     R_BALLE: R_BALLE, R_TROU: R_TROU, VMAX: VMAX, SOLS: SOLS, MURS: MURS, IMAGES_PAR_S: 1 / (DT * PAS_IMAGE),
-    vitesse: vitesse, distanceHerbe: distanceHerbe, simulerPlusieurs: simulerPlusieurs, horloge: horloge, etatMobile: etatMobile, segmentsMobiles: segmentsMobiles, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA
+    vitesse: vitesse, distanceHerbe: distanceHerbe, simulerPlusieurs: simulerPlusieurs, horloge: horloge, etatMobile: etatMobile, segmentsMobiles: segmentsMobiles, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA, hauteurA: hauteurA
   };
 })();
 

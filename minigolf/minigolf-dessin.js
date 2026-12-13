@@ -500,8 +500,56 @@ var MGD = (function () {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
+  // Accélérateur (5.63) : tapis sombre aux chevrons jaunes, dans le sens de la poussée
+  function accelerateur(ctx, z) {
+    var b = boite(z), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, a = Math.hypot(z.a[0], z.a[1]) || 1, ux = z.a[0] / a, uy = z.a[1] / a, vx = -uy, vy = ux;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.save(); ctx.translate(2, 3); trace(ctx, z); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#3d4450'; trace(ctx, z); ctx.fill();
+    ctx.strokeStyle = '#f1f3f5'; ctx.lineWidth = 2.5; trace(ctx, z); ctx.stroke();
+    ctx.save(); trace(ctx, z); ctx.clip();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var p = -2; p <= 2; p++) {
+      var x = cx + ux * p * 20, y = cy + uy * p * 20;
+      ctx.strokeStyle = p === 2 ? '#ffe066' : p >= 0 ? '#fcc419' : '#f08c00'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(x - vx * 20 - ux * 10, y - vy * 20 - uy * 10); ctx.lineTo(x + ux * 6, y + uy * 6); ctx.lineTo(x + vx * 20 - ux * 10, y + vy * 20 - uy * 10); ctx.stroke();
+    }
+    ctx.restore(); ctx.restore();
+  }
+  // Tremplin (5.63) : rampe de planches qui monte vers la lèvre ; au-delà, le vide (ombre portée de la lèvre)
+  function tremplin(ctx, z) {
+    var a = Math.hypot(z.a[0], z.a[1]) || 1, nx = -z.a[0] / a, ny = -z.a[1] / a, la = z.levre[0], lb = z.levre[1];
+    var b = boite(z), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, demi = Math.abs(nx) * (b[2] - b[0]) / 2 + Math.abs(ny) * (b[3] - b[1]) / 2;
+    ctx.save();
+    // Ombre de la lèvre sur le vide
+    var g0 = ctx.createLinearGradient(la[0], la[1], la[0] + nx * 26, la[1] + ny * 26);
+    g0.addColorStop(0, 'rgba(10,25,5,0.45)'); g0.addColorStop(1, 'rgba(10,25,5,0)');
+    ctx.fillStyle = g0; ctx.beginPath(); ctx.moveTo(la[0], la[1]); ctx.lineTo(lb[0], lb[1]); ctx.lineTo(lb[0] + nx * 26, lb[1] + ny * 26); ctx.lineTo(la[0] + nx * 26, la[1] + ny * 26); ctx.closePath(); ctx.fill();
+    ctx.save(); trace(ctx, z); ctx.clip();
+    var g = ctx.createLinearGradient(cx - nx * demi, cy - ny * demi, cx + nx * demi, cy + ny * demi);   // bas de la rampe sombre, lèvre claire
+    g.addColorStop(0, '#a0703f'); g.addColorStop(1, '#e8c48c');
+    ctx.fillStyle = g; ctx.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+    ctx.strokeStyle = 'rgba(90,55,25,0.45)'; ctx.lineWidth = 1.5;   // planches en travers
+    for (var k = 1; k < 8; k++) {
+      var px = cx - nx * demi + nx * 2 * demi * k / 8, py = cy - ny * demi + ny * 2 * demi * k / 8;
+      ctx.beginPath(); ctx.moveTo(px - ny * 200, py + nx * 200); ctx.lineTo(px + ny * 200, py - nx * 200); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';   // flèche de montée
+    var fx = cx + nx * 14, fy = cy + ny * 14;
+    ctx.beginPath(); ctx.moveTo(fx + nx * 16, fy + ny * 16); ctx.lineTo(fx - ny * 14 - nx * 6, fy + nx * 14 - ny * 6); ctx.lineTo(fx + ny * 14 - nx * 6, fy - nx * 14 - ny * 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // Lèvre : bande rayée
+    ctx.lineCap = 'butt'; ctx.lineWidth = 6; ctx.strokeStyle = '#fff4e0';
+    ctx.beginPath(); ctx.moveTo(la[0] - nx * 3, la[1] - ny * 3); ctx.lineTo(lb[0] - nx * 3, lb[1] - ny * 3); ctx.stroke();
+    ctx.setLineDash([10, 10]); ctx.strokeStyle = '#e8590c';
+    ctx.beginPath(); ctx.moveTo(la[0] - nx * 3, la[1] - ny * 3); ctx.lineTo(lb[0] - nx * 3, lb[1] - ny * 3); ctx.stroke();
+    ctx.restore();
+  }
+
   var ZONES = {
     pente: function (ctx, z) {
+      if (z.boost) return accelerateur(ctx, z);
+      if (z.saut) return tremplin(ctx, z);
       var b = boite(z), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, a = Math.hypot(z.a[0], z.a[1]) || 1, ux = z.a[0] / a, uy = z.a[1] / a;
       var demi = Math.abs(ux) * (b[2] - b[0]) / 2 + Math.abs(uy) * (b[3] - b[1]) / 2;
       ctx.save(); trace(ctx, z); ctx.clip();
@@ -633,7 +681,9 @@ var MGD = (function () {
       ctx.strokeStyle = 'rgba(255,255,255,' + (0.75 * (1 - k)) + ')'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, R + 3 + k * 13, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(15,40,10,0.32)'; ctx.beginPath(); ctx.ellipse(x + R * 0.35, y + R * 0.5, R * 1.02, R * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+    var h = b.haut || 0;   // en l'air (tremplin) : l'ombre reste au sol et s'éloigne, la balle monte et grossit
+    ctx.fillStyle = 'rgba(15,40,10,' + (0.32 - 0.14 * h) + ')'; ctx.beginPath(); ctx.ellipse(x + R * 0.35 + h * 9, y + R * 0.5 + h * 12, R * (1.02 - 0.2 * h), R * (0.9 - 0.18 * h), 0, 0, Math.PI * 2); ctx.fill();
+    if (h) { y -= h * 18; R *= 1 + 0.45 * h; }
     var g = ctx.createRadialGradient(x - R * 0.38, y - R * 0.42, R * 0.1, x, y, R);
     g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#f1f3f5'); g.addColorStop(1, '#bfc8d2');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
@@ -808,7 +858,9 @@ var MGD = (function () {
   function balleAutre(ctx, a) {
     var R = MG.R_BALLE, x = a.x, y = a.y;
     ctx.save(); ctx.globalAlpha = a.alpha == null ? 0.88 : a.alpha;
-    ctx.fillStyle = 'rgba(15,40,10,0.28)'; ctx.beginPath(); ctx.ellipse(x + R * 0.35, y + R * 0.5, R, R * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+    var h = a.haut || 0;
+    ctx.fillStyle = 'rgba(15,40,10,0.28)'; ctx.beginPath(); ctx.ellipse(x + R * 0.35 + h * 9, y + R * 0.5 + h * 12, R, R * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+    if (h) { y -= h * 18; R *= 1 + 0.45 * h; }
     var g = ctx.createRadialGradient(x - R * 0.38, y - R * 0.42, R * 0.1, x, y, R);
     g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, a.couleur); g.addColorStop(1, a.couleur);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();

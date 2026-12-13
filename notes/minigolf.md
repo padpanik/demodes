@@ -234,10 +234,24 @@ Choix de l'utilisateur (13 décembre 2026) : **ouvert à tout le monde** ; un tr
   la touche R ou la molette au-dessus d'elle avec n'importe quel outil (`tournerCase`, un cran = un quart de tour, molette vers le haut = sens inverse) ;
   la palette tourne en cliquant de nouveau sur la pièce déjà choisie (R sur une case vide le fait aussi).
 
+- **5.63, nouvelles pièces** (demandé par l'utilisateur : entonnoir, sablier, saut, tuyau étroit à bords droits, et d'autres) ; liste `MGT.PIECES` (ordre de la palette,
+  touches 1 à 9 et 0, `rot` = rotations distinctes) et formes dans `FORMES`. Passage étroit commun : 0,36 tuile au milieu (de 0,32 à 0,68), pour que les pièces s'emboîtent.
+  `e` entonnoir (large au sud, étroit au nord) · `s` sablier (2 sens) · `g` goulot à bords droits (épaulement plat, entrée difficile) · `c` couloir étroit (2 sens) ·
+  `k` couloir coudé (comme `v0`) · `j` **tremplin** · `a` **accélérateur**.
+  - Tremplin (`j0` = vers le nord) : rampe à monter (`pente` 200 vers l'entrée, `saut: true`), **pas de bordure sur la lèvre** (`surLevre`), `trou.sauts` = lèvres
+    (`{ a, b, n }`). Moteur (`decollage`, dans `simuler` et `simulerPlusieurs`) : la balle qui passe la lèvre à plus de `V_SAUT` (160) vers l'avant s'envole
+    `0,2 + v / 1500` s : ni frein, ni relief, ni mur, ni trou, ni eau, ni choc entre balles ; à l'atterrissage, vitesse × 0,8, événement `mur` (`atterrit`), puis hors / eau vérifiés.
+    Trop lente, elle tombe dans le vide (hors du parcours, coup de pénalité). Événement `saut` (`i`, `fin`) ; `MG.hauteurA(evts, f)` donne la hauteur pour le dessin
+    (balle plus haute et plus grosse, ombre au sol qui s'éloigne ; aussi pour les balles des autres). Pas de décor sur les 4 tuiles devant un tremplin.
+    Mesure (une colonne, trou vide d'une tuile) : sous 50 % de puissance la balle redescend la rampe, 60 % tombe dans le vide, 70 à 90 % passent, 100 % peut sauter trop loin.
+  - Accélérateur (`a0` = pousse vers le nord) : tapis `pente` de 760 (`boost: true`) sur le milieu de la tuile, dessiné sombre à chevrons jaunes.
+  - Éditeur : pièces colorées (tremplin en bois, accélérateur sombre) avec une flèche, lèvre en pointillés orange ; le contrôle « pièces qui se touchent » compte le saut (jusqu'à 4 tuiles).
+
 **Choix pris par Claude, à confirmer** : limites 5 × 12, règles des soucis, trou de départ (une allée droite par 2), carte repliée en mode simple.
 
 ## Pistes pour la suite
 
+- Pièces encore possibles : tuyau souterrain (entrée A, sortie B), tapis roulant, volcan (trou sur une butte), pont-levis, plateau tournant ; le vide sous un tremplin dessiné en ravin.
 - Éditeur, étape 2 : poser et régler les objets (sable, glace, eau, pentes, bosses, poteaux, ressorts, murets, blocs, tunnels, moulins, barrières, navettes) ;
   vérifier le par avec le solveur ; peut-être des trous partagés en ligne.
 - Autres parcours (ambiances : automne, neige) : même boîte de pièces, un thème dans `MGD.THEMES` et un décor dans `MGT`.

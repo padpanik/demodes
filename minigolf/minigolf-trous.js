@@ -79,8 +79,26 @@ var MGT = (function () {
     '#': [[0, 0], [T, 0], [T, T], [0, T]],
     v: [[0, T]].concat(arc(0, T, T, -90, 0, 12)),
     b: [[0, 0], [T / 2, 0], [T, T / 2], [T, T], [0, T]],
-    d: [[0, 0], [T, T], [0, T]]
+    d: [[0, 0], [T, T], [0, T]],
+    // 5.63 (demandé par l'utilisateur) : pièces étroites, couloir de 0,36 tuile au milieu (L0 → L1), et deux pièces à effet
+    e: [[0, T], [0, 0.55 * T], [0.32 * T, 0], [0.68 * T, 0], [T, 0.55 * T], [T, T]],                                   // entonnoir : large au sud, étroit au nord
+    s: [[0, 0], [T, 0], [0.68 * T, 0.4 * T], [0.68 * T, 0.6 * T], [T, T], [0, T], [0.32 * T, 0.6 * T], [0.32 * T, 0.4 * T]],   // sablier : large aux deux bouts
+    c: [[0.32 * T, 0], [0.68 * T, 0], [0.68 * T, T], [0.32 * T, T]],                                                  // couloir étroit, nord-sud
+    k: arc(0, T, 0.68 * T, -90, 0, 10).concat(arc(0, T, 0.32 * T, 0, -90, 6)),                                         // couloir coudé (ouest et sud, comme v0)
+    g: [[0, T], [0, 0.5 * T], [0.32 * T, 0.5 * T], [0.32 * T, 0], [0.68 * T, 0], [0.68 * T, 0.5 * T], [T, 0.5 * T], [T, T]],    // goulot à bords droits
+    j: [[0, 0], [T, 0], [T, T], [0, T]],   // tremplin vers le nord : rampe à monter, pas de bordure au bord nord, la balle s'envole
+    a: [[0, 0], [T, 0], [T, T], [0, T]]    // accélérateur vers le nord : tapis qui pousse la balle
   };
+  // Les pièces, dans l'ordre de la palette de l'éditeur (rot : nombre de rotations qui changent la pièce)
+  var PIECES = [
+    { k: '#', nom: 'Carré', rot: 1 }, { k: 'v', nom: 'Virage', rot: 4 }, { k: 'b', nom: 'Coin coupé', rot: 4 }, { k: 'd', nom: 'Diagonale', rot: 4 },
+    { k: 'e', nom: 'Entonnoir', rot: 4 }, { k: 's', nom: 'Sablier', rot: 2 }, { k: 'g', nom: 'Goulot à bords droits', rot: 4 },
+    { k: 'c', nom: 'Couloir étroit', rot: 2 }, { k: 'k', nom: 'Couloir coudé', rot: 4 },
+    { k: 'j', nom: 'Tremplin (saute le vide)', rot: 4 }, { k: 'a', nom: 'Accélérateur', rot: 4 }
+  ];
+  var FORCE_RAMPE_SAUT = 200, FORCE_ACCEL = 760;
+  // Direction « nord » d'une pièce tournée r fois (sens des aiguilles d'une montre)
+  function dirPiece(r) { return [[0, -1], [1, 0], [0, 1], [-1, 0]][r % 4]; }
   function tourne(p, r) { var x = p[0], y = p[1]; for (var k = 0; k < r; k++) { var nx = T - y; y = x; x = nx; } return [x, y]; }
   function aire(poly) { var a = 0; for (var i = 0; i < poly.length; i++) { var p = poly[i], q = poly[(i + 1) % poly.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
   function dansPoly(poly, x, y) {
@@ -104,18 +122,34 @@ var MGT = (function () {
     var nl = lignes.length, nc = Math.max.apply(null, lignes.map(function (l) { return l.length; }));
     var X = function (u) { return arrondi(MARGE + u * T); }, Y = function (u) { return arrondi(MARGE + u * T); }, L = function (u) { return arrondi(u * T); };
     var P = function (p) { return [X(p[0]), Y(p[1])]; };
-    var sols = [], cases = [];
+    var sols = [], cases = [], sauts = [], zonesPieces = [], survoles = [];
     lignes.forEach(function (l, r) {
       l.forEach(function (code, c) {
         if (code === '..') return;
         var f = FORMES[code[0]];
         if (!f) throw new Error('Pièce inconnue « ' + code + ' » (' + h.id + ')');
         var rot = code[0] === '#' ? 0 : +code[1];
-        var poly = f.map(function (p) { var q = tourne(p, rot); return [arrondi(MARGE + c * T + q[0]), arrondi(MARGE + r * T + q[1])]; });
+        var ici = function (p) { var q = tourne(p, rot); return [arrondi(MARGE + c * T + q[0]), arrondi(MARGE + r * T + q[1])]; };
+        var poly = f.map(ici);
         if (aire(poly) < 0) poly.reverse();   // tous dans le même sens : leur réunion se remplit sans couture
         sols.push(poly); cases.push([c, r]);
+        var n = dirPiece(rot);
+        if (code[0] === 'j') {   // tremplin : le bord nord (tourné) est la lèvre, la rampe monte vers elle
+          var la = ici([0, 0]), lb = ici([T, 0]);
+          sauts.push({ a: la, b: lb, n: n });
+          for (var q = 1; q <= 4; q++) survoles.push([c + n[0] * q, r + n[1] * q]);   // pas d'arbre sur le chemin du saut
+          zonesPieces.push({ type: 'pente', poly: poly.slice(), a: [-n[0] * FORCE_RAMPE_SAUT, -n[1] * FORCE_RAMPE_SAUT], saut: true, levre: [la, lb] });
+        }
+        if (code[0] === 'a') zonesPieces.push({ type: 'pente', poly: [[0.18 * T, 0.1 * T], [0.82 * T, 0.1 * T], [0.82 * T, 0.9 * T], [0.18 * T, 0.9 * T]].map(ici), a: [n[0] * FORCE_ACCEL, n[1] * FORCE_ACCEL], boost: true });
       });
     });
+    // Un morceau de bord posé sur la lèvre d'un tremplin n'a pas de bordure
+    var surLevre = function (x, y) {
+      return sauts.some(function (s) {
+        var ex = s.b[0] - s.a[0], ey = s.b[1] - s.a[1], l2 = ex * ex + ey * ey, u = ((x - s.a[0]) * ex + (y - s.a[1]) * ey) / l2;
+        return u >= 0 && u <= 1 && Math.hypot(s.a[0] + u * ex - x, s.a[1] + u * ey - y) < 0.5;
+      });
+    };
     var dansSol = function (x, y) { for (var i = 0; i < sols.length; i++) if (dansPoly(sols[i], x, y)) return true; return false; };
     // Bordures : chaque bord de sol découpé en petits morceaux ; un morceau dont l'extérieur n'est pas du sol reçoit une bordure,
     // décalée vers l'extérieur de la moitié de son épaisseur (sa face intérieure suit exactement le bord du sol)
@@ -128,7 +162,7 @@ var MGT = (function () {
         var n = Math.max(1, Math.ceil(l / 8)), debut = -1;
         for (var k = 0; k <= n; k++) {
           var mur = false;
-          if (k < n) { var u = (k + 0.5) / n, mx = a[0] + dx * u, my = a[1] + dy * u; mur = !dansSol(mx + nx * 2, my + ny * 2); }
+          if (k < n) { var u = (k + 0.5) / n, mx = a[0] + dx * u, my = a[1] + dy * u; mur = !dansSol(mx + nx * 2, my + ny * 2) && !surLevre(mx, my); }
           if (mur && debut < 0) debut = k;
           if (!mur && debut >= 0) {
             var u0 = debut / n, u1 = k / n;
@@ -139,7 +173,7 @@ var MGT = (function () {
       }
     });
     // Objets
-    var zones = [], poteaux = [], blocs = [], tunnels = [], mobiles = [];
+    var zones = zonesPieces, poteaux = [], blocs = [], tunnels = [], mobiles = [];
     var forme = function (o) {
       if (o.poly) return { poly: o.poly.map(P) };
       if (o.rect) { var q = o.rect; return { poly: [[X(q[0]), Y(q[1])], [X(q[2]), Y(q[1])], [X(q[2]), Y(q[3])], [X(q[0]), Y(q[3])]] }; }
@@ -165,9 +199,9 @@ var MGT = (function () {
     var W = arrondi(2 * MARGE + nc * T), H = arrondi(2 * MARGE + nl * T);
     var trou = {
       id: h.id, nom: h.nom, par: h.par, bord: h.bord || 'bois', taille: [W, H], depart: P(h.depart), trou: P(h.trou),
-      sols: sols, murs: murs, blocs: blocs, poteaux: poteaux, zones: zones, tunnels: tunnels, mobiles: mobiles, saison: h.saison, theme: h.theme || 'jardin'
+      sols: sols, murs: murs, sauts: sauts, blocs: blocs, poteaux: poteaux, zones: zones, tunnels: tunnels, mobiles: mobiles, saison: h.saison, theme: h.theme || 'jardin'
     };
-    trou.decor = decorAuto(trou, cases, nc, nl, dansSol);
+    trou.decor = decorAuto(trou, cases.concat(survoles), nc, nl, dansSol);
     return trou;
   }
 
@@ -525,7 +559,7 @@ var MGT = (function () {
   // Un trou compilé : par son objet, ou par son rang dans le jardin (ancien usage)
   function trouCompile(x) { var h = typeof x === 'number' ? PARCOURS[x] : x; return compiles[h.id] || (compiles[h.id] = compiler(h)); }
 
-  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, PLAGE: PLAGE, LISTE: LISTE, parcours: parcours, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE, FORMES: FORMES, tourne: tourne };
+  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, PLAGE: PLAGE, LISTE: LISTE, parcours: parcours, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE, FORMES: FORMES, tourne: tourne, PIECES: PIECES, dirPiece: dirPiece };
 })();
 
 if (typeof module !== 'undefined') module.exports = MGT;
