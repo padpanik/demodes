@@ -201,6 +201,8 @@ var CPA = (function () {
   if (typeof Sons !== 'undefined') Sons.grelots = function (ctx, dest, t0) {
     [1568, 1318.5, 1760, 2093, 1568, 2637].forEach((f, i) => { this.note(ctx, dest, t0 + i * 0.09, f, 0.4, 0.16, 'triangle'); this.note(ctx, dest, t0 + i * 0.09, f * 2.01, 0.18, 0.05, 'sine'); });
   };
+  // 5.67 : de vrais grelots (sons/grelots.mp3, fourni par l'utilisateur) ; le carillon ci-dessus reste en secours
+  if (typeof Sons !== 'undefined' && Sons.ajouter) Sons.ajouter({ grelots: { f: ['grelots'], v: 0.6 } });
 
   return { SURPRISES: S, CARTE: CARTE, REMPLACE: REMPLACE, dispo: dispo, etat: etat, nbOuvertes: nbOuvertes, dessin: dessin, PLACES: PLACES, TISSU: TISSU };
 })();

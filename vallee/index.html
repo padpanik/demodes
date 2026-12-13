@@ -790,6 +790,7 @@
         <h2><i class="pi" v-html="pic('reglages')"></i> Options</h2>
         <div class="menu-liste">
           <button class="btn-vl" @click="sonActif = !sonActif"><i v-html="pic(sonActif ? 'son' : 'muet')"></i>Son : {{ sonActif ? 'oui' : 'non' }}</button>
+          <button class="btn-vl" v-if="sonActif" @click="ambSon = !ambSon"><i v-html="pic(ambSon ? 'son' : 'muet')"></i>Bruits de la nature : {{ ambSon ? 'oui' : 'non' }}</button>
           <button class="btn-vl" @click="inverser"><i v-html="pic('inverser')"></i>Croix à {{ inverse ? 'gauche' : 'droite' }}</button>
           <button class="btn-vl" v-if="!appliPlein && !barresVoulues" @click="basculerPleinEcran"><i v-html="pic('plein')"></i>{{ pleinEcran ? 'Garder les barres du téléphone' : 'Cacher les barres du téléphone' }}</button>
           <button class="btn-vl" @click="basculerMeteo"><i v-html="pic('meteo')"></i>Météo de chez moi : {{ meteoActive ? 'oui' : 'non' }}<small v-if="meteoActive" class="mto-txt">{{ ambiance.texte }}</small></button>
@@ -892,6 +893,7 @@
         annonces: [], maintenant: Date.now(), carteAspect: 330 / 270, carteLarge: false, carteDec: { x: 0, y: 0 },
         inverse: lireStockage('donjon-inverse') === true,
         sonActif: lireStockage('brillant-son') !== false,
+        ambSon: lireStockage('vallee-ambiance-son') !== false,   // 5.67 : ambiance sonore (oiseaux, grillons, ruisseau, vent, pluie)
         appliPlein: appliPleinEcran(),
         barresVoulues: barresVisibles(),   // profil : boutons du téléphone toujours visibles (5.00)
         pleinEcran: lireStockage('vallee-plein-ecran') !== false
@@ -899,6 +901,22 @@
       computed: {
         // La météo (4.33) : celle de chez moi si je l'ai activée, mêlée à la saison, sinon le temps de la saison
         ambiance: function() { this.meteoT; return Meteo.ambiance(Date.now()); },
+        // 5.67 : le niveau de chaque boucle d'ambiance (0 à 1), selon le lieu, l'heure et le temps (Sons.ambiance de commun.js)
+        niveauxSon: function() {
+          var E = this.ici, a = this.ambiance;
+          if (!this.sonActif || !this.ambSon || !E) return null;
+          var z = E.zone, mont = z === 'montagne', marais = z === 'marais', eau = 0, i, j;
+          for (i = 0; i < E.l.length; i++) for (j = 0; j < E.l[i].length; j++) if (E.l[i][j] === '~') eau++;
+          var pluie = a.orage ? 1 : a.pluie || 0, hiver = a.saison === 'hiver', neige = mont && E.sol === 'neige';
+          var jour = a.nuit ? 0 : 1;
+          return {
+            oiseaux: jour * (1 - 0.8 * pluie) * (neige ? 0.15 : mont ? 0.5 : marais ? 0.7 : E.brume ? 0.6 : 1) * (hiver ? 0.6 : 1),
+            grillons: (1 - jour) * (1 - 0.8 * pluie) * (neige ? 0 : mont ? 0.4 : marais ? 1 : 0.8) * (hiver ? 0.5 : 1),
+            ruisseau: Math.min(1, eau / 14) * (marais ? 0.45 : 1),
+            pluie: pluie,
+            vent: Math.max(neige ? 1 : mont ? 0.75 : E.sol === 'colline' ? 0.35 : 0, a.vent > 0.4 ? (a.vent - 0.3) * 1.2 : 0, a.orage ? 0.6 : 0)
+          };
+        },
         calqueMeteo: function() { return Meteo.calque(this.ambiance, { voileNuit: true }); },
         e: function() { this.v; return etat; },
         trouvVue: function() { this.v; this.fenetre; return VL.trouvailles(etat); },
@@ -1082,6 +1100,8 @@
         posCarte: function() { this.recentrerCarte(); },
         carteLarge: function() { this.recentrerCarte(true); },
         sonActif: function(v) { ecrireStockage('brillant-son', v); },
+        ambSon: function(v) { ecrireStockage('vallee-ambiance-son', v); },
+        niveauxSon: function(n, o) { if (JSON.stringify(n) !== JSON.stringify(o)) try { Sons.ambiance(n); } catch (e) {} },   // pas à chaque pas
         meteoT: function() { this.pluieSurPotager(); },
         jour: function() { this.pluieSurPotager(); },
         fenetre: function(f) { if (f) { this.dir = null; this._bloque = true; this._fenT = Date.now(); } this.achat = null; this.fabChoix = null; }
@@ -1157,6 +1177,10 @@
       },
       mounted: function() {
         Meteo.demarrer();
+        // Ambiance sonore : le son ne part qu'après un premier toucher (règle des navigateurs)
+        var ecoute = () => { try { Sons.ambiance(this.niveauxSon); } catch (e) {} };
+        document.addEventListener('pointerdown', ecoute, { once: true, capture: true });
+        window.addEventListener('pageshow', ecoute);
         window.addEventListener('desdale-meteo', () => { this.meteoT = Date.now(); this.meteoActive = Meteo.etat().actif; });
         setInterval(() => { this.meteoT = Date.now(); }, 60000);
         if (!Meteo.etat().demande) setTimeout(() => { if (!this.fenetre && !Meteo.etat().demande) this.fenetre = 'meteo'; }, 5000);

@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.66';
+const VERSION = '5.67';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.66';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 2;
 const NOUVEAUTES = [
+  ['5.67', 'Vallée', 'Une ambiance sonore : oiseaux le jour, grillons la nuit, ruisseau, vent de la montagne et pluie. Grelots au calendrier de l\'Avent.'],
   ['5.66', 'Mini-golf', 'De vrais sons : coup de putter, rebonds, balle dans le trou, plouf, sable, champignon.'],
   ['5.65', 'Mini-golf', 'Jardin et plage refaits avec les nouvelles pièces ; la plage est plus coriace. Records remis à zéro.'],
   ['5.64', 'Mini-golf', 'Bordures aux jointures plus douces ; éditeur : tuyau souterrain, tapis roulant, volcan, pont-levis, ravin sous le tremplin.'],
@@ -1246,6 +1247,63 @@ const Sons = {
     this.note(ctx, dest, t0 + 0.5, 1046.5, 0.9, 0.3, 'triangle');
     this.note(ctx, dest, t0 + 0.5, 1318.5, 0.9, 0.22, 'triangle');
     this.note(ctx, dest, t0 + 0.5, 1568, 0.9, 0.18, 'triangle');
+  },
+  // ---------- Ambiances (5.67) : de longues boucles qui se mêlent (la Vallée) ----------
+  // Sons.ambiance({ oiseaux: 0.8, pluie: 0.3 }) : le niveau voulu de chaque boucle (0 à 1, multiplié par son volume de base ci-dessous).
+  // Chaque boucle (sons/ambiance-<nom>.mp3) se charge à la première demande, monte et descend en fondu (2 s) et s'arrête à 0.
+  // Sons.ambiance(null) : tout se tait. Page cachée (écran éteint, autre appli) : silence, et reprise au retour.
+  AMBIANCES: { oiseaux: 0.3, grillons: 0.22, ruisseau: 0.4, pluie: 0.6, vent: 0.3 },
+  _amb: {},
+  _ambVoulu: {},
+  ambiance: function(niveaux) {
+    this._ambVoulu = niveaux || {};
+    if (!this.ctx && !niveaux) return;
+    if (!this.obtenir()) return;
+    if (!this._ambVu) {
+      this._ambVu = true;
+      document.addEventListener('visibilitychange', function () { Sons._ambAppliquer(); });
+    }
+    this._ambAppliquer();
+  },
+  _ambAppliquer: function() {
+    var ctx = this.ctx, A = this._amb, V = this._ambVoulu, cache = document.hidden;
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    Object.keys(this.AMBIANCES).forEach(function (nom) {
+      var cible = cache ? 0 : Math.max(0, Math.min(1, +V[nom] || 0)) * Sons.AMBIANCES[nom];
+      var a = A[nom] || (A[nom] = {});
+      a.cible = cible;
+      if (!a.buf) { if (cible > 0.001) Sons._ambCharger(nom); return; }   // le chargement rappellera _ambAppliquer
+      if (cible > 0.001 && !a.src) {
+        var src = ctx.createBufferSource(), g = ctx.createGain();
+        src.buffer = a.buf; src.loop = true; src.loopStart = a.ls; src.loopEnd = a.le;
+        g.gain.value = 0; src.connect(g); g.connect(ctx.destination);
+        src.start(t, a.ls + Math.random() * (a.le - a.ls));   // pas toujours le même début
+        a.src = src; a.g = g;
+      }
+      if (!a.src) return;
+      a.g.gain.cancelScheduledValues(t); a.g.gain.setValueAtTime(a.g.gain.value, t); a.g.gain.linearRampToValueAtTime(cible, t + 2);
+      if (cible <= 0.001) {
+        var s = a.src;
+        clearTimeout(a.arret);
+        a.arret = setTimeout(function () { if (a.src === s && !(a.cible > 0.001)) { try { s.stop(); } catch (e) {} a.src = null; } }, 2300);
+      }
+    });
+  },
+  _ambCharger: function(nom) {
+    var a = this._amb[nom], ctx = this.ctx;
+    if (a.charge || !window.fetch) return;
+    a.charge = true;
+    fetch('sons/ambiance-' + nom + '.mp3').then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(function (ab) { return new Promise(function (ok, ko) { var pr = ctx.decodeAudioData(ab, ok, ko); if (pr && pr.then) pr.then(ok, ko); }); })
+      .then(function (b) {
+        // Le silence que l'encodeur MP3 ajoute au début et à la fin ferait un trou à chaque tour : la boucle commence et finit au vrai son
+        var d = b.getChannelData(0), i = 0, j = d.length - 1;
+        while (i < j && Math.abs(d[i]) < 1e-4) i++;
+        while (j > i && Math.abs(d[j]) < 1e-4) j--;
+        a.buf = b; a.ls = i / b.sampleRate; a.le = (j + 1) / b.sampleRate;
+        Sons._ambAppliquer();
+      }).catch(function () { a.charge = false; });
   },
   jouer: function(nom, arg) {
     var ctx = this.obtenir();

@@ -14,4 +14,14 @@ golf-sable.mp3    « ballesable »   : balle qui entre dans le sable ou la boue
 golf-bille.mp3    « impactball »   : deux balles qui se cognent
 golf-ressort.mp3  « champibump »   : champignon à ressort, tremplin
 
+Ambiances de la Vallée et grelots (5.67) : fichiers fournis par l'utilisateur, pris dans une banque de sons en libre usage.
+Boucles sans coupure (la fin fondue dans le début), MP3 mono, niveau égalisé (oiseaux, grillons et vent un peu compressés).
+
+ambiance-oiseaux.mp3   « bird »      : 29 s, passage de 40 à 72 s de l'enregistrement
+ambiance-grillons.mp3  « grillon »   : 13 s
+ambiance-ruisseau.mp3  « riviere »   : 20 s
+ambiance-pluie.mp3     « pluie »     : 28 s
+ambiance-vent.mp3      « vent »      : 15 s (l'enregistrement de 8 s, puis à l'envers)
+grelots.mp3            « bell »      : calendrier de l'Avent (poche ouverte)
+
 Si un fichier manque, la page joue le son fabriqué par le code.

@@ -254,7 +254,8 @@ Demandé par l'utilisateur : « améliorer le côté son, il existe des banques 
 - Testé : navigateur sans tête (37 fichiers décodés, chaque nom joué sans erreur, nom inconnu et `grelots` du calendrier de l'Avent sur le secours).
 - **5.66** : `Sons.ajouter({ nom: { f, v, a } })` laisse une page déclarer ses propres sons (chargés seulement sur cette page ; fichiers dans `sons/`, à mettre aussi dans `sw.js`).
   `a: [min, max]` : l'argument de `Sons.jouer(nom, force)` (0 à 1) règle le volume entre min et max. Premier usage : le mini-golf. Sources des fichiers : `sons/LICENCES.txt`.
-- **Sons encore fabriqués par le code** (liste donnée à l'utilisateur le 13 décembre 2026) : ambiances de la Vallée (oiseaux, ruisseau, grillons, vent, pluie), grelots du calendrier de l'Avent.
+- **5.67 : ambiances** : `Sons.ambiance({ nom: niveau })` mêle de longues boucles (`sons/ambiance-<nom>.mp3`, volumes de base `Sons.AMBIANCES`) ; fondu de 2 s, chargement à la première demande, arrêt à 0, silence quand la page est cachée (`visibilitychange`) ; les points de boucle sautent le silence ajouté par l'encodeur MP3 (`_ambCharger`). Boucles fabriquées hors du dépôt (fin fondue dans le début). Utilisé par la Vallée (`notes/vallee.md`). Grelots de l'Avent : `Sons.ajouter` dans `compagnon-avent.js`.
+- **Fournis par l'utilisateur et pas encore branchés** : « win » (jingle de 3,7 s, usage à lui demander).
 
 ## Quitter une partie : « Arrêter » commun (5.37, demandé par l'utilisateur, **pour tout le monde**)
 
