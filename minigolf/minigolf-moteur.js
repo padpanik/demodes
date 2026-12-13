@@ -24,6 +24,9 @@ var MG = (function () {
   var VMAX = 820;              // vitesse d'un tir à pleine puissance (unités par seconde)
   var V_TOMBE = 250;           // au-dessous de cette vitesse (centre du trou), la balle tombe
   var ASPIRATION = 2200;       // attraction vers le centre quand la balle passe au-dessus du trou
+  // 5.59 : balle qui « rampe » (pente qui la plaque contre un mur, au flanc d'une bosse) : moins de RAMPE_D unités en RAMPE_T secondes = arrêtée.
+  // Avant, le tir durait jusqu'à DUREE_MAX (40 s) et l'on ne pouvait plus jouer (vu au trou 10 de la plage après un choc contre le moulin).
+  var RAMPE_D = 2, RAMPE_T = 0.75;
 
   // Sols : frott = freinage constant (unités/s²), trainee = freinage proportionnel à la vitesse (par seconde), rebond = sur les murs
   var SOLS = {
@@ -201,7 +204,7 @@ var MG = (function () {
   function simuler(prep, x, y, vx, vy, tm) {
     var trace = [x, y], evts = [], t = 0, pas = 0, issue = 'arret', R = R_BALLE, mob = prep.mobiles && prep.mobiles.length ? prep.mobiles : null;
     tm = tm || 0;
-    var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0;
+    var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0, ancX = x, ancY = y, ancT = 0;
     while (t < DUREE_MAX) {
       // 1) Forces : reliefs, aspiration du trou
       var rel = relief(prep, x, y), sol = solEn(prep, x, y), S = SOLS[sol];
@@ -257,6 +260,8 @@ var MG = (function () {
         var r2 = relief(prep, x, y);
         if (Math.hypot(r2[0], r2[1]) <= SOLS[solApres].frott) { immobile++; if (immobile > 4) break; } else immobile = 0;
       } else immobile = 0;
+      if (Math.hypot(x - ancX, y - ancY) > RAMPE_D) { ancX = x; ancY = y; ancT = t; }
+      else if (t - ancT > RAMPE_T) { vx = 0; vy = 0; break; }
     }
     if (trace[trace.length - 2] !== x || trace[trace.length - 1] !== y) trace.push(x, y);
     if (issue === 'trou') evts.push({ i: trace.length / 2 - 1, type: 'trou' });
@@ -289,7 +294,8 @@ var MG = (function () {
     tm = tm || 0;
     var B = balles.map(function (b) {
       return { id: b.id, x: b.x, y: b.y, vx: b.vx || 0, vy: b.vy || 0, prep: b.prep, o: b.opts || {}, trace: [b.x, b.y], evts: [], issue: 'arret',
-               fini: false, immobile: (b.vx || b.vy) ? 0 : 99, solAvant: solEn(b.prep, b.x, b.y), dernierChoc: {}, bouge: !!(b.vx || b.vy) };
+               fini: false, immobile: (b.vx || b.vy) ? 0 : 99, solAvant: solEn(b.prep, b.x, b.y), dernierChoc: {}, bouge: !!(b.vx || b.vy),
+               ancX: b.x, ancY: b.y, ancT: 0 };
     });
     var image = function () { return Math.floor(pas / PAS_IMAGE); };
     function choc(b, cle, mat, nx, ny) {
@@ -359,7 +365,7 @@ var MG = (function () {
         if (va - vc <= 0) continue;
         var imp = (1 + REBOND_BILLES) / 2 * (va - vc);
         a.vx -= imp * nx2; a.vy -= imp * ny2; c.vx += imp * nx2; c.vy += imp * ny2;
-        a.immobile = 0; c.immobile = 0; a.bouge = true; c.bouge = true;
+        a.immobile = 0; c.immobile = 0; a.bouge = true; c.bouge = true; a.ancT = c.ancT = t;
         if (va - vc > 20) { var ev = { i: image(), type: 'bille', f: Math.min(1, (va - vc) / 500), x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 }; a.evts.push(ev); }
       }
       if (!enMouvement) break;
@@ -377,6 +383,8 @@ var MG = (function () {
           var r2 = relief(prep, b.x, b.y);
           if (Math.hypot(r2[0], r2[1]) <= SOLS[sa].frott) b.immobile++; else b.immobile = 0;
         } else b.immobile = 0;
+        if (Math.hypot(b.x - b.ancX, b.y - b.ancY) > RAMPE_D) { b.ancX = b.x; b.ancY = b.y; b.ancT = t; }
+        else if (t - b.ancT > RAMPE_T) { b.vx = 0; b.vy = 0; b.immobile = 5; }
       });
     }
     var res = { balles: {}, duree: t };

@@ -202,6 +202,11 @@ Choix de l'utilisateur (12 décembre 2026) : **ambiance plage**, **parcours choi
 
 **Choix pris par Claude, à confirmer** : les 18 trous de la plage et leurs par, le décor, le parcours retenu pour la partie = celui de qui lance.
 
+## Correctif 5.59 : balle qui rampe
+- Signalé en solo après un choc contre le moulin (trou 10 de la plage, « La jetée ») : balle arrêtée au flanc d'une bosse, plaquée contre le mur.
+  La force de la bosse dépassait le frottement, donc la balle n'était jamais « immobile » : elle rampait d'un pixel et le tir durait 40 s (`DUREE_MAX`), sans pouvoir rejouer.
+- Moteur (`simuler` et `simulerPlusieurs`) : moins de `RAMPE_D` (2) unités parcourues en `RAMPE_T` (0,75 s) = balle arrêtée. Chaque trou toujours jouable dans son par.
+
 ## Pistes pour la suite
 
 - Éditeur de trous (le format en plan texte s'y prête).
