@@ -333,6 +333,15 @@ Demandé par l'utilisateur (« c'est la bonne approche, tu peux faire la plage �
 - Tuile pleine au milieu, chenal d'une largeur de couloir entre quatre châteaux de sable (`bloc`), et le bac **traverse de côté** une bande de 0,2 tuile :
   le chenal s'ouvre quand il est rangé à gauche ou à droite, deux fois par période.
 
+## Balle à l'arrêt poussée par un obstacle qui bouge (5.81)
+
+- Signalé par l'utilisateur : le moulin ne poussait plus une balle une fois le tir déclaré fini (la pale passait à travers).
+- `MG.porteeMobiles(mobiles, x, y, R)` : plus longue période des obstacles qui peuvent toucher la balle à cet endroit (moulin : disque des pales ;
+  barrière : son segment ; navette : tout son trajet). Tant que la balle est à portée, l'arrêt (immobile ou « rampe ») n'est permis qu'après
+  **une période + 0,5 s sans bouger** : la pièce a eu le temps de passer et de la pousser. Même règle dans `simulerPlusieurs`
+  (une balle arrêtée à portée est simulée dès le début ; un choc avec un obstacle compte comme `bouge`).
+- Mesure au moulin de la jetée (plage 12) : 162 balles posées sous les pales, toutes poussées ; tir prolongé de 3 s environ.
+
 ## Pistes pour la suite
 
 - Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.

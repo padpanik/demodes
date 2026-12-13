@@ -118,6 +118,26 @@ var MG = (function () {
     return chocs;
   }
 
+  // 5.81 : une balle à la portée d'un obstacle qui bouge n'est pas déclarée arrêtée tout de suite : on attend que la pièce passe et la pousse.
+  // Rend la plus longue période des obstacles à portée (0 : aucun) ; l'arrêt n'est permis qu'après cette attente sans bouger.
+  function porteeMobiles(mobiles, x, y, R) {
+    var p = 0;
+    (mobiles || []).forEach(function (m) {
+      var ok = false;
+      if (m.type === 'moulin') ok = Math.hypot(x - m.c[0], y - m.c[1]) < m.r + 5 + R + 0.2;
+      else if (m.type === 'porte') {
+        var ex = m.b[0] - m.a[0], ey = m.b[1] - m.a[1], l2 = ex * ex + ey * ey, u = l2 ? ((x - m.a[0]) * ex + (y - m.a[1]) * ey) / l2 : 0;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        ok = Math.hypot(x - m.a[0] - u * ex, y - m.a[1] - u * ey) < R + 4.5 + 0.2;
+      } else if (m.type === 'navette') {
+        var mx = m.l / 2 + R + 0.2, my = m.h / 2 + R + 0.2;
+        ok = x > Math.min(m.de[0], m.a[0]) - mx && x < Math.max(m.de[0], m.a[0]) + mx && y > Math.min(m.de[1], m.a[1]) - my && y < Math.max(m.de[1], m.a[1]) + my;
+      }
+      if (ok && m.periode > p) p = m.periode;
+    });
+    return p;
+  }
+
   // ---------- Formes : polygone { poly: [[x, y], …] } ou ellipse { c: [x, y], r: rayon | [rx, ry] } ----------
   function dansPoly(poly, x, y) {
     var dedans = false;
@@ -337,12 +357,14 @@ var MG = (function () {
       if (solApres !== solAvant) { evts.push({ i: image(), type: 'sol', sol: solApres, v: Math.hypot(vx, vy) }); solAvant = solApres; }
       if (solApres === 'eau' || (ponts.length && surPontLeve(ponts, x, y, tm + t))) { issue = 'eau'; break; }
       // 6) Arrêt : immobile sans relief assez fort pour la remettre en route
+      //    (à la portée d'un obstacle qui bouge : pas avant d'avoir attendu son passage, 5.81)
+      if (Math.hypot(x - ancX, y - ancY) > RAMPE_D) { ancX = x; ancY = y; ancT = t; }
+      var pm = mob ? porteeMobiles(mob, x, y, R) : 0, arretPermis = !pm || t - ancT > pm + 0.5;
       if (vx === 0 && vy === 0) {
         var r2 = relief(prep, x, y);
-        if (Math.hypot(r2[0], r2[1]) <= SOLS[solApres].frott) { immobile++; if (immobile > 4) break; } else immobile = 0;
+        if (Math.hypot(r2[0], r2[1]) <= SOLS[solApres].frott) { immobile++; if (immobile > 4 && arretPermis) break; } else immobile = 0;
       } else immobile = 0;
-      if (Math.hypot(x - ancX, y - ancY) > RAMPE_D) { ancX = x; ancY = y; ancT = t; }
-      else if (t - ancT > RAMPE_T) { vx = 0; vy = 0; break; }
+      if (t - ancT > RAMPE_T && arretPermis) { vx = 0; vy = 0; break; }
     }
     if (trace[trace.length - 2] !== x || trace[trace.length - 1] !== y) trace.push(x, y);
     if (issue === 'trou') evts.push({ i: trace.length / 2 - 1, type: 'trou' });
@@ -375,7 +397,7 @@ var MG = (function () {
     tm = tm || 0;
     var B = balles.map(function (b) {
       return { id: b.id, x: b.x, y: b.y, vx: b.vx || 0, vy: b.vy || 0, prep: b.prep, o: b.opts || {}, trace: [b.x, b.y], evts: [], issue: 'arret',
-               fini: false, immobile: (b.vx || b.vy) ? 0 : 99, solAvant: solEn(b.prep, b.x, b.y), dernierChoc: {}, bouge: !!(b.vx || b.vy),
+               fini: false, immobile: (b.vx || b.vy || porteeMobiles(b.prep.mobiles, b.x, b.y, R_BALLE)) ? 0 : 99, solAvant: solEn(b.prep, b.x, b.y), dernierChoc: {}, bouge: !!(b.vx || b.vy),
                ancX: b.x, ancY: b.y, ancT: 0, vol: 0, cache: 0, px: b.x, py: b.y };
     });
     var image = function () { return Math.floor(pas / PAS_IMAGE); };
@@ -439,6 +461,7 @@ var MG = (function () {
         }
         if (prep.mobiles && prep.mobiles.length) {
           chocsMobiles(b, segmentsMobiles(prep.mobiles, tm + t), R).forEach(function (c) {
+            b.bouge = true;
             if (c.f > 0.05 && (b.dernierChoc[c.cle] === undefined || t - b.dernierChoc[c.cle] > 0.12)) b.evts.push({ i: image(), type: 'mur', f: c.f, x: c.x, y: c.y, mobile: true });
             b.dernierChoc[c.cle] = t;
           });
@@ -480,12 +503,13 @@ var MG = (function () {
         var sa = solEn(prep, b.x, b.y);
         if (sa !== b.solAvant) { b.evts.push({ i: image(), type: 'sol', sol: sa, v: Math.hypot(b.vx, b.vy) }); b.solAvant = sa; }
         if (sa === 'eau' || (prep.ponts && prep.ponts.length && surPontLeve(prep.ponts, b.x, b.y, tm + t))) { b.issue = 'eau'; b.fini = true; return; }
+        if (Math.hypot(b.x - b.ancX, b.y - b.ancY) > RAMPE_D) { b.ancX = b.x; b.ancY = b.y; b.ancT = t; }
+        var pm = porteeMobiles(prep.mobiles, b.x, b.y, R), permis = !pm || t - b.ancT > pm + 0.5;   // 5.81 : attendre l'obstacle qui bouge
         if (b.vx === 0 && b.vy === 0) {
           var r2 = relief(prep, b.x, b.y);
-          if (Math.hypot(r2[0], r2[1]) <= SOLS[sa].frott) b.immobile++; else b.immobile = 0;
+          if (Math.hypot(r2[0], r2[1]) <= SOLS[sa].frott && permis) b.immobile++; else b.immobile = 0;
         } else b.immobile = 0;
-        if (Math.hypot(b.x - b.ancX, b.y - b.ancY) > RAMPE_D) { b.ancX = b.x; b.ancY = b.y; b.ancT = t; }
-        else if (t - b.ancT > RAMPE_T) { b.vx = 0; b.vy = 0; b.immobile = 5; }
+        if (t - b.ancT > RAMPE_T && permis) { b.vx = 0; b.vy = 0; b.immobile = 5; }
       });
     }
     var res = { balles: {}, duree: t };
@@ -511,7 +535,7 @@ var MG = (function () {
 
   return {
     R_BALLE: R_BALLE, R_TROU: R_TROU, VMAX: VMAX, SOLS: SOLS, MURS: MURS, IMAGES_PAR_S: 1 / (DT * PAS_IMAGE),
-    vitesse: vitesse, distanceHerbe: distanceHerbe, simulerPlusieurs: simulerPlusieurs, horloge: horloge, etatMobile: etatMobile, segmentsMobiles: segmentsMobiles, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA, hauteurA: hauteurA, cacheA: cacheA
+    vitesse: vitesse, distanceHerbe: distanceHerbe, simulerPlusieurs: simulerPlusieurs, porteeMobiles: porteeMobiles, horloge: horloge, etatMobile: etatMobile, segmentsMobiles: segmentsMobiles, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA, hauteurA: hauteurA, cacheA: cacheA
   };
 })();
 
