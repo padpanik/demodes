@@ -230,7 +230,7 @@
     .s-tuile { display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; min-height: 112px; margin-bottom: 12px; padding: 14px 16px;
                border: none; border-radius: 22px; color: #fff; text-align: left; font: inherit; text-decoration: none; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.14); }
     .s-tuile:active { transform: scale(0.98); }
-    .s-seul { background: #1c7ed6; } .s-amis { background: #2f9e44; } .s-comp { background: #e8590c; }
+    .s-seul { background: #1c7ed6; } .s-amis { background: #2f9e44; } .s-comp { background: #e8590c; } .s-vallee { background: #5c940d; } .s-donjon { background: #5f3dc4; }
     .s-ico { width: 76px; height: 76px; border-radius: 20px; background: rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 42px; }
     .s-ico-cp { background: rgba(255,255,255,0.92); overflow: hidden; }
     .s-txt { display: flex; flex-direction: column; min-width: 0; }
@@ -358,6 +358,16 @@
           <div class="titre-partage">Mes jeux et affichage</div>
           <label class="s-bascule"><span><b>Mode simple</b><small>Grosses tuiles, moins de choix à l'écran</small></span>
             <input type="checkbox" :checked="simple" @change="basculerSimple"><i></i></label>
+          <template v-if="simple">
+            <div class="titre-partage" style="font-size:1.05em;margin:12px 0 2px">Avec mon compagnon</div>
+            <div class="aide-partage">Sa maison est toujours là. Coche ce que la tuile du compagnon propose en plus ; sans rien de coché, elle mène tout droit à sa maison.</div>
+            <div class="mj-liste" style="flex-shrink:0">
+              <label v-for="a in AVENTURES" :key="a.id" class="mj-l" :class="{ off: !aventures.includes(a.id) }">
+                <span class="mj-ico" style="font-size:26px;line-height:34px;width:34px;text-align:center">{{ a.ico }}</span><span class="mj-nom">{{ a.nom }}</span>
+                <input type="checkbox" :checked="aventures.includes(a.id)" @change="basculerAventure(a.id)"><i></i>
+              </label>
+            </div>
+          </template>
           <div class="titre-partage" style="font-size:1.05em;margin:12px 0 2px">Mes jeux</div>
           <div class="aide-partage">Coche les jeux à montrer, en mode simple comme en mode normal.</div>
           <div class="mj-liste">
@@ -485,9 +495,10 @@
           <div id="sg-ici" style="margin-bottom:12px"></div>
           <button class="s-tuile s-seul" @click="vueSimple = 'seul'"><span class="s-ico">🎲</span><span class="s-txt"><b>Jouer seul</b><small>Une partie tranquille, à mon rythme</small></span></button>
           <button class="s-tuile s-amis" @click="vueSimple = 'amis'"><span class="s-ico">👥</span><span class="s-txt"><b>Jouer avec mes amis</b><small>{{ amisPresents.length ? (amisPresents.length > 1 ? amisPresents.length + ' amis sont là' : amisPresents[0].pseudo + ' est là') : 'Chacun sur son téléphone' }}</small></span></button>
-          <a class="s-tuile s-comp" href="compagnon/" @click="retenir('compagnon')">
+          <!-- 5.60 (choix de l'utilisateur) : avec la Vallée ou le Donjon cochés dans « Mes jeux », la tuile ouvre le choix maison / Vallée / Donjon ; sinon, tout droit à la maison -->
+          <a class="s-tuile s-comp" href="compagnon/" @click="toucherCompagnon">
             <span class="s-ico s-ico-cp"><svg v-if="compagnon" viewBox="0 -6 200 216" width="70" height="76" v-html="compagnon.dessin"></svg><template v-else>🐾</template></span>
-            <span class="s-txt"><b>{{ compagnon ? compagnon.nom : 'Mon compagnon' }}</b><small>{{ compagnon ? 't\'attend à la maison' : 'Adopte-le, il t\'attend' }}</small></span>
+            <span class="s-txt"><b>{{ compagnon ? compagnon.nom : 'Mon compagnon' }}</b><small>{{ !compagnon ? 'Adopte-le, il t\'attend' : aventuresSimples.length ? 'Sa maison, ' + aventuresSimples.map(a => a.court).join(', ') : 't\'attend à la maison' }}</small></span>
           </a>
           <button class="s-quitter" @click="quitterAppli"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5v8"/><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/></svg>Quitter Désdale</button>
         </div>
@@ -524,6 +535,18 @@
           <div class="s-bas">
             <button class="s-inviter" :disabled="!invJeu || invEnvoi" @click="inviterAmis">{{ invEnvoi ? 'Invitations envoyées…' : !invJeu ? 'Choisis d\'abord un jeu' : invAmis.length ? 'Inviter ' + nomsInvites : 'Ouvrir le jeu' }}</button>
           </div>
+        </div>
+        <div v-else-if="vueSimple === 'compagnon'" key="s-compagnon">
+          <button class="s-retour" @click="vueSimple = ''">‹ Accueil</button>
+          <h2 class="s-titre">Avec {{ compagnon ? compagnon.nom : 'mon compagnon' }}</h2>
+          <p class="s-aide">Où veux-tu aller ?</p>
+          <a class="s-tuile s-comp" href="compagnon/" @click="retenir('compagnon')">
+            <span class="s-ico s-ico-cp"><svg v-if="compagnon" viewBox="0 -6 200 216" width="70" height="76" v-html="compagnon.dessin"></svg><template v-else>🏠</template></span>
+            <span class="s-txt"><b>Sa maison</b><small>Le voir, le nourrir, décorer</small></span>
+          </a>
+          <a v-for="a in aventuresSimples" :key="a.id" class="s-tuile" :class="'s-' + a.id" :href="a.page" @click="retenir(a.id)">
+            <span class="s-ico">{{ a.ico }}</span><span class="s-txt"><b>{{ a.nom }}</b><small>{{ a.desc }}</small></span>
+          </a>
         </div>
         <div v-else key="s-liste">
           <button class="s-retour" @click="vueSimple = ''">‹ Accueil</button>
@@ -820,6 +843,11 @@
     // Partie en cours dans un jeu ? (pour l'afficher, et y retourner tout seul au lancement)
     // Mode simple, « Jouer seul » : jeux dont la partie solo démarre (ou reprend) directement avec ?seul (fiche-jeu.js)
     const JEUX_SEUL = ['yams', 'mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'harmonie', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker', 'minigolf'];
+    // Mode simple : ce que la tuile du compagnon peut proposer en plus de sa maison (cochés dans « Mes jeux », clé desdale-simple-aventures)
+    const AVENTURES = [
+      { id: 'vallee', nom: 'La Vallée', court: 'la Vallée', ico: '🌳', page: 'vallee/', desc: 'Se promener, récolter, les quêtes' },
+      { id: 'donjon', nom: 'Le Donjon', court: 'le Donjon', ico: '🏰', page: 'donjon/', desc: 'Combattre les monstres, à son rythme' }
+    ];
     const JEUX_SANS_AMIS = [];   // mode simple : jeux qui ne se jouent pas encore à plusieurs (absents de « Jouer avec mes amis »)
     // … et parmi eux, ceux qui ont des réglages : on demande « Jouer » ou « Changer les réglages » (?seul&reglages : onglet Partie, options dépliées)
     const JEUX_REGLAGES = ['mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker'];
@@ -853,6 +881,8 @@
         invJeu: '', invAmis: [], invEnvoi: false, presentsSG: [],   // invitations (5.58) : jeu choisi, amis cochés, présents du salon global
         caches: jeuxCaches(),   // « Mes jeux » : jeux que je ne veux pas voir
         mesJeux: false,         // fenêtre « Mes jeux et affichage »
+        AVENTURES: AVENTURES,
+        aventures: (function () { var a = lireStockage('desdale-simple-aventures'); return Array.isArray(a) ? a : []; })(),   // mode simple : Vallée, Donjon proposés par la tuile du compagnon
         aideQuitter: false,
         choixJeu: null,         // mode simple : fenêtre « Jouer / Changer les réglages » du jeu touché
         profilV: 0,        // change quand le profil change (événement desdale-profil)
@@ -883,6 +913,7 @@
           return this.jeux.filter(j => !this.caches.includes(j.id)).map((j, k) => ({ j: j, k: k })).sort((a, b) => (tete(a.j) - tete(b.j)) || (fav(a.j) - fav(b.j)) || (rang(a.j) - rang(b.j)) || (a.k - b.k)).map(x => x.j);
         },
         // Mode simple : jeux de la liste « seul » ou « avec mes amis » (dans mon ordre, sans les jeux cachés), avec la partie à reprendre
+        aventuresSimples: function() { return AVENTURES.filter(a => this.aventures.includes(a.id)); },
         jeuxSimples: function() {
           var seul = this.vueSimple === 'seul';
           return this.jeuxTries.filter(j => seul ? JEUX_SEUL.includes(j.id) : !JEUX_SANS_AMIS.includes(j.id)).map(j => ({
@@ -1098,7 +1129,7 @@
             { id: 'chinchon', nom: 'Chinchón', page: 'chinchon/', desc: 'Le jeu de cartes espagnol, seul ou de 2 à 4.', enCours: cc && cc.texte, nouveau: true },
             { id: 'lettres', nom: 'Lettres croisées', page: 'lettres/', desc: 'Des mots sur la grille, seul ou de 2 à 4.', enCours: lc && lc.texte },
             { id: 'dix', nom: 'Combien sur 10 ?', page: 'dix/', desc: 'Quiz en équipes, chacun sur son téléphone : annonce de 1 à 10 combien tu t\'y connais.', enCours: dxs ? dxs.texte : dx && dx.phase !== 'fin' ? '● Partie en cours (mode test)' : '', solo: !dxs, nouveau: true },
-            { id: 'minigolf', nom: 'Mini-golf', page: 'minigolf/', desc: '18 trous dans un jardin, seul ou entre amis.', enCours: mg ? mg.texte : mgs && mgs.n < 18 ? '● Parcours en cours (trou ' + (mgs.n + 1) + ')' : '', solo: !mg, nouveau: true },
+            { id: 'minigolf', nom: 'Mini-golf', page: 'minigolf/', desc: 'Deux parcours de 18 trous, le jardin et la plage, seul ou entre amis.', enCours: mg ? mg.texte : mgs && mgs.n < 18 ? '● Parcours en cours (trou ' + (mgs.n + 1) + ')' : '', solo: !mg, nouveau: true },
             { id: 'joyaux', nom: '7 piliers', page: 'joyaux/', desc: 'Bâtis ta cité en trois âges, seul ou entre amis.', enCours: jx && jx.texte }
             // L'Expédition n'est plus un jeu de l'accueil (3.61) : on y part depuis les campements des Terres de la saison, dans la Vallée
           ];
@@ -1329,6 +1360,17 @@
         basculerSimple: function() {
           ecrireStockage('desdale-simple', !this.simple);
           location.replace('index.html?choix');
+        },
+        basculerAventure: function(id) {
+          var a = this.aventures.filter(x => x !== id);
+          if (a.length === this.aventures.length) a.push(id);
+          this.aventures = a;
+          ecrireStockage('desdale-simple-aventures', a);
+        },
+        // Tuile du compagnon (mode simple) : sans compagnon ou sans rien de coché, tout droit à la maison (ou à l'adoption)
+        toucherCompagnon: function(e) {
+          if (this.compagnon && this.aventuresSimples.length) { e.preventDefault(); this.vueSimple = 'compagnon'; return; }
+          this.retenir('compagnon');
         },
         basculerCache: function(id) {
           var c = this.caches.filter(x => x !== id);

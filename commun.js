@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.59';
+const VERSION = '5.60';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.60', 'Mode simple', 'La tuile du compagnon peut proposer aussi la Vallée et le Donjon : à cocher dans « Mes jeux et affichage ».'],
   ['5.59', 'Mini-golf', 'Une balle arrêtée contre un mur sur une pente ne bloque plus la partie.'],
   ['5.58', 'Mode simple', 'Jouer avec mes amis : choisis le jeu, coche tes amis, ils reçoivent une invitation à rejoindre.'],
   ['5.57', 'Mini-golf', 'Un deuxième parcours : la plage, 18 trous un peu plus durs, au choix seul comme entre amis.'],

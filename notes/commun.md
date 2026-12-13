@@ -291,6 +291,7 @@ n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeu
   (Assaut, Bataille navale) ; le paramètre est retiré de l'adresse. 5.40 : une page peut fournir **`lancerSeul()`**, appelée à la place (Poker : `demarrerSolo` puis `commencer`, la table part avec les derniers réglages sans l'écran « Ma table »). Vérifié sur les 14 jeux de `JEUX_SEUL` (Poker : ouvre « Ma table » à régler).
   **Un nouveau jeu avec un solo** : l'ajouter à `JEUX_SEUL` si `demarrerSolo` lance bien la partie.
 - Maison du compagnon : « Retour aux jeux » bien visible en mode simple (`simple` dans sa page).
+- **5.60** (choix de l'utilisateur) : la tuile du compagnon peut proposer aussi **la Vallée et le Donjon**, cochés dans « Mes jeux et affichage » (partie « Avec mon compagnon », visible en mode simple ; clé `desdale-simple-aventures`, liste `AVENTURES` d'`index.html`). Rien de coché (par défaut) ou pas encore de compagnon : la tuile mène tout droit à la maison (ou à l'adoption), comme avant ; sinon `vueSimple = 'compagnon'` : Sa maison, puis les entrées cochées.
 - **5.35 : page du jeu selon l'entrée** (demandé par l'utilisateur : l'onglet Partie restait aussi chargé qu'en mode normal). L'accueil ouvre le jeu avec `?seul` ou `?amis` ;
   `modeEntree(jeu)` (`fiche-jeu.js`) le garde pour ce jeu le temps de la session (`sessionStorage` `desdale-entree-<jeu>`), seulement en mode simple.
   `<fiche-jeu>` prend la classe `fj-entree-seul` / `fj-entree-amis`, qui cache le bloc `.bloc-amis` ou `.bloc-seul` de l'onglet Partie, et affiche en tête
