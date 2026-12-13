@@ -1255,6 +1255,132 @@ var CPM = (function () {
       } }
   });
   MEUBLES.plante.lieu = 'partout'; MEUBLES.pouf.lieu = 'partout';
+  // ---------- Troisième fournée des souhaits des testeurs (5.76) ----------
+  // Un tableau : cadre de teinte t, sujet dessiné dans la toile (x 7 à 33, y 6 à 28)
+  function toile(k, t, sujet, ovale) {
+    var s = '<g transform="' + plan(k, [0, 0, k.z + 0.85], [1, 0, 0], [0, 0, -1]) + '">';
+    var clip = ovale ? 'toile-o' : 'toile-r';   // même forme partout (le découpage suit le repère de la toile)
+    if (ovale) s += '<ellipse cx="20" cy="17" rx="16" ry="15.5" fill="' + t + '" stroke="' + O + '" stroke-width="1.6"/><clipPath id="' + clip + '"><ellipse cx="20" cy="17" rx="12" ry="11.5"/></clipPath>';
+    else s += '<rect x="3" y="2" width="34" height="30" rx="1.5" fill="' + t + '" stroke="' + O + '" stroke-width="1.6"/><clipPath id="' + clip + '"><rect x="7" y="6" width="26" height="22"/></clipPath>';
+    s += '<g clip-path="url(#' + clip + ')">' + sujet + '</g>';
+    s += ovale ? '<ellipse cx="20" cy="17" rx="12" ry="11.5" fill="none" stroke="' + O + '" stroke-width="1"/>' : '<rect x="7" y="6" width="26" height="22" fill="none" stroke="' + O + '" stroke-width="1"/>';
+    return s + '</g>';
+  }
+  // Rail de patères au mur, avec ce qui y pend (manteaux, sèche-cheveux…)
+  function rail(t) { return '<rect x="2" y="2" width="36" height="4.5" rx="1.2" fill="' + t + '" stroke="' + O + '" stroke-width="1.1"/>'; }
+  Object.assign(MEUBLES, {
+    // ----- tableaux et cadres -----
+    tableauMarine: { nom: 'Tableau marine', rayon: 'deco', plan: 'mur', w: 1, h: 0.85, z: 1.25, t: 'chocolat',
+      dessin: function (k, t) {
+        return toile(k, t, '<rect x="0" y="0" width="40" height="34" fill="#bfe0f2"/><circle cx="12" cy="12" r="3" fill="#ffd43b"/><path d="M7 20 Q13 18 20 20 T33 20 V28 H7Z" fill="#3f7b80"/>' +
+          '<path d="M7 23 q4 -1.5 8 0 t8 0 t8 0" stroke="#d6efff" stroke-width="0.8" fill="none"/><path d="M19 19 h9 l-1.5 2.5 h-6z" fill="#a8483a" stroke="' + O + '" stroke-width="0.6"/><path d="M23 19 V10 L28 18Z" fill="#f6f1e7" stroke="' + O + '" stroke-width="0.6"/>');
+      } },
+    tableauFleurs: { nom: 'Tableau bouquet', rayon: 'deco', plan: 'mur', w: 1, h: 0.85, z: 1.25, t: 'moutarde',
+      dessin: function (k, t) {
+        var f = '';
+        [[16, 13, '#e8590c'], [22, 11, '#f783ac'], [26, 15, '#ffd43b'], [19, 17, '#a99ac8'], [13, 18, '#f6f1e7']].forEach(function (q) { f += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="3" fill="' + q[2] + '" stroke="' + O + '" stroke-width="0.5"/>'; });
+        return toile(k, t, '<rect x="0" y="0" width="40" height="34" fill="#3d5378"/><path d="M15 21 L20 28 L25 21" fill="none" stroke="#4f8a46" stroke-width="1.2"/><path d="M16 22 h8 l-1 6 h-6z" fill="#efe2c8" stroke="' + O + '" stroke-width="0.6"/>' + f);
+      } },
+    tableauPortrait: { nom: 'Portrait ovale', rayon: 'deco', plan: 'mur', w: 1, h: 0.85, z: 1.25, t: 'moutarde',
+      dessin: function (k, t) {
+        return toile(k, t, '<rect x="0" y="0" width="40" height="34" fill="#c9a66b"/><path d="M12 30 Q12 21 20 21 Q28 21 28 30Z" fill="#7d4a6b" stroke="' + O + '" stroke-width="0.6"/>' +
+          '<circle cx="20" cy="15" r="5" fill="#eeb08c" stroke="' + O + '" stroke-width="0.6"/><path d="M15 14 q1 -6 5 -6 q4 0 5 6 q-2 -3 -5 -3 q-3 0 -5 3z" fill="#5c3a26"/><path d="M18.5 15 h0.1 M21.5 15 h0.1" stroke="' + O + '" stroke-width="1" stroke-linecap="round"/>', true);
+      } },
+    tableauAbstrait: { nom: 'Tableau moderne', rayon: 'deco', plan: 'mur', w: 1, h: 0.85, z: 1.25, t: 'blanc',
+      dessin: function (k, t) {
+        return toile(k, t, '<rect x="0" y="0" width="40" height="34" fill="#f6f1e7"/><rect x="7" y="6" width="11" height="12" fill="#e5533d"/><rect x="18" y="18" width="15" height="10" fill="#3d5378"/><rect x="24" y="6" width="9" height="7" fill="#ffd43b"/>' +
+          '<path d="M18 6 V28 M7 18 H33 M24 6 V18 M24 13 H33" stroke="' + O + '" stroke-width="1.4"/>');
+      } },
+    // ----- entrée -----
+    pateres: { nom: 'Porte-manteau mural', rayon: 'deco', plan: 'mur', w: 1, h: 1.1, z: 1.2, t: 'miel', chez: 'entree',
+      dessin: function (k, t) {
+        var s = '<g transform="' + plan(k, [0, 0, k.z + 1.1], [1, 0, 0], [0, 0, -1]) + '">' + rail(t);
+        [8, 20, 32].forEach(function (x) { s += '<path d="M' + x + ' 5 v3 q0 2 2 2" stroke="#6b7785" stroke-width="1.4" fill="none" stroke-linecap="round"/>'; });
+        s += '<path d="M5 8 Q8 6 11 8 L13 36 Q8 38 3 36Z" fill="#3f7b80" stroke="' + O + '" stroke-width="1.1" stroke-linejoin="round"/><path d="M8 8 V36" stroke="' + O + '" stroke-width="0.6"/>';
+        s += '<path d="M18 8 h4 l1 16 h-6z" fill="#e9b949" stroke="' + O + '" stroke-width="0.9"/><path d="M17 24 h7 M17.5 26 v2 M20.5 26 v2 M23 26 v2" stroke="#c2410c" stroke-width="0.9"/>';
+        s += '<path d="M28 9 q4 -3 8 0 l1 8 q-5 3 -10 0z" fill="#a8483a" stroke="' + O + '" stroke-width="0.9"/><path d="M29 13 q3 2 7 0" stroke="#f6f1e7" stroke-width="0.8" fill="none"/>';
+        return s + '</g>';
+      } },
+    commodeLongue: { nom: 'Commode longue', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 1.35, t: 'chocolat', chez: 'entree',
+      dessin: function (k, t) {
+        var P = k.P, s = ombreSol(k, 0.04, 0.14, 1.92, 0.7);
+        [[0.08, 0.18], [1.82, 0.18], [0.08, 0.74], [1.82, 0.74]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.08, 0.12, BOIS_S, 1); });
+        s += boite(k, 0.04, 0.14, 0.12, 1.92, 0.7, 0.72, t, 2) + boite(k, 0, 0.1, 0.84, 2, 0.78, 0.06, nuance(t, -0.1), 2);
+        s += '<g transform="' + face(k, 0.04, 0.84, 0.84) + '">';
+        [[3, 3], [40, 3], [3, 15.5], [40, 15.5]].forEach(function (r) { s += '<rect x="' + r[0] + '" y="' + r[1] + '" width="34" height="10.5" rx="1.5" fill="' + nuance(t, 0.1) + '" stroke="' + O + '" stroke-width="0.9"/>' + rond(r[0] + 17, r[1] + 5.2, 1.4, '#e9b949', 0.6); });
+        s += '</g>';
+        // un vide-poche avec des clés, un vase et un petit cadre
+        var c = P(0.45, 0.5, 0.9);
+        s += '<ellipse cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" rx="8" ry="3.6" fill="#c9733f" stroke="' + O + '" stroke-width="0.9"/><path d="M' + n1(c[0] - 3) + ' ' + n1(c[1] - 1) + ' l4 1 M' + n1(c[0] + 1) + ' ' + n1(c[1]) + ' l2 -2" stroke="#e9b949" stroke-width="1.3" stroke-linecap="round"/>' + rond(c[0] - 4, c[1] - 1, 1.3, 'none', 0.8);
+        s += cylindre(k, 1.1, 0.45, 0.9, 0.1, 0.3, '#7f9bb0', 0.06);
+        var v = P(1.1, 0.45, 1.2);
+        [[-4, -10, '#f783ac'], [2, -13, '#ffd43b'], [5, -8, '#e8590c']].forEach(function (f) { s += ligne([v, [v[0] + f[0], v[1] + f[1]]], '#4f6e4a', 1.2) + rond(v[0] + f[0], v[1] + f[1], 2.6, f[2], 0.6); });
+        s += boite(k, 1.55, 0.35, 0.9, 0.28, 0.06, 0.34, '#e9b949', 1) + '<g transform="' + face(k, 1.55, 0.41, 1.24) + '"><rect x="2" y="2" width="7.2" height="9.6" fill="#a7c8de" stroke="' + O + '" stroke-width="0.6"/></g>';
+        return s;
+      } },
+    grandTapis: { nom: 'Grand tapis', rayon: 'deco', plan: 'sol', w: 3, d: 2, h: 0, plat: true, t: 'canard', lieu: 'partout',
+      dessin: function (k, t) {
+        var c2 = '#efe2c8', s = '<g transform="' + plan(k, [0, 0, 0], [1, 0, 0], [0, 1, 0]) + '">';
+        s += '<rect x="4" y="4" width="112" height="72" rx="6" fill="' + t + '" stroke="' + O + '" stroke-width="' + EP * 1.6 + '"/>';
+        s += '<rect x="10" y="10" width="100" height="60" rx="4" fill="none" stroke="' + c2 + '" stroke-width="2.4"/><rect x="16" y="16" width="88" height="48" rx="3" fill="none" stroke="' + nuance(t, -0.25) + '" stroke-width="1.4"/>';
+        [30, 60, 90].forEach(function (x) { s += '<path d="M' + x + ' 24 L' + (x + 12) + ' 40 L' + x + ' 56 L' + (x - 12) + ' 40Z" fill="' + nuance(t, 0.25) + '" stroke="' + c2 + '" stroke-width="1.6"/><circle cx="' + x + '" cy="40" r="3.4" fill="#d8a73a"/>'; });
+        for (var x = 9; x <= 111; x += 4) s += '<path d="M' + x + ' 4 v-3 M' + x + ' 76 v3" stroke="' + c2 + '" stroke-width="1.2"/>';
+        return s + '</g>';
+      } },
+    // ----- salle de bain -----
+    douche: { nom: 'Douche', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 2.3, t: 'blanc', chez: 'sdb', usage: 'bain',
+      dessin: function (k, t) {
+        var P = k.P, s = boite(k, 0.02, 0.02, 0, 0.96, 0.96, 0.12, t, 3);
+        s += poly([P(0.12, 0.12, 0.12), P(0.88, 0.12, 0.12), P(0.88, 0.88, 0.12), P(0.12, 0.88, 0.12)], '#a7c8de', 3, 1);
+        var b = P(0.5, 0.5, 0.12); s += '<circle cx="' + n1(b[0]) + '" cy="' + n1(b[1]) + '" r="2" fill="#6b7785"/>';
+        // le pommeau contre le mur du fond, puis la paroi vitrée devant
+        var t1 = P(0.15, 0.08, 0.5), t2 = P(0.15, 0.08, 2.05), t3 = P(0.4, 0.2, 2.05);
+        s += ligne([t1, t2, t3], O, 3.2) + ligne([t1, t2, t3], '#b8c4cc', 1.6);
+        s += '<ellipse cx="' + n1(t3[0]) + '" cy="' + n1(t3[1] + 2) + '" rx="6" ry="2.8" fill="#b8c4cc" stroke="' + O + '" stroke-width="1"/>';
+        [[-3, 6], [0, 9], [3, 6], [-1.5, 15], [2, 18]].forEach(function (g) { s += '<path d="M' + n1(t3[0] + g[0]) + ' ' + n1(t3[1] + 4 + g[1]) + ' v3" stroke="#74c0fc" stroke-width="1.1" stroke-linecap="round"/>'; });
+        s += poly([P(0.06, 0.94, 0.12), P(0.94, 0.94, 0.12), P(0.94, 0.94, 2.1), P(0.06, 0.94, 2.1)], '#d6efff', 2, 1.2, ' fill-opacity="0.35"');
+        s += poly([P(0.94, 0.06, 0.12), P(0.94, 0.94, 0.12), P(0.94, 0.94, 2.1), P(0.94, 0.06, 2.1)], '#d6efff', 2, 1.2, ' fill-opacity="0.3"');
+        s += ligne([P(0.3, 0.94, 1.5), P(0.5, 0.94, 1.8)], '#fff', 1.6, ' opacity="0.8"') + ligne([P(0.94, 0.35, 1.3), P(0.94, 0.6, 1.65)], '#fff', 1.6, ' opacity="0.7"');
+        return s;
+      } },
+    colonne: { nom: 'Meuble colonne', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 1, h: 2.2, t: 'blanc', chez: 'sdb',
+      dessin: function (k, t) {
+        var s = ombreSol(k, 0.14, 0.14, 0.72, 0.62) + boite(k, 0.14, 0.14, 0, 0.72, 0.62, 2.15, t, 2);
+        s += '<g transform="' + face(k, 0.14, 0.76, 2.15) + '"><rect x="2" y="2.5" width="24.8" height="36" rx="1.5" fill="' + nuance(t, 0.05) + '" stroke="' + O + '" stroke-width="0.9"/>' +
+          '<rect x="2" y="42" width="24.8" height="15" rx="1.5" fill="' + nuance(t, 0.05) + '" stroke="' + O + '" stroke-width="0.9"/><rect x="2" y="60" width="24.8" height="23" rx="1.5" fill="' + nuance(t, 0.05) + '" stroke="' + O + '" stroke-width="0.9"/>' +
+          '<rect x="12" y="20" width="5" height="1.6" rx="0.8" fill="#9aa6b0"/><rect x="12" y="48.5" width="5" height="1.6" rx="0.8" fill="#9aa6b0"/><rect x="12" y="70" width="5" height="1.6" rx="0.8" fill="#9aa6b0"/></g>';
+        s += cylindre(k, 0.35, 0.4, 2.15, 0.06, 0.14, '#f4a6c0', 0.05) + cylindre(k, 0.6, 0.45, 2.15, 0.07, 0.1, '#a99ac8');
+        return s;
+      } },
+    secheServiettes: { nom: 'Sèche-serviettes', rayon: 'deco', plan: 'mur', w: 1, h: 1.2, z: 0.6, t: 'blanc', chez: 'sdb',
+      dessin: function (k, t) {
+        var s = '<g transform="' + plan(k, [0, 0, k.z + 1.2], [1, 0, 0], [0, 0, -1]) + '">';
+        s += '<rect x="6" y="1" width="3" height="46" rx="1.5" fill="' + t + '" stroke="' + O + '" stroke-width="1"/><rect x="31" y="1" width="3" height="46" rx="1.5" fill="' + t + '" stroke="' + O + '" stroke-width="1"/>';
+        for (var y = 4; y < 46; y += 4.5) s += '<rect x="7" y="' + y + '" width="26" height="2.2" rx="1.1" fill="' + nuance(t, -0.05) + '" stroke="' + O + '" stroke-width="0.7"/>';
+        s += '<path d="M10 12 H30 V30 Q30 32 28 32 H12 Q10 32 10 30Z" fill="#e3b3b8" stroke="' + O + '" stroke-width="1"/><path d="M10 27 H30" stroke="#f6f1e7" stroke-width="1.2"/>';
+        return s + '</g>';
+      } },
+    secheCheveux: { nom: 'Sèche-cheveux', rayon: 'deco', plan: 'mur', w: 1, h: 0.7, z: 1.3, t: 'framboise', chez: 'sdb', usage: 'regarder',
+      dessin: function (k, t) {
+        var s = '<g transform="' + plan(k, [0, 0, k.z + 0.7], [1, 0, 0], [0, 0, -1]) + '">';
+        s += '<rect x="13" y="2" width="14" height="5" rx="1.5" fill="#b8c4cc" stroke="' + O + '" stroke-width="0.9"/><path d="M16 7 q-2 4 0 6 M24 7 q2 4 0 6" stroke="#6b7785" stroke-width="1.4" fill="none"/>';
+        s += '<path d="M10 13 H26 Q32 13 32 18 Q32 23 26 23 H10Z" fill="' + t + '" stroke="' + O + '" stroke-width="1.1"/><rect x="5" y="14.5" width="5" height="7" rx="1" fill="' + nuance(t, -0.2) + '" stroke="' + O + '" stroke-width="0.9"/>';
+        s += '<path d="M19 23 l-1 10 q0 1.5 1.5 1.5 h2 q1.5 0 1.5 -1.5 l-1 -10" fill="' + nuance(t, -0.1) + '" stroke="' + O + '" stroke-width="1"/><path d="M21 34 q-4 3 -2 6" stroke="' + O + '" stroke-width="0.9" fill="none"/>';
+        s += '<path d="M2 16 l-1 -1 M2 18 h-1.5 M2 20 l-1 1" stroke="#74c0fc" stroke-width="0.8"/>';
+        return s + '</g>';
+      } },
+    // ----- cuisine -----
+    bancCuisine: { nom: 'Banc de cuisine', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 0.55, t: 'miel', chez: 'cuisine', usage: 'sieste',
+      dessin: function (k, t) {
+        var s = ombreSol(k, 0.06, 0.3, 1.88, 0.4), b = nuance(t, -0.15);
+        [[0.14, 0.32], [1.76, 0.32]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.36, 0.44, b, 1); });
+        s += boite(k, 0.18, 0.46, 0.18, 1.64, 0.08, 0.08, b, 1);
+        s += boite(k, 0.04, 0.28, 0.44, 1.92, 0.44, 0.08, t, 2) + coussin(k, 0.14, 0.32, 0.52, 0.8, 0.36, 0.06, '#c25b4a') + coussin(k, 1.06, 0.32, 0.52, 0.8, 0.36, 0.06, '#c25b4a');
+        return s;
+      } }
+  });
+  // Où il s'installe sur un siège ou un lit : hauteur de l'assise (5.76)
+  var ASSISES = { canape: 0.42, fauteuil: 0.42, pouf: 0.45, chaise: 0.52, banc: 0.5, banquette: 0.66, transat: 0.3, fauteuilBascule: 0.48, bancCuisine: 0.58, lit: 0.5, litDouble: 0.5 };
   // Un meuble va-t-il dans cette pièce ? (le jardin n'a ni mur ni plafond)
   // aid : l'article d'une déco (bibelot) ; le bonhomme de neige ne va que dehors (4.82, demandé par l'utilisateur)
   var DEHORS_SEUL = { bonhomme: true };
@@ -1707,6 +1833,8 @@ var CPM = (function () {
   // Nom d'un objet posé (un bibelot porte le nom de son article)
   function nomObjet(ob) { return ob.a ? nomDeco(ob.a) : (MEUBLES[ob.m] || {}).nom || ''; }
 
+  Object.keys(ASSISES).forEach(function (id) { if (MEUBLES[id]) MEUBLES[id].assise = ASSISES[id]; });
+
   // ---------- La boutique de Pipa : prix, habillages payants, vitrine de la semaine ----------
   var PRIX = {
     canape: 30, fauteuil: 18, tableBasse: 15, tapis: 12, bibliotheque: 25, commode: 18, lampadaire: 14, plante: 8, pouf: 6, malle: 12, poele: 30,
@@ -1714,6 +1842,7 @@ var CPM = (function () {
     lit: 30, chevet: 15, armoire: 25, nounours: 8, miroir: 10, tableJeu: 25, arcade: 40, coffreJouets: 12, ballon: 4, cible: 8, vitrine: 25, piedestal: 18, ecu: 10,
     arbre: 20, banc: 15, massif: 8, bassin: 30, lanterne: 12,
     baignoire: 35, lavabo: 18, serviettes: 6, panierLinge: 8, canard: 4, porte: 20, porteManteau: 14, banquette: 18, parapluies: 8, paillasson: 6,
+    tableauMarine: 10, tableauFleurs: 10, tableauPortrait: 12, tableauAbstrait: 10, pateres: 10, commodeLongue: 28, grandTapis: 22, douche: 30, colonne: 18, secheServiettes: 12, secheCheveux: 6, bancCuisine: 15,
     rosier: 8, lavande: 8, tulipes: 8, transat: 15, tableJardin: 25, pingPong: 30, tonnelle: 40,
     appliqueGlobe: 10, appliqueTulipe: 10, appliqueBougeoir: 12, hautCuisine: 20, casseroles: 8, vaisselier: 10, litDouble: 45, coiffeuse: 25, valet: 12, psyche: 18, chevalBois: 15, tele: 25, meubleTele: 35,
     fauteuilBascule: 35, aquarium: 45, cheminee: 60, guirlande: 20, lustre: 40, tapisRond: 25, fontaine: 50, nichoir: 20
@@ -1745,7 +1874,8 @@ var CPM = (function () {
   // Nouveautés (5.74) : les meubles des souhaits des testeurs, tous en vente sur un rayon à part jusqu'à la date de fin, puis dans la vitrine qui tourne
   var NOUVEAUTES = { fin: '2027-01-18', ids: ['baignoire', 'lavabo', 'serviettes', 'panierLinge', 'canard', 'porte', 'porteManteau', 'banquette', 'parapluies', 'paillasson',
     'appliqueGlobe', 'appliqueTulipe', 'appliqueBougeoir', 'hautCuisine', 'casseroles', 'vaisselier', 'litDouble', 'coiffeuse', 'valet', 'psyche', 'chevalBois', 'tele', 'meubleTele',
-    'rosier', 'lavande', 'tulipes', 'transat', 'tableJardin', 'pingPong', 'tonnelle'] };
+    'rosier', 'lavande', 'tulipes', 'transat', 'tableJardin', 'pingPong', 'tonnelle',
+    'tableauMarine', 'tableauFleurs', 'tableauPortrait', 'tableauAbstrait', 'pateres', 'commodeLongue', 'grandTapis', 'douche', 'colonne', 'secheServiettes', 'secheCheveux', 'bancCuisine'] };
   function nouveautes(t) { return (t || Date.now()) < new Date(NOUVEAUTES.fin + 'T00:00:00').getTime() ? NOUVEAUTES.ids : []; }
   var COURANTS = melange(Object.keys(MEUBLES).filter(function (id) { return !MEUBLES[id].exclusif && !MEUBLES[id].horsVitrine && MEUBLES[id].prix && nouveautes().indexOf(id) < 0; }), 23);
   // 4.50 : l'essentiel de la cuisine reste toujours en vente, à côté de la vitrine qui tourne (on peut y racheter des chaises)

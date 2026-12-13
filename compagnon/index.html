@@ -2176,18 +2176,19 @@
             case 'refuge': this.blottir(o.ob, 15000 + Math.random() * 15000); return;
             case 'sieste': case 'dormir':
               v.posture = 'couche'; v.sieste = true;
-              if (o.action === 'dormir') this.monterSurLit(o.ob);
+              if (CPM.MEUBLES[o.ob.m].assise) this.monterSurLit(o.ob);   // sur le lit, le canapé, le banc… (5.75, 5.76)
               this._levee = t + 15000 + Math.random() * 15000; this._occupe = t + 2000;
               dire(o.ob.m === 'arbre' ? 'Une petite sieste à l\'ombre… 😌' : (o.ob.m === 'lit' || o.ob.m === 'litDouble') ? 'Un petit somme dans le lit… 😴' : 'Une petite sieste… 😴');
               break;
             case 'jouer': this.geste('queue', 2400); setTimeout(() => this.animer('🎲', 1), 300); dire(o.ob.m === 'ballon' ? 'À moi le ballon !' : o.ob.m === 'arcade' ? 'Encore une partie !' : o.ob.m === 'canard' ? 'Coin coin !' : o.ob.m === 'chevalBois' ? 'Hue, dada !' : 'On joue ?'); break;
-            case 'bain': this.geste('queue', 2400); this.animer('🫧', 3); dire(this.signes.toilette ? 'Vite, un bon bain ! 🛁' : 'Plouf ! 🫧'); break;
+            case 'bain': if (o.ob.m === 'douche') { this.geste('queue', 2400); this.animer('💧', 3); dire('Une petite douche ! 🚿'); break; }
+              this.geste('queue', 2400); this.animer('🫧', 3); dire(this.signes.toilette ? 'Vite, un bon bain ! 🛁' : 'Plouf ! 🫧'); break;
             case 'sortir': this.geste('regard', 2400); dire(o.ob.m === 'porteManteau' ? 'Mon écharpe et on y va ?' : this.estNuit ? 'Il fait nuit dehors…' : 'On va se promener ?'); break;
             case 'calin': this.geste('penche', 1800); this.animer('❤️', 2); dire('Mon doudou 🥰'); break;
             case 'renifler': this.geste('penche', 1800); this.animer('🌼', 1); dire('Hmm, ça sent bon !'); break;
             case 'lire': this.geste('regard', 2400); this.animer('📚', 1); dire('Une belle histoire…'); break;
             case 'chaleur': this.geste('queue', 2200); this.animer('🔥', 1); dire('Il fait bon près du feu.'); break;
-            case 'regarder': this.geste('regard', 2400); dire(o.ob.m === 'aquarium' ? 'Bonjour les poissons !' : (o.ob.m === 'tele' || o.ob.m === 'meubleTele') ? 'Mon émission préférée ! 📺' : 'Oh, regarde !'); break;
+            case 'regarder': this.geste('regard', 2400); dire(o.ob.m === 'aquarium' ? 'Bonjour les poissons !' : o.ob.m === 'secheCheveux' ? 'Pas le sèche-poils ! 🙀' : (o.ob.m === 'tele' || o.ob.m === 'meubleTele') ? 'Mon émission préférée ! 📺' : 'Oh, regarde !'); break;
             case 'boire': this.geste('penche', 1800); this.animer('💧', 1); dire('Un peu d\'eau fraîche.'); break;
             case 'admirer': this.geste('regard', 2400); this.animer('✨', 2); dire('Nos belles coupes !'); break;
             case 'fenetre':
@@ -2213,7 +2214,7 @@
           var i = (e.i0 + e.i1) / 2 - 0.5, j = (e.j0 + e.j1) / 2 - 0.5, s = CPM.sens(ob), dec = (e.j1 - e.j0 > 1.5 || e.i1 - e.i0 > 1.5) ? 0.25 : 0;
           // un peu vers le pied du lit, loin des oreillers
           if (s === 0) j += dec; else if (s === 1) i += dec; else if (s === 2) j -= dec; else i -= dec;
-          this.vie.lit = { n: n, i: i, j: j, z: 0.5 };
+          this.vie.lit = { n: n, i: i, j: j, z: m.assise || 0.5 };
           var a = CPM.proj(this.vie.i + 0.5, this.vie.j + 0.5), b = CPM.proj(i + 0.5, j + 0.5);
           if (Math.abs(b[0] - a[0]) > 2) this.vie.dir = b[0] > a[0] ? 1 : -1;
         },
