@@ -111,7 +111,8 @@ ok(vent.x > 215, 'vent : la balle dévie (' + Math.round(vent.x - 200) + ' unit�
 var MGP = require('./minigolf-pieges.js'), MGT2 = require('./minigolf-trous.js'), sansCaisse = [];
 MGT2.PARCOURS.forEach(function (h, i) { var t = MGT2.trou(i); if (MGP.caisses(t, MG.preparer(t)).length < 2) sansCaisse.push(i + 1); });
 ok(!sansCaisse.length, 'deux caisses sur chaque trou' + (sansCaisse.length ? ' (manquent : ' + sansCaisse.join(', ') + ')' : ''));
-var t1 = MGT2.compiler({ id: 'test-allee', nom: 'Allée', par: 2, depart: [1.5, 3.62], trou: [1.5, 0.5], plan: ['.. ## ..', '.. ## ..', '.. ## ..', '.. ## ..'] }), base   // une allée droite (le 1er trou du jardin n'en est plus une depuis 5.69) = MG.preparer(t1), mur = { t: 'muret', p: 'Alice', x: t1.trou[0], y: t1.trou[1] + 140 };
+// Une allée droite (le 1er trou du jardin n'en est plus une depuis 5.69)
+var t1 = MGT2.compiler({ id: 'test-allee', nom: 'Allée', par: 2, depart: [1.5, 3.62], trou: [1.5, 0.5], plan: ['.. ## ..', '.. ## ..', '.. ## ..', '.. ## ..'] }), base = MG.preparer(t1), mur = { t: 'muret', p: 'Alice', x: t1.trou[0], y: t1.trou[1] + 140 };
 ok(MGP.placeLibre(t1, base, mur, [], []) === '', 'muret posable au milieu de l\'allée');
 ok(MGP.placeLibre(t1, base, { t: 'boue', x: t1.trou[0], y: t1.trou[1] + 10 }, [], []) !== '', 'pas de piège sur le trou');
 var vu = function (qui) { var p2 = MG.preparer(MGP.avecObstacles(t1, [mur], qui)); return MG.simuler(p2, t1.depart[0], t1.depart[1], 0, -MG.vitesse(0.48)).issue; };
