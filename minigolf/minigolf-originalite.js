@@ -22,7 +22,8 @@ function carte(t, prep) {
   var pas = 8, nx = Math.ceil(t.taille[0] / pas), ny = Math.ceil(t.taille[1] / pas), D = new Float64Array(nx * ny).fill(Infinity), libre = new Uint8Array(nx * ny);
   for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) {
     var x = (i + 0.5) * pas, y = (j + 0.5) * pas;
-    libre[j * nx + i] = prep.dedans(x, y) && MG.solEn(prep, x, y) !== 'eau' && !(t.blocs || []).some(function (b) { return MG.dansPoly(b, x, y); }) && !pres(prep, x, y, 7) ? 1 : 0;
+    var auRavin = (t.ravins || []).some(function (q) { return x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3]; });   // le ravin d'un tremplin se saute
+    libre[j * nx + i] = auRavin || (prep.dedans(x, y) && MG.solEn(prep, x, y) !== 'eau' && !(t.blocs || []).some(function (b) { return MG.dansPoly(b, x, y); }) && !pres(prep, x, y, 7)) ? 1 : 0;
   }
   var i0 = Math.floor(t.trou[0] / pas), j0 = Math.floor(t.trou[1] / pas), file = [j0 * nx + i0]; D[file[0]] = 0;
   for (var k = 0; k < file.length; k++) {

@@ -297,9 +297,25 @@ Demandé par l'utilisateur : « ça manque d'originalité », reprendre le jardi
 
 **Choix pris par Claude, à confirmer** : les 18 trous et leurs par.
 
+## Plage refaite en profondeur (5.70)
+
+Demandé par l'utilisateur (« c'est la bonne approche, tu peux faire la plage ») ; retouches à venir de sa part depuis l'éditeur.
+- Mesure avant / après : vue directe 5 → **0** ; trous sans virage 5 → **0** ; virages moyens 1,3 → **3,2** ; trous semblables 0 → 0.
+  Plage contre jardin : par 62 contre 55, risque (tirs finissant à l'eau ou hors du parcours) **9,6 %** contre 3,5 % en moyenne, virages 3,2 contre 2,3.
+- **Les 18 trous** : 1 Le ponton (couloir étroit, coude sur une plateforme) · 2 La lagune (deux bras d'eau en quinconce) · 3 Les dunes jumelles (deux volcans de part et d'autre d'un trou de rocher) ·
+  4 Le courant (tapis vers l'eau, rocher devant le trou) · 5 Le château (douves de chaque côté, ressorts) · 6 La grotte marine (couloir sous la butte, flaque dans la descente) ·
+  7 Le récif (châteaux de sable et flaques en désordre) · 8 Le bac (navette dans le passage étroit, eau devant le trou) · 9 Le tapis à bagages (U de tapis, flaques aux coins) ·
+  10 Le port (tuyau qui ressort sur un quai entre deux flaques) · 11 L'anse (tremplin de côté, arrivée sur une tuile) · 12 La jetée (couloir, moulin, bosse) ·
+  13 Le phare (barrière dans le couloir, volcan) · 14 Les écluses (deux ponts-levis décalés) · 15 Le grand large (tapis, flaques, château devant le départ) ·
+  16 Le serpent de mer (couloirs coudés et pont-levis) · 17 L'île au trésor (saut sur une île de sable au milieu de l'eau) · 18 La tempête (tuyau, tapis, tremplin, pont-levis, couloir, volcan).
+- `EAU_SAUF(x0, y0, x1, y1, île)` : de l'eau partout sauf une île (quatre rectangles).
+- Solveur et mesure : le ravin devant un tremplin compte comme passable dans la carte des distances (sinon l'autre rive semblait injoignable et le solveur échouait à l'anse).
+- Remise à zéro : `GOLF_PARCOURS_V` = 4. Chaque trou jouable dans son par.
+
+**Choix pris par Claude, à confirmer** : les 18 trous et leurs par (l'anse en par 3 : saut à 55-65 % de puissance seulement).
+
 ## Pistes pour la suite
 
-- Plage : la reprendre de la même façon, mesure à l'appui (demandé : « dans un premier temps » le jardin).
 - Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.
 - Éditeur, étape 2 : poser et régler les objets (sable, glace, eau, pentes, bosses, poteaux, ressorts, murets, blocs, tunnels, moulins, barrières, navettes) ;
   vérifier le par avec le solveur ; peut-être des trous partagés en ligne.

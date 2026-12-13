@@ -9,7 +9,9 @@ function carteDistances(t, prep) {
   var libre = new Uint8Array(nx * ny);
   for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) {
     var x = (i + 0.5) * pas, y = (j + 0.5) * pas;
-    libre[j * nx + i] = prep.dedans(x, y) && MG.solEn(prep, x, y) !== 'eau' && !(t.blocs || []).some(b => MG.dansPoly(b, x, y)) ? 1 : 0;
+    // Le ravin devant un tremplin compte comme passable (on le saute) : sinon l'autre rive paraît injoignable
+    var auRavin = (t.ravins || []).some(q => x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3]);
+    libre[j * nx + i] = auRavin || (prep.dedans(x, y) && MG.solEn(prep, x, y) !== 'eau' && !(t.blocs || []).some(b => MG.dansPoly(b, x, y))) ? 1 : 0;
   }
   var file = [], i0 = Math.floor(t.trou[0] / pas), j0 = Math.floor(t.trou[1] / pas);
   D[j0 * nx + i0] = 0; file.push(j0 * nx + i0);
