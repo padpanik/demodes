@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.71';
+const VERSION = '5.72';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.71';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.72', 'Mini-golf', 'Pièges : on déplace les siens jusqu\'à « Prêt », un muret ne ferme plus le passage, vent plus fort, « ding » des caisses. Les salons d\'invitation ne s\'ajoutent plus aux salons connus.'],
   ['5.71', 'Invitations', 'Une invitation au mini-golf mène bien à la partie (elle parlait du Donjon).'],
   ['5.70', 'Mini-golf', 'La plage entièrement redessinée, plus coriace que le jardin : l\'eau partout, des sauts et des ponts à ne pas manquer. Records remis à zéro.'],
   ['5.69', 'Mini-golf', 'Le jardin entièrement redessiné : 18 trous qui ne se jouent plus en ligne droite. Records remis à zéro.'],
@@ -312,8 +313,18 @@ function lireStockage(cle) {
   try { var t = localStorage.getItem(cle); return t ? JSON.parse(t) : null; } catch (e) { return null; }
 }
 function ecrireStockage(cle, val) {
+  // 5.72 (demandé par l'utilisateur) : les salons des invitations ne vont pas dans la liste des salons connus (elle deviendrait vite trop lourde)
+  if (cle === 'brillant-salons' && Array.isArray(val)) val = val.filter(n => !estSalonInvitation(n));
   try { localStorage.setItem(cle, JSON.stringify(val)); } catch (e) { /* stockage indisponible */ }
 }
+// Salons ouverts par une invitation (accueil simple « Inviter… » ou bandeau « Rejoindre ») : retenus à part, les 30 derniers
+function noterSalonInvitation(nom) {
+  var l = lireStockage('desdale-salons-invites') || [], s = String(nom).toLowerCase();
+  if (l.indexOf(s) < 0) { l.unshift(s); try { localStorage.setItem('desdale-salons-invites', JSON.stringify(l.slice(0, 30))); } catch (e) {} }
+  var c = lireStockage('brillant-salons');   // et retiré de la liste des salons connus s'il y était déjà
+  if (Array.isArray(c) && c.some(n => String(n).toLowerCase() === s)) ecrireStockage('brillant-salons', c);
+}
+function estSalonInvitation(nom) { var l = lireStockage('desdale-salons-invites'); return Array.isArray(l) && l.indexOf(String(nom).toLowerCase()) >= 0; }
 function effacerStockage(cle) {
   try { localStorage.removeItem(cle); } catch (e) {}
 }

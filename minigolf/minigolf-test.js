@@ -115,6 +115,10 @@ ok(!sansCaisse.length, 'deux caisses sur chaque trou' + (sansCaisse.length ? ' (
 var t1 = MGT2.compiler({ id: 'test-allee', nom: 'Allée', par: 2, depart: [1.5, 3.62], trou: [1.5, 0.5], plan: ['.. ## ..', '.. ## ..', '.. ## ..', '.. ## ..'] }), base = MG.preparer(t1), mur = { t: 'muret', p: 'Alice', x: t1.trou[0], y: t1.trou[1] + 140 };
 ok(MGP.placeLibre(t1, base, mur, [], []) === '', 'muret posable au milieu de l\'allée');
 ok(MGP.placeLibre(t1, base, { t: 'boue', x: t1.trou[0], y: t1.trou[1] + 10 }, [], []) !== '', 'pas de piège sur le trou');
+// 5.72 : un muret ne ferme jamais le passage (couloir étroit), mais se pose dans une allée large
+var tc = MGT2.compiler({ id: 'test-couloir', nom: 'Couloir', par: 2, depart: [1.5, 3.62], trou: [1.5, 0.45], plan: ['.. ## ..', '.. c0 ..', '.. c0 ..', '.. ## ..'] });
+var murC = { t: 'muret', x: 14 + 1.5 * 120, y: 14 + 1.6 * 120 };
+ok(/passage/.test(MGP.placeLibre(tc, MG.preparer(tc), murC, [], [])), 'muret refusé s\'il ferme un couloir étroit');
 var vu = function (qui) { var p2 = MG.preparer(MGP.avecObstacles(t1, [mur], qui)); return MG.simuler(p2, t1.depart[0], t1.depart[1], 0, -MG.vitesse(0.48)).issue; };
 ok(vu('Alice') === 'trou' && vu('Bob') !== 'trou', 'le muret d\'Alice arrête Bob, pas Alice');
 

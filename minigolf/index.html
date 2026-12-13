@@ -306,7 +306,7 @@
           <div class="aide-bonus" v-if="enPrepa && !jeSuisPret && aideBonus && maReserve.length && !pose && bonusChoisi < 0">👇 Touche un bonus pour le voir,<br>ou glisse un piège sur le parcours</div>
           <!-- Préparation du trou : pièges et bonus, puis « Prêt » -->
           <div class="bandeau-mg prepa-mg" v-if="enPrepa && !pose && !bilanVisible" @pointerdown.stop>
-            <span>🛠️ {{ jeSuisPret ? 'Prêt ! On attend les autres…' : 'Préparation : pose tes pièges, utilise tes bonus' }}
+            <span>🛠️ {{ jeSuisPret ? 'Prêt ! On attend les autres…' : 'Préparation : pose ou déplace tes pièges, utilise tes bonus' }}
               <small><template v-for="x in prets"><i :key="x.pseudo" :style="{ background: couleurDe(x.pseudo) }"></i>{{ x.pseudo }}{{ x.pret ? ' ✓' : '' }} </template></small></span>
           </div>
           <button class="pret-mg" v-if="enPrepa && !jeSuisPret && !pose && !bilanVisible && bonusChoisi < 0" @pointerdown.stop @click="pret">Prêt ✓</button>
@@ -511,7 +511,8 @@
       golfPlouf: { f: ['golf-plouf'], v: 0.75 },
       golfSable: { f: ['golf-sable'], v: 0.5, a: [0.5, 1] },
       golfBille: { f: ['golf-bille'], v: 0.7, a: [0.5, 1] },
-      golfRessort: { f: ['golf-ressort'], v: 0.6, a: [0.6, 1] }
+      golfRessort: { f: ['golf-ressort'], v: 0.6, a: [0.6, 1] },
+      golfCaisse: { f: ['golf-ding'], v: 0.7 }   // 5.72 : un « ding » simple pour une caisse ramassée (demandé par l'utilisateur)
     });
 
     // Ce qui n'a pas besoin d'être suivi par Vue (animation à chaque image)
@@ -599,7 +600,7 @@
         enPrepa: function() { return this.pieges && !!this.pub.prepa; },
         jeSuisPret: function() { return !!(this.monJ && this.monJ.pret); },
         prets: function() { var p = this.pub; return p && p.j ? Object.keys(p.j).map(x => ({ pseudo: x, pret: !!p.j[x].pret })) : []; },
-        obstaclesAffiches: function() { return this.pieges ? (this.pub.obst || []).map(o => Object.assign({ couleur: this.couleurDe(o.p), mien: o.p === this.moi, r: MGP.TYPES[o.t].r }, o)) : null; },
+        obstaclesAffiches: function() { return this.pieges ? (this.pub.obst || []).filter(o => !(this.pose && this.pose.deplace === o.id)).map(o => Object.assign({ couleur: this.couleurDe(o.p), mien: o.p === this.moi, r: MGP.TYPES[o.t].r }, o)) : null; },
         monJ: function() { return this.pub && this.pub.j ? this.pub.j[this.moi] : null; },
         maReserve: function() { return this.pieges && this.monJ ? this.monJ.inv || [] : []; },
         mesEffets: function() { var e = this.pieges && this.monJ ? this.monJ.eff || {} : {}; return Object.keys(e).filter(k => e[k]); },
@@ -746,7 +747,7 @@
             else if (J.caissesVisibles[cle]) {
               delete J.caissesVisibles[cle];
               J.effets.push({ type: 'bravo', t0: t, x: c.x, y: c.y });
-              if (c.pris.p === this.moi) { this.son('or'); this.vibre(30); }
+              if (c.pris.p === this.moi) { this.son('golfCaisse'); this.vibre(30); }
             }
           });
           return l;
@@ -762,14 +763,15 @@
           var w = J.vue.versMonde(e.clientX - z.left, e.clientY - z.top - 46);
           P.x = Math.round(w[0]); P.y = Math.round(w[1]);
           var balles = Object.keys(this.pub.j).filter(q => !this.pub.j[q].f).map(q => [this.pub.j[q].x, this.pub.j[q].y]);
-          P.raison = MGP.placeLibre(J.trou, J.prep, { t: P.t, x: P.x, y: P.y }, balles, this.pub.obst || []);
+          P.raison = MGP.placeLibre(J.trou, J.prep, { t: P.t, x: P.x, y: P.y }, balles, (this.pub.obst || []).filter(o => o.id !== P.deplace));
           P.ok = !P.raison;
         },
         validerPose: function() {
           var P = this.pose;
           if (!P || P.x == null) return;
-          if (!P.ok) { this.montrer('🚫 ' + P.raison, 1600); this.son('erreur'); this.vibre(40); return; }
-          this.envoyerJeu({ type: 'BONUS', k: this.pub.k, i: P.i, t: P.t, x: P.x, y: P.y });
+          if (!P.ok) { this.montrer('🚫 ' + P.raison, 1600); this.son('erreur'); this.vibre(40); if (P.deplace) this.finirPose(); return; }
+          if (P.deplace) this.envoyerJeu({ type: 'DEPLACER', k: this.pub.k, id: P.deplace, x: P.x, y: P.y });
+          else this.envoyerJeu({ type: 'BONUS', k: this.pub.k, i: P.i, t: P.t, x: P.x, y: P.y });
           this.finirPose();
           this.son('carte'); this.vibre(25);
         },
@@ -916,6 +918,14 @@
             return this.tirPieges(p, m);
           } else if (m.type === 'BONUS') {
             if (!this.bonusPieges(p, m)) return;
+          } else if (m.type === 'DEPLACER') {   // 5.72 : déplacer un de ses pièges avant d'avoir dit « Prêt »
+            if (P.phase !== 'jeu' || !P.pieges || !P.prepa || P.bilan || !j || j.pret || m.k !== P.k) return;
+            var od = (P.obst || []).find(x => x.id === m.id && x.p === p);
+            if (!od) return;
+            var nxo = Math.round(+m.x), nyo = Math.round(+m.y), trd = MGT.trou(PARCOURS[P.trous[P.k]]);
+            var bal = Object.keys(P.j).filter(q => !P.j[q].f).map(q => [P.j[q].x, P.j[q].y]);
+            if (!isFinite(nxo) || !isFinite(nyo) || MGP.placeLibre(trd, MG.preparer(trd), { t: od.t, x: nxo, y: nyo }, bal, P.obst.filter(x => x !== od))) return;
+            od.x = nxo; od.y = nyo;
           } else if (m.type === 'PRET') {
             if (P.phase !== 'jeu' || !P.prepa || !j || m.k !== P.k) return;
             j.pret = true;
@@ -1010,7 +1020,7 @@
         },
         // Le terrain vu par une balle : obstacles des autres compris (gardé tant que les obstacles ne changent pas)
         prepPour: function(q) {
-          var P = pubHote, cle = P.partieId + ':' + P.k + ':' + (P.obst || []).length + ':' + q;
+          var P = pubHote, cle = P.partieId + ':' + P.k + ':' + (P.obst || []).map(o => o.id + '@' + o.x + ',' + o.y).join(';') + ':' + q;   // 5.72 : un piège déplacé change la clé
           J.prepsHote = J.prepsHote && J.prepsHote._partie === P.partieId + ':' + P.k ? J.prepsHote : { _partie: P.partieId + ':' + P.k };
           return J.prepsHote[cle] || (J.prepsHote[cle] = MG.preparer(MGP.avecObstacles(MGT.trou(PARCOURS[P.trous[P.k]]), P.obst, q)));
         },
@@ -1505,6 +1515,18 @@
             this.pose.glisse = true; this.majPose(e); return;
           }
           if (this.bonusChoisi >= 0) { this.bonusChoisi = -1; return; }
+          // 5.72 (demandé par l'utilisateur) : tant qu'on n'a pas dit « Prêt », on peut déplacer ses pièges en les faisant glisser
+          if (this.enPrepa && !this.jeSuisPret && J.vue && !this.bilanVisible) {
+            var z = this.$refs.zone.getBoundingClientRect(), w = J.vue.versMonde(e.clientX - z.left, e.clientY - z.top);
+            var mien = (this.pub.obst || []).filter(o => o.p === this.moi).find(o => Math.hypot(o.x - w[0], o.y - w[1]) < (MGP.TYPES[o.t].r || 30) + 14);
+            if (mien) {
+              this.pose = { t: mien.t, deplace: mien.id, x: mien.x, y: mien.y, ok: true, raison: '', glisse: true };
+              this._apercuAvant = this.apercu; this.apercu = true;
+              try { this.$refs.zone.setPointerCapture(e.pointerId); } catch (er) {}
+              this.vibre(15);
+              return;
+            }
+          }
           if (this.enPrepa) return;   // préparation : on ne tire pas encore
           if (this.phase !== 'visee' || this.fin || this.bilanVisible || !J.vue) return;
           try { this.$refs.zone.setPointerCapture(e.pointerId); } catch (er) {}

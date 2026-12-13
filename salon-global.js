@@ -496,6 +496,7 @@ var SalonGlobal = (function () {
     var m = /[?&]salon=([^&]+)/.exec(location.search);
     if (!m) return;
     var nom = decodeURIComponent(m[1]);
+    if (typeof noterSalonInvitation === 'function') noterSalonInvitation(nom);   // 5.72 : pas dans la liste des salons connus
     history.replaceState(null, '', location.pathname);
     var essais = 0;
     (function tenter() {

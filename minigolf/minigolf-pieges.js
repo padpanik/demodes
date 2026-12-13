@@ -25,7 +25,7 @@ var MGP = (function () {
   var TIRAGE = ['boue', 'boue', 'glace', 'muret', 'muret', 'bosse', 'vent', 'vent', 'brouillard', 'lourde', 'grosTrou', 'aimant'];
   var RESERVE = 3;                 // bonus gardés au plus
   var LOURDE = 0.67;               // vitesse d'un tir en balle de plomb
-  var VENT = 85;                   // force du vent (unités/s²)
+  var VENT = 170;                  // force du vent (unités/s²) ; 5.72 : doublée (demandé par l'utilisateur : pas assez fort)
   var GROS_TROU = { rTrou: MG_.R_TROU * 1.8, vTombe: 360 };
 
   function tirer(alea) { return TIRAGE[Math.floor((alea || Math.random)() * TIRAGE.length)]; }
@@ -64,7 +64,51 @@ var MGP = (function () {
     if (Math.hypot(o.x - trou.depart[0], o.y - trou.depart[1]) < r + 30) return 'Trop près du départ.';
     for (var i = 0; i < (balles || []).length; i++) if (Math.hypot(o.x - balles[i][0], o.y - balles[i][1]) < r + 14) return 'Trop près d\'une balle.';
     for (i = 0; i < (obstacles || []).length; i++) if (Math.hypot(o.x - obstacles[i].x, o.y - obstacles[i].y) < r + 26) return 'Trop près d\'un autre piège.';
+    // 5.72 (demandé par l'utilisateur) : un muret ne doit jamais fermer complètement le passage vers le trou
+    if (o.t === 'muret') {
+      var debuts = [trou.depart].concat(balles || []), avant = passages(trou, obstacles, debuts), apres = passages(trou, (obstacles || []).concat([o]), debuts);
+      for (i = 0; i < debuts.length; i++) if (avant[i] && !apres[i]) return 'Il fermerait le passage vers le trou.';
+    }
     return '';
+  }
+  // Pour chaque point de départ : la balle peut-elle encore rouler jusqu'au trou ? (grille de 8 unités, place pour la balle entre les murs ;
+  // les ravins des tremplins comptent comme passables ; les tuyaux et les obstacles qui bougent sont ignorés)
+  var cachePassages = {};
+  function passages(trou, obstacles, debuts) {
+    var cle = trou.id + '|' + (obstacles || []).map(function (o) { return o.t + o.x + ',' + o.y; }).join(';') + '|' + debuts.map(function (d) { return Math.round(d[0]) + ',' + Math.round(d[1]); }).join(';');
+    if (cachePassages[cle]) return cachePassages[cle];
+    var t = avecObstacles(trou, (obstacles || []).filter(function (o) { return o.t === 'muret'; }), null), prep = MG_.preparer(t);
+    var pas = 8, nx = Math.ceil(t.taille[0] / pas), ny = Math.ceil(t.taille[1] / pas), vu = new Uint8Array(nx * ny), R = MG_.R_BALLE + 1;
+    var libre = function (x, y) {
+      if ((t.ravins || []).some(function (q) { return x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3]; })) return true;
+      if (!prep.dedans(x, y) || MG_.solEn(prep, x, y) === 'eau') return false;
+      for (var k = 0; k < prep.segs.length; k++) {
+        var s = prep.segs[k], ex = s.bx - s.ax, ey = s.by - s.ay, l2 = ex * ex + ey * ey, u = l2 ? ((x - s.ax) * ex + (y - s.ay) * ey) / l2 : 0;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        if (Math.hypot(x - s.ax - u * ex, y - s.ay - u * ey) < R + s.r) return false;
+      }
+      for (k = 0; k < prep.poteaux.length; k++) if (Math.hypot(x - prep.poteaux[k].x, y - prep.poteaux[k].y) < R + prep.poteaux[k].r) return false;
+      return true;
+    };
+    var cellule = function (x, y) { return Math.min(ny - 1, Math.max(0, Math.floor(y / pas))) * nx + Math.min(nx - 1, Math.max(0, Math.floor(x / pas))); };
+    var depart = cellule(t.trou[0], t.trou[1]), file = [depart]; vu[depart] = 1;
+    for (var k = 0; k < file.length; k++) {
+      var c = file[k], ci = c % nx, cj = (c - ci) / nx;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        var ii = ci + d[0], jj = cj + d[1], n = jj * nx + ii;
+        if (ii < 0 || jj < 0 || ii >= nx || jj >= ny || vu[n]) return;
+        if (!libre((ii + 0.5) * pas, (jj + 0.5) * pas)) { vu[n] = 2; return; }
+        vu[n] = 1; file.push(n);
+      });
+    }
+    // Un départ compte comme joint si une case libre toute proche l'est (la balle peut être collée à un mur)
+    var res = debuts.map(function (d) {
+      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) { var n = cellule(d[0] + dx * pas, d[1] + dy * pas); if (vu[n] === 1) return true; }
+      return false;
+    });
+    var cles = Object.keys(cachePassages); if (cles.length > 200) cachePassages = {};
+    cachePassages[cle] = res;
+    return res;
   }
 
   // Deux caisses à bonus par trou, toujours aux mêmes endroits (tirés d'après l'id du trou)
@@ -94,7 +138,7 @@ var MGP = (function () {
   }
 
   return { TYPES: TYPES, RESERVE: RESERVE, LOURDE: LOURDE, GROS_TROU: GROS_TROU, tirer: tirer, ventAuHasard: ventAuHasard,
-           segmentMuret: segmentMuret, avecObstacles: avecObstacles, placeLibre: placeLibre, caisses: caisses, caissesTouchees: caissesTouchees };
+           segmentMuret: segmentMuret, avecObstacles: avecObstacles, placeLibre: placeLibre, passages: passages, caisses: caisses, caissesTouchees: caissesTouchees };
 })();
 
 if (typeof module !== 'undefined') module.exports = MGP;

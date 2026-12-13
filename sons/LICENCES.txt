@@ -13,6 +13,7 @@ golf-plouf.mp3    « plouf »        : balle dans l'eau
 golf-sable.mp3    « ballesable »   : balle qui entre dans le sable ou la boue
 golf-bille.mp3    « impactball »   : deux balles qui se cognent
 golf-ressort.mp3  « champibump »   : champignon à ressort, tremplin
+golf-ding.mp3     (5.72) petit « ding » de cloche fabriqué par Claude (synthèse : sol6 et harmoniques, 0,7 s), libre de droits : caisse à bonus ramassée
 
 Ambiances de la Vallée et grelots (5.67) : fichiers fournis par l'utilisateur, pris dans une banque de sons en libre usage.
 Boucles sans coupure (la fin fondue dans le début), MP3 mono, niveau égalisé (oiseaux, grillons et vent un peu compressés).

@@ -314,6 +314,17 @@ Demandé par l'utilisateur (« c'est la bonne approche, tu peux faire la plage �
 
 **Choix pris par Claude, à confirmer** : les 18 trous et leurs par (l'anse en par 3 : saut à 55-65 % de puissance seulement).
 
+## Retouches des pièges (5.72, demandées par l'utilisateur)
+
+- **Déplacer ses pièges** pendant la préparation, tant qu'on n'a pas touché « Prêt » : on attrape un de ses obstacles au doigt (`appui` : à moins de son rayon + 14),
+  même aperçu que pour la pose (`pose.deplace` = id) ; message `DEPLACER` (`{ k, id, x, y }`), vérifié par l'hôte (sa partie, préparation, pas encore prêt, `placeLibre` sans l'obstacle lui-même).
+  Clé du terrain de l'hôte (`prepsHote`) faite des positions des obstacles.
+- **Un muret ne ferme jamais le passage** (`MGP.passages`) : grille de 8 unités, place pour la balle entre les murs (eau exclue, ravins des tremplins passables, tuyaux
+  et obstacles mobiles ignorés) ; le muret est refusé (« Il fermerait le passage vers le trou ») si le départ ou une balle encore en jeu, joignable avant, ne l'est plus après.
+  Cache par trou et positions ; ~12 ms par essai sur un long trou. Test : couloir étroit refusé, allée large acceptée.
+- **Vent** : force 85 → 170.
+- **Caisse ramassée** : son `golfCaisse` = `sons/golf-ding.mp3` (petit « ding » de cloche synthétisé, libre de droits), au lieu de `or`.
+
 ## Pistes pour la suite
 
 - Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.

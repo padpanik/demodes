@@ -322,6 +322,8 @@ n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeu
   « ✉️ Jean t'invite à une partie de Yams · Rejoindre / Plus tard » (son, vibration) ; remontré à l'ouverture d'une autre page tant qu'on n'a pas répondu,
   pas si l'on est déjà dans ce salon. Sans `jeu` (« Descendre ensemble » du Donjon, Vallée) : inchangé (événement `desdale-invite`).
   `fiche-jeu.js` garde `salon=` dans l'adresse en retirant `?amis` ; `suiteRejoindre` (salon global) entre dans le salon.
+  **5.72 (demandé par l'utilisateur)** : les salons ouverts par une invitation (`?salon=`, `suiteRejoindre`) sont notés dans `desdale-salons-invites` (`noterSalonInvitation`, `commun.js`)
+  et `ecrireStockage('brillant-salons', …)` les retire de la liste des salons connus (sinon elle grossirait à chaque invitation).
   **Correctif (signalé par l'utilisateur)** : le mini-golf manquait à `JEUX` de `salon-global.js` ; l'invitation tombait alors dans le cas du Donjon (« t'attend au Donjon »)
   et rien ne se passait. Tout jeu à plusieurs doit y figurer. Le bandeau passe au-dessus des fenêtres de l'accueil (« Quoi de neuf ? ») : z-index 6000.
   Essai : deux contextes Playwright, serveur PeerJS local (`peerjs --port 9000 --key testcle --path /myapp`, `desdale-serveur` posé), Alice dans `minigolf/?amis&salon=…`,
