@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- La page est rangée dans son dossier : les adresses relatives partent de la racine du site (fichiers communs) -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Éditeur de trous · Mini-golf · Désdale</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f3f5f7">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
+  <link rel="stylesheet" href="commun.css">
+  <style>
+    .app.ed { max-width: 1320px; padding-bottom: 30px; }
+    .tete-ed { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
+    .tete-ed h1 { font-size: 1.2em; margin: 0; flex: 1; }
+    .tete-ed a { text-decoration: none; color: #2c3e50; font-weight: 700; font-size: 0.95em; }
+    .cols-ed { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 900px) {
+      .cols-ed { grid-template-columns: 220px minmax(0, 1fr) 300px; align-items: start; }
+      .cols-ed > .carte { margin-bottom: 0; }
+    }
+    .carte h2 { font-size: 1em; margin: 0 0 8px; }
+    .liste-ed { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow-y: auto; margin-bottom: 8px; }
+    .liste-ed button { display: flex; justify-content: space-between; gap: 6px; text-align: left; border: 1.5px solid #e1e7ec; background: #fff; border-radius: 10px; padding: 7px 9px; font: inherit; font-size: 0.9em; cursor: pointer; }
+    .liste-ed button.actif { border-color: #2f9e44; background: #ebfbee; font-weight: 700; }
+    .liste-ed small { color: #6b7a86; white-space: nowrap; }
+    .petits-ed { display: flex; flex-direction: column; gap: 6px; }
+    .petits-ed .btn, .actions-ed .btn { padding: 9px 8px; font-size: 0.9rem; }
+    .petits-ed select { font: inherit; font-size: 0.88em; padding: 7px; border-radius: 10px; border: 1.5px solid #cfd7dd; background: #fff; }
+
+    /* Palette */
+    .outils-ed { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 8px; }
+    .outil { width: 44px; height: 44px; border: 1.5px solid #d6dde3; background: #fff; border-radius: 10px; padding: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.15em; position: relative; }
+    .outil svg { width: 34px; height: 34px; }
+    .outil.actif { border-color: #2f9e44; background: #ebfbee; box-shadow: 0 0 0 2px #b2f2bb; }
+    .outil kbd { position: absolute; right: 2px; bottom: 0; font-size: 0.55em; color: #8a99a6; font-family: inherit; }
+    .outils-ed .sep { width: 1px; align-self: stretch; background: #e1e7ec; margin: 0 3px; }
+    .plan-ed { display: flex; justify-content: center; }
+    .plan-ed svg { touch-action: none; user-select: none; -webkit-user-select: none; display: block; }
+    .aide-ed { font-size: 0.8em; color: #6b7a86; margin-top: 6px; text-align: center; line-height: 1.35; }
+    .taille-ed { font-size: 0.8em; color: #6b7a86; text-align: center; margin-top: 2px; }
+
+    /* Fiche du trou */
+    .champ-ed { display: flex; flex-direction: column; gap: 3px; font-size: 0.85em; font-weight: 700; color: #495057; margin-bottom: 8px; }
+    .champ-ed input { font: inherit; font-weight: 400; font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #cfd7dd; }
+    .ligne-ed { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 0.85em; font-weight: 700; color: #495057; }
+    .ligne-ed > span { flex: 1; }
+    .ligne-ed .seg { display: flex; gap: 4px; }
+    .ligne-ed .seg button, .par-ed button { border: 1.5px solid #d6dde3; background: #fff; border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 0.95em; cursor: pointer; }
+    .ligne-ed .seg button.actif { border-color: #2f9e44; background: #ebfbee; }
+    .par-ed { display: flex; align-items: center; gap: 8px; }
+    .par-ed b { font-size: 1.2em; min-width: 1.2em; text-align: center; }
+    .apercu-ed { border-radius: 12px; overflow: hidden; background: #cfe8c4; margin-bottom: 8px; line-height: 0; }
+    .apercu-ed canvas { display: block; width: 100%; }
+    .soucis-ed { font-size: 0.85em; margin: 0 0 8px; padding-left: 18px; }
+    .soucis-ed li { margin-bottom: 2px; }
+    .soucis-ed li.bloque { color: #c92a2a; }
+    .soucis-ed li.avis { color: #8a5a00; }
+    .ok-ed { font-size: 0.85em; color: #2b8a3e; margin-bottom: 8px; }
+    .actions-ed { display: flex; flex-wrap: wrap; gap: 6px; }
+    .actions-ed .btn { flex: 1 1 45%; }
+    textarea.texte-ed { width: 100%; box-sizing: border-box; min-height: 160px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; border-radius: 10px; border: 1.5px solid #cfd7dd; padding: 8px; margin-top: 8px; }
+    .note-ed { font-size: 0.8em; color: #6b7a86; margin-top: 4px; }
+    .voile-ed { position: fixed; inset: 0; background: rgba(20,30,40,0.45); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+    .voile-ed .boite { background: #fff; border-radius: 16px; padding: 16px; width: 100%; max-width: 560px; box-sizing: border-box; }
+    .erreur-ed { color: #c92a2a; font-size: 0.85em; margin-top: 6px; }
+    .bulle-ed { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #2c3e50; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 0.9em; z-index: 60; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app ed" v-cloak>
+    <div class="tete-ed">
+      <a href="minigolf/">← Mini-golf</a>
+      <h1>✏️ Éditeur de trous</h1>
+    </div>
+
+    <div class="cols-ed">
+      <!-- Mes trous -->
+      <div class="carte">
+        <h2>Mes trous</h2>
+        <div class="liste-ed">
+          <button v-for="t in trous" :key="t.id" :class="{ actif: t.id === courant }" @click="choisir(t.id)">
+            <span>{{ t.nom || 'Sans nom' }}</span><small>par {{ t.par }}</small>
+          </button>
+        </div>
+        <div class="petits-ed">
+          <button class="btn" @click="nouveau">➕ Nouveau trou</button>
+          <button class="btn" @click="dupliquer" :disabled="!h">📄 Dupliquer</button>
+          <select v-model="modele" @change="partirDe">
+            <option value="">Partir d'un trou du jeu…</option>
+            <optgroup v-for="p in LISTE" :key="p.id" :label="p.ico + ' ' + p.nom">
+              <option v-for="(x, i) in p.trous" :key="x.id" :value="p.id + '|' + i">{{ i + 1 }}. {{ x.nom }}</option>
+            </optgroup>
+          </select>
+          <button class="btn" @click="ouvrirImport">📥 Coller un trou</button>
+        </div>
+      </div>
+
+      <!-- Le plan -->
+      <div class="carte" ref="colPlan">
+        <div class="outils-ed">
+          <button v-for="(k, i) in ['#', 'v', 'b', 'd']" :key="k" class="outil" :class="{ actif: outil === k }" @click="choisirOutil(k)" :title="NOMS_PIECES[k]">
+            <svg viewBox="-0.08 -0.08 1.16 1.16"><rect x="0" y="0" width="1" height="1" fill="#eef2ea"/><polygon :points="pointsPiece(k === '#' ? '##' : k + rot, 0, 0)" fill="#6dbb5c" stroke="#3f7d33" stroke-width="0.05"/></svg>
+            <kbd>{{ i + 1 }}</kbd>
+          </button>
+          <button class="outil" @click="tourner" title="Tourner la pièce (R)">↻<kbd>R</kbd></button>
+          <button class="outil" :class="{ actif: outil === 'gomme' }" @click="choisirOutil('gomme')" title="Gomme (clic droit aussi)">🧽<kbd>E</kbd></button>
+          <span class="sep"></span>
+          <button class="outil" :class="{ actif: outil === 'depart' }" @click="choisirOutil('depart')" title="Placer le départ">🏁<kbd>D</kbd></button>
+          <button class="outil" :class="{ actif: outil === 'trou' }" @click="choisirOutil('trou')" title="Placer le trou">⛳<kbd>T</kbd></button>
+          <span class="sep"></span>
+          <button class="outil" @click="annuler" :disabled="!pile.length" title="Annuler (Ctrl+Z)">↶</button>
+        </div>
+        <div class="plan-ed">
+          <svg ref="plan" v-if="h" v-bind="attrsPlan" @pointerdown="appui" @pointermove="bouge" @pointerup="lache" @pointercancel="lache" @pointerleave="survol = null" @contextmenu.prevent>
+            <rect :x="-MARGE_PLAN" :y="-MARGE_PLAN" :width="nc + 2 * MARGE_PLAN" :height="nl + 2 * MARGE_PLAN" fill="#f6f8f4" rx="0.12"/>
+            <!-- Cases vides -->
+            <g v-for="c in casesVides" :key="'v' + c.c + '-' + c.r"><rect :x="c.c + 0.02" :y="c.r + 0.02" width="0.96" height="0.96" rx="0.06" fill="#e7ece3" stroke="#cdd6c8" stroke-width="0.015" stroke-dasharray="0.06 0.05"/></g>
+            <!-- Pièces posées -->
+            <g v-for="p in piecesPosees" :key="'p' + p.c + '-' + p.r"><polygon :points="p.pts" fill="#6dbb5c" stroke="#3f7d33" stroke-width="0.025" stroke-linejoin="round"/></g>
+            <!-- Objets du trou (repris d'un trou du jeu ou d'un texte collé ; pas encore modifiables) -->
+            <g v-for="(o, i) in formesObjets" :key="'o' + i" opacity="0.85">
+              <polygon v-if="o.poly" :points="o.poly" :fill="o.fond" :stroke="o.trait" stroke-width="0.02"/>
+              <ellipse v-if="o.ell" :cx="o.ell[0]" :cy="o.ell[1]" :rx="o.ell[2]" :ry="o.ell[3]" :fill="o.fond" :stroke="o.trait" stroke-width="0.02"/>
+              <line v-if="o.ligne" :x1="o.ligne[0]" :y1="o.ligne[1]" :x2="o.ligne[2]" :y2="o.ligne[3]" :stroke="o.trait" stroke-width="0.07" stroke-linecap="round"/>
+              <text v-if="o.ico" :x="o.ico[0]" :y="o.ico[1]" font-size="0.2" text-anchor="middle" dominant-baseline="central">{{ o.ico[2] }}</text>
+            </g>
+            <!-- Fantôme de la pièce sous la souris -->
+            <polygon v-if="fantome" :points="fantome" fill="#6dbb5c" opacity="0.45" stroke="#2f9e44" stroke-width="0.03" stroke-dasharray="0.08 0.05" pointer-events="none"/>
+            <rect v-if="survol && outil === 'gomme'" :x="survol.c + 0.03" :y="survol.r + 0.03" width="0.94" height="0.94" fill="none" stroke="#e03131" stroke-width="0.04" stroke-dasharray="0.08 0.05" pointer-events="none"/>
+            <!-- Départ et trou -->
+            <g pointer-events="none">
+              <rect :x="h.depart[0] - 0.13" :y="h.depart[1] - 0.06" width="0.26" height="0.12" rx="0.03" fill="#fff" stroke="#2c3e50" stroke-width="0.025"/>
+              <circle :cx="h.depart[0]" :cy="h.depart[1]" r="0.045" fill="#fff" stroke="#2c3e50" stroke-width="0.02"/>
+              <circle :cx="h.trou[0]" :cy="h.trou[1]" r="0.09" fill="#1d2b36" stroke="#fff" stroke-width="0.025"/>
+              <line :x1="h.trou[0]" :y1="h.trou[1]" :x2="h.trou[0]" :y2="h.trou[1] - 0.34" stroke="#495057" stroke-width="0.025"/>
+              <polygon :points="(h.trou[0]) + ',' + (h.trou[1] - 0.34) + ' ' + (h.trou[0] + 0.2) + ',' + (h.trou[1] - 0.28) + ' ' + (h.trou[0]) + ',' + (h.trou[1] - 0.22)" fill="#e03131"/>
+            </g>
+            <!-- Agrandir ou rétrécir la grille, sur chaque côté -->
+            <g v-for="b in boutonsBord" :key="b.cle" class="bord-ed" style="cursor:pointer" @pointerdown.stop @click.stop="b.action">
+              <title>{{ b.titre }}</title>
+              <circle :cx="b.x" :cy="b.y" r="0.17" :fill="b.plus ? '#2f9e44' : '#adb5bd'" :opacity="b.actif ? 1 : 0.35"/>
+              <text :x="b.x" :y="b.y + 0.01" font-size="0.26" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="central">{{ b.plus ? '+' : '−' }}</text>
+            </g>
+          </svg>
+        </div>
+        <div class="taille-ed" v-if="h">{{ nc }} × {{ nl }} tuiles</div>
+        <div class="aide-ed">Clic : poser la pièce · clic sur la même pièce : la tourner · glisser : peindre · clic droit : effacer<br>
+          Départ et trou : outils 🏁 ⛳, ou fais-les glisser · + et − au bord de la grille : ajouter ou retirer une rangée</div>
+      </div>
+
+      <!-- Fiche, aperçu, essai, texte -->
+      <div class="carte" v-if="h">
+        <label class="champ-ed">Nom du trou <input type="text" v-model="h.nom" maxlength="40" @input="enregistrer"></label>
+        <div class="ligne-ed"><span>Par</span>
+          <div class="par-ed"><button @click="changerPar(-1)">−</button><b>{{ h.par }}</b><button @click="changerPar(1)">+</button></div>
+        </div>
+        <div class="ligne-ed"><span>Ambiance</span>
+          <div class="seg"><button v-for="t in THEMES" :key="t.id" :class="{ actif: (h.theme || 'jardin') === t.id }" @click="changer('theme', t.id)">{{ t.ico }} {{ t.nom }}</button></div>
+        </div>
+        <div class="ligne-ed"><span>Bordures</span>
+          <div class="seg"><button v-for="b in BORDS" :key="b.id" :class="{ actif: (h.bord || 'bois') === b.id }" @click="changer('bord', b.id)">{{ b.nom }}</button></div>
+        </div>
+        <div class="apercu-ed"><canvas ref="apercu"></canvas></div>
+        <ul class="soucis-ed" v-if="soucis.length">
+          <li v-for="s in soucis" :key="s.t" :class="s.bloque ? 'bloque' : 'avis'">{{ s.t }}</li>
+        </ul>
+        <div class="ok-ed" v-else>✓ Prêt à essayer</div>
+        <div class="actions-ed">
+          <button class="btn principal" :disabled="bloque" @click="essayer">▶ Essayer</button>
+          <button class="btn" :disabled="bloque" @click="copier">📋 Copier le texte</button>
+          <button class="btn" @click="voirTexte = !voirTexte">{{ voirTexte ? 'Cacher le texte' : 'Voir le texte' }}</button>
+          <button class="btn" @click="supprimer">🗑 Supprimer</button>
+        </div>
+        <textarea v-if="voirTexte" class="texte-ed" readonly :value="texte" @focus="$event.target.select()"></textarea>
+        <div class="note-ed">Le texte se colle dans « 📥 Coller un trou » d'un ami, ou s'envoie pour l'ajouter à un parcours du jeu.</div>
+      </div>
+    </div>
+
+    <!-- Coller un trou -->
+    <div class="voile-ed" v-if="importOuvert" @click.self="importOuvert = false">
+      <div class="boite">
+        <h2 style="margin:0 0 6px;font-size:1.05em">📥 Coller un trou</h2>
+        <p class="sys-msg" style="margin:0">Colle ici le texte d'un trou (bouton « Copier le texte » de l'éditeur). Plusieurs trous à la suite, entre crochets, passent aussi.</p>
+        <textarea class="texte-ed" v-model="texteImport" placeholder="{ id: '…', nom: '…', par: 3, depart: […], trou: […], plan: […] }"></textarea>
+        <div class="erreur-ed" v-if="erreurImport">{{ erreurImport }}</div>
+        <div class="actions-ed" style="margin-top:8px">
+          <button class="btn principal" @click="importer" :disabled="!texteImport.trim()">Ajouter à mes trous</button>
+          <button class="btn" @click="importOuvert = false">Annuler</button>
+        </div>
+      </div>
+    </div>
+    <transition name="fondu"><div class="bulle-ed" v-if="bulle">{{ bulle }}</div></transition>
+  </div>
+
+  <script src="joueur.js"></script>
+  <script src="commun.js"></script>
+  <script src="minigolf/minigolf-moteur.js"></script>
+  <script src="minigolf/minigolf-trous.js"></script>
+  <script src="minigolf/minigolf-dessin.js"></script>
+  <script>
+    if (!ACCES.memorise()) location.replace('index.html');
+
+    // Éditeur de trous du mini-golf (5.61) : mes trous restent sur l'appareil (`minigolf-editeur`), au format du jeu (plan en texte, voir minigolf-trous.js).
+    // Étape 1 : pièces, départ, trou, nom, par, ambiance, bordures ; les objets d'un trou repris ou collé sont gardés et montrés, pas encore modifiables.
+    const CLE = 'minigolf-editeur', CLE_ESSAI = 'minigolf-editeur-essai';
+    const MAX_COL = 5, MAX_LIG = 12, COL_CONSEIL = 3;
+    const T = MGT.T;
+    function copie(o) { return JSON.parse(JSON.stringify(o)); }
+    function arrondi(v) { return Math.round(v * 100) / 100; }
+    function cran(v) { return Math.round(v * 20) / 20; }   // départ et trou au vingtième de tuile
+    function nouvelId() { return 'e' + Date.now().toString(36) + Math.floor(Math.random() * 36).toString(36); }
+    function trouDeBase(n) {
+      return { id: nouvelId(), nom: 'Mon trou ' + n, par: 2, depart: [1.5, 4.62], trou: [1.5, 0.5],
+               plan: ['.. ## ..', '.. ## ..', '.. ## ..', '.. ## ..', '.. ## ..'], objets: [] };
+    }
+    // Plan texte → grille de codes, et retour
+    function grilleDe(plan) {
+      var g = plan.map(l => l.trim() ? l.trim().split(/\s+/) : []), nc = Math.max(1, ...g.map(l => l.length));
+      return g.map(l => { while (l.length < nc) l.push('..'); return l; });
+    }
+    function planDe(g) { return g.map(l => l.join(' ')); }
+    const CODE_OK = /^(##|\.\.|[vbd][0-3])$/;
+
+    // ---------- Texte d'un trou : écrit au format du fichier minigolf-trous.js, relu sans eval ----------
+    function js(v) {
+      if (Array.isArray(v)) return '[' + v.map(js).join(', ') + ']';
+      if (v && typeof v === 'object') return '{ ' + Object.keys(v).map(k => k + ': ' + js(v[k])).join(', ') + ' }';
+      if (typeof v === 'string') return "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+      return String(v);
+    }
+    function texteTrou(h) {
+      var tete = { id: h.id, nom: h.nom, par: h.par, depart: h.depart, trou: h.trou };
+      if (h.bord && h.bord !== 'bois') tete.bord = h.bord;
+      if (h.theme && h.theme !== 'jardin') tete.theme = h.theme;
+      var s = js(tete).slice(0, -2) + ',\n  plan: [' + h.plan.map(l => "'" + l + "'").join(',\n         ') + ']';
+      if (h.objets && h.objets.length) s += ',\n  objets: [' + h.objets.map(js).join(',\n           ') + ']';
+      return s + ' }';
+    }
+    // Texte collé → objet : chaînes ' ou ", clés sans guillemets, virgules en trop, commentaires // ; rien n'est exécuté
+    function lireTexte(txt) {
+      var out = '', i = 0, n = txt.length;
+      while (i < n) {
+        var ch = txt[i];
+        if (ch === "'" || ch === '"') {
+          var q = ch, v = ''; i++;
+          while (i < n && txt[i] !== q) {
+            if (txt[i] === '\\' && i + 1 < n) { i++; v += txt[i] === 'n' ? '\n' : txt[i]; } else v += txt[i];
+            i++;
+          }
+          i++; out += JSON.stringify(v); continue;
+        }
+        if (ch === '/' && txt[i + 1] === '/') { while (i < n && txt[i] !== '\n') i++; continue; }
+        if (/[A-Za-z_$]/.test(ch)) {
+          var j = i; while (j < n && /[\w$]/.test(txt[j])) j++;
+          var mot = txt.slice(i, j), k = j; while (k < n && /\s/.test(txt[k])) k++;
+          out += txt[k] === ':' ? JSON.stringify(mot) : mot;
+          i = j; continue;
+        }
+        out += ch; i++;
+      }
+      out = out.replace(/([\[,:\s-])\.(\d)/g, '$10.$2').replace(/,(\s*[\]}])/g, '$1').trim().replace(/[;,]\s*$/, '');
+      return JSON.parse(out);
+    }
+    function nombre(v, def) { return typeof v === 'number' && isFinite(v) ? v : def; }
+    function point(p) { return Array.isArray(p) && p.length === 2 && p.every(x => typeof x === 'number' && isFinite(x)); }
+    // Vérifie un trou collé et le remet au propre (refuse ce qui n'est pas un trou en pièces)
+    function nettoyer(o) {
+      if (!o || typeof o !== 'object') throw new Error('Ce n\'est pas un trou.');
+      if (!Array.isArray(o.plan) || !o.plan.length || o.plan.some(l => typeof l !== 'string')) throw new Error('Il manque le plan du trou (plan: [ … ]).');
+      var g = grilleDe(o.plan);
+      g.forEach(l => l.forEach(c => { if (!CODE_OK.test(c)) throw new Error('Pièce inconnue : « ' + c + ' ».'); }));
+      if (g.length > MAX_LIG || g[0].length > MAX_COL) throw new Error('Plan trop grand (' + MAX_COL + ' × ' + MAX_LIG + ' tuiles au plus).');
+      if (!point(o.depart) || !point(o.trou)) throw new Error('Il manque le départ ou le trou.');
+      return {
+        id: nouvelId(), nom: String(o.nom || 'Trou collé').slice(0, 40), par: Math.max(1, Math.min(9, Math.round(nombre(o.par, 3)))),
+        depart: o.depart.slice(), trou: o.trou.slice(), bord: o.bord === 'pierre' ? 'pierre' : undefined,
+        theme: THEMES.some(t => t.id === o.theme) && o.theme !== 'jardin' ? o.theme : undefined,
+        plan: planDe(g), objets: Array.isArray(o.objets) ? o.objets.filter(x => x && typeof x.t === 'string') : []
+      };
+    }
+    const THEMES = [{ id: 'jardin', nom: 'Jardin', ico: '🌳' }, { id: 'plage', nom: 'Plage', ico: '🏖️' }];
+
+    // Objets dessinés sur le plan (en tuiles), à gros traits : on les reconnaît, on ne les modifie pas encore
+    const LOOK = {
+      sable: ['#f2d892', '#c9a64a'], glace: ['#d0ebff', '#74c0fc'], eau: ['#4dabf7', '#1971c2'], pente: ['rgba(255,255,255,0.35)', '#5c940d'],
+      bosse: ['rgba(255,255,255,0.4)', '#5c940d'], creux: ['rgba(0,0,0,0.12)', '#2b8a3e'], bloc: ['#ced4da', '#495057'], tunnel: ['rgba(120,90,50,0.45)', '#7c5a2b']
+    };
+    const ICONES = { pente: { n: '⬆', s: '⬇', e: '➡', o: '⬅' }, bosse: '⛰️', creux: '🕳️', moulin: '🌀', navette: '↔️', ressort: '🍄', poteau: '•' };
+    function forme(o) {
+      var l = LOOK[o.t] || ['rgba(0,0,0,0.1)', '#495057'], f = { fond: l[0], trait: l[1] };
+      if (o.poly) f.poly = o.poly.map(p => p.join(',')).join(' ');
+      else if (o.rect) { var q = o.rect; f.poly = [[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]].map(p => p.join(',')).join(' '); }
+      else if (o.c) { var r = typeof o.r === 'number' ? [o.r, o.r] : Array.isArray(o.r) ? o.r : [0.08, 0.08]; f.ell = [o.c[0], o.c[1], r[0], r[1]]; }
+      if (o.a && o.b) { f.ligne = [o.a[0], o.a[1], o.b[0], o.b[1]]; f.trait = o.t === 'porte' ? '#e8590c' : '#8d6e63'; }
+      if (o.de && o.a) f.ligne = [o.de[0], o.de[1], o.a[0], o.a[1]];
+      var ico = o.t === 'pente' ? ICONES.pente[o.dir] : ICONES[o.t];
+      if (o.t === 'poteau' || o.t === 'ressort') { f.fond = o.t === 'ressort' ? '#e03131' : '#868e96'; f.trait = '#343a40'; }
+      if (ico && o.t !== 'poteau') {
+        var cx = o.c ? o.c[0] : o.rect ? (o.rect[0] + o.rect[2]) / 2 : o.de ? (o.de[0] + o.a[0]) / 2 : 0, cy = o.c ? o.c[1] : o.rect ? (o.rect[1] + o.rect[3]) / 2 : o.de ? (o.de[1] + o.a[1]) / 2 : 0;
+        f.ico = [cx, cy, ico];
+      }
+      return f;
+    }
+
+    new Vue({
+      el: '#app',
+      data: function() {
+        var d = lireStockage(CLE) || {};
+        var trous = Array.isArray(d.trous) ? d.trous : [];
+        if (!trous.length) trous = [trouDeBase(1)];
+        var courant = trous.some(t => t.id === d.courant) ? d.courant : trous[0].id;
+        return {
+          trous: trous, courant: courant, g: [], outil: '#', rot: 0, survol: null, pile: [],
+          LISTE: MGT.LISTE, THEMES: THEMES, BORDS: [{ id: 'bois', nom: 'Bois' }, { id: 'pierre', nom: 'Pierre' }],
+          NOMS_PIECES: { '#': 'Carré (1)', v: 'Virage (2)', b: 'Coin coupé (3)', d: 'Diagonale (4)' }, MARGE_PLAN: 0.55,
+          modele: '', importOuvert: false, texteImport: '', erreurImport: '', voirTexte: false, bulle: '', largeurDispo: 600, hauteurDispo: 700
+        };
+      },
+      computed: {
+        h: function() { return this.trous.find(t => t.id === this.courant) || null; },
+        nl: function() { return this.g.length; },
+        nc: function() { return this.g.length ? this.g[0].length : 0; },
+        attrsPlan: function() {
+          var m = this.MARGE_PLAN, w = this.nc + 2 * m, hh = this.nl + 2 * m;
+          var px = Math.max(220, Math.min(this.largeurDispo, w * 84, (this.hauteurDispo) * w / hh));
+          return { viewBox: (-m) + ' ' + (-m) + ' ' + w + ' ' + hh, width: Math.round(px), height: Math.round(px * hh / w) };
+        },
+        casesVides: function() { var l = []; this.g.forEach((ligne, r) => ligne.forEach((c, k) => { if (c === '..') l.push({ c: k, r: r }); })); return l; },
+        piecesPosees: function() { var l = []; this.g.forEach((ligne, r) => ligne.forEach((c, k) => { if (c !== '..') l.push({ c: k, r: r, pts: this.pointsPiece(c, k, r) }); })); return l; },
+        formesObjets: function() { return (this.h && this.h.objets || []).map(forme); },
+        codeCourant: function() { return this.outil === '#' ? '##' : this.outil + this.rot; },
+        fantome: function() {
+          if (!this.survol || this._peint || 'vbd#'.indexOf(this.outil) < 0) return null;
+          return this.pointsPiece(this.codeCourant, this.survol.c, this.survol.r);
+        },
+        boutonsBord: function() {
+          var nc = this.nc, nl = this.nl, m = this.MARGE_PLAN / 2;
+          var b = (cle, x, y, plus, actif, titre, action) => ({ cle: cle, x: x, y: y, plus: plus, actif: actif, titre: titre, action: action });
+          return [
+            b('h+', nc / 2 - 0.22, -m, true, nl < MAX_LIG, 'Ajouter une rangée en haut', () => this.rangee('haut', 1)),
+            b('h-', nc / 2 + 0.22, -m, false, nl > 1, 'Retirer la rangée du haut', () => this.rangee('haut', -1)),
+            b('b+', nc / 2 - 0.22, nl + m, true, nl < MAX_LIG, 'Ajouter une rangée en bas', () => this.rangee('bas', 1)),
+            b('b-', nc / 2 + 0.22, nl + m, false, nl > 1, 'Retirer la rangée du bas', () => this.rangee('bas', -1)),
+            b('g+', -m, nl / 2 - 0.22, true, nc < MAX_COL, 'Ajouter une colonne à gauche', () => this.rangee('gauche', 1)),
+            b('g-', -m, nl / 2 + 0.22, false, nc > 1, 'Retirer la colonne de gauche', () => this.rangee('gauche', -1)),
+            b('d+', nc + m, nl / 2 - 0.22, true, nc < MAX_COL, 'Ajouter une colonne à droite', () => this.rangee('droite', 1)),
+            b('d-', nc + m, nl / 2 + 0.22, false, nc > 1, 'Retirer la colonne de droite', () => this.rangee('droite', -1))
+          ];
+        },
+        // Le trou tel que le jeu le voit, et ce qui l'empêche d'être joué
+        compile: function() {
+          if (!this.h) return null;
+          try { var t = MGT.compiler(Object.assign({}, this.h, { plan: planDe(this.g) })); return { trou: t, prep: MG.preparer(t) }; } catch (e) { return null; }
+        },
+        soucis: function() {
+          var l = [], h = this.h, c = this.compile;
+          if (!h) return l;
+          if (!this.piecesPosees.length) return [{ t: 'Pose au moins une pièce.', bloque: true }];
+          if (!c) return [{ t: 'Le trou ne se construit pas.', bloque: true }];
+          var dedans = (p, r) => { var x = MGT.MARGE + p[0] * T, y = MGT.MARGE + p[1] * T; return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(d => c.prep.dedans(x + d[0], y + d[1])); };
+          if (!dedans(h.depart, MG.R_BALLE + 2)) l.push({ t: 'Le départ 🏁 doit être sur le parcours.', bloque: true });
+          if (!dedans(h.trou, MG.R_TROU + 2)) l.push({ t: 'Le trou ⛳ doit être sur le parcours, pas contre une bordure.', bloque: true });
+          if (Math.hypot(h.depart[0] - h.trou[0], h.depart[1] - h.trou[1]) < 0.6) l.push({ t: 'Le départ est trop près du trou.', bloque: true });
+          if (!(h.nom || '').trim()) l.push({ t: 'Donne un nom au trou.', bloque: true });
+          if (!this.relie()) l.push({ t: 'Certaines pièces ne touchent pas les autres.' });
+          if (this.nc > COL_CONSEIL) l.push({ t: 'Plus de ' + COL_CONSEIL + ' colonnes : le trou paraîtra plus petit sur téléphone.' });
+          return l;
+        },
+        bloque: function() { return this.soucis.some(s => s.bloque); },
+        texte: function() { return this.h ? texteTrou(this.h) : ''; }
+      },
+      watch: {
+        courant: { immediate: true, handler: function() { this.g = this.h ? grilleDe(this.h.plan) : []; this._gDe = this.courant; this.pile = []; this.$nextTick(() => this.mesurer()); } },
+        compile: function() { clearTimeout(this._ta); this._ta = setTimeout(() => this.dessinerApercu(), 150); }
+      },
+      mounted: function() {
+        window.addEventListener('resize', () => this.mesurer());
+        window.addEventListener('keydown', e => this.touche(e));
+        this.mesurer();
+        this.$nextTick(() => this.dessinerApercu());
+      },
+      methods: {
+        montrer: function(t) { this.bulle = t; clearTimeout(this._tb); this._tb = setTimeout(() => { this.bulle = ''; }, 2200); },
+        mesurer: function() {
+          var col = this.$refs.colPlan; if (!col) return;
+          this.largeurDispo = col.clientWidth - 32;
+          this.hauteurDispo = Math.max(320, window.innerHeight - (window.innerWidth >= 900 ? 190 : 120));
+          this.dessinerApercu();
+        },
+        pointsPiece: function(code, c, r) {
+          var k = code[0], rot = k === '#' ? 0 : +code[1];
+          return MGT.FORMES[k].map(p => { var q = MGT.tourne(p, rot); return arrondi(c + q[0] / T) + ',' + arrondi(r + q[1] / T); }).join(' ');
+        },
+        // ---------- Enregistrement et annulation ----------
+        enregistrer: function() {
+          // la grille n'est écrite que dans le trou qu'elle montre (juste après un changement de trou, elle montre encore l'ancien)
+          if (this.h && this._gDe === this.courant) { this.h.plan = planDe(this.g); this.h.maj = Date.now(); }
+          ecrireStockage(CLE, { trous: this.trous, courant: this.courant });
+        },
+        instantane: function() { return JSON.stringify({ g: this.g, h: this.h }); },
+        memoriser: function(snap) { this.pile.push(snap || this.instantane()); if (this.pile.length > 60) this.pile.shift(); },
+        annuler: function() {
+          var s = this.pile.pop(); if (!s) return;
+          var o = JSON.parse(s), i = this.trous.findIndex(t => t.id === this.courant);
+          if (i < 0) return;
+          this.trous.splice(i, 1, o.h); this.g = o.g; this.enregistrer();
+        },
+        // ---------- Mes trous ----------
+        choisir: function(id) { this.courant = id; this.voirTexte = false; this.enregistrer(); },
+        ajouter: function(h) { this.trous.push(h); this.courant = h.id; this.enregistrer(); },
+        nouveau: function() { this.ajouter(trouDeBase(this.trous.length + 1)); },
+        dupliquer: function() { var h = copie(this.h); h.id = nouvelId(); h.nom = (h.nom + ' (copie)').slice(0, 40); this.ajouter(h); },
+        partirDe: function() {
+          var v = this.modele.split('|'), p = MGT.parcours(v[0]), x = p.trous[+v[1]];
+          this.modele = '';
+          if (!x) return;
+          var h = nettoyer(copie(x)); h.nom = x.nom; h.theme = x.theme && x.theme !== 'jardin' ? x.theme : undefined;
+          this.ajouter(h); this.montrer('« ' + x.nom + ' » copié dans tes trous');
+        },
+        supprimer: function() {
+          if (!this.h || !confirm('Supprimer « ' + (this.h.nom || 'ce trou') + ' » ?')) return;
+          var i = this.trous.findIndex(t => t.id === this.courant);
+          this.trous.splice(i, 1);
+          if (!this.trous.length) this.trous.push(trouDeBase(1));
+          this.courant = this.trous[Math.max(0, i - 1)].id; this.enregistrer();
+        },
+        ouvrirImport: function() { this.importOuvert = true; this.texteImport = ''; this.erreurImport = ''; },
+        importer: function() {
+          try {
+            var o = lireTexte(this.texteImport), l = (Array.isArray(o) ? o : [o]).map(nettoyer);
+            if (!l.length) throw new Error('Aucun trou dans ce texte.');
+            l.forEach(h => this.trous.push(h));
+            this.courant = l[l.length - 1].id; this.enregistrer();
+            this.importOuvert = false; this.montrer(l.length > 1 ? l.length + ' trous ajoutés' : '« ' + l[0].nom + ' » ajouté');
+          } catch (e) {
+            this.erreurImport = e instanceof SyntaxError ? 'Texte illisible : copie-le en entier, de la première accolade { à la dernière }.' : e.message;
+          }
+        },
+        // ---------- Fiche ----------
+        changerPar: function(d) { var p = Math.max(1, Math.min(9, this.h.par + d)); if (p === this.h.par) return; this.memoriser(); this.h.par = p; this.enregistrer(); },
+        changer: function(k, v) {
+          this.memoriser();
+          this.$set(this.h, k, (k === 'theme' && v === 'jardin') || (k === 'bord' && v === 'bois') ? undefined : v);
+          this.enregistrer();
+        },
+        // ---------- Outils ----------
+        choisirOutil: function(o) { this.outil = o; },
+        tourner: function() { this.rot = (this.rot + 1) % 4; if (this.outil === 'gomme' || this.outil === 'depart' || this.outil === 'trou') this.outil = 'v'; },
+        touche: function(e) {
+          if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName) || this.importOuvert) return;
+          var k = e.key.toLowerCase();
+          if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); this.annuler(); return; }
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          var o = { '1': '#', '2': 'v', '3': 'b', '4': 'd', e: 'gomme', d: 'depart', t: 'trou' }[k];
+          if (o) this.outil = o; else if (k === 'r') this.tourner(); else return;
+          e.preventDefault();
+        },
+        // ---------- Le plan à la souris ou au doigt ----------
+        versPlan: function(e) {
+          var svg = this.$refs.plan, p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+          var q = p.matrixTransform(svg.getScreenCTM().inverse()); return [q.x, q.y];
+        },
+        caseSous: function(p) { var c = Math.floor(p[0]), r = Math.floor(p[1]); return c >= 0 && r >= 0 && c < this.nc && r < this.nl ? { c: c, r: r } : null; },
+        poser: function(cs, code) {
+          if (!cs || this.g[cs.r][cs.c] === code) return false;
+          var l = this.g[cs.r].slice(); l[cs.c] = code; this.$set(this.g, cs.r, l); return true;
+        },
+        placer: function(qui, p) {
+          var x = Math.max(0.1, Math.min(this.nc - 0.1, cran(p[0]))), y = Math.max(0.1, Math.min(this.nl - 0.1, cran(p[1])));
+          this.$set(this.h, qui, [x, y]);
+        },
+        appui: function(e) {
+          if (!this.h) return;
+          var p = this.versPlan(e), cs = this.caseSous(p);
+          this._snap = this.instantane(); this._peint = null; this._tirer = null; this._tourner = null;
+          this.$refs.plan.setPointerCapture(e.pointerId);
+          // Départ ou trou attrapés, quel que soit l'outil
+          var pres = (q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.17;
+          if (e.button !== 2 && (this.outil === 'depart' || this.outil === 'trou')) { this._tirer = this.outil; this.placer(this.outil, p); return; }
+          if (e.button !== 2 && pres(this.h.trou)) { this._tirer = 'trou'; return; }
+          if (e.button !== 2 && pres(this.h.depart)) { this._tirer = 'depart'; return; }
+          if (!cs) return;
+          var code = e.button === 2 || this.outil === 'gomme' ? '..' : this.codeCourant;
+          this._peint = { code: code, der: cs.c + ',' + cs.r };
+          // Clic sur la même pièce : elle tournera au lâcher (si l'on n'a pas peint ailleurs)
+          if (code !== '..' && code !== '##' && this.g[cs.r][cs.c][0] === code[0]) this._tourner = cs;
+          else this.poser(cs, code);
+        },
+        bouge: function(e) {
+          if (!this.h) return;
+          var p = this.versPlan(e), cs = this.caseSous(p);
+          this.survol = cs;
+          if (this._tirer) { this.placer(this._tirer, p); return; }
+          if (this._peint && cs && cs.c + ',' + cs.r !== this._peint.der) {
+            if (this._tourner) { this.poser(this._tourner, this._peint.code); this._tourner = null; }
+            this._peint.der = cs.c + ',' + cs.r; this.poser(cs, this._peint.code);
+          }
+        },
+        lache: function(e) {
+          if (this._tourner) {
+            var cs = this._tourner, c = this.g[cs.r][cs.c], r = (+c[1] + 1) % 4;
+            this.poser(cs, c[0] + r); if (this.outil === c[0]) this.rot = r;
+          }
+          var avant = this._snap;
+          this._peint = null; this._tirer = null; this._tourner = null; this._snap = null;
+          if (e && e.type === 'pointercancel') this.survol = null;
+          if (avant && avant !== this.instantane()) { this.memoriser(avant); this.enregistrer(); }
+        },
+        // Ajouter (+1) ou retirer (−1) une rangée sur un côté ; en haut et à gauche, tout le reste se décale
+        rangee: function(cote, s) {
+          var nl = this.nl, nc = this.nc;
+          if (cote === 'haut' || cote === 'bas' ? (s > 0 ? nl >= MAX_LIG : nl <= 1) : (s > 0 ? nc >= MAX_COL : nc <= 1)) return;
+          this.memoriser();
+          var g = this.g.map(l => l.slice()), vide = n => Array.from({ length: n }, () => '..');
+          if (cote === 'haut') { if (s > 0) g.unshift(vide(nc)); else g.shift(); this.decaler(0, s); }
+          if (cote === 'bas') { if (s > 0) g.push(vide(nc)); else g.pop(); }
+          if (cote === 'gauche') { g.forEach(l => { if (s > 0) l.unshift('..'); else l.shift(); }); this.decaler(s, 0); }
+          if (cote === 'droite') g.forEach(l => { if (s > 0) l.push('..'); else l.pop(); });
+          this.g = g; this.enregistrer(); this.$nextTick(() => this.mesurer());
+        },
+        decaler: function(dx, dy) {
+          var h = this.h, d = p => [arrondi(p[0] + dx), arrondi(p[1] + dy)];
+          h.depart = d(h.depart); h.trou = d(h.trou);
+          (h.objets || []).forEach(o => {
+            ['c', 'a', 'b', 'de'].forEach(k => { if (point(o[k])) o[k] = d(o[k]); });
+            if (Array.isArray(o.rect)) o.rect = [arrondi(o.rect[0] + dx), arrondi(o.rect[1] + dy), arrondi(o.rect[2] + dx), arrondi(o.rect[3] + dy)];
+            if (Array.isArray(o.poly)) o.poly = o.poly.map(d);
+          });
+        },
+        // Toutes les pièces se touchent-elles ? (par les côtés des tuiles)
+        relie: function() {
+          var cases = this.piecesPosees.map(p => p.c + ',' + p.r); if (cases.length < 2) return true;
+          var vu = {}, file = [cases[0]]; vu[cases[0]] = 1;
+          while (file.length) {
+            var k = file.pop().split(',').map(Number);
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(d => { var v = (k[0] + d[0]) + ',' + (k[1] + d[1]); if (!vu[v] && cases.indexOf(v) >= 0) { vu[v] = 1; file.push(v); } });
+          }
+          return cases.every(c => vu[c]);
+        },
+        // ---------- Aperçu, essai, texte ----------
+        dessinerApercu: function() {
+          var cv = this.$refs.apercu, c = this.compile;
+          if (!cv) return;
+          if (!c || !this.piecesPosees.length) { cv.width = 1; cv.height = 1; return; }
+          try {
+            var L = cv.parentNode.clientWidth || 260, t = c.trou;
+            var H = Math.min(Math.round(L * t.taille[1] / t.taille[0]), 480);
+            L = Math.round(H * t.taille[0] / t.taille[1]);
+            var v = MGD.creer(cv, t); v.taille(L, H);
+            v.dessiner({ balle: { x: t.depart[0], y: t.depart[1] } }, performance.now(), { x: t.taille[0] / 2, y: t.taille[1] / 2, z: 1 });
+            cv.style.width = L + 'px'; cv.style.margin = '0 auto';
+          } catch (e) { cv.width = 1; }
+        },
+        essayer: function() {
+          if (this.bloque) return;
+          this.enregistrer();
+          ecrireStockage(CLE_ESSAI, copie(this.h));
+          location.href = 'minigolf/?essai';
+        },
+        copier: function() {
+          var t = this.texte;
+          var fin = () => this.montrer('Texte copié : colle-le où tu veux');
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fin, () => { this.voirTexte = true; this.montrer('Copie refusée : sélectionne le texte ci-dessous'); });
+          else { this.voirTexte = true; this.montrer('Sélectionne le texte ci-dessous et copie-le'); }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

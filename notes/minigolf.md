@@ -207,7 +207,33 @@ Choix de l'utilisateur (12 décembre 2026) : **ambiance plage**, **parcours choi
   La force de la bosse dépassait le frottement, donc la balle n'était jamais « immobile » : elle rampait d'un pixel et le tir durait 40 s (`DUREE_MAX`), sans pouvoir rejouer.
 - Moteur (`simuler` et `simulerPlusieurs`) : moins de `RAMPE_D` (2) unités parcourues en `RAMPE_T` (0,75 s) = balle arrêtée. Chaque trou toujours jouable dans son par.
 
+## Éditeur de trous, étape 1 (5.61)
+
+Choix de l'utilisateur (13 décembre 2026) : **ouvert à tout le monde** ; un trou fini est **gardé sur l'appareil, avec un texte à copier**
+(à coller chez un ami, ou à envoyer pour l'ajouter à un parcours du jeu) ; **surtout sur ordinateur** ; étape 1 = **base jouable**
+(pièces, départ, trou, nom, par, puis essai en jouant), les objets à l'étape 2.
+- Page `minigolf/editeur.html` (lien « ✏️ Éditeur de trous » en bas de l'onglet Partie, carte `bloc-options` : repliée en mode simple).
+  Trois colonnes sur ordinateur (≥ 900 px) : mes trous · plan · fiche, aperçu, actions ; empilées sur téléphone.
+- **Plan** en SVG, en tuiles (`viewBox` passé par `v-bind` objet : un `:viewBox` écrit dans la page serait mis en minuscules par le navigateur).
+  Outils : carré, virage, coin coupé, diagonale (touches 1 à 4), ↻ tourner (R), gomme (E, ou clic droit), départ (D), trou (T), ↶ annuler (Ctrl+Z, 60 pas).
+  Clic = poser ; clic sur la même sorte de pièce = la tourner ; glisser = peindre ; départ et trou se font glisser avec n'importe quel outil (au vingtième de tuile).
+  **+ / −** sur chaque côté : rangée ou colonne ajoutée ou retirée (en haut et à gauche, départ, trou et objets se décalent). 5 × 12 tuiles au plus ;
+  au-delà de 3 colonnes, avis « plus petit sur téléphone ».
+- Fiche : nom, par (1 à 9), ambiance (jardin, plage : champ `theme`), bordures (bois, pierre). **Aperçu** dessiné par `MGD` (le vrai rendu, mis à jour à chaque retouche).
+- **Soucis** (bloquent l'essai et la copie) : aucune pièce, départ ou trou hors du parcours (cercle de la balle / du trou + 2 unités, par `prep.dedans`), départ à moins de 0,6 tuile du trou, sans nom.
+  Avis seulement : pièces qui ne se touchent pas par un côté, plus de 3 colonnes.
+- **Objets** (sable, eau, pentes, moulins…) : gardés et dessinés en gros traits sur le plan quand le trou vient du jeu (« Partir d'un trou du jeu… ») ou d'un texte collé, **pas encore modifiables**.
+- Stockage : `minigolf-editeur` = `{ trous: [trou au format du jeu + maj], courant }` ; `minigolf-editeur-essai` = le trou à essayer. Ids `e` + base 36.
+  Piège évité : la grille (`g`) n'est réécrite dans le plan que du trou qu'elle montre (`_gDe`), sinon changer de trou recopiait l'ancien plan dans le nouveau.
+- **Texte** (`texteTrou`) : au format de `minigolf-trous.js` (`bord` et `theme` omis s'ils valent bois / jardin). **Coller un trou** : relu sans `eval` (`lireTexte` : guillemets simples
+  ou doubles, clés nues, virgules en trop, commentaires `//`), un trou ou une liste ; `nettoyer` vérifie plan, pièces, taille, départ et trou.
+- **Essai** : `minigolf/?essai` (mode `essai` de la page du jeu) joue `minigolf-editeur-essai` (`MGT.compiler` direct) : ↺, aucun record, classement, étoile ni défi ;
+  « Arrêter » et la fenêtre de fin ramènent à l'éditeur. `MGT` expose `FORMES` et `tourne` pour le dessin des pièces.
+
+**Choix pris par Claude, à confirmer** : limites 5 × 12, règles des soucis, trou de départ (une allée droite par 2), carte repliée en mode simple.
+
 ## Pistes pour la suite
 
-- Éditeur de trous (le format en plan texte s'y prête).
+- Éditeur, étape 2 : poser et régler les objets (sable, glace, eau, pentes, bosses, poteaux, ressorts, murets, blocs, tunnels, moulins, barrières, navettes) ;
+  vérifier le par avec le solveur ; peut-être des trous partagés en ligne.
 - Autres parcours (ambiances : automne, neige) : même boîte de pièces, un thème dans `MGD.THEMES` et un décor dans `MGT`.

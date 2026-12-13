@@ -210,6 +210,11 @@
             </button>
           </div>
         </div>
+        <div class="carte bloc-options" v-if="!role">
+          <h2 style="margin-top:0">✏️ Éditeur de trous</h2>
+          <p class="sys-msg" style="margin-top:0">Dessine tes propres trous avec les pièces du jeu, essaie-les, puis copie leur texte pour les partager. Plus confortable sur ordinateur.</p>
+          <a class="btn" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="minigolf/editeur.html">Ouvrir l'éditeur</a>
+        </div>
       </template>
 
       <template v-slot:infos>
@@ -265,15 +270,15 @@
           </span>
         </div>
         <div class="infos-mg">
-          <span class="nom">{{ mode === 'salon' && pub ? (pub.k + 1) + '/' + pub.trous.length + ' · ' : (n + 1) + '. ' }}{{ trouCourant.nom }}</span><span class="par">Par {{ trouCourant.par }}</span>
+          <span class="nom">{{ mode === 'salon' && pub ? (pub.k + 1) + '/' + pub.trous.length + ' · ' : mode === 'essai' ? '✏️ ' : (n + 1) + '. ' }}{{ trouCourant.nom }}</span><span class="par">Par {{ trouCourant.par }}</span>
           <span class="coups">Coups : <b>{{ coups }}</b></span>
           <button v-if="!toutVisible" class="bouton" :class="{ actif: apercu }" @click="apercu = !apercu" title="Voir tout le trou">🔍</button>
-          <button v-if="mode === 'entrainement'" class="bouton" @click="recommencer" title="Recommencer le trou">↺</button>
+          <button v-if="mode === 'entrainement' || mode === 'essai'" class="bouton" @click="recommencer" title="Recommencer le trou">↺</button>
         </div>
         <div class="zone-mg" ref="zone" :style="{ height: hauteurZone + 'px' }"
              @pointerdown="appui" @pointermove="glisse" @pointerup="lache" @pointercancel="annuleVisee" @contextmenu.prevent>
           <canvas ref="toile"></canvas>
-          <transition name="fondu"><div class="titre-trou" v-if="titre"><small>Trou {{ n + 1 }}{{ mode === 'parcours' ? ' sur 18' : '' }}</small><b>{{ trouCourant.nom }}</b><span>Par {{ trouCourant.par }}</span></div></transition>
+          <transition name="fondu"><div class="titre-trou" v-if="titre"><small>{{ mode === 'essai' ? 'Essai de ton trou' : 'Trou ' + (n + 1) + (mode === 'parcours' ? ' sur 18' : '') }}</small><b>{{ trouCourant.nom }}</b><span>Par {{ trouCourant.par }}</span></div></transition>
           <div class="aide-mg" v-if="aide && phase === 'visee' && !coups && !titre">👆 Tire en arrière, vise, puis lâche</div>
           <transition name="bulle"><div class="bulle-mg" v-if="bulle">{{ bulle }}</div></transition>
           <!-- Pièges : mes effets en attente, ma réserve de bonus, la pose d'un obstacle -->
@@ -332,7 +337,7 @@
               <h3>{{ fin.titre }}</h3>
               <div class="nom-score" :style="{ background: fin.fond, color: fin.encre }">{{ fin.score }}</div>
               <p v-if="fin.record">🏆 {{ fin.record }}</p>
-              <p class="semaine-fin" v-if="fin.suite !== 'parcours' && meilleursTrous[n].v">Meilleur de la semaine : <b>{{ meilleursTrous[n].v }}</b> ({{ meilleursTrous[n].noms }})</p>
+              <p class="semaine-fin" v-if="fin.suite !== 'parcours' && fin.suite !== 'essai' && meilleursTrous[n].v">Meilleur de la semaine : <b>{{ meilleursTrous[n].v }}</b> ({{ meilleursTrous[n].noms }})</p>
               <table class="carte-mg" v-if="mode === 'parcours'">
                 <template v-for="moitie in [0, 9]">
                   <tr class="n"><th>Trou</th><td v-for="k in 9" :key="'n' + k" :class="{ ici: moitie + k - 1 === n }">{{ moitie + k }}</td></tr>
@@ -343,6 +348,10 @@
               <p v-if="mode === 'parcours' || mode === 'salon'">Total : <b>{{ totalCoups }}</b> coup{{ totalCoups > 1 ? 's' : '' }} · {{ ecartTexte(ecartTotal) }}</p>
               <button v-if="fin.suite === 'suivant'" class="btn principal" @click="trouSuivant">Trou {{ n + 2 }} ›</button>
               <button v-if="fin.suite === 'parcours'" class="btn principal" @click="nouveauParcours">⛳ Rejouer le parcours</button>
+              <template v-if="fin.suite === 'essai'">
+                <button class="btn principal" @click="recommencer">↺ Rejouer ce trou</button>
+                <button class="btn" @click="retourEditeur">✏️ Retour à l'éditeur</button>
+              </template>
               <template v-if="fin.suite === 'entrainement'">
                 <button class="btn principal" @click="recommencer">↺ Rejouer ce trou</button>
                 <button v-if="n < PARCOURS.length - 1" class="btn" @click="entrainer(n + 1)">Trou {{ n + 2 }} ›</button>
@@ -405,6 +414,8 @@
     if (typeof Etoiles !== 'undefined') Etoiles.defaiteMuette = true;   // le mini-golf joue ses propres sons de fin
 
     const MAX_COUPS = 7;
+    // Essai d'un trou de l'éditeur (5.61) : minigolf/?essai joue le trou posé par editeur.html, sans record ni classement
+    const ESSAI = /[?&]essai\b/.test(location.search) ? lireStockage('minigolf-editeur-essai') : null;
     // Partie entre amis (5.48) : salon en étoile comme les autres jeux ; chacun joue sa balle en même temps, sans collision
     const CLE_SAUVEGARDE = 'minigolf-sauvegarde';
     const JEU_RESEAU = 'mg';
@@ -550,7 +561,7 @@
         vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false
       },
       computed: {
-        trouCourant: function() { return this.PARCOURS[this.n]; },
+        trouCourant: function() { return this.mode === 'essai' && ESSAI ? ESSAI : this.PARCOURS[this.n]; },
         moi: function() { return this.pseudoInput.trim() || 'Moi'; },
         connexionTexte: function() { return { ok: 'en ligne', connexion: 'connexion…', perdue: 'reconnexion…', aucune: 'hors ligne' }[this.connexion]; },
         // Partie entre amis : total (trou manqué = 7), écart au par sur les trous joués, état du trou en cours
@@ -638,6 +649,11 @@
         window.addEventListener('desdale-profil', () => { if (!this.role) this.pseudoInput = pseudoPortail(); });
         window.addEventListener('online', () => this.auRetourPremierPlan());
         window.addEventListener('pageshow', () => this.auRetourPremierPlan());
+        if (ESSAI) {   // essai d'un trou de l'éditeur : tout droit sur le terrain
+          try { MGT.compiler(ESSAI); this.mode = 'essai'; this.onglet = 'play'; this.$nextTick(() => this.chargerTrou(0)); }
+          catch (e) { alert('Ce trou ne peut pas être joué : ' + e.message); this.retourEditeur(); }
+          return;
+        }
         if (ACCES.cleSalon) { this.restaurer(); setInterval(() => this.battement(), 4000); }
         if (typeof Registre !== 'undefined') {
           this.fiches = Registre.cache().fiches;
@@ -1421,7 +1437,8 @@
         entrainer: function(i) { this.mode = 'entrainement'; this.chargerTrou(i); this.onglet = 'play'; },
         trouSuivant: function() { this.chargerTrou(this.n + 1); this.sauver(); },
         recommencer: function() { this.chargerTrou(this.n); },
-        quitterSolo: function() { this.sauver(); this.onglet = 'config'; },
+        quitterSolo: function() { if (this.mode === 'essai') return this.retourEditeur(); this.sauver(); this.onglet = 'config'; },
+        retourEditeur: function() { location.replace('minigolf/editeur.html'); },
         abandonnerSolo: function() { localStorage.removeItem(cleSolo()); this.sauve = null; if (this.mode === 'parcours') this.enJeu = false; },
         sauver: function() {
           if (this.mode === 'salon') return this.sauvegarder();
@@ -1433,7 +1450,7 @@
         },
         chargerTrou: function(i, reprise) {
           this.n = i;
-          J.trou = MGT.trou(PARCOURS[i]); J.prep = MG.preparer(J.trou);
+          J.trou = this.mode === 'essai' ? MGT.compiler(ESSAI) : MGT.trou(PARCOURS[i]); J.prep = MG.preparer(J.trou);
           var d = J.trou.depart, x = reprise && reprise.x != null ? reprise.x : d[0], y = reprise && reprise.x != null ? reprise.y : d[1];
           J.balle = { x: x, y: y }; J.depart = [x, y]; J.tir = null; J.visee = null; J.doigt = null; J.chute = null; J.effets = []; J.sillage = [];
           this.coups = reprise && reprise.coups || 0; this.phase = 'visee'; this.fin = null; this.dansLeTrou = false; this.bulle = ''; this.enJeu = true; this.apercu = false;
@@ -1639,10 +1656,10 @@
           else Registre.publier(false).catch(() => {});
         },
         terminer: function(dedans) {
-          var h = PARCOURS[this.n], nb = dedans ? this.coups : MAX_COUPS, ecart = nb - h.par;
-          var recordTrou = dedans && (!this.records[h.id] || nb < this.records[h.id]), texteRecord = '';
+          var essai = this.mode === 'essai', h = essai ? ESSAI : PARCOURS[this.n], nb = dedans ? this.coups : MAX_COUPS, ecart = nb - h.par;
+          var recordTrou = !essai && dedans && (!this.records[h.id] || nb < this.records[h.id]), texteRecord = '';
           if (recordTrou) { this.records = Object.assign({}, this.records, { [h.id]: nb }); texteRecord = 'Nouveau record sur ce trou !'; }
-          var suite = this.mode === 'salon' ? 'salon' : this.mode === 'entrainement' ? 'entrainement' : this.n < PARCOURS.length - 1 ? 'suivant' : 'parcours';
+          var suite = essai ? 'essai' : this.mode === 'salon' ? 'salon' : this.mode === 'entrainement' ? 'entrainement' : this.n < PARCOURS.length - 1 ? 'suivant' : 'parcours';
           if (this.mode === 'salon') {   // pas de fenêtre : on regarde les autres finir ; les scores viendront quand tous auront fini
             this.envoyerJeu({ type: 'FINI', k: this.pub.k, c: nb });
             this.dansLeTrou = dedans;
@@ -1658,8 +1675,10 @@
             }
             this.sauver();
           }
-          ecrireStockage('minigolf-records', this.records);
-          this.noterSemaine(this.n, nb, this.mode === 'parcours' && suite === 'parcours' ? this.totalCoups : 0);
+          if (!essai) {
+            ecrireStockage('minigolf-records', this.records);
+            this.noterSemaine(this.n, nb, this.mode === 'parcours' && suite === 'parcours' ? this.totalCoups : 0);
+          }
           if (suite === 'parcours') Etoiles.finDePartie(NOM_JEU, this.ecartTotal <= 0, false, null, { trous: 18, parcours: PARC });
           var bon = ecart <= 0;
           if (suite === 'parcours') {

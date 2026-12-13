@@ -525,7 +525,7 @@ var MGT = (function () {
   // Un trou compilé : par son objet, ou par son rang dans le jardin (ancien usage)
   function trouCompile(x) { var h = typeof x === 'number' ? PARCOURS[x] : x; return compiles[h.id] || (compiles[h.id] = compiler(h)); }
 
-  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, PLAGE: PLAGE, LISTE: LISTE, parcours: parcours, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE };
+  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, PLAGE: PLAGE, LISTE: LISTE, parcours: parcours, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE, FORMES: FORMES, tourne: tourne };
 })();
 
 if (typeof module !== 'undefined') module.exports = MGT;
