@@ -342,6 +342,12 @@ Demandé par l'utilisateur (« c'est la bonne approche, tu peux faire la plage �
   (une balle arrêtée à portée est simulée dès le début ; un choc avec un obstacle compte comme `bouge`).
 - Mesure au moulin de la jetée (plage 12) : 162 balles posées sous les pales, toutes poussées ; tir prolongé de 3 s environ.
 
+**5.82** (demandé par l'utilisateur : éviter ce délai, ou l'indiquer sans dénaturer le jeu) : `simuler` note `attente` (`m` : type de l'obstacle)
+quand la balle s'arrête à portée et `reprise` quand la pièce la pousse ; même chose dans `simulerPlusieurs`. Page, **sans pièges** : à `attente`, la phase
+repasse à `visee` pendant que le tracé continue (anneau de la balle, bulle « ⏳ Rejoue, ou attends le moulin » une fois par page) ; tirer coupe le tracé
+et repart de la balle immobile ; `reprise` annule une visée en cours. **Avec pièges** (l'hôte calcule tout, `j.vol` jusqu'à la fin du tracé) :
+seulement la bulle « ⏳ Le moulin va pousser ta balle… ».
+
 ## Pistes pour la suite
 
 - Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.

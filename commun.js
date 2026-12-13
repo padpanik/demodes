@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.81';
+const VERSION = '5.82';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.81';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.82', 'Mini-golf', 'Balle arrêtée près du moulin (ou d’une barrière, d’un bloc qui coulisse) : on peut rejouer tout de suite sans attendre qu’il la pousse.'],
   ['5.81', 'Mini-golf', 'Une balle arrêtée à portée du moulin, de la barrière ou du bloc qui coulisse est poussée quand la pièce passe.'],
   ['5.80', 'Mini-golf', 'Plage, trou 8 « Le bac » : le bac traverse maintenant le chenal de côté, on peut passer quand il s’écarte.'],
   ['5.79', 'Mon compagnon', 'Habits à la couleur de ton choix (bouton « Couleur ») ; nouveau rayon Pieds (chaussons, baskets, mocassins, chaussures de ski), maillot, tenue et masque de ski, robe de réveillon, smoking.'],

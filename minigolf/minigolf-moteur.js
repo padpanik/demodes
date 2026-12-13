@@ -133,7 +133,7 @@ var MG = (function () {
         var mx = m.l / 2 + R + 0.2, my = m.h / 2 + R + 0.2;
         ok = x > Math.min(m.de[0], m.a[0]) - mx && x < Math.max(m.de[0], m.a[0]) + mx && y > Math.min(m.de[1], m.a[1]) - my && y < Math.max(m.de[1], m.a[1]) + my;
       }
-      if (ok && m.periode > p) p = m.periode;
+      if (ok && m.periode > p) { p = m.periode; porteeMobiles.type = m.type; }
     });
     return p;
   }
@@ -275,7 +275,7 @@ var MG = (function () {
     var trace = [x, y], evts = [], t = 0, pas = 0, issue = 'arret', R = R_BALLE, mob = prep.mobiles && prep.mobiles.length ? prep.mobiles : null;
     tm = tm || 0;
     var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0, ancX = x, ancY = y, ancT = 0, vol = 0, cache = 0;
-    var tuyaux = prep.tuyaux || [], ponts = prep.ponts || [];
+    var tuyaux = prep.tuyaux || [], ponts = prep.ponts || [], attente = false;
     while (t < DUREE_MAX) {
       if (cache > 0) {   // dans le tuyau
         cache -= DT; t += DT; pas++;
@@ -358,13 +358,18 @@ var MG = (function () {
       if (solApres === 'eau' || (ponts.length && surPontLeve(ponts, x, y, tm + t))) { issue = 'eau'; break; }
       // 6) Arrêt : immobile sans relief assez fort pour la remettre en route
       //    (à la portée d'un obstacle qui bouge : pas avant d'avoir attendu son passage, 5.81)
-      if (Math.hypot(x - ancX, y - ancY) > RAMPE_D) { ancX = x; ancY = y; ancT = t; }
+      if (Math.hypot(x - ancX, y - ancY) > RAMPE_D) {
+        ancX = x; ancY = y; ancT = t;
+        if (attente) { attente = false; evts.push({ i: image(), type: 'reprise' }); }   // 5.82 : poussée, elle repart
+      }
       var pm = mob ? porteeMobiles(mob, x, y, R) : 0, arretPermis = !pm || t - ancT > pm + 0.5;
       if (vx === 0 && vy === 0) {
         var r2 = relief(prep, x, y);
         if (Math.hypot(r2[0], r2[1]) <= SOLS[solApres].frott) { immobile++; if (immobile > 4 && arretPermis) break; } else immobile = 0;
       } else immobile = 0;
       if (t - ancT > RAMPE_T && arretPermis) { vx = 0; vy = 0; break; }
+      // 5.82 : arrêtée, mais à portée d'un obstacle qui bouge : on attend son passage (le joueur peut rejouer pendant ce temps)
+      if (!arretPermis && !attente && (immobile > 4 || t - ancT > RAMPE_T)) { attente = true; evts.push({ i: image(), type: 'attente', m: porteeMobiles.type }); }
     }
     if (trace[trace.length - 2] !== x || trace[trace.length - 1] !== y) trace.push(x, y);
     if (issue === 'trou') evts.push({ i: trace.length / 2 - 1, type: 'trou' });
@@ -398,7 +403,7 @@ var MG = (function () {
     var B = balles.map(function (b) {
       return { id: b.id, x: b.x, y: b.y, vx: b.vx || 0, vy: b.vy || 0, prep: b.prep, o: b.opts || {}, trace: [b.x, b.y], evts: [], issue: 'arret',
                fini: false, immobile: (b.vx || b.vy || porteeMobiles(b.prep.mobiles, b.x, b.y, R_BALLE)) ? 0 : 99, solAvant: solEn(b.prep, b.x, b.y), dernierChoc: {}, bouge: !!(b.vx || b.vy),
-               ancX: b.x, ancY: b.y, ancT: 0, vol: 0, cache: 0, px: b.x, py: b.y };
+               ancX: b.x, ancY: b.y, ancT: 0, vol: 0, cache: 0, px: b.x, py: b.y, attente: false };
     });
     var image = function () { return Math.floor(pas / PAS_IMAGE); };
     function choc(b, cle, mat, nx, ny) {
@@ -503,13 +508,15 @@ var MG = (function () {
         var sa = solEn(prep, b.x, b.y);
         if (sa !== b.solAvant) { b.evts.push({ i: image(), type: 'sol', sol: sa, v: Math.hypot(b.vx, b.vy) }); b.solAvant = sa; }
         if (sa === 'eau' || (prep.ponts && prep.ponts.length && surPontLeve(prep.ponts, b.x, b.y, tm + t))) { b.issue = 'eau'; b.fini = true; return; }
-        if (Math.hypot(b.x - b.ancX, b.y - b.ancY) > RAMPE_D) { b.ancX = b.x; b.ancY = b.y; b.ancT = t; }
+        if (Math.hypot(b.x - b.ancX, b.y - b.ancY) > RAMPE_D) {
+          b.ancX = b.x; b.ancY = b.y; b.ancT = t;
+          if (b.attente) { b.attente = false; b.evts.push({ i: image(), type: 'reprise' }); }
+        }
         var pm = porteeMobiles(prep.mobiles, b.x, b.y, R), permis = !pm || t - b.ancT > pm + 0.5;   // 5.81 : attendre l'obstacle qui bouge
-        if (b.vx === 0 && b.vy === 0) {
-          var r2 = relief(prep, b.x, b.y);
-          if (Math.hypot(r2[0], r2[1]) <= SOLS[sa].frott && permis) b.immobile++; else b.immobile = 0;
-        } else b.immobile = 0;
+        var calme = b.vx === 0 && b.vy === 0 && Math.hypot(relief(prep, b.x, b.y)[0], relief(prep, b.x, b.y)[1]) <= SOLS[sa].frott;
+        if (calme && permis) b.immobile++; else b.immobile = 0;
         if (t - b.ancT > RAMPE_T && permis) { b.vx = 0; b.vy = 0; b.immobile = 5; }
+        if (!permis && !b.attente && (calme || t - b.ancT > RAMPE_T) && b.bouge) { b.attente = true; b.evts.push({ i: image(), type: 'attente', m: porteeMobiles.type }); }
       });
     }
     var res = { balles: {}, duree: t };
