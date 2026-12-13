@@ -47,7 +47,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
 1. Augmenter `VERSION` (format `4.41`) dans **deux** fichiers : `commun.js` et `sw.js`. Ajouter **une ligne très brève**
    en tête de `NOUVEAUTES` (`commun.js` : `[version, partie de l'appli, ce qui change]`), montrée une fois dans « Quoi de neuf ? ».
 2. Nouveau fichier servi : l'ajouter à `FICHIERS` dans `sw.js` (avec son dossier).
-3. Nouveau jeu : copier `lettres/index.html`, l'ajouter à la liste `jeux` d'`index.html` (clé de sauvegarde, `nouveau: true` pour le badge
+3. Nouveau jeu : copier `lettres/index.html`, l'ajouter à la liste `jeux` d'`index.html` **et à `JEUX` de `salon-global.js`** (présence, invitations) (clé de sauvegarde, `nouveau: true` pour le badge
    « Nouveau », à retirer quand il n'est plus récent ; porteurs actuels : Mahjong, Poker, Cieljo, Chinchón, Combien sur 10 ?, Harmonie, Tarot).
 4. `node --check` sur les scripts modifiés ; pas d'échappements doublés (`\\'`) après une modification par script.
 5. Tester (capture à 360 × 800), commit + push sur `main`, puis vérifier la construction Cloudflare (1 à 2 minutes).

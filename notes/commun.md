@@ -322,6 +322,10 @@ n'est qu'un bouton parmi d'autres. Il a préféré ce chantier à l'ajout de jeu
   « ✉️ Jean t'invite à une partie de Yams · Rejoindre / Plus tard » (son, vibration) ; remontré à l'ouverture d'une autre page tant qu'on n'a pas répondu,
   pas si l'on est déjà dans ce salon. Sans `jeu` (« Descendre ensemble » du Donjon, Vallée) : inchangé (événement `desdale-invite`).
   `fiche-jeu.js` garde `salon=` dans l'adresse en retirant `?amis` ; `suiteRejoindre` (salon global) entre dans le salon.
+  **Correctif (signalé par l'utilisateur)** : le mini-golf manquait à `JEUX` de `salon-global.js` ; l'invitation tombait alors dans le cas du Donjon (« t'attend au Donjon »)
+  et rien ne se passait. Tout jeu à plusieurs doit y figurer. Le bandeau passe au-dessus des fenêtres de l'accueil (« Quoi de neuf ? ») : z-index 6000.
+  Essai : deux contextes Playwright, serveur PeerJS local (`peerjs --port 9000 --key testcle --path /myapp`, `desdale-serveur` posé), Alice dans `minigolf/?amis&salon=…`,
+  `SalonGlobal.inviter(idDeBob, salon, 'minigolf')`, Bob touche Rejoindre et arrive dans la salle d'attente du salon.
   **Choix pris par Claude, à confirmer** : salle d'attente = celle de chaque jeu (pas d'écran d'attente commun), invitation valable 20 min, nom du salon tiré du pseudo.
 
 **Étapes** : maquette (`notes/maquette-simple.html`, 5 écrans à 360 × 800 : accueil, jouer seul, inviter, salle d'attente, profil),

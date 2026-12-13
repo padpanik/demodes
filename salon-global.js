@@ -23,6 +23,7 @@ var SalonGlobal = (function () {
     harmonie: { nom: 'Harmonie', page: 'harmonie/', cle: 'harmonie-sauvegarde' },
     tarot: { nom: 'Tarot', page: 'tarot/', cle: 'tarot-sauvegarde' },
     mahjong: { nom: 'Mahjong', page: 'mahjong/', cle: 'mahjong-sauvegarde' },
+    minigolf: { nom: 'Mini-golf', page: 'minigolf/', cle: 'minigolf-sauvegarde' },
     chinchon: { nom: 'Chinchón', page: 'chinchon/', cle: 'chinchon-sauvegarde' },
     poker: { nom: 'Poker', page: 'poker/', cle: 'poker-sauvegarde' },
     joyaux: { nom: '7 piliers', page: 'joyaux/', cle: 'joyaux-sauvegarde' },
@@ -809,7 +810,7 @@ var SalonGlobal = (function () {
     if (!v) { if (b) b.remove(); return; }
     if (!b) {
       b = document.createElement('div'); b.id = 'sg-invitation';
-      b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:4700;background:#fff4c2;border:2px solid #f2c94c;border-radius:18px;padding:12px 14px;' +
+      b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:6000;background:#fff4c2;border:2px solid #f2c94c;border-radius:18px;padding:12px 14px;' +
         'box-shadow:0 8px 26px rgba(0,0,0,.25);font:16px system-ui,sans-serif;color:#1d2b36;max-width:520px;margin:0 auto';
       document.body.appendChild(b);
     }
