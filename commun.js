@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.83';
+const VERSION = '5.84';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.83';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.84', 'Mini-golf', 'Jardin : nouveaux par. Balle ramassée au bout de 7 coups, ou de par + 3 sur les trous longs.'],
   ['5.83', 'Mini-golf', 'Plage : nouveaux par ; trou 8, la balle ne se coince plus contre le bac. Scores en couleur : vert sous le par, noir au par, rouge au-dessus.'],
   ['5.82', 'Mini-golf', 'Balle arrêtée près du moulin (ou d’une barrière, d’un bloc qui coulisse) : on peut rejouer tout de suite sans attendre qu’il la pousse.'],
   ['5.81', 'Mini-golf', 'Une balle arrêtée à portée du moulin, de la barrière ou du bloc qui coulisse est poussée quand la pièce passe.'],

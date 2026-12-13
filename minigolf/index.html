@@ -313,7 +313,7 @@
           <button class="pret-mg" v-if="enPrepa && !jeSuisPret && !pose && !bilanVisible && bonusChoisi < 0" @pointerdown.stop @click="pret">Prêt ✓</button>
           <!-- Partie entre amis : ma balle est au trou, je regarde les autres -->
           <div class="bandeau-mg" @pointerdown.stop v-if="mode === 'salon' && phase === 'fini' && !bilanVisible && !pose" :style="pieges ? 'top:auto;bottom:66px' : ''">
-            <span>{{ coups >= MAX_COUPS && !dansLeTrou ? '🙈 Ramassée' : coups === 1 ? '🌟 Trou en un !' : '⛳ En ' + coups + ' coups' }} · {{ resteAJouer ? 'on regarde les autres…' : 'scores…' }}</span>
+            <span>{{ coups >= maxTrou && !dansLeTrou ? '🙈 Ramassée' : coups === 1 ? '🌟 Trou en un !' : '⛳ En ' + coups + ' coups' }} · {{ resteAJouer ? 'on regarde les autres…' : 'scores…' }}</span>
             <button v-if="resteAJouer" @click="neplusAttendre">Ne plus attendre</button>
           </div>
           <transition name="pop">
@@ -383,7 +383,7 @@
             <li>Dans l'<b>eau</b>, la balle revient là d'où elle est partie, avec un coup de pénalité.</li>
             <li>Si la balle va trop vite, elle saute par-dessus le trou : il faut arriver doucement.</li>
             <li>Trou plus grand que l'écran : la caméra suit la balle ; 🔍 montre tout le trou.</li>
-            <li>Au bout de {{ MAX_COUPS }} coups, la balle est ramassée et le trou compte {{ MAX_COUPS }}.</li>
+            <li>Au bout de {{ MAX_COUPS }} coups (3 de plus que le par sur les trous longs), la balle est ramassée et le trou compte ce maximum.</li>
           </ul>
           <h3>Entre amis, avec pièges 😈</h3>
           <ul>
@@ -420,6 +420,9 @@
     if (typeof Etoiles !== 'undefined') Etoiles.defaiteMuette = true;   // le mini-golf joue ses propres sons de fin
 
     const MAX_COUPS = 7;
+    // 5.84 (demandé par l'utilisateur) : balle ramassée au bout de 7 coups, ou de par + 3 sur les trous longs
+    const maxCoups = h => Math.max(MAX_COUPS, ((h && h.par) || 0) + 3);
+    const maxHote = () => maxCoups(PARCOURS[pubHote.trous[pubHote.k]]);
     // Essai d'un trou de l'éditeur (5.61) : minigolf/?essai joue le trou posé par editeur.html, sans record ni classement
     const ESSAI = /[?&]essai\b/.test(location.search) ? lireStockage('minigolf-editeur-essai') : null;
     // Partie entre amis (5.48) : salon en étoile comme les autres jeux ; chacun joue sa balle en même temps, sans collision
@@ -580,6 +583,7 @@
         vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false
       },
       computed: {
+        maxTrou: function() { return maxCoups(this.trouCourant); },
         trouCourant: function() { return this.mode === 'essai' && ESSAI ? ESSAI : this.PARCOURS[this.n]; },
         moi: function() { return this.pseudoInput.trim() || 'Moi'; },
         connexionTexte: function() { return { ok: 'en ligne', connexion: 'connexion…', perdue: 'reconnexion…', aucune: 'hors ligne' }[this.connexion]; },
@@ -590,7 +594,7 @@
           var co = {}; (this.joueurs || []).forEach(j => { co[j.pseudo] = j.connecte; });
           return Object.keys(p.j).map(nom => {
             var j = p.j[nom], total = 0, par = 0;
-            j.s.forEach((c, k) => { if (k < p.k || (k === p.k && j.f) || p.phase === 'fin') { total += c || MAX_COUPS; par += this.PARCOURS[p.trous[k]].par; } });
+            j.s.forEach((c, k) => { if (k < p.k || (k === p.k && j.f) || p.phase === 'fin') { total += c || maxCoups(this.PARCOURS[p.trous[k]]); par += this.PARCOURS[p.trous[k]].par; } });
             var eff = j.eff || {}, icos = Object.keys(eff).filter(k => eff[k] && MGP.TYPES[k]).map(k => MGP.TYPES[k].ico).join('');
             return { pseudo: nom, total: total, ecart: total - par, fini: !!j.f, trou: j.s[p.k] || 0, coups: j.c || 0, connecte: co[nom] !== false, effets: icos };
           }).sort((a, b) => a.total - b.total || a.pseudo.localeCompare(b.pseudo));
@@ -804,7 +808,7 @@
 
         pret: function() { this.bonusChoisi = -1; this.finirPose(); this.envoyerJeu({ type: 'PRET', k: this.pub.k }); this.son('toc'); this.vibre(20); },
         okTrou: function() { this._okK = this.pub.k; this.envoyerJeu({ type: 'OK', k: this.pub.k }); },
-        neplusAttendre: function() { if (confirm('Passer au trou suivant sans attendre ? Ceux qui n\'ont pas fini marquent ' + MAX_COUPS + '.')) this.envoyerJeu({ type: 'SUIVANT', k: this.pub.k }); },
+        neplusAttendre: function() { if (confirm('Passer au trou suivant sans attendre ? Ceux qui n\'ont pas fini marquent ' + this.maxTrou + '.')) this.envoyerJeu({ type: 'SUIVANT', k: this.pub.k }); },
         envoyerJeu: function(m) {
           if (this.role === 'hote') return this.traiterJeu(monPseudo, m);
           if (this.connexion !== 'ok') return;
@@ -823,7 +827,7 @@
             var r = j && (p.pieges || (!j.f && j.c)) ? { x: j.x, y: j.y, coups: j.c } : null;
             this.chargerTrou(p.trous[p.k], r);
             this.pose = null; this.bonusChoisi = -1;
-            if (j && j.f && !p.pieges) { this.titre = false; this.coups = j.s[p.k]; this.dansLeTrou = j.s[p.k] < MAX_COUPS; this.phase = 'fini'; J.chute = { type: 'cache', t0: 0, duree: 1e12 }; }   // trou déjà fini (rechargement)
+            if (j && j.f && !p.pieges) { this.titre = false; this.coups = j.s[p.k]; this.dansLeTrou = j.s[p.k] < maxCoups(PARCOURS[p.trous[p.k]]); this.phase = 'fini'; J.chute = { type: 'cache', t0: 0, duree: 1e12 }; }   // trou déjà fini (rechargement)
           }
           // On n'attend plus ma balle (« Ne plus attendre ») : ce trou est fini pour moi aussi (7)
           if (p.pieges) this.syncPiege();
@@ -876,8 +880,8 @@
           J.balle = { x: j.x, y: j.y }; J.depart = [j.x, j.y]; this.coups = j.c;
           if (j.f) {
             if (this.phase !== 'fini') {
-              var h = PARCOURS[this.n], nb = j.s[this.pub.k] || MAX_COUPS;
-              this.phase = 'fini'; this.dansLeTrou = nb < MAX_COUPS; this.coups = nb;
+              var h = PARCOURS[this.n], nb = j.s[this.pub.k] || maxCoups(h);
+              this.phase = 'fini'; this.dansLeTrou = nb < maxCoups(h); this.coups = nb;
               if (!this.records[h.id] || nb < this.records[h.id]) { this.records = Object.assign({}, this.records, { [h.id]: nb }); ecrireStockage('minigolf-records', this.records); }
               this.noterSemaine(this.n, nb, 0);
             }
@@ -943,15 +947,15 @@
             return;
           } else if (m.type === 'POS') {
             if (P.phase !== 'jeu' || !j || m.k !== P.k || j.f) return;
-            j.x = +m.x; j.y = +m.y; j.c = Math.max(0, Math.min(MAX_COUPS, m.c | 0));
+            j.x = +m.x; j.y = +m.y; j.c = Math.max(0, Math.min(maxHote(), m.c | 0));
           } else if (m.type === 'FINI') {
             if (P.phase !== 'jeu' || !j || m.k !== P.k || j.f) return;
-            j.s[P.k] = Math.max(1, Math.min(MAX_COUPS, m.c | 0)); j.f = true; j.c = j.s[P.k];
+            j.s[P.k] = Math.max(1, Math.min(maxHote(), m.c | 0)); j.f = true; j.c = j.s[P.k];
             this.verifierTrou();
           } else if (m.type === 'SUIVANT') {
             // « Ne plus attendre » : ceux qui jouent encore marquent 7, et l'on passe aux scores du trou
             if (P.phase !== 'jeu' || m.k !== P.k || !j || !j.f || P.bilan) return;
-            Object.keys(P.j).forEach(x => { if (!P.j[x].f) { P.j[x].s[P.k] = MAX_COUPS; P.j[x].f = true; } });
+            Object.keys(P.j).forEach(x => { if (!P.j[x].f) { P.j[x].s[P.k] = maxHote(); P.j[x].f = true; } });
             P.bilan = true;
           } else if (m.type === 'OK') {
             // Scores du trou vus : on passe au suivant quand tous les présents ont dit OK
@@ -971,7 +975,7 @@
           if (!P || P.phase !== 'jeu' || P.bilan) return;
           var presents = Object.keys(P.j).filter(x => this.estConnecte(x));
           if (!presents.length || !presents.every(x => P.j[x].f)) return;
-          Object.keys(P.j).forEach(x => { if (!P.j[x].f) { P.j[x].s[P.k] = MAX_COUPS; P.j[x].f = true; } });   // absent : 7
+          Object.keys(P.j).forEach(x => { if (!P.j[x].f) { P.j[x].s[P.k] = maxHote(); P.j[x].f = true; } });   // absent : 7
           P.bilan = true;
         },
         verifierOk: function() {
@@ -982,7 +986,7 @@
         },
         passerTrou: function() {
           var P = pubHote;
-          Object.keys(P.j).forEach(x => { if (!P.j[x].f) P.j[x].s[P.k] = MAX_COUPS; });
+          Object.keys(P.j).forEach(x => { if (!P.j[x].f) P.j[x].s[P.k] = maxHote(); });
           P.bilan = false;
           if (P.k + 1 >= P.trous.length) { P.phase = 'fin'; return; }
           P.k++;
@@ -1047,7 +1051,7 @@
             jq.vol = maintenant + r.duree * 1000 + 400;
             if (rb.issue === 'eau' || rb.issue === 'hors') { jq.x = b0.x; jq.y = b0.y; if (q === p) jq.c++; }
             else { jq.x = Math.round(rb.x * 10) / 10; jq.y = Math.round(rb.y * 10) / 10; }
-            if (rb.issue === 'trou') { jq.f = true; jq.s[P.k] = Math.max(1, Math.min(MAX_COUPS, jq.c)); if (jq.s[P.k] <= par) this.donnerBonus(q, 'Au par ou mieux', rb.trace.length / 2 * ms); }
+            if (rb.issue === 'trou') { jq.f = true; jq.s[P.k] = Math.max(1, Math.min(maxHote(), jq.c)); if (jq.s[P.k] <= par) this.donnerBonus(q, 'Au par ou mieux', rb.trace.length / 2 * ms); }
             // 5.52 : la caisse reste affichée jusqu'au passage de la balle (image c.pris.i du tir c.pris.tir)
             // 5.55 (demandé par l'utilisateur) : réserve pleine, la balle passe sur la caisse sans la prendre ; elle reste pour les autres
             var place = MGP.RESERVE - (jq.inv || []).length;
@@ -1060,7 +1064,7 @@
             });
             if (q !== p) this.annoncer('💥 ' + p + ' a cogné la balle de ' + q + (rb.issue === 'trou' ? '… dans le trou !' : rb.issue === 'eau' ? '… dans l\'eau !' : ''), '', choc * ms);
           });
-          if (!j.f && j.c >= MAX_COUPS) { j.f = true; j.s[P.k] = MAX_COUPS; }
+          if (!j.f && j.c >= maxHote()) { j.f = true; j.s[P.k] = maxHote(); }
           connections.forEach(cn => { try { if (cn.open) cn.send(msg); } catch (e) {} });
           this.recevoirTrace(msg);
           this.publier();   // 5.51 : la nouvelle position part tout de suite (sinon la balle revenait un instant à son départ en fin d'animation)
@@ -1129,7 +1133,7 @@
             Etoiles.finDePartie(NOM_JEU, gagne, c.length > 1, p.partieId, { trous: p.trous.length, mode: 'salon' });
             this.onglet = 'play';
             if (gagne) setTimeout(() => this.son('victoire'), 300);
-            if (p.choix === 'tout') { var mine = c.find(x => x.pseudo === this.moi); if (mine) this.noterSemaine(p.trous[p.trous.length - 1], p.j[this.moi].s[p.trous.length - 1] || MAX_COUPS, mine.total); }
+            if (p.choix === 'tout') { var mine = c.find(x => x.pseudo === this.moi); if (mine) this.noterSemaine(p.trous[p.trous.length - 1], p.j[this.moi].s[p.trous.length - 1] || maxCoups(PARCOURS[p.trous[p.trous.length - 1]]), mine.total); }
           }
         },
         publier: function() { this.diffuser(); this.appliquerPub(copie(pubHote)); },
@@ -1328,7 +1332,7 @@
               // Arrivée en cours de partie : on rejoint au trou en cours (les trous manqués comptent 7)
               if (pubHote.phase === 'jeu' && !pubHote.j[pseudo]) {
                 pubHote.j[pseudo] = this.nouveauJoueur(pubHote.k);
-                if (pubHote.bilan) { pubHote.j[pseudo].s[pubHote.k] = MAX_COUPS; pubHote.j[pseudo].f = true; }   // arrivé pendant les scores : ce trou compte 7
+                if (pubHote.bilan) { pubHote.j[pseudo].s[pubHote.k] = maxHote(); pubHote.j[pseudo].f = true; }   // arrivé pendant les scores : ce trou compte 7
                 if (pubHote.pieges) this.donnerBonus(pseudo, 'Bienvenue');
               }
               this.publier();
@@ -1701,7 +1705,7 @@
         },
         apresCoup: function() {
           if (this.mode === 'salon' && this.pub && this.pub.j && this.pub.j[this.moi] && this.pub.j[this.moi].f) { this.phase = 'fini'; return; }   // plus attendu
-          if (this.coups >= MAX_COUPS) { this.phase = 'fini'; this.montrer('La balle est ramassée', 1500); setTimeout(() => this.terminer(false), 900); return; }
+          if (this.coups >= this.maxTrou) { this.phase = 'fini'; this.montrer('La balle est ramassée', 1500); setTimeout(() => this.terminer(false), 900); return; }
           this.phase = 'visee';
           this.sauver();
           if (this.mode === 'salon') this.envoyerJeu({ type: 'POS', k: this.pub.k, x: J.balle.x, y: J.balle.y, c: this.coups });
@@ -1719,7 +1723,7 @@
           else Registre.publier(false).catch(() => {});
         },
         terminer: function(dedans) {
-          var essai = this.mode === 'essai', h = essai ? ESSAI : PARCOURS[this.n], nb = dedans ? this.coups : MAX_COUPS, ecart = nb - h.par;
+          var essai = this.mode === 'essai', h = essai ? ESSAI : PARCOURS[this.n], nb = dedans ? this.coups : maxCoups(h), ecart = nb - h.par;
           var recordTrou = !essai && dedans && (!this.records[h.id] || nb < this.records[h.id]), texteRecord = '';
           if (recordTrou) { this.records = Object.assign({}, this.records, { [h.id]: nb }); texteRecord = 'Nouveau record sur ce trou !'; }
           var suite = essai ? 'essai' : this.mode === 'salon' ? 'salon' : this.mode === 'entrainement' ? 'entrainement' : this.n < PARCOURS.length - 1 ? 'suivant' : 'parcours';

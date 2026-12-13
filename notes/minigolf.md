@@ -361,6 +361,12 @@ seulement la bulle « ⏳ Le moulin va pousser ta balle… ».
   (règles `#app .ec-*`), appliqué partout : total en haut, cartes de score (seul et entre amis), bilan d'un trou, pastilles des joueurs, classements,
   meilleur de chaque trou, records de l'entraînement, fenêtre de fin (fond vert, gris ou rouge pâle).
 
+## Par du jardin, maximum de coups (5.84)
+
+- **Par donnés par l'utilisateur** pour le jardin : 3 → 2, 4 → 3, 5 → 2, 7 → 2, 8 → 2, 10 → 2, 11 → 2, 12 → 2, 14 → 2 (les autres inchangés ; 18 reste par 5). Ses choix.
+- **Maximum de coups** (demandé par l'utilisateur, le par 5 du 18 rendait 7 trop juste) : `maxCoups(h)` = 7 au moins, par + 3 sinon (8 au trou 18 du jardin) ;
+  `maxTrou` (page) et `maxHote()` (hôte d'un salon) partout où valait 7 : balle ramassée, trou fini sans attendre, absents, arrivée en cours de partie.
+
 ## Pistes pour la suite
 
 - Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.
