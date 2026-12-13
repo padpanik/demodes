@@ -1168,6 +1168,92 @@ var CPM = (function () {
       ' V' + (y + h) + ' H' + x + 'Z" fill="#6aa35c"/>' + '<circle cx="' + n1(x + w * 0.78) + '" cy="' + n1(y + h * 0.28) + '" r="' + n1(h * 0.13) + '" fill="#ffd43b"/>' +
       '<path d="M' + n1(x + 2) + ' ' + n1(y + 2) + ' l' + n1(w * 0.18) + ' 0" stroke="#fff" stroke-width="1" opacity="0.6"/>';
   }
+  // ---------- Jardin : souhaits des testeurs (5.75) ----------
+  // Une jardinière en pierre et ses fleurs (forme : rose, lavande, tulipe)
+  function jardiniere(k, t, forme) {
+    var P = k.P, s = boite(k, 0.06, 0.06, 0, 0.88, 0.88, 0.18, '#a8a29a', 2.5);
+    s += poly([P(0.14, 0.14, 0.18), P(0.86, 0.14, 0.18), P(0.86, 0.86, 0.18), P(0.14, 0.86, 0.18)], '#5c3d28', 3, 1);
+    var pts = forme === 'lavande' ? [[0.25, 0.25], [0.5, 0.22], [0.75, 0.25], [0.25, 0.5], [0.5, 0.5], [0.75, 0.5], [0.25, 0.76], [0.5, 0.78], [0.75, 0.76]]
+      : [[0.3, 0.3], [0.7, 0.28], [0.28, 0.7], [0.5, 0.5], [0.5, 0.8], [0.74, 0.7]];
+    pts.forEach(function (q, n) {
+      var b = P(q[0], q[1], 0.18), hg = (forme === 'lavande' ? 14 : 11) + (n % 3) * 3;
+      if (forme === 'lavande') {
+        s += '<path d="M' + n1(b[0]) + ' ' + n1(b[1]) + ' V' + n1(b[1] - hg + 4) + '" stroke="#7c9a6a" stroke-width="1.2"/>';
+        for (var g = 0; g < 4; g++) s += '<ellipse cx="' + n1(b[0] + (g % 2 ? 0.8 : -0.8)) + '" cy="' + n1(b[1] - hg + 5 - g * 2.6) + '" rx="1.6" ry="2" fill="' + (g % 2 ? t : nuance(t, -0.12)) + '" stroke="' + O + '" stroke-width="0.4"/>';
+        return;
+      }
+      s += '<path d="M' + n1(b[0]) + ' ' + n1(b[1]) + ' V' + n1(b[1] - hg) + '" stroke="#3f6b3a" stroke-width="1.6"/>' +
+        '<path d="M' + n1(b[0]) + ' ' + n1(b[1] - 3) + ' q-6 -2 -6 -8 q5 1 6 6" fill="#5a9a4f" stroke="' + O + '" stroke-width="0.7"/>';
+      var c = n % 3 === 1 ? '#f6f1e7' : t, y = b[1] - hg;
+      if (forme === 'tulipe') s += '<path d="M' + n1(b[0] - 3.4) + ' ' + n1(y - 5) + ' L' + n1(b[0] - 1.7) + ' ' + n1(y - 2.5) + ' L' + n1(b[0]) + ' ' + n1(y - 5.5) + ' L' + n1(b[0] + 1.7) + ' ' + n1(y - 2.5) + ' L' + n1(b[0] + 3.4) + ' ' + n1(y - 5) +
+        ' Q' + n1(b[0] + 3.6) + ' ' + n1(y + 1) + ' ' + n1(b[0]) + ' ' + n1(y + 1) + ' Q' + n1(b[0] - 3.6) + ' ' + n1(y + 1) + ' ' + n1(b[0] - 3.4) + ' ' + n1(y - 5) + 'Z" fill="' + c + '" stroke="' + O + '" stroke-width="0.8" stroke-linejoin="round"/>';
+      else s += rond(b[0], y, 3.6, c, 0.8) + '<path d="M' + n1(b[0] - 2) + ' ' + n1(y) + ' q2 -3 4 0 q-2 2.5 -4 0z M' + n1(b[0] - 1) + ' ' + n1(y - 1.6) + ' q1.5 -1 2.5 0.5" fill="none" stroke="' + nuance(c, -0.3) + '" stroke-width="0.7"/>';
+    });
+    return s;
+  }
+  Object.assign(MEUBLES, {
+    rosier: { nom: 'Rosier', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 0.75, t: 'framboise', chez: 'jardin', lieu: 'dehors', usage: 'renifler',
+      dessin: function (k, t) { return jardiniere(k, t, 'rose'); } },
+    lavande: { nom: 'Lavande', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 0.75, t: 'lavande', chez: 'jardin', lieu: 'dehors', usage: 'renifler',
+      dessin: function (k, t) { return jardiniere(k, t, 'lavande'); } },
+    tulipes: { nom: 'Tulipes', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 0.75, t: 'corail', chez: 'jardin', lieu: 'dehors', usage: 'renifler',
+      dessin: function (k, t) { return jardiniere(k, t, 'tulipe'); } },
+    transat: { nom: 'Transat', rayon: 'meubles', plan: 'sol', quatre: true, w: 1, d: 2, h: 0.9, t: 'canard', chez: 'jardin', lieu: 'partout', usage: 'sieste',
+      dessin: function (k, t) {
+        var P = k.P, s = ombreSol(k, 0.12, 0.1, 0.76, 1.8), b = BOIS;
+        // le dossier incliné vers le fond, l'assise jusqu'au pied
+        [0.12, 0.8].forEach(function (u) {
+          s += ligne([P(u + 0.04, 1.85, 0), P(u + 0.04, 0.75, 0.32), P(u + 0.04, 0.15, 0.85)], O, 4) + ligne([P(u + 0.04, 1.85, 0), P(u + 0.04, 0.75, 0.32), P(u + 0.04, 0.15, 0.85)], b, 2.2);
+          s += ligne([P(u + 0.04, 0.45, 0), P(u + 0.04, 0.75, 0.32)], O, 3.4) + ligne([P(u + 0.04, 0.45, 0), P(u + 0.04, 0.75, 0.32)], b, 1.6);
+        });
+        s += poly([P(0.16, 0.2, 0.8), P(0.84, 0.2, 0.8), P(0.84, 0.75, 0.33), P(0.84, 1.8, 0.06), P(0.16, 1.8, 0.06), P(0.16, 0.75, 0.33)], t, 3, 1.3);
+        [0.4, 0.62].forEach(function (u) { s += ligne([P(u, 0.25, 0.77), P(u, 0.75, 0.34), P(u, 1.75, 0.08)], '#f6f1e7', 2.2); });
+        return s;
+      } },
+    tableJardin: { nom: 'Table de jardin', rayon: 'meubles', plan: 'sol', w: 1, d: 1, h: 2.2, t: 'moutarde', chez: 'jardin', lieu: 'partout', usage: 'manger',
+      dessin: function (k, t) {
+        var P = k.P, c = P(0.5, 0.5, 0), fer = '#3a3b40', s = '<ellipse cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" rx="24" ry="12" fill="#000" opacity="0.16"/>';
+        [[0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].forEach(function (q) { s += ligne([P(q[0], q[1], 0), P(0.5 + (q[0] - 0.5) * 0.7, 0.5 + (q[1] - 0.5) * 0.7, 0.68)], fer, 2); });
+        s += cylindre(k, 0.5, 0.5, 0.68, 0.44, 0.05, '#efe9df');
+        var m1 = P(0.5, 0.5, 0.73), m2 = P(0.5, 0.5, 1.95);
+        s += ligne([m1, m2], O, 3.4) + ligne([m1, m2], '#e9e2d4', 1.8);
+        // le parasol, à rayures
+        var h = P(0.5, 0.5, 2.0), r = 44, y = h[1] + 14;
+        s += '<path d="M' + n1(h[0] - r) + ' ' + n1(y) + ' Q' + n1(h[0] - r * 0.6) + ' ' + n1(h[1] - 2) + ' ' + n1(h[0]) + ' ' + n1(h[1] - 8) + ' Q' + n1(h[0] + r * 0.6) + ' ' + n1(h[1] - 2) + ' ' + n1(h[0] + r) + ' ' + n1(y) +
+          ' Q' + n1(h[0]) + ' ' + n1(y + 8) + ' ' + n1(h[0] - r) + ' ' + n1(y) + 'Z" fill="' + t + '" stroke="' + O + '" stroke-width="' + EP + '" stroke-linejoin="round"/>';
+        [-0.55, 0, 0.55].forEach(function (f) { s += '<path d="M' + n1(h[0]) + ' ' + n1(h[1] - 8) + ' Q' + n1(h[0] + r * f * 0.7) + ' ' + n1(h[1]) + ' ' + n1(h[0] + r * f * 1.2) + ' ' + n1(y + 4 - Math.abs(f) * 3) + '" stroke="#f6f1e7" stroke-width="5" fill="none" opacity="0.85"/>'; });
+        s += rond(h[0], h[1] - 9, 2.2, '#e9e2d4', 0.8);
+        return s;
+      } },
+    pingPong: { nom: 'Table de ping-pong', rayon: 'meubles', plan: 'sol', quatre: true, w: 2, d: 1, h: 0.95, t: 'canard', chez: 'jardin', lieu: 'partout', usage: 'jouer',
+      dessin: function (k, t) {
+        var P = k.P, s = ombreSol(k, 0.04, 0.06, 1.92, 0.88), fer = '#3a3b40';
+        [[0.2, 0.2], [1.72, 0.2], [0.2, 0.72], [1.72, 0.72]].forEach(function (q) { s += boite(k, q[0], q[1], 0, 0.06, 0.06, 0.66, fer, 0.8); });
+        s += boite(k, 0.02, 0.04, 0.66, 1.96, 0.92, 0.05, t, 1.5);
+        s += ligne([P(0.06, 0.08, 0.71), P(1.94, 0.08, 0.71), P(1.94, 0.92, 0.71), P(0.06, 0.92, 0.71), P(0.06, 0.08, 0.71)], '#f6f1e7', 1.2) + ligne([P(0.06, 0.5, 0.71), P(1.94, 0.5, 0.71)], '#f6f1e7', 0.9);
+        s += poly([P(1, 0.0, 0.71), P(1, 1.0, 0.71), P(1, 1.0, 0.86), P(1, 0.0, 0.86)], '#f6f1e7', 1, 1, ' fill-opacity="0.75"');
+        var b = P(1.5, 0.35, 0.73); s += rond(b[0], b[1] - 1, 2, '#ff922b', 0.6);
+        var r1 = P(0.45, 0.6, 0.71); s += '<ellipse cx="' + n1(r1[0]) + '" cy="' + n1(r1[1]) + '" rx="5" ry="3" fill="#c25b4a" stroke="' + O + '" stroke-width="0.8"/><path d="M' + n1(r1[0] + 4) + ' ' + n1(r1[1] + 1) + ' l5 2" stroke="' + BOIS + '" stroke-width="2"/>';
+        return s;
+      } },
+    tonnelle: { nom: 'Tonnelle fleurie', rayon: 'meubles', plan: 'sol', w: 2, d: 1, h: 2.4, t: 'blanc', chez: 'jardin', lieu: 'dehors', usage: 'sieste',
+      dessin: function (k, t) {
+        var P = k.P, s = ombreSol(k, 0.04, 0.04, 1.92, 0.92);
+        [[0.06, 0.06], [1.86, 0.06]].forEach(function (q) { s += boite(k, q[0], q[1], 0, 0.08, 0.08, 2.2, t, 1); });
+        // le banc dessous
+        s += boite(k, 0.2, 0.1, 0.42, 1.6, 0.4, 0.06, BOIS, 1.5) + boite(k, 0.24, 0.12, 0, 0.08, 0.36, 0.42, BOIS_S, 1) + boite(k, 1.68, 0.12, 0, 0.08, 0.36, 0.42, BOIS_S, 1);
+        [[0.06, 0.86], [1.86, 0.86]].forEach(function (q) { s += boite(k, q[0], q[1], 0, 0.08, 0.08, 2.2, t, 1); });
+        // l'arche et la glycine
+        [0.1, 0.9].forEach(function (v) { s += ligne([P(0.1, v, 2.2), P(0.5, v, 2.42), P(1.5, v, 2.42), P(1.9, v, 2.2)], O, 4) + ligne([P(0.1, v, 2.2), P(0.5, v, 2.42), P(1.5, v, 2.42), P(1.9, v, 2.2)], t, 2.2); });
+        [0.3, 0.7, 1.1, 1.5].forEach(function (u) { s += ligne([P(u, 0.1, 2.4), P(u, 0.9, 2.4)], t, 1.6); });
+        [[0.2, 0.9, 2.3], [0.55, 0.5, 2.44], [1.0, 0.9, 2.44], [1.4, 0.3, 2.44], [1.8, 0.9, 2.3], [0.1, 0.9, 1.6], [1.9, 0.9, 1.7], [0.1, 0.9, 1.0]].forEach(function (q, n) {
+          var c = P(q[0], q[1], q[2]);
+          s += '<circle cx="' + n1(c[0]) + '" cy="' + n1(c[1]) + '" r="6" fill="#5a9a4f" stroke="' + O + '" stroke-width="0.8"/>';
+          if (n % 2 === 0) for (var g = 0; g < 3; g++) s += rond(c[0] - 2 + g * 2, c[1] + 3 + g * 2.5, 1.8, g % 2 ? '#c5b3e6' : '#a99ac8', 0.4);
+        });
+        return s;
+      } }
+  });
   MEUBLES.plante.lieu = 'partout'; MEUBLES.pouf.lieu = 'partout';
   // Un meuble va-t-il dans cette pièce ? (le jardin n'a ni mur ni plafond)
   // aid : l'article d'une déco (bibelot) ; le bonhomme de neige ne va que dehors (4.82, demandé par l'utilisateur)
@@ -1580,7 +1666,10 @@ var CPM = (function () {
         if (ob && PLANTES_POT[ob.a]) return plantePot(k, PLANTES_POT[ob.a], ob.t ? t : '#c9733f');   // le pot prend la teinte choisie
         if (ob && ob.a === 'bonhomme') return bonhommeNeige(k, ob.t ? t : '#a8483a');
         if (ob && ob.a === 'sapin') return sapinNoel(k, ob.t ? t : '#c43a31');
-        var s = ombreSol(k, 0.26, 0.26, 0.48, 0.48), P = k.P;
+        var P = k.P;
+        // 5.75 (souhait des testeurs) : posé à même le sol, sans socle, un peu plus grand
+        if (ob && ob.s === 'sol') { var bs = P(0.5, 0.5, 0); return '<ellipse cx="' + n1(bs[0]) + '" cy="' + n1(bs[1]) + '" rx="13" ry="6" fill="#000" opacity="0.18"/>' + icone(ob.a, bs[0], bs[1] - 17, 36); }
+        var s = ombreSol(k, 0.26, 0.26, 0.48, 0.48);
         s += boite(k, 0.24, 0.24, 0, 0.52, 0.52, 0.08, nuance(t, -0.15), 1.5) + boite(k, 0.3, 0.3, 0.08, 0.4, 0.4, 0.34, t, 1.2) + boite(k, 0.26, 0.26, 0.42, 0.48, 0.48, 0.06, nuance(t, 0.1), 1.2);
         var h = P(0.5, 0.5, 0.48);
         return s + icone(ob && ob.a, h[0], h[1] - 14, 30);
@@ -1589,6 +1678,8 @@ var CPM = (function () {
       dessin: function (k, t, ob) {
         var s = '<g transform="' + plan(k, [0, 0, k.z + 0.85], [1, 0, 0], [0, 0, -1]) + '">';
         if (ob && ob.a === 'chaussette') return s + chaussetteMur(ob.t ? t : '#d0312d') + '</g>';
+        // 5.75 : accroché au mur tel quel, sans cadre (un clou et une ficelle)
+        if (ob && ob.s === 'nu') return s + '<path d="M13 9 L20 2.5 L27 9" fill="none" stroke="#8d6a3f" stroke-width="0.9"/>' + rond(20, 2.5, 1.3, '#6b7785', 0.6) + icone(ob.a, 20, 19, 32) + '</g>';
         s += '<rect x="4" y="1.5" width="32" height="31" rx="2" fill="' + t + '" stroke="' + O + '" stroke-width="1.6"/><rect x="7.5" y="5" width="25" height="24" rx="1" fill="#fbf3e6" stroke="' + O + '" stroke-width="0.9"/>';
         s += '<path d="M8 5.5 h24" stroke="' + nuance(t, 0.35) + '" stroke-width="1"/>' + icone(ob && ob.a, 20, 17, 20);
         return s + '</g>';
@@ -1623,6 +1714,7 @@ var CPM = (function () {
     lit: 30, chevet: 15, armoire: 25, nounours: 8, miroir: 10, tableJeu: 25, arcade: 40, coffreJouets: 12, ballon: 4, cible: 8, vitrine: 25, piedestal: 18, ecu: 10,
     arbre: 20, banc: 15, massif: 8, bassin: 30, lanterne: 12,
     baignoire: 35, lavabo: 18, serviettes: 6, panierLinge: 8, canard: 4, porte: 20, porteManteau: 14, banquette: 18, parapluies: 8, paillasson: 6,
+    rosier: 8, lavande: 8, tulipes: 8, transat: 15, tableJardin: 25, pingPong: 30, tonnelle: 40,
     appliqueGlobe: 10, appliqueTulipe: 10, appliqueBougeoir: 12, hautCuisine: 20, casseroles: 8, vaisselier: 10, litDouble: 45, coiffeuse: 25, valet: 12, psyche: 18, chevalBois: 15, tele: 25, meubleTele: 35,
     fauteuilBascule: 35, aquarium: 45, cheminee: 60, guirlande: 20, lustre: 40, tapisRond: 25, fontaine: 50, nichoir: 20
   };
@@ -1652,7 +1744,8 @@ var CPM = (function () {
   var RARES = melange(Object.keys(MEUBLES).filter(function (id) { return MEUBLES[id].exclusif; }), 11);
   // Nouveautés (5.74) : les meubles des souhaits des testeurs, tous en vente sur un rayon à part jusqu'à la date de fin, puis dans la vitrine qui tourne
   var NOUVEAUTES = { fin: '2027-01-18', ids: ['baignoire', 'lavabo', 'serviettes', 'panierLinge', 'canard', 'porte', 'porteManteau', 'banquette', 'parapluies', 'paillasson',
-    'appliqueGlobe', 'appliqueTulipe', 'appliqueBougeoir', 'hautCuisine', 'casseroles', 'vaisselier', 'litDouble', 'coiffeuse', 'valet', 'psyche', 'chevalBois', 'tele', 'meubleTele'] };
+    'appliqueGlobe', 'appliqueTulipe', 'appliqueBougeoir', 'hautCuisine', 'casseroles', 'vaisselier', 'litDouble', 'coiffeuse', 'valet', 'psyche', 'chevalBois', 'tele', 'meubleTele',
+    'rosier', 'lavande', 'tulipes', 'transat', 'tableJardin', 'pingPong', 'tonnelle'] };
   function nouveautes(t) { return (t || Date.now()) < new Date(NOUVEAUTES.fin + 'T00:00:00').getTime() ? NOUVEAUTES.ids : []; }
   var COURANTS = melange(Object.keys(MEUBLES).filter(function (id) { return !MEUBLES[id].exclusif && !MEUBLES[id].horsVitrine && MEUBLES[id].prix && nouveautes().indexOf(id) < 0; }), 23);
   // 4.50 : l'essentiel de la cuisine reste toujours en vente, à côté de la vitrine qui tourne (on peut y racheter des chaises)
@@ -1894,10 +1987,12 @@ var CPM = (function () {
       if (x.ob.m === 'couchage' && x.ob.i === op.compagnon.i && x.ob.j === op.compagnon.j && typeof CP !== 'undefined' && CP.REFUGES && CP.REFUGES[x.ob.a]) dedans = x;
     });
     plats.forEach(function (x) { if (x !== dedans) s += enveloppe(x); });
-    if (op.compagnon) sols.push({ cp: true, e: { i0: op.compagnon.i, j0: op.compagnon.j, i1: op.compagnon.i + 1, j1: op.compagnon.j + 1 } });
+    // couché sur un lit (5.75, souhait des testeurs) : il se dessine juste après le lit, à la hauteur du matelas
+    var surLit = op.compagnon && op.compagnon.lit && sols.some(function (x) { return x.n === op.compagnon.lit.n; }) ? op.compagnon.lit : null;
+    if (op.compagnon && !surLit) sols.push({ cp: true, e: { i0: op.compagnon.i, j0: op.compagnon.j, i1: op.compagnon.i + 1, j1: op.compagnon.j + 1 } });
     ordonner(sols).forEach(function (x) {
-      if (!x.cp) { s += enveloppe(x); return; }
-      var cp = op.compagnon, b = proj(cp.i + 0.5, cp.j + 0.5), w = 200 * cp.ech, h = 216 * cp.ech;
+      if (!x.cp) { s += enveloppe(x); if (!surLit || x.n !== surLit.n) return; }
+      var cp = op.compagnon, b = surLit ? proj(surLit.i + 0.5, surLit.j + 0.5, surLit.z) : proj(cp.i + 0.5, cp.j + 0.5), w = 200 * cp.ech, h = 216 * cp.ech;
       if (dedans) {
         var R = CP.REFUGES[dedans.ob.a], pb = dedans.ob.o ? proj(dedans.ob.i + 0.62, dedans.ob.j + 0.5) : proj(dedans.ob.i + 0.5, dedans.ob.j + 0.62), g = boiteCouchage(dedans.ob, pb[0], pb[1]);
         var cadre = function (calque) { return '<svg x="' + n1(g.x) + '" y="' + n1(g.y) + '" width="' + n1(g.w) + '" height="' + n1(g.h) + '" viewBox="0 0 240 200" overflow="visible">' + calque + '</svg>'; };
@@ -1908,7 +2003,7 @@ var CPM = (function () {
         return;
       }
       // pas : il glisse depuis la case d'avant (décalage dx, dy en pixels de la scène, joué par une animation CSS)
-      var pas = cp.pas ? ' cp-pas" style="--dx:' + n1(cp.pas.dx) + 'px;--dy:' + n1(cp.pas.dy) + 'px;--d:' + (cp.pas.ms || 300) + 'ms' : '';
+      var pas = cp.pas && !surLit ? ' cp-pas" style="--dx:' + n1(cp.pas.dx) + 'px;--dy:' + n1(cp.pas.dy) + 'px;--d:' + (cp.pas.ms || 300) + 'ms' : '';
       var sens = cp.dir < 0 ? ' gauche' : '';
       s += '<g class="compagnon' + pas + '"><g class="' + (cp.classe || '') + '"><ellipse cx="' + n1(b[0]) + '" cy="' + n1(b[1]) + '" rx="' + n1(w * 0.3) + '" ry="' + n1(w * 0.13) + '" fill="#000" opacity="0.22"/>' +
         '<svg class="cp-svg" x="' + n1(b[0] - w / 2) + '" y="' + n1(b[1] - h * 0.95) + '" width="' + n1(w) + '" height="' + n1(h) + '" viewBox="0 -6 200 216" overflow="visible"><g class="sens' + sens + '">' + cp.svg + '</g></svg></g></g>';
@@ -1984,7 +2079,7 @@ var CPM = (function () {
     teinteDeco: function (aid) { return PLANTES_POT[aid] ? 'terracotta' : aid === 'bonhomme' || aid === 'sapin' ? 'brique' : null; },
     PLINTHES: PLINTHES, AMBIANCES: AMBIANCES, VUES: VUES, vueOuverte: vueOuverte, vueFenetre: vueFenetre, habillage: habillage, saisonDe: saisonDe, tuileFinition: tuileFinition, tuileVue: tuileVue,
     proj: proj, versSol: versSol, versMur: versMur, nuance: nuance, teinte: teinte, NUANCIER_MAT: NUANCIER_MAT, estBrillant: estBrillant, reflets: reflets,
-    emprise: emprise, sens: sens, tourner: tourner, placeLibre: placeLibre, caseOccupee: caseOccupee,
+    emprise: emprise, sens: sens, PLANTES_POT: PLANTES_POT, tourner: tourner, placeLibre: placeLibre, caseOccupee: caseOccupee,
     bornes: bornes, camera: camera, scene: scene, vignette: vignette, tuile: tuile,
     objetDeco: objetDeco, nomObjet: nomObjet, nomDeco: nomDeco, PICTO_DECO: PICTO_DECO,
     // outils de dessin, prêtés au quartier de la Vallée (même trait que la maison)

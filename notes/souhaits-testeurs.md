@@ -7,17 +7,16 @@ Classement proposé par Claude, à valider avant chaque chantier. Rayer une lign
 - Potager avec récolte (Vallée), calendrier de l'Avent, ne plus se bloquer sur la route (cochés par les testeurs).
 - **5.73** : entrée et salle de bain. Entrée : porte-manteau sur pied, banquette avec chaussures visibles, porte-parapluies, paillasson. Salle de bain : baignoire, lavabo et miroir, porte-serviettes, panier à linge, canard.
 - **5.74** : neige au lieu de pluie de décembre à février sous 10 °C (choix de l'utilisateur) ; appliques globe, tulipe et bougeoir (éclairent la nuit) ; meuble haut de cuisine, casseroles suspendues, étagère à assiettes ; grand lit, coiffeuse, valet, grand miroir, télé murale et meuble télé, cheval à bascule. Tous les nouveaux meubles (5.73 et 5.74) sont sur un rayon « Nouveautés » chez Pipa jusqu'au 17 janvier 2027, puis entrent dans la vitrine qui tourne.
+- **5.75** : le compagnon dort sur le lit (sieste et nuit, s'il n'a pas de couchage dans la pièce) ; bouton de support des bibelots en mode Arranger (sur socle, au sol, au mur, encadré) ; jardin : tonnelle fleurie, transat, table et parasol, ping-pong, rosier, lavande, tulipes (au rayon Nouveautés).
 - Déjà possible sans le savoir : plus de chaises (la chaise est « Toujours en rayon » chez Pipa) ; le banc du jardin va aussi à l'intérieur.
 
 ## Facile (surtout des dessins de meubles, plusieurs par version)
 - Cuisine : robot, mixeur (attendent « poser sur les meubles ») ; banc assorti à la grande table (le banc du jardin va déjà dedans).
-- Jardin : plus de fleurs (massifs et pots), table de ping-pong, tonnelle, table de jardin, transat.
 - Déco : cadres de plusieurs modèles.
 - Compléments entrée / salle de bain : porte-manteau mural, commode longue avec clés et vase, grand tapis ; douche, meuble colonne, sèche-serviettes, sèche-cheveux.
 
 ## Moyen
-- **Dormir sur le lit** : le compagnon à hauteur, sur le meuble. Même chose plus tard pour le canapé.
-- **Bibelots sans socle** : choisir de poser l'objet au sol ou de l'accrocher au mur.
+- Le compagnon sur le canapé (comme sur le lit, 5.75).
 - **Deux teintes par meuble** (bois et tissu) : un second champ de teinte, à reprendre dans chaque dessin concerné.
 - **Choisir ce qu'on pose sur les meubles** : des emplacements sur le dessus des tables, plans de travail et commodes.
 - **Habits** : choisir la couleur, et de nouveaux habits (pyjama, chaussons, maillot, tenue de ski, baskets, mocassins brillants, tenue de réveillon).
@@ -30,6 +29,6 @@ Classement proposé par Claude, à valider avant chaque chantier. Rayer une lign
 
 ## Ordre suggéré par Claude (non décidé)
 1. ~~La règle de la neige, puis une première fournée de meubles faciles~~ : fait (5.74).
-2. Dormir sur le lit et les bibelots sans socle.
+2. ~~Dormir sur le lit et les bibelots sans socle~~ : fait (5.75), avec le mobilier de jardin.
 3. La chasse aux œufs, à finir avant fin mars 2027.
 4. Le reste selon les envies de l'utilisateur.

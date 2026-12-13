@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.74';
+const VERSION = '5.75';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.74';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.75', 'Mon compagnon', 'Il dort sur son lit ; bibelots au sol, au mur ou encadrés (bouton en mode Arranger) ; au jardin : tonnelle, transat, parasol, ping-pong, rosier, lavande, tulipes.'],
   ['5.74', 'Mon compagnon', 'Rayon « Nouveautés » chez Pipa : grand lit, coiffeuse, valet, grand miroir, télé, cheval à bascule, meuble haut, casseroles, appliques… Et la neige tombe dès qu\'il fait froid l\'hiver.'],
   ['5.73', 'Mon compagnon', 'Deux nouvelles pièces à construire avec une clé : la salle de bain et l\'entrée, avec leurs meubles chez Pipa.'],
   ['5.72', 'Mini-golf', 'Pièges : on déplace les siens jusqu\'à « Prêt », un muret ne ferme plus le passage, vent plus fort, « ding » des caisses. Les salons d\'invitation ne s\'ajoutent plus aux salons connus.'],

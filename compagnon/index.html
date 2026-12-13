@@ -749,6 +749,7 @@
               <div class="nom"><b>{{ CPM.nomObjet(objetChoisiM) }}</b><small>{{ aideChoisi }}</small></div>
               <button class="outil" @click="retourner" v-html="pivote(objetChoisiM) ? ico('pivoter', 18) + 'Pivoter' : ico('retourner', 18) + 'Retourner'"></button>
               <button v-if="!objetChoisiM.a || CPM.teinteDeco(objetChoisiM.a)" class="outil" :class="{ on: teintesOuvertes }" @click="teintesOuvertes = !teintesOuvertes" v-html="ico('teinte', 18) + 'Teinte'"></button>
+              <button v-if="supportDe(objetChoisiM)" class="outil" @click="changerSupport" v-html="ico('deco', 18) + supportDe(objetChoisiM)"></button>
               <button class="outil" @click="ranger" v-html="ico('ranger', 18) + 'Ranger'"></button>
             </template>
             <div v-else class="aide-m">Touche un objet de la pièce pour le déplacer, ou choisis-en un ci-dessous pour le poser.</div>
@@ -1432,7 +1433,7 @@
         // La maison en isométrique (4.20)
         CPM: CPM, iso: lireIso(), pieceVueId: 'salon', zoom: 1, centre: null,
         // Vie de l'animal dans la pièce : sa case, son sens, marche, posture, geste en cours, pas en cours (glissé d'une case à l'autre)
-        vie: { i: 3, j: 3, dir: 1, marche: false, posture: 'assis', geste: '', sieste: false, refuge: '', pas: null },
+        vie: { i: 3, j: 3, dir: 1, marche: false, posture: 'assis', geste: '', sieste: false, refuge: '', pas: null, lit: null },
         arranger: false, ongletArr: 'meubles', choisi: null, glisser: null, apercu: null, teintesOuvertes: false, avant: null, annonce: '',
         ONGLETS_ARR: [{ id: 'meubles', nom: 'Meubles' }, { id: 'deco', nom: 'Déco' }, { id: 'habillage', nom: 'Habillage' }],
         SOUS_H: [{ id: 'murs', nom: 'Murs' }, { id: 'sol', nom: 'Sol' }, { id: 'finitions', nom: 'Finitions' }, { id: 'fenetre', nom: 'Fenêtre' }, { id: 'lumiere', nom: 'Lumière' }],
@@ -1506,7 +1507,7 @@
           var v = this.vie, ici = this.pieceVueId === this.ouEst;
           return CPM.scene(this.pieceM, { id: 'cp', grille: this.arranger, choisi: this.choisi, apercu: this.apercu, nuit: this.nuitScene,
             meteo: Meteo.fenetre(this.ambiance), coupes: this.coulCoupes, etagere: this.pieceVueId === 'salon' ? this.coulEtagere : null,
-            compagnon: ici ? { i: v.i, j: v.j, ech: 0.33, dir: v.dir, pas: v.pas, refuge: !!v.refuge, classe: this.classesCp, svg: this.dessin(this.animal, this.humeurClasse) } : null });
+            compagnon: ici ? { i: v.i, j: v.j, ech: 0.33, dir: v.dir, pas: v.pas, refuge: !!v.refuge, lit: v.lit, classe: this.classesCp, svg: this.dessin(this.animal, this.humeurClasse) } : null });
         },
         // Où est le compagnon à l'écran (en % de la scène) : bulles, effets
         posCp: function() {
@@ -1652,6 +1653,8 @@
         }
       },
       watch: {
+        // Il se lève : il descend du lit (il retrouve la case devant, où il était resté)
+        'vie.posture': function(p) { if (p !== 'couche' && this.vie.lit) this.vie.lit = null; },
         // La fête se termine pendant qu'on regarde son rayon : retour aux rayons habituels
         fete: function(f) { if (!f && this.rayon === 'saison') this.rayon = 'tete'; this.cadeauAnniversaire(); },
         // Nouvelle pièce construite : elle arrive meublée ; nouvelle déco (achat de fête, souvenir) : dans la maison
@@ -2036,6 +2039,9 @@
             // La nuit, s'il a un couchage dans la pièce, il dort dedans
             var dn = !v.refuge && this.couchageDe(this.ouEst);
             if (dn) { v.i = dn.i; v.j = dn.j; v.pas = null; v.refuge = 'oui'; v.posture = 'couche'; return; }
+            // Sinon, s'il y a un lit dans la pièce, il dort dessus (5.75)
+            var lit = !v.refuge && !v.lit && this.pieceIci.objets.find(o => o.m === 'lit' || o.m === 'litDouble'), cl = lit && this.caseDevant(this.pieceIci, lit);
+            if (cl) { v.i = cl.i; v.j = cl.j; v.pas = null; v.posture = 'couche'; this.monterSurLit(lit); return; }
             if (Math.random() < 0.25) this.geste('queue', 1600);
             return;                                                                                  // il dort : à peine un bout de queue
           }
@@ -2170,8 +2176,9 @@
             case 'refuge': this.blottir(o.ob, 15000 + Math.random() * 15000); return;
             case 'sieste': case 'dormir':
               v.posture = 'couche'; v.sieste = true;
+              if (o.action === 'dormir') this.monterSurLit(o.ob);
               this._levee = t + 15000 + Math.random() * 15000; this._occupe = t + 2000;
-              dire(o.ob.m === 'arbre' ? 'Une petite sieste à l\'ombre… 😌' : (o.ob.m === 'lit' || o.ob.m === 'litDouble') ? 'Un petit somme près du lit… 😴' : 'Une petite sieste… 😴');
+              dire(o.ob.m === 'arbre' ? 'Une petite sieste à l\'ombre… 😌' : (o.ob.m === 'lit' || o.ob.m === 'litDouble') ? 'Un petit somme dans le lit… 😴' : 'Une petite sieste… 😴');
               break;
             case 'jouer': this.geste('queue', 2400); setTimeout(() => this.animer('🎲', 1), 300); dire(o.ob.m === 'ballon' ? 'À moi le ballon !' : o.ob.m === 'arcade' ? 'Encore une partie !' : o.ob.m === 'canard' ? 'Coin coin !' : o.ob.m === 'chevalBois' ? 'Hue, dada !' : 'On joue ?'); break;
             case 'bain': this.geste('queue', 2400); this.animer('🫧', 3); dire(this.signes.toilette ? 'Vite, un bon bain ! 🛁' : 'Plouf ! 🫧'); break;
@@ -2198,6 +2205,17 @@
             default: this.geste('regard', 2400);
           }
           setTimeout(() => { if (dit && this.message === dit) this.message = ''; }, 5000);   // sa petite phrase s'efface toute seule
+        },
+        // Il grimpe sur le lit et s'y couche (sur la couverture, au milieu du lit)
+        monterSurLit: function(ob) {
+          var e = CPM.emprise(ob), n = this.pieceIci.objets.indexOf(ob), m = CPM.MEUBLES[ob.m];
+          if (n < 0 || !m) return;
+          var i = (e.i0 + e.i1) / 2 - 0.5, j = (e.j0 + e.j1) / 2 - 0.5, s = CPM.sens(ob), dec = (e.j1 - e.j0 > 1.5 || e.i1 - e.i0 > 1.5) ? 0.25 : 0;
+          // un peu vers le pied du lit, loin des oreillers
+          if (s === 0) j += dec; else if (s === 1) i += dec; else if (s === 2) j -= dec; else i -= dec;
+          this.vie.lit = { n: n, i: i, j: j, z: 0.5 };
+          var a = CPM.proj(this.vie.i + 0.5, this.vie.j + 0.5), b = CPM.proj(i + 0.5, j + 0.5);
+          if (Math.abs(b[0] - a[0]) > 2) this.vie.dir = b[0] > a[0] ? 1 : -1;
         },
         // Il part tout seul à la salle de bain, près de sa baignoire
         allerAuBain: function() {
@@ -2492,6 +2510,35 @@
         // Un meuble « quatre » (sièges, lits, tables, rangements…) pivote sur quatre côtés (bouton Pivoter) ; les autres se retournent en miroir
         pivote: function(ob) { var m = ob && CPM.MEUBLES[ob.m]; return !!(m && m.quatre && m.plan === 'sol'); },
         choisirOngletArr: function(id) { this.ongletArr = id; if (id === 'habillage') { this.choisi = null; this.teintesOuvertes = false; } },
+        // Support d'un bibelot (5.75, souhait des testeurs) : sur socle → au sol → au mur → encadré → sur socle
+        supportDe: function(ob) {
+          if (!ob || !ob.a) return '';
+          if (ob.m === 'bibelot') return CPM.PLANTES_POT[ob.a] || ob.a === 'bonhomme' || ob.a === 'sapin' ? '' : ob.s === 'sol' ? 'Au sol' : 'Sur socle';
+          if (ob.m === 'cadre') return ob.a === 'chaussette' ? '' : ob.s === 'nu' ? 'Au mur' : 'Encadré';
+          return '';
+        },
+        changerSupport: function() {
+          var ob = this.objetChoisiM, p = this.pieceM, n;
+          if (ob.m === 'bibelot' && ob.s !== 'sol') { this.$set(ob, 's', 'sol'); return; }
+          if (ob.m === 'cadre' && ob.s === 'nu') { this.$delete(ob, 's'); return; }
+          if (ob.m === 'bibelot') {
+            // vers le mur : la place libre la plus proche, sur l'un des deux murs
+            if (p.exterieur) { this.$delete(ob, 's'); this.dire('Pas de mur au jardin : il retourne sur son socle'); return; }
+            var l = [];
+            [0, 1].forEach(o => { for (var k = 0; k <= (o ? p.p : p.l) - 1; k += 0.5) for (var z = 1.25; z <= 1.75; z += 0.25) l.push({ m: 'cadre', a: ob.a, t: ob.t, s: 'nu', o: o, i: o ? 0 : k, j: o ? k : 0, z: z }); });
+            l.sort((x, y) => (Math.abs(x.i - ob.i) + Math.abs(x.j - ob.j)) - (Math.abs(y.i - ob.i) + Math.abs(y.j - ob.j)));
+            n = l.find(c => CPM.placeLibre(p, c, ob));
+          } else {
+            // vers le sol, sur un socle : la case libre la plus proche du mur où il était
+            var l2 = [];
+            for (var i = 0; i < p.l; i++) for (var j = 0; j < p.p; j++) l2.push({ m: 'bibelot', a: ob.a, t: ob.t, o: 0, i: i, j: j });
+            l2.sort((x, y) => (Math.abs(x.i - ob.i) + Math.abs(x.j - ob.j)) - (Math.abs(y.i - ob.i) + Math.abs(y.j - ob.j)));
+            n = l2.find(c => CPM.placeLibre(p, c, ob));
+          }
+          if (!n) { this.dire('Pas de place libre pour ça ici'); return; }
+          if (!n.t) delete n.t;
+          this.$set(p.objets, this.choisi, n);
+        },
         teindre: function(t) { this.$set(this.objetChoisiM, 't', t); },
         ranger: function() {
           var ob = this.pieceM.objets[this.choisi], c = this.cleStock(ob);
