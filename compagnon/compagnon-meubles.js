@@ -20,7 +20,7 @@ var CPM = (function () {
   var HAUTEUR = 2.6;                     // hauteur des murs (en cases)
   var CIEL = 2.85;                       // dehors : hauteur du ciel au-dessus de la haie
   var BORD = 10;                         // épaisseur du plancher vu de face (px)
-  var BOIS = '#a8693a', BOIS_C = '#c98d55', BOIS_S = '#6b4423';
+  var BOIS = '#a8693a', BOIS_C = '#c98d55', BOIS_S = '#6b4423';   // changées le temps d'un dessin quand l'objet a une teinte de bois (t2, 5.77)
 
   // ---------- Couleurs ----------
   function hex(c) { c = c.replace('#', ''); return [parseInt(c.substr(0, 2), 16), parseInt(c.substr(2, 2), 16), parseInt(c.substr(4, 2), 16)]; }
@@ -617,7 +617,7 @@ var CPM = (function () {
         [[0.22, 0.22], [0.7, 0.22], [0.22, 0.7], [0.7, 0.7]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.08, 0.08, 0.45, b, 1); });
         s += boite(k, 0.22, 0.2, 0.52, 0.08, 0.08, 0.51, b, 1) + boite(k, 0.7, 0.2, 0.52, 0.08, 0.08, 0.51, b, 1);
         s += boite(k, 0.2, 0.18, 0.66, 0.6, 0.08, 0.07, t, 1.5) + boite(k, 0.2, 0.18, 0.88, 0.6, 0.1, 0.16, t, 2);
-        s += boite(k, 0.18, 0.18, 0.45, 0.64, 0.64, 0.07, t, 2) + coussin(k, 0.24, 0.3, 0.52, 0.52, 0.46, 0.07, '#c25b4a');
+        s += boite(k, 0.18, 0.18, 0.45, 0.64, 0.64, 0.07, t, 2) + coussin(k, 0.24, 0.3, 0.52, 0.52, 0.46, 0.07, k.t2 || '#c25b4a');
         return s;
       } },
     // 4.50 : une table de cuisine plus grande, avec de la place pour quatre chaises autour (toujours en vente chez Pipa)
@@ -977,7 +977,7 @@ var CPM = (function () {
           s += boite(k, c[0], 0.3, 0.13, 0.12, 0.42, 0.1, c[1], 2) + boite(k, c[0] + 0.14, 0.3, 0.13, 0.12, 0.42, 0.1, c[1], 2);
         });
         [[0.06, 0.8], [1.84, 0.8]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.1, 0.45, b, 1); });
-        s += boite(k, 0.02, 0.06, 0.45, 1.96, 0.88, 0.1, t, 2) + coussin(k, 0.1, 0.14, 0.55, 1.8, 0.72, 0.12, '#7f9bb0');
+        s += boite(k, 0.02, 0.06, 0.45, 1.96, 0.88, 0.1, t, 2) + coussin(k, 0.1, 0.14, 0.55, 1.8, 0.72, 0.12, k.t2 || '#7f9bb0');
         return s;
       } },
     parapluies: { nom: 'Porte-parapluies', rayon: 'deco', plan: 'sol', w: 1, d: 1, h: 1.2, t: 'ardoise', chez: 'entree',
@@ -1375,7 +1375,7 @@ var CPM = (function () {
         var s = ombreSol(k, 0.06, 0.3, 1.88, 0.4), b = nuance(t, -0.15);
         [[0.14, 0.32], [1.76, 0.32]].forEach(function (p) { s += boite(k, p[0], p[1], 0, 0.1, 0.36, 0.44, b, 1); });
         s += boite(k, 0.18, 0.46, 0.18, 1.64, 0.08, 0.08, b, 1);
-        s += boite(k, 0.04, 0.28, 0.44, 1.92, 0.44, 0.08, t, 2) + coussin(k, 0.14, 0.32, 0.52, 0.8, 0.36, 0.06, '#c25b4a') + coussin(k, 1.06, 0.32, 0.52, 0.8, 0.36, 0.06, '#c25b4a');
+        s += boite(k, 0.04, 0.28, 0.44, 1.92, 0.44, 0.08, t, 2) + coussin(k, 0.14, 0.32, 0.52, 0.8, 0.36, 0.06, k.t2 || '#c25b4a') + coussin(k, 1.06, 0.32, 0.52, 0.8, 0.36, 0.06, k.t2 || '#c25b4a');
         return s;
       } }
   });
@@ -1835,6 +1835,15 @@ var CPM = (function () {
 
   Object.keys(ASSISES).forEach(function (id) { if (MEUBLES[id]) MEUBLES[id].assise = ASSISES[id]; });
 
+  // Seconde teinte : 'bois' pour les meubles dont le bois a sa couleur à part, sinon le nom de la partie (5.77)
+  ['canape', 'fauteuil', 'commode', 'lit', 'armoire', 'tableJeu', 'litDouble', 'chevalBois', 'meubleTele', 'transat', 'pingPong', 'tonnelle', 'commodeLongue', 'fauteuilBascule', 'cheminee']
+    .forEach(function (id) { if (MEUBLES[id]) MEUBLES[id].t2 = 'bois'; });
+  MEUBLES.chaise.t2 = 'Coussin'; MEUBLES.bancCuisine.t2 = 'Coussins'; MEUBLES.banquette.t2 = 'Coussin';
+  // Les deux parties d'un objet qu'on peut teindre en deux couleurs : [nom de la 1re, nom de la 2de], ou null
+  function parties(ob) {
+    var m = ob && MEUBLES[ob.m]; if (!m || !m.t2 || ob.a) return null;
+    return m.t2 === 'bois' ? ['Couleur', 'Bois'] : ['Bois', m.t2];
+  }
   // ---------- La boutique de Pipa : prix, habillages payants, vitrine de la semaine ----------
   var PRIX = {
     canape: 30, fauteuil: 18, tableBasse: 15, tapis: 12, bibliotheque: 25, commode: 18, lampadaire: 14, plante: 8, pouf: 6, malle: 12, poele: 30,
@@ -1959,8 +1968,13 @@ var CPM = (function () {
     var t = teinte(ob.t || m.t), k;
     if (m.plan === 'mur') k = ob.o ? contexte(0, ob.j, 1, ob.z, H, env) : contexte(ob.i, 0, 0, ob.z, H, env);
     else k = contexte(ob.i, ob.j, sens(ob), 0, H, env, m.w, m.d);
-    return reflets([ob.t || m.t, ob.m === 'fenetre' && env && env.cadre], function () {
-      var s = m.dessin(k, t, ob);
+    // Seconde teinte (5.77, souhait des testeurs) : le bois (BOIS… remplacés le temps du dessin) ou le coussin (k.t2, lu par le dessin)
+    var t2 = ob.t2 && m.t2 ? teinte(ob.t2) : null, bois = t2 && m.t2 === 'bois';
+    k.t2 = t2 && !bois ? t2 : null;
+    return reflets([ob.t || m.t, ob.t2, ob.m === 'fenetre' && env && env.cadre], function () {
+      var avant = [BOIS, BOIS_C, BOIS_S], s;
+      if (bois) { BOIS = t2; BOIS_C = nuance(t2, 0.2); BOIS_S = nuance(t2, -0.35); }
+      try { s = m.dessin(k, t, ob); } finally { BOIS = avant[0]; BOIS_C = avant[1]; BOIS_S = avant[2]; }
       return k.tri ? trier(s) : s;
     });
   }
@@ -2209,7 +2223,7 @@ var CPM = (function () {
     teinteDeco: function (aid) { return PLANTES_POT[aid] ? 'terracotta' : aid === 'bonhomme' || aid === 'sapin' ? 'brique' : null; },
     PLINTHES: PLINTHES, AMBIANCES: AMBIANCES, VUES: VUES, vueOuverte: vueOuverte, vueFenetre: vueFenetre, habillage: habillage, saisonDe: saisonDe, tuileFinition: tuileFinition, tuileVue: tuileVue,
     proj: proj, versSol: versSol, versMur: versMur, nuance: nuance, teinte: teinte, NUANCIER_MAT: NUANCIER_MAT, estBrillant: estBrillant, reflets: reflets,
-    emprise: emprise, sens: sens, PLANTES_POT: PLANTES_POT, tourner: tourner, placeLibre: placeLibre, caseOccupee: caseOccupee,
+    emprise: emprise, sens: sens, PLANTES_POT: PLANTES_POT, parties: parties, tourner: tourner, placeLibre: placeLibre, caseOccupee: caseOccupee,
     bornes: bornes, camera: camera, scene: scene, vignette: vignette, tuile: tuile,
     objetDeco: objetDeco, nomObjet: nomObjet, nomDeco: nomDeco, PICTO_DECO: PICTO_DECO,
     // outils de dessin, prêtés au quartier de la Vallée (même trait que la maison)

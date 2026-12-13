@@ -9,13 +9,13 @@ Classement proposé par Claude, à valider avant chaque chantier. Rayer une lign
 - **5.74** : neige au lieu de pluie de décembre à février sous 10 °C (choix de l'utilisateur) ; appliques globe, tulipe et bougeoir (éclairent la nuit) ; meuble haut de cuisine, casseroles suspendues, étagère à assiettes ; grand lit, coiffeuse, valet, grand miroir, télé murale et meuble télé, cheval à bascule. Tous les nouveaux meubles (5.73 et 5.74) sont sur un rayon « Nouveautés » chez Pipa jusqu'au 17 janvier 2027, puis entrent dans la vitrine qui tourne.
 - **5.75** : le compagnon dort sur le lit (sieste et nuit, s'il n'a pas de couchage dans la pièce) ; bouton de support des bibelots en mode Arranger (sur socle, au sol, au mur, encadré) ; jardin : tonnelle fleurie, transat, table et parasol, ping-pong, rosier, lavande, tulipes (au rayon Nouveautés).
 - **5.76** : sieste sur les sièges (canapé, fauteuils, pouf, chaise, bancs, transat : `assise`) ; tableaux marine, bouquet, portrait ovale, moderne ; porte-manteau mural, commode longue (clés, vase), grand tapis 3 × 2 ; douche, meuble colonne, sèche-serviettes, sèche-cheveux ; banc de cuisine. Tous au rayon Nouveautés.
+- **5.77** : deux teintes par meuble (champ `t2`) : le bois des lits, canapé, fauteuils, rocking-chair, commodes, armoire, transat… ; le coussin des chaises et des bancs.
 - Déjà possible sans le savoir : plus de chaises (la chaise est « Toujours en rayon » chez Pipa) ; le banc du jardin va aussi à l'intérieur.
 
 ## Facile (surtout des dessins de meubles, plusieurs par version)
 - Cuisine : robot, mixeur (attendent « poser sur les meubles »).
 
 ## Moyen
-- **Deux teintes par meuble** (bois et tissu) : un second champ de teinte, à reprendre dans chaque dessin concerné.
 - **Choisir ce qu'on pose sur les meubles** : des emplacements sur le dessus des tables, plans de travail et commodes.
 - **Habits** : choisir la couleur, et de nouveaux habits (pyjama, chaussons, maillot, tenue de ski, baskets, mocassins brillants, tenue de réveillon).
 - **Chasse aux œufs de Pâques** : des œufs cachés dans les écrans de la Vallée, sur le modèle des trouvailles, pour Pâques le 28 mars 2027.
