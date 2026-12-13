@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.78';
+const VERSION = '5.79';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.78';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.79', 'Mon compagnon', 'Habits à la couleur de ton choix (bouton « Couleur ») ; nouveau rayon Pieds (chaussons, baskets, mocassins, chaussures de ski), maillot, tenue et masque de ski, robe de réveillon, smoking.'],
   ['5.78', 'Mon compagnon', 'Objets à poser sur les meubles (tables, plan de travail, commodes, chevet) : robot, mixeur, vase, théière, bougies, lampe… Bouton « Dessus » en mode Arranger.'],
   ['5.77', 'Mon compagnon', 'Deux couleurs par meuble : en mode Arranger, « Teinte » propose aussi le bois (lits, canapé, fauteuils, commodes…) ou le coussin (chaises, bancs).'],
   ['5.76', 'Mon compagnon', 'Il fait la sieste sur le canapé, les fauteuils et les bancs ; nouveaux tableaux, douche, meuble colonne, sèche-serviettes, porte-manteau mural, commode longue, grand tapis, banc de cuisine.'],
@@ -890,7 +891,7 @@ var Registre = (function () {
     var m = lireStockage('compagnon-maison') || {}, tr = lireStockage('compagnon-trophees') || [];
     var etagere = (m.etagere || []).slice(0, 3), dernieres = tr.slice(-12);
     var d = {
-      a: { espece: a.espece, couleur: a.couleur, nom: a.nom, ne: a.ne, porte: a.porte || {}, deco: a.deco || {}, possede: {} },
+      a: { espece: a.espece, couleur: a.couleur, nom: a.nom, ne: a.ne, porte: a.porte || {}, deco: a.deco || {}, possede: {}, teintes: a.teintes || {} },
       maison: { blocs: (m.blocs || ['salon']).slice(0, 10), piece: m.piece || 'salon', etagere: etagere, cles: 0 },
       trophees: dernieres.concat(tr.filter(function (t) { return etagere.indexOf(t.k) >= 0 && dernieres.indexOf(t) < 0; }))
         .map(function (t) { return { k: t.k, niv: t.niv, ico: t.ico, titre: t.titre, h: t.h }; }),

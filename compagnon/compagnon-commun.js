@@ -28,7 +28,7 @@ var CP = (function () {
 
   // ================== BOUTIQUE ==================
   // slot : où se porte ou se pose l'objet (un seul par emplacement) ; conso : se consomme (friandises)
-  var RAYONS = [{ id: 'tete', nom: '🎩 Tête' }, { id: 'cou', nom: '🎀 Cou' }, { id: 'corps', nom: '🧥 Habits' },
+  var RAYONS = [{ id: 'tete', nom: '🎩 Tête' }, { id: 'cou', nom: '🎀 Cou' }, { id: 'corps', nom: '🧥 Habits' }, { id: 'pieds', nom: '👟 Pieds' },
                   { id: 'maison', nom: '🛏️ Couchage' }, { id: 'deco', nom: '🪴 Déco' }, { id: 'gourmand', nom: '🍪 Douceurs' }];
   var ARTICLES = [
     { id: 'bonnet', rayon: 'tete', slot: 'tete', nom: 'Bonnet de laine', desc: 'Bien au chaud en hiver', prix: 12, couleur: '#3a8fd8' },
@@ -72,6 +72,16 @@ var CP = (function () {
     { id: 'cire', neuf: true, rayon: 'corps', slot: 'corps', nom: 'Ciré jaune', desc: 'Il peut pleuvoir !', prix: 24, couleur: '#fcc419' },
     { id: 'salopette', neuf: true, rayon: 'corps', slot: 'corps', nom: 'Salopette', desc: 'Pour jardiner', prix: 26, couleur: '#4c6ef5' },
     { id: 'gilet', neuf: true, rayon: 'corps', slot: 'corps', nom: 'Gilet de costume', desc: 'Chemise blanche comprise', prix: 30, couleur: '#495057' },
+    // 5.79 (souhaits des testeurs) : chaussures, maillot, tenue de ski, tenues de réveillon
+    { id: 'chaussons', neuf: true, rayon: 'pieds', slot: 'pieds', nom: 'Chaussons', desc: 'Tout doux, à pompon', prix: 10, couleur: '#e599b9' },
+    { id: 'baskets', neuf: true, rayon: 'pieds', slot: 'pieds', nom: 'Baskets', desc: 'Pour courir dans la Vallée', prix: 18, couleur: '#1c7ed6' },
+    { id: 'mocassins', neuf: true, rayon: 'pieds', slot: 'pieds', nom: 'Mocassins vernis', desc: 'Ils brillent de mille feux', prix: 24, couleur: '#2b2b2b' },
+    { id: 'bottes-ski', neuf: true, rayon: 'pieds', slot: 'pieds', nom: 'Chaussures de ski', desc: 'Clac, clac !', prix: 16, couleur: '#e03131' },
+    { id: 'maillot', neuf: true, rayon: 'corps', slot: 'corps', nom: 'Maillot de bain', desc: 'À rayures, avec sa bouée', prix: 14, couleur: '#1c7ed6' },
+    { id: 'ski', neuf: true, rayon: 'corps', slot: 'corps', nom: 'Tenue de ski', desc: 'Prêt pour la piste', prix: 30, couleur: '#e03131' },
+    { id: 'robe-soiree', neuf: true, rayon: 'corps', slot: 'corps', nom: 'Robe de réveillon', desc: 'Pailletée pour la fête', prix: 35, couleur: '#862e9c' },
+    { id: 'smoking', neuf: true, rayon: 'corps', slot: 'corps', nom: 'Smoking', desc: 'Nœud papillon compris', prix: 35, couleur: '#212529' },
+    { id: 'masque-ski', neuf: true, rayon: 'tete', slot: 'yeux', nom: 'Masque de ski', desc: 'Se porte avec un bonnet', prix: 12, couleur: '#f76707' },
     { id: 'cactus', neuf: true, rayon: 'deco', slot: 'plante', nom: 'Cactus', desc: 'Ne pique que les curieux', prix: 8, ico: '🌵', place: true },
     { id: 'tournesol', neuf: true, rayon: 'deco', slot: 'plante', nom: 'Tournesol', desc: 'Toujours vers le soleil', prix: 12, ico: '🌻', place: true },
     { id: 'miroir', neuf: true, rayon: 'deco', slot: 'mur', nom: 'Miroir', desc: 'Pour admirer son look', prix: 18, ico: '🪞', place: true, phrase: 'Qui est le plus beau ? C\'est moi ! 🪞' },
@@ -409,6 +419,7 @@ var CP = (function () {
   function dessin(a, humeur, dort, t) {
     var sg = signes(a, t);
     var c = a.couleur, fonce = nuance(c, -0.25), clair = nuance(c, 0.45), e = a.espece, p = a.porte || {};
+    TEINTES_HABITS = a.teintes || {};
     var noir = '#2b2b2b', creme = '#fbf3e6', pointe = nuance(c, -0.62);
     var membrane = (c === '#e5674d' || c === '#e5533d') ? '#f6c344' : '#f5893a', corne = '#4a3838', houppe = '#f3f7f5';
     if (e === 'panda') { fonce = noir; clair = nuance(c, 0.6); }
@@ -464,6 +475,7 @@ var CP = (function () {
     if (e === 'oie') s += '<ellipse cx="54" cy="160" rx="15" ry="28" fill="' + fonce + '" transform="rotate(18 54 160)"/><ellipse cx="146" cy="160" rx="15" ry="28" fill="' + fonce + '" transform="rotate(-18 146 160)"/>';
     if (e === 'panda') s += '<path d="M48 150 Q50 124 74 120 L78 172 Q60 176 48 150Z M152 150 Q150 124 126 120 L122 172 Q140 176 152 150Z" fill="' + noir + '"/>';
     if (p.corps) s += habit(p.corps, c);
+    if (p.pieds) s += chaussures(p.pieds);
     s += '<ellipse cx="74" cy="138" rx="14" ry="8" fill="#fff" opacity="0.18" transform="rotate(-30 74 138)"/>';
     if (sg && sg.faim) s += '<g stroke="#b5562a" stroke-width="4.5" fill="none" stroke-linecap="round">' +
       '<path d="M40 150 q-7 10 0 20 M30 145 q-10 15 0 30 M160 150 q7 10 0 20 M170 145 q10 15 0 30"/>' +
@@ -575,8 +587,11 @@ var CP = (function () {
     return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1);
   }
   function art(id) { return ARTICLES.find(a => a.id === id) || {}; }
+  // Couleur d'un habit : celle choisie par le joueur (animal.teintes, 5.79) ou celle d'origine de l'article
+  var TEINTES_HABITS = {};
+  function col(id) { var t = TEINTES_HABITS[id]; return /^#[0-9a-f]{6}$/i.test(t || '') ? t : art(id).couleur; }
   function habit(id, c) {
-    var a = art(id), k = a.couleur;
+    var a = art(id), k = col(id);
     // Agrafe dorée des capes : deux boutons reliés par une chaînette
     var agrafe = '<path d="M80 129 Q100 138 120 129" stroke="#c99a00" stroke-width="2" fill="none"/><circle cx="80" cy="129" r="5" fill="#f4c430" stroke="#c99a00" stroke-width="1.5"/><circle cx="120" cy="129" r="5" fill="#f4c430" stroke="#c99a00" stroke-width="1.5"/>';
     if (id === 'cape') return '<path d="M56 132 Q100 120 144 132 L154 196 Q100 206 46 196 Z" fill="' + k + '"/>' +
@@ -598,6 +613,23 @@ var CP = (function () {
     if (id === 'cape-vampire') return '<path d="M52 134 L36 92 L74 122 Z M148 134 L164 92 L126 122 Z" fill="#c92a2a"/>' +
       '<path d="M54 130 Q100 118 146 130 L156 198 Q100 208 44 198 Z" fill="' + k + '"/><path d="M54 130 L44 198 L56 197 L64 136 Z M146 130 L156 198 L144 197 L136 136 Z" fill="#c92a2a"/>' +
       '<ellipse cx="100" cy="166" rx="32" ry="28" fill="' + nuance(c, 0.45) + '"/>';
+    if (id === 'maillot') {
+      var m = '<path d="M54 160 Q100 170 146 160 L148 182 Q100 196 52 182 Z" fill="' + k + '"/>';
+      [166, 174].forEach(y => { m += '<path d="M54 ' + y + ' Q100 ' + (y + 10) + ' 147 ' + y + '" stroke="#fff" stroke-width="3.2" fill="none"/>'; });
+      // la bouée autour de la taille, à côtes rouges et blanches
+      m += '<ellipse cx="100" cy="164" rx="60" ry="16" fill="none" stroke="#fff" stroke-width="11"/>' +
+        '<ellipse cx="100" cy="164" rx="60" ry="16" fill="none" stroke="#e03131" stroke-width="11" stroke-dasharray="24 24"/>' +
+        '<path d="M48 158 Q60 150 80 149" stroke="#fff" stroke-width="2.5" fill="none" opacity="0.7" stroke-linecap="round"/>';
+      return m;
+    }
+    if (id === 'robe-soiree') {
+      var rb = '<path d="M66 132 Q100 120 134 132 L132 150 Q150 178 158 198 Q100 210 42 198 Q50 178 68 150 Z" fill="' + k + '"/>' +
+        '<path d="M68 150 Q100 158 132 150" stroke="' + nuance(k, -0.3) + '" stroke-width="3" fill="none"/><path d="M84 158 Q80 180 74 200 M116 158 Q120 180 126 200" stroke="' + nuance(k, -0.25) + '" stroke-width="2" fill="none" opacity="0.6"/>';
+      [[76, 140], [92, 136], [110, 137], [124, 142], [62, 184], [80, 176], [100, 186], [118, 174], [138, 188], [88, 196], [112, 198], [70, 196], [130, 166]].forEach((q, i) => {
+        rb += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i % 3 ? 1.6 : 2.2) + '" fill="' + (i % 2 ? '#fff' : '#f4c430') + '" opacity="0.9"/>';
+      });
+      return rb + '<path d="M146 170 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#fff"/>';
+    }
     var r = id === 'cire' ? '<path d="M64 126 Q100 106 136 126 Q100 134 64 126 Z" fill="' + nuance(k, -0.15) + '"/>' : '';   // capuche du ciré dans le dos
     r += '<path d="M50 150 Q52 120 100 118 Q148 120 150 150 L148 178 Q100 192 52 178 Z" fill="' + k + '"/>' +
          // ombre douce en bas du vêtement
@@ -610,6 +642,14 @@ var CP = (function () {
       '<path d="M82 119 L100 164 L118 119" stroke="' + nuance(k, -0.35) + '" stroke-width="2.5" fill="none"/>' +
       '<g fill="' + nuance(k, 0.5) + '"><circle cx="106" cy="168" r="2.6"/><circle cx="106" cy="178" r="2.6"/></g>' +
       '<path d="M62 150 h14 M124 150 h14" stroke="' + nuance(k, -0.35) + '" stroke-width="2.5" stroke-linecap="round"/>';
+    if (id === 'ski') r += '<path d="M100 120 V188" stroke="' + nuance(k, -0.4) + '" stroke-width="3"/><rect x="97" y="124" width="6" height="9" rx="2" fill="#adb5bd"/>' +
+      '<path d="M54 146 Q100 158 146 146 L146 156 Q100 168 54 156 Z" fill="#fff"/>' +
+      '<g stroke="' + k + '" stroke-width="1.8" stroke-linecap="round"><path d="M76 147 v9 M71.5 151.5 h9"/><path d="M124 147 v9 M119.5 151.5 h9"/></g>' +
+      '<path d="M52 176 Q100 192 148 176" stroke="' + nuance(k, -0.3) + '" stroke-width="5" fill="none"/>';
+    if (id === 'smoking') r += '<path d="M84 119 L100 168 L116 119 Z" fill="#fff"/><path d="M84 119 L98 152 L76 130 Z M116 119 L102 152 L124 130 Z" fill="' + nuance(k, 0.25) + '"/>' +
+      '<path d="M100 126 L90 120 L90 132 Z M100 126 L110 120 L110 132 Z" fill="#c92a2a"/><circle cx="100" cy="126" r="2.6" fill="#a61e1e"/>' +
+      '<g fill="#495057"><circle cx="100" cy="142" r="1.8"/><circle cx="100" cy="152" r="1.8"/></g>' +
+      '<path d="M120 136 h8 v4 h-8z" fill="#fff"/><path d="M60 170 h16 M124 170 h16" stroke="' + nuance(k, 0.3) + '" stroke-width="2" stroke-linecap="round"/>';
     if (id === 'pyjama') {
       r += '<path d="M80 121 L100 136 L120 121" stroke="' + nuance(k, -0.3) + '" stroke-width="4" fill="none" stroke-linejoin="round"/>';
       [[66, 142], [86, 152], [118, 146], [136, 160], [72, 168], [100, 172], [126, 178], [110, 160]].forEach(q => { r += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="3.2" fill="#fff" opacity="0.85"/>'; });
@@ -628,7 +668,7 @@ var CP = (function () {
     return r;
   }
   function accessoireCou(id) {
-    var k = art(id).couleur;
+    var k = col(id);
     if (id === 'noeud' || id === 'noeud-dore' || id === 'noeud-vert') return '<path d="M100 128 L78 116 L78 140 Z M100 128 L122 116 L122 140 Z" fill="' + k + '"/>' +
       '<path d="M84 122 L94 127 M84 134 L94 129 M116 122 L106 127 M116 134 L106 129" stroke="' + nuance(k, -0.3) + '" stroke-width="1.6" stroke-linecap="round"/>' +
       '<path d="M80 119 L80 124" stroke="#fff" stroke-width="2" opacity="0.5" stroke-linecap="round"/><circle cx="100" cy="128" r="6" fill="' + nuance(k, -0.3) + '"/>';
@@ -663,12 +703,33 @@ var CP = (function () {
                                                       (id === 'laisse-luxe' ? '<path d="M100 136 Q140 170 196 150" stroke="#f4c430" stroke-width="1.5" stroke-dasharray="4 6" fill="none"/>' : '');
     return r;
   }
+  // Aux pieds (5.79) : dessinés par-dessus les pattes (ellipses en 74 / 126, 196)
+  function chaussures(id) {
+    var k = col(id), r = '';
+    [74, 126].forEach((x, n) => {
+      var d = n ? 1 : -1;
+      if (id === 'chaussons') r += '<ellipse cx="' + x + '" cy="195" rx="17" ry="9" fill="' + k + '"/><path d="M' + (x - 14) + ' 192 Q' + x + ' 184 ' + (x + 14) + ' 192" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="' + (x + d * 2) + '" cy="187" r="5" fill="#fff"/><circle cx="' + (x + d * 1) + '" cy="186" r="2" fill="' + nuance(k, 0.5) + '"/>';
+      else if (id === 'baskets') r += '<path d="M' + (x - 16) + ' 199 Q' + (x - 17) + ' 187 ' + (x - 4) + ' 186 Q' + (x + 9) + ' 186 ' + (x + 16) + ' 194 L' + (x + 16) + ' 199 Z" fill="#f8f9fa"/>' +
+        '<path d="M' + (x - 16) + ' 199 H' + (x + 16) + '" stroke="#ced4da" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<path d="M' + (x - 11) + ' 195 Q' + x + ' 196 ' + (x + 10) + ' 190" stroke="' + k + '" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+        '<path d="M' + (x - 6) + ' 188 l3 3 M' + (x - 1) + ' 187 l3 3" stroke="' + nuance(k, -0.3) + '" stroke-width="1.6" stroke-linecap="round"/>';
+      else if (id === 'mocassins') r += '<ellipse cx="' + x + '" cy="195" rx="16" ry="8.5" fill="' + k + '"/><ellipse cx="' + (x - 4) + '" cy="192" rx="7" ry="2.6" fill="#fff" opacity="0.55"/>' +
+        '<rect x="' + (x - 6) + '" y="190" width="12" height="3" rx="1.5" fill="#f4c430"/>' +
+        '<path d="M' + (x + d * 15) + ' 183 l1.2 -3.2 l1.2 3.2 l3.2 1.2 l-3.2 1.2 l-1.2 3.2 l-1.2 -3.2 l-3.2 -1.2 z" fill="#fff"/>';
+      else if (id === 'bottes-ski') r += '<path d="M' + (x - 13) + ' 200 V180 Q' + (x - 13) + ' 174 ' + (x - 6) + ' 174 H' + (x + 6) + ' Q' + (x + 13) + ' 174 ' + (x + 13) + ' 182 L' + (x + 16) + ' 200 Z" fill="' + k + '"/>' +
+        '<path d="M' + (x - 13) + ' 182 H' + (x + 13) + ' M' + (x - 13) + ' 190 H' + (x + 15) + '" stroke="#343a40" stroke-width="2.5"/>' +
+        '<rect x="' + (x + 4) + '" y="179.5" width="5" height="5" rx="1" fill="#adb5bd"/><rect x="' + (x + 5) + '" y="187.5" width="5" height="5" rx="1" fill="#adb5bd"/>' +
+        '<path d="M' + (x - 16) + ' 200 H' + (x + 18) + '" stroke="#212529" stroke-width="3.5" stroke-linecap="round"/>';
+    });
+    return r;
+  }
   function coeur(cx, cy, s, f) {
     return '<path d="M' + cx + ' ' + (cy + s * 0.9) + ' C' + (cx - s * 1.6) + ' ' + (cy - s * 0.2) + ' ' + (cx - s * 0.6) + ' ' + (cy - s * 1.3) + ' ' + cx + ' ' + (cy - s * 0.4) +
            ' C' + (cx + s * 0.6) + ' ' + (cy - s * 1.3) + ' ' + (cx + s * 1.6) + ' ' + (cy - s * 0.2) + ' ' + cx + ' ' + (cy + s * 0.9) + 'Z" fill="' + f + '"/>';
   }
   function chapeau(id) {
-    var k = art(id).couleur;
+    var k = col(id);
     if (id === 'bonnet') return '<path d="M58 60 Q60 18 100 16 Q140 18 142 60 Z" fill="' + k + '"/>' +
       '<path d="M78 56 Q78 32 90 20 M100 56 V18 M122 56 Q122 32 110 20" stroke="' + nuance(k, -0.2) + '" stroke-width="3" fill="none" opacity="0.6"/>' +
       '<path d="M74 30 Q80 22 90 20" stroke="#fff" stroke-width="3" fill="none" opacity="0.3" stroke-linecap="round"/>' +
@@ -708,6 +769,10 @@ var CP = (function () {
       '<circle cx="100" cy="25" r="7.5" fill="#fff"/><rect x="96" y="29" width="8" height="5" rx="1.5" fill="#fff"/>' +
       '<circle cx="97.2" cy="24.5" r="1.8" fill="' + k + '"/><circle cx="102.8" cy="24.5" r="1.8" fill="' + k + '"/>' +
       '<path d="M88 31 L112 39 M112 31 L88 39" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
+    if (id === 'masque-ski') return '<path d="M52 76 Q100 66 148 76" stroke="#343a40" stroke-width="8" fill="none"/>' +
+      '<path d="M62 70 Q100 62 138 70 Q142 84 132 94 Q116 98 100 90 Q84 98 68 94 Q58 84 62 70 Z" fill="' + k + '"/>' +
+      '<path d="M67 73 Q100 66 133 73 Q136 83 128 89 Q115 92 100 85 Q85 92 72 89 Q64 83 67 73 Z" fill="#ffd43b" opacity="0.85"/>' +
+      '<path d="M74 76 Q86 72 96 73" stroke="#fff" stroke-width="3" fill="none" opacity="0.8" stroke-linecap="round"/>';
     if (id === 'lunettes-rondes') return '<path d="M66 78 L46 72 M134 78 L154 72" stroke="' + k + '" stroke-width="3" stroke-linecap="round"/>' +
       '<circle cx="79" cy="80" r="13" fill="#e7f5ff" fill-opacity="0.25" stroke="' + k + '" stroke-width="3.5"/><circle cx="121" cy="80" r="13" fill="#e7f5ff" fill-opacity="0.25" stroke="' + k + '" stroke-width="3.5"/>' +
       '<path d="M92 79 Q100 74 108 79" stroke="' + k + '" stroke-width="3" fill="none"/>' +

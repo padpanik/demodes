@@ -11,12 +11,12 @@ Classement proposé par Claude, à valider avant chaque chantier. Rayer une lign
 - **5.76** : sieste sur les sièges (canapé, fauteuils, pouf, chaise, bancs, transat : `assise`) ; tableaux marine, bouquet, portrait ovale, moderne ; porte-manteau mural, commode longue (clés, vase), grand tapis 3 × 2 ; douche, meuble colonne, sèche-serviettes, sèche-cheveux ; banc de cuisine. Tous au rayon Nouveautés.
 - **5.77** : deux teintes par meuble (champ `t2`) : le bois des lits, canapé, fauteuils, rocking-chair, commodes, armoire, transat… ; le coussin des chaises et des bancs.
 - **5.78** : objets posés sur les meubles : robot, mixeur, vase, théière, pile de livres, bougies, lampe de table, corbeille de fruits, assiettes, cadre photo, petite plante, sur la table basse, le plan de travail, la grande table, la table ronde, les commodes, la coiffeuse et le chevet.
+- **5.79** : couleur des habits au choix (`animal.teintes`) ; rayon Pieds (chaussons, baskets, mocassins vernis, chaussures de ski), maillot et bouée, tenue de ski, masque de ski, robe de réveillon, smoking. Le pyjama existait déjà.
 - Déjà possible sans le savoir : plus de chaises (la chaise est « Toujours en rayon » chez Pipa) ; le banc du jardin va aussi à l'intérieur.
 
 ## Facile (surtout des dessins de meubles, plusieurs par version)
 
 ## Moyen
-- **Habits** : choisir la couleur, et de nouveaux habits (pyjama, chaussons, maillot, tenue de ski, baskets, mocassins brillants, tenue de réveillon).
 - **Chasse aux œufs de Pâques** : des œufs cachés dans les écrans de la Vallée, sur le modèle des trouvailles, pour Pâques le 28 mars 2027.
 
 ## Gros
