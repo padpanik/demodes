@@ -3,12 +3,13 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.63';
+const VERSION = '5.64';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 const NOUVEAUTES = [
+  ['5.64', 'Mini-golf', 'Bordures aux jointures plus douces ; éditeur : tuyau souterrain, tapis roulant, volcan, pont-levis, ravin sous le tremplin.'],
   ['5.63', 'Mini-golf', 'Éditeur : 7 nouvelles pièces, dont un tremplin pour sauter le vide et un accélérateur.'],
   ['5.62', 'Mini-golf', 'Éditeur : une pièce posée se tourne (outil ↻, touche R ou molette).'],
   ['5.61', 'Mini-golf', 'Éditeur de trous : dessine tes trous, essaie-les et partage-les (onglet Partie).'],

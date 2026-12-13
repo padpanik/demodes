@@ -65,11 +65,11 @@ var MG = (function () {
   function etatMobile(m, t) {
     var u = ((t % m.periode) + m.periode) % m.periode / m.periode;
     if (m.type === 'moulin') return { angle: (m.sens || 1) * u * Math.PI * 2, w: (m.sens || 1) * Math.PI * 2 / m.periode };
-    if (m.type === 'porte') {
+    if (m.type === 'porte' || m.type === 'pont') {
       var o = m.ouvert || 0.4, tr = 0.08, f;   // fermée, s'ouvre, ouverte, se referme
       if (u < 1 - o - 2 * tr) f = 1; else if (u < 1 - o - tr) f = 1 - (u - (1 - o - 2 * tr)) / tr; else if (u < 1 - tr) f = 0; else f = (u - (1 - tr)) / tr;
       f = f * f * (3 - 2 * f);
-      return { f: f };
+      return m.type === 'pont' ? { leve: 1 - f } : { f: f };   // pont-levis (5.64) : levé pendant la part « ouvert » de sa période
     }
     var k = 0.5 - 0.5 * Math.cos(u * Math.PI * 2), dk = 0.5 * Math.sin(u * Math.PI * 2) * Math.PI * 2 / m.periode;
     return { x: m.de[0] + (m.a[0] - m.de[0]) * k, y: m.de[1] + (m.a[1] - m.de[1]) * k, vx: (m.a[0] - m.de[0]) * dk, vy: (m.a[1] - m.de[1]) * dk };
@@ -85,6 +85,8 @@ var MG = (function () {
           l.push({ ax: m.c[0], ay: m.c[1], bx: m.c[0] + Math.cos(a) * m.r, by: m.c[1] + Math.sin(a) * m.r, r: 5, mat: MURS.bois, cle: 'm' + im,
                    vit: function (px, py) { return [-e.w * (py - m.c[1]), e.w * (px - m.c[0])]; } });
         }
+      } else if (m.type === 'pont') {
+        return;   // le pont-levis n'arrête pas la balle : levé, elle tombe à l'eau
       } else if (m.type === 'porte') {
         if (e.f > 0.02) l.push({ ax: m.a[0], ay: m.a[1], bx: m.a[0] + (m.b[0] - m.a[0]) * e.f, by: m.a[1] + (m.b[1] - m.a[1]) * e.f, r: 4.5, mat: MURS.bois, cle: 'm' + im, vit: null });
       } else {
@@ -155,6 +157,7 @@ var MG = (function () {
       trou: trou, segs: segs, poteaux: poteaux, mobiles: trou.mobiles || [], dedans: function (x, y) { return dansPoly(c, x, y); },
       sols: zones.filter(function (z) { return SOLS[z.type]; }),
       reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
+      tuyaux: trou.tuyaux || [], ponts: (trou.mobiles || []).filter(function (m) { return m.type === 'pont'; }),
       sauts: (trou.sauts || []).map(function (s) { return { ax: s.a[0], ay: s.a[1], bx: s.b[0], by: s.b[1], nx: s.n[0], ny: s.n[1] }; }),
       tx: trou.trou[0], ty: trou.trou[1]
     };
@@ -178,6 +181,7 @@ var MG = (function () {
       dedans: function (x, y) { for (var i = 0; i < sols.length; i++) if (dansPoly(sols[i], x, y)) return true; return false; },
       sols: zones.filter(function (z) { return SOLS[z.type]; }),
       reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
+      tuyaux: trou.tuyaux || [], ponts: (trou.mobiles || []).filter(function (m) { return m.type === 'pont'; }),
       sauts: (trou.sauts || []).map(function (s) { return { ax: s.a[0], ay: s.a[1], bx: s.b[0], by: s.b[1], nx: s.n[0], ny: s.n[1] }; }),
       tx: trou.trou[0], ty: trou.trou[1]
     };
@@ -217,6 +221,25 @@ var MG = (function () {
     }
     return 0;
   }
+  // Tuyau souterrain (5.64) : la balle qui passe sur l'entrée disparaît, et ressort par la sortie associée, dans son sens, un peu plus tard
+  var DUREE_TUYAU = 0.55, R_TUYAU = 12;
+  function entreeTuyau(tuyaux, x, y) {
+    for (var i = 0; i < tuyaux.length; i++) if (Math.hypot(x - tuyaux[i].e[0], y - tuyaux[i].e[1]) < R_TUYAU) return tuyaux[i];
+    return null;
+  }
+  function sortieTuyau(tu, v) {   // position et vitesse à la sortie
+    var w = Math.max(v * 0.85, 220);
+    return { x: tu.s[0] + tu.d[0] * 18, y: tu.s[1] + tu.d[1] * 18, vx: tu.d[0] * w, vy: tu.d[1] * w };
+  }
+  // Pont-levis levé sous la balle ?
+  function surPontLeve(ponts, x, y, t) {
+    for (var i = 0; i < ponts.length; i++) if (dansPoly(ponts[i].poly, x, y) && etatMobile(ponts[i], t).leve > 0.5) return true;
+    return false;
+  }
+  function cacheA(evts, f) {
+    for (var i = 0; i < evts.length; i++) if (evts[i].type === 'tuyau' && f >= evts[i].i && f < evts[i].fin) return true;
+    return false;
+  }
   // Hauteur de la balle (0 à 1) à l'image f d'un tracé, d'après ses événements « saut » : pour le dessin
   function hauteurA(evts, f) {
     for (var i = 0; i < evts.length; i++) {
@@ -230,8 +253,15 @@ var MG = (function () {
   function simuler(prep, x, y, vx, vy, tm) {
     var trace = [x, y], evts = [], t = 0, pas = 0, issue = 'arret', R = R_BALLE, mob = prep.mobiles && prep.mobiles.length ? prep.mobiles : null;
     tm = tm || 0;
-    var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0, ancX = x, ancY = y, ancT = 0, vol = 0;
+    var dernierChoc = {}, solAvant = solEn(prep, x, y), immobile = 0, ancX = x, ancY = y, ancT = 0, vol = 0, cache = 0;
+    var tuyaux = prep.tuyaux || [], ponts = prep.ponts || [];
     while (t < DUREE_MAX) {
+      if (cache > 0) {   // dans le tuyau
+        cache -= DT; t += DT; pas++;
+        if (pas % PAS_IMAGE === 0) trace.push(x, y);
+        if (cache <= 0) { ancX = x; ancY = y; ancT = t; solAvant = solEn(prep, x, y); }
+        continue;
+      }
       if (vol > 0) {   // en l'air (tremplin)
         x += vx * DT; y += vy * DT; vol -= DT; t += DT; pas++;
         if (pas % PAS_IMAGE === 0) trace.push(x, y);
@@ -253,6 +283,13 @@ var MG = (function () {
         var v0 = Math.hypot(vx, vy);
         if (v0 < V_TOMBE * (1 - 0.55 * dTrou / R_TROU)) { issue = 'trou'; x = prep.tx; y = prep.ty; break; }
         if (dTrou > 1e-6) { vx += dtx / dTrou * ASPIRATION * DT; vy += dty / dTrou * ASPIRATION * DT; }
+      }
+      var tu = tuyaux.length ? entreeTuyau(tuyaux, x, y) : null;
+      if (tu) {
+        var so = sortieTuyau(tu, Math.hypot(vx, vy));
+        evts.push({ i: image(), type: 'tuyau', fin: Math.floor((pas + Math.ceil(DUREE_TUYAU / DT)) / PAS_IMAGE) + 1, x: x, y: y, sx: so.x, sy: so.y });
+        x = so.x; y = so.y; vx = so.vx; vy = so.vy; cache = DUREE_TUYAU;
+        continue;
       }
       // 2) Freinage du sol (jamais au-delà de l'arrêt)
       var v = Math.hypot(vx, vy), frein = (S.frott + S.trainee * v) * DT;
@@ -297,7 +334,7 @@ var MG = (function () {
       if (!prep.dedans(x, y)) { issue = 'hors'; break; }
       var solApres = solEn(prep, x, y);
       if (solApres !== solAvant) { evts.push({ i: image(), type: 'sol', sol: solApres, v: Math.hypot(vx, vy) }); solAvant = solApres; }
-      if (solApres === 'eau') { issue = 'eau'; break; }
+      if (solApres === 'eau' || (ponts.length && surPontLeve(ponts, x, y, tm + t))) { issue = 'eau'; break; }
       // 6) Arrêt : immobile sans relief assez fort pour la remettre en route
       if (vx === 0 && vy === 0) {
         var r2 = relief(prep, x, y);
@@ -338,7 +375,7 @@ var MG = (function () {
     var B = balles.map(function (b) {
       return { id: b.id, x: b.x, y: b.y, vx: b.vx || 0, vy: b.vy || 0, prep: b.prep, o: b.opts || {}, trace: [b.x, b.y], evts: [], issue: 'arret',
                fini: false, immobile: (b.vx || b.vy) ? 0 : 99, solAvant: solEn(b.prep, b.x, b.y), dernierChoc: {}, bouge: !!(b.vx || b.vy),
-               ancX: b.x, ancY: b.y, ancT: 0, vol: 0, px: b.x, py: b.y };
+               ancX: b.x, ancY: b.y, ancT: 0, vol: 0, cache: 0, px: b.x, py: b.y };
     });
     var image = function () { return Math.floor(pas / PAS_IMAGE); };
     function choc(b, cle, mat, nx, ny) {
@@ -359,6 +396,7 @@ var MG = (function () {
         enMouvement = true;
         b.px = b.x; b.py = b.y;
         if (b.vol > 0) { b.x += b.vx * DT; b.y += b.vy * DT; return; }   // en l'air (tremplin)
+        if (b.cache > 0) return;   // dans un tuyau
         var prep = b.prep, o = b.o, rel = relief(prep, b.x, b.y), S = SOLS[solEn(prep, b.x, b.y)];
         b.vx += rel[0] * DT; b.vy += rel[1] * DT;
         if (o.vent && (b.vx || b.vy)) { b.vx += o.vent[0] * DT; b.vy += o.vent[1] * DT; }
@@ -369,6 +407,13 @@ var MG = (function () {
           if (v0 < vT * (1 - 0.55 * dTrou / rT)) { b.issue = 'trou'; b.x = prep.tx; b.y = prep.ty; b.fini = true; return; }
           if (dTrou > 1e-6) { b.vx += dtx / dTrou * ASPIRATION * DT; b.vy += dty / dTrou * ASPIRATION * DT; }
         } else if (o.aimant && dTrou < 70 && dTrou > 1e-6) { b.vx += dtx / dTrou * 650 * DT; b.vy += dty / dTrou * 650 * DT; }
+        var tu = prep.tuyaux && prep.tuyaux.length ? entreeTuyau(prep.tuyaux, b.x, b.y) : null;
+        if (tu) {
+          var so = sortieTuyau(tu, Math.hypot(b.vx, b.vy));
+          b.evts.push({ i: image(), type: 'tuyau', fin: Math.floor((pas + Math.ceil(DUREE_TUYAU / DT)) / PAS_IMAGE) + 1, x: b.x, y: b.y, sx: so.x, sy: so.y });
+          b.x = so.x; b.y = so.y; b.vx = so.vx; b.vy = so.vy; b.cache = DUREE_TUYAU;
+          return;
+        }
         var v = Math.hypot(b.vx, b.vy), frein = (S.frott + S.trainee * v) * DT;
         if (v > frein) { b.vx *= (v - frein) / v; b.vy *= (v - frein) / v; } else { b.vx = 0; b.vy = 0; }
         b.x += b.vx * DT; b.y += b.vy * DT;
@@ -401,7 +446,7 @@ var MG = (function () {
       // Chocs entre balles (y compris une balle à l'arrêt, qui repart)
       for (var i = 0; i < B.length; i++) for (var j = i + 1; j < B.length; j++) {
         var a = B[i], c = B[j];
-        if (a.fini || c.fini || a.vol > 0 || c.vol > 0) continue;
+        if (a.fini || c.fini || a.vol > 0 || c.vol > 0 || a.cache > 0 || c.cache > 0) continue;
         var dx2 = c.x - a.x, dy2 = c.y - a.y, d2 = Math.hypot(dx2, dy2);
         if (d2 >= 2 * R || d2 < 1e-6) continue;
         var nx2 = dx2 / d2, ny2 = dy2 / d2, recul = (2 * R - d2) / 2;
@@ -420,6 +465,7 @@ var MG = (function () {
         if (pas % PAS_IMAGE === 0) b.trace.push(b.x, b.y);   // toutes les traces suivent la même horloge, même à l'arrêt
         if (b.immobile > 4) return;
         var prep = b.prep;
+        if (b.cache > 0) { b.cache -= DT; if (b.cache <= 0) { b.ancX = b.x; b.ancY = b.y; b.ancT = t; b.solAvant = solEn(prep, b.x, b.y); } return; }
         if (b.vol > 0) {
           b.vol -= DT;
           if (b.vol > 0) return;
@@ -432,7 +478,7 @@ var MG = (function () {
         if (!prep.dedans(b.x, b.y)) { b.issue = 'hors'; b.fini = true; return; }
         var sa = solEn(prep, b.x, b.y);
         if (sa !== b.solAvant) { b.evts.push({ i: image(), type: 'sol', sol: sa, v: Math.hypot(b.vx, b.vy) }); b.solAvant = sa; }
-        if (sa === 'eau') { b.issue = 'eau'; b.fini = true; return; }
+        if (sa === 'eau' || (prep.ponts && prep.ponts.length && surPontLeve(prep.ponts, b.x, b.y, tm + t))) { b.issue = 'eau'; b.fini = true; return; }
         if (b.vx === 0 && b.vy === 0) {
           var r2 = relief(prep, b.x, b.y);
           if (Math.hypot(r2[0], r2[1]) <= SOLS[sa].frott) b.immobile++; else b.immobile = 0;
@@ -464,7 +510,7 @@ var MG = (function () {
 
   return {
     R_BALLE: R_BALLE, R_TROU: R_TROU, VMAX: VMAX, SOLS: SOLS, MURS: MURS, IMAGES_PAR_S: 1 / (DT * PAS_IMAGE),
-    vitesse: vitesse, distanceHerbe: distanceHerbe, simulerPlusieurs: simulerPlusieurs, horloge: horloge, etatMobile: etatMobile, segmentsMobiles: segmentsMobiles, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA, hauteurA: hauteurA
+    vitesse: vitesse, distanceHerbe: distanceHerbe, simulerPlusieurs: simulerPlusieurs, horloge: horloge, etatMobile: etatMobile, segmentsMobiles: segmentsMobiles, dans: dans, dansPoly: dansPoly, preparer: preparer, solEn: solEn, relief: relief, simuler: simuler, positionA: positionA, hauteurA: hauteurA, cacheA: cacheA
   };
 })();
 

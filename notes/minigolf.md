@@ -247,11 +247,25 @@ Choix de l'utilisateur (13 décembre 2026) : **ouvert à tout le monde** ; un tr
   - Accélérateur (`a0` = pousse vers le nord) : tapis `pente` de 760 (`boost: true`) sur le milieu de la tuile, dessiné sombre à chevrons jaunes.
   - Éditeur : pièces colorées (tremplin en bois, accélérateur sombre) avec une flèche, lèvre en pointillés orange ; le contrôle « pièces qui se touchent » compte le saut (jusqu'à 4 tuiles).
 
+- **5.64** (demandé par l'utilisateur : « go pour toutes tes idées » et des jointures plus naturelles) :
+  - **Bordures continues** (`compiler`) : on garde exactement les morceaux du bord des sols qui ne touchent pas un autre sol (chaque côté coupé aux sommets
+    et croisements des autres pièces), on les enchaîne en lignes (fermées le plus souvent), et l'on décale chaque ligne de `EP / 2` vers l'extérieur avec des
+    **angles en onglet** (borné pour les angles aigus). Avant, des morceaux de 8 unités décalés chacun de son côté : bosses et recouvrements aux coins
+    (une bordure dépassait dans l'autre). Les murs se rejoignent bout à bout : le dessin (`chainer`) en fait des traits continus. Chaque trou reste jouable dans son par.
+  - `u` **entrée de tuyau** et `o` **sortie** (sens de la flèche) : la n-ième entrée (sens de lecture) va à la n-ième sortie ; l'éditeur bloque si leur nombre diffère.
+    Moteur : balle à moins de 12 du centre de l'entrée → cachée `DUREE_TUYAU` (0,55 s), ressort 18 plus loin que le centre de la sortie, à max(v × 0,85, 220) ;
+    événement `tuyau` (`i`, `fin`), `MG.cacheA(evts, f)` pour la cacher (et pas de traînée) ; un léger creux attire vers l'entrée. Anneaux de même couleur pour une paire.
+  - `r` **tapis roulant** : `pente` de 300 sur toute la tuile (`tapis`), lattes qui défilent dessinées à chaque image (`tapisLattes`).
+  - `l` **volcan** : `bosse` de rayon 0,47 tuile et de force 420 (`volcan`), couronne de pierres au sommet : y mettre le trou.
+  - `p` **pont-levis** (`p0` = pont nord-sud) : eau de chaque côté (0 à 0,32 et 0,68 à 1), mobile `pont` (période 6 s, levé 22 % du temps, mêmes transitions que la barrière) ;
+    balle sur le tablier levé (`leve` > 0,5) = à l'eau (`surPontLeve`, horloge commune). Dessin : l'eau apparaît sous le tablier, qui pivote sur ses charnières (côté sud).
+  - **Ravin** : les cases vides juste devant un tremplin (jusqu'à la première pièce) sont dessinées en ravin rocheux (`trou.ravins`).
+
 **Choix pris par Claude, à confirmer** : limites 5 × 12, règles des soucis, trou de départ (une allée droite par 2), carte repliée en mode simple.
 
 ## Pistes pour la suite
 
-- Pièces encore possibles : tuyau souterrain (entrée A, sortie B), tapis roulant, volcan (trou sur une butte), pont-levis, plateau tournant ; le vide sous un tremplin dessiné en ravin.
+- Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.
 - Éditeur, étape 2 : poser et régler les objets (sable, glace, eau, pentes, bosses, poteaux, ressorts, murets, blocs, tunnels, moulins, barrières, navettes) ;
   vérifier le par avec le solveur ; peut-être des trous partagés en ligne.
 - Autres parcours (ambiances : automne, neige) : même boîte de pièces, un thème dans `MGD.THEMES` et un décor dans `MGT`.

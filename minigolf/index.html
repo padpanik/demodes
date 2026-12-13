@@ -870,10 +870,11 @@
             var a = J.autres[nom];
             if (a.tir) {
               var r = a.tir.res, f = (t - a.tir.t0) / 1000 * MG.IMAGES_PAR_S, n = r.trace.length / 2 - 1, pos = MG.positionA(r.trace, f);
-              a.x = pos[0]; a.y = pos[1]; a.haut = MG.hauteurA(r.evts, f);
+              a.x = pos[0]; a.y = pos[1]; a.haut = MG.hauteurA(r.evts, f); a.cache = MG.cacheA(r.evts, f);
               if (f >= n) { if (r.issue === 'eau' || r.issue === 'hors') { a.x = a.tir.x0; a.y = a.tir.y0; } if (r.issue === 'trou') a.fini = true; a.tir = null; }
             }
             if (a.fini && !a.tir) return;
+            if (a.tir && a.cache) return;
             l.push({ x: a.x, y: a.y, couleur: this.couleurDe(nom), nom: nom, haut: a.tir ? a.haut : 0 });
           });
           return l;
@@ -1554,7 +1555,11 @@
         },
         balleAffichee: function(t) {
           var b = { x: J.balle.x, y: J.balle.y, attente: this.phase === 'visee' && !J.visee && !this.fin && !this.enPrepa };
-          if (J.tir) b.haut = MG.hauteurA(J.tir.res.evts, (t - J.tir.t0) / 1000 * MG.IMAGES_PAR_S);   // en l'air après un tremplin
+          if (J.tir) {
+            var fT = (t - J.tir.t0) / 1000 * MG.IMAGES_PAR_S;
+            b.haut = MG.hauteurA(J.tir.res.evts, fT);   // en l'air après un tremplin
+            if (MG.cacheA(J.tir.res.evts, fT)) b.visible = false;   // dans un tuyau
+          }
           if (J.chute) {   // dans le trou, ou plouf
             var k = Math.min(1, (t - J.chute.t0) / J.chute.duree);
             if (J.chute.type === 'trou') { b.echelle = 1 - 0.55 * k; b.alpha = 1 - 0.7 * k; b.dansTrou = true; }
@@ -1570,6 +1575,7 @@
           if (!tir) return;
           var f = (t - tir.t0) / 1000 * MG.IMAGES_PAR_S, r = tir.res, n = r.trace.length / 2 - 1;
           var pos = MG.positionA(r.trace, f);
+          if (MG.cacheA(r.evts, f)) J.sillage = [];   // dans un tuyau : pas de traînée entre l'entrée et la sortie
           var prec = J.sillage[J.sillage.length - 1];   // sillage : quelques positions récentes, quand la balle va vite
           if (!prec || Math.hypot(pos[0] - prec[0], pos[1] - prec[1]) > 3) { J.sillage.push(pos); if (J.sillage.length > 9) J.sillage.shift(); }
           else if (J.sillage.length) J.sillage.shift();
@@ -1582,6 +1588,8 @@
             J.effets.push({ type: 'choc', t0: t, x: e.x, y: e.y, f: e.f });
             if (e.ressort) this.son('golfRessort', e.f); else this.son('choc', 0.3 + 0.7 * e.f);   // 5.54 : choc enregistré (sourd, bois)
             if (e.f > 0.25 || e.ressort) this.vibre(Math.round(8 + 20 * e.f));
+          } else if (e.type === 'tuyau') {
+            this.son('golfTrou'); this.vibre(10);
           } else if (e.type === 'saut') {
             this.son('golfRessort', 0.5); this.vibre(12);
           } else if (e.type === 'bille') {
