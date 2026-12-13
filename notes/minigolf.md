@@ -48,7 +48,7 @@ Lumière en haut à gauche, ombres vers le bas à droite. Le terrain prend toute
 **Tir** : doigt posé n'importe où sur le terrain, tiré en arrière (130 px = pleine puissance), flèche en points + anneau de force qui passe du vert au rouge,
 petite vibration à chaque quart de puissance ; lâcher sous 5 % = annulé. Eau ou hors du parcours : retour au point de tir, un coup de pénalité.
 7 coups au plus (balle ramassée, le trou compte 7). Fin : nom du score (birdie, par, bogey…), record par trou (`minigolf-records`).
-Sons fabriqués par le code dans la page (`Sons.golfTir`, `golfMur`, `golfTrou`, `golfPlouf`, `golfSable`), pas encore de fichiers.
+Sons : fichiers `sons/golf-*.mp3` depuis 5.66 (voir « Sons » plus bas), sons fabriqués par le code dans la page en secours.
 
 **Choix pris par Claude, à confirmer avec l'utilisateur** : tous les chiffres du moteur ci-dessus (freinages, rebonds, vitesse de chute, puissance),
 le tir depuis n'importe où sur le terrain (plutôt que depuis la balle), 7 coups au plus, retour au point de tir après l'eau, le trou d'essai lui-même.
@@ -173,8 +173,9 @@ Demandé par l'utilisateur : finitions (sons, défis du compagnon), obstacles qu
 - Placés (objets `moulin`, `porte`, `navette` du plan) : 10 Le serpent (moulin à la place de la bosse), 12 Le tunnel (barrière), 13 Les deux rampes (bloc entre les rampes),
   15 Le labyrinthe (moulin à la place du poteau), 17 Le grand détour (barrière), 18 La grande finale (moulin à la place du ressort). Tous jouables dans leur par (le solveur essaie
   4 instants de tir sur ces trous ; le test complet est donc plus long, ~8 min).
-- **Sons** : rebond sur une bordure = `choc` enregistré, balles qui se cognent = `tuile`, caisse = `or`, piège posé = `carte`. Restent fabriqués faute de fichier :
-  coup de putter, balle qui tombe dans le trou, plouf, boing du champignon, sable (liste donnée à l'utilisateur). Fin du parcours seul : pas d'air de défaite (`Etoiles.defaiteMuette`).
+- **Sons** : caisse = `or`, piège posé = `carte`. **5.66** : vrais sons fournis par l'utilisateur (`sons/golf-*.mp3`, sources dans `sons/LICENCES.txt`), déclarés par la page
+  avec `Sons.ajouter` : `golfTir` (putter, volume selon la force), `golfMur` (rebond, remplace `choc`), `golfTrou` (trou et entrée de tuyau), `golfPlouf`, `golfSable` (sable, boue),
+  `golfBille` (balles qui se cognent, remplace `tuile`), `golfRessort` (champignon, tremplin). Les fonctions `Sons.golf*` de la page restent en secours. Fin du parcours seul : pas d'air de défaite (`Etoiles.defaiteMuette`).
 - **Défis du compagnon** (`compagnon-commun.js`, champ `depuis` : dans le tirage à partir du lundi 14 décembre 2026) : finir les 18 trous (facile),
   une partie entre amis (moyen), les 18 trous au par ou mieux (difficile). Événement `Mini-golf` avec `i.trous`.
 - **Glace** : givre doux qui déborde sur le gazon (trois halos blancs, éclats semés le long du bord), coins arrondis, plus de trait bleu.

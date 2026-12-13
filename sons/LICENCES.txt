@@ -1,0 +1,17 @@
+Sons communs de Désdale
+
+Sons de base (carte, dés, jetons, toc, victoire…) : packs Kenney (kenney.nl), licence CC0 (domaine public, aucune mention obligatoire).
+Raccourcis, convertis en MP3 mono et normalisés pour Désdale.
+
+Sons du mini-golf (5.66) : fichiers fournis par l'utilisateur, pris dans une banque de sons en libre usage ;
+début calé sur l'impact, silence de fin retiré, MP3 mono 64 kbit/s, pic à -1 dB.
+
+golf-tir.mp3      « golfput »      : coup de putter (volume selon la force)
+golf-mur.mp3      « hitwood »      : rebond sur une bordure
+golf-trou.mp3     « ballin »       : balle qui tombe dans le trou (et entrée d'un tuyau)
+golf-plouf.mp3    « plouf »        : balle dans l'eau
+golf-sable.mp3    « ballesable »   : balle qui entre dans le sable ou la boue
+golf-bille.mp3    « impactball »   : deux balles qui se cognent
+golf-ressort.mp3  « champibump »   : champignon à ressort, tremplin
+
+Si un fichier manque, la page joue le son fabriqué par le code.

@@ -502,6 +502,18 @@
       o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.3); v.start(t); v.stop(t + 0.3);
     };
 
+    // 5.66 : de vrais sons, fournis par l'utilisateur (sons/golf-*.mp3, sources dans sons/LICENCES.txt) ; les sons ci-dessus restent en secours.
+    // a = [min, max] : le volume suit la force passée à son() (0 à 1).
+    Sons.ajouter({
+      golfTir: { f: ['golf-tir'], v: 0.8, a: [0.45, 1] },
+      golfMur: { f: ['golf-mur'], v: 0.6, a: [0.35, 1] },
+      golfTrou: { f: ['golf-trou'], v: 0.8 },
+      golfPlouf: { f: ['golf-plouf'], v: 0.75 },
+      golfSable: { f: ['golf-sable'], v: 0.5, a: [0.5, 1] },
+      golfBille: { f: ['golf-bille'], v: 0.7, a: [0.5, 1] },
+      golfRessort: { f: ['golf-ressort'], v: 0.6, a: [0.6, 1] }
+    });
+
     // Ce qui n'a pas besoin d'être suivi par Vue (animation à chaque image)
     var J = {
       trou: null, vue: null, prep: null, balle: null, depart: null, tir: null, visee: null, doigt: null,
@@ -1591,7 +1603,7 @@
         evenement: function(e, t) {
           if (e.type === 'mur') {
             J.effets.push({ type: 'choc', t0: t, x: e.x, y: e.y, f: e.f });
-            if (e.ressort) this.son('golfRessort', e.f); else this.son('choc', 0.3 + 0.7 * e.f);   // 5.54 : choc enregistré (sourd, bois)
+            if (e.ressort) this.son('golfRessort', e.f); else this.son('golfMur', e.f);   // 5.66 : rebond enregistré
             if (e.f > 0.25 || e.ressort) this.vibre(Math.round(8 + 20 * e.f));
           } else if (e.type === 'tuyau') {
             this.son('golfTrou'); this.vibre(10);
@@ -1599,7 +1611,7 @@
             this.son('golfRessort', 0.5); this.vibre(12);
           } else if (e.type === 'bille') {
             J.effets.push({ type: 'choc', t0: t, x: e.x, y: e.y, f: e.f });
-            this.son('tuile'); this.vibre(15);   // deux balles qui se cognent : le « clac » des tuiles
+            this.son('golfBille', e.f); this.vibre(15);   // deux balles qui se cognent
           } else if (e.type === 'sol' && (e.sol === 'sable' || e.sol === 'boue')) {
             J.effets.push({ type: 'sable', t0: t, x: J.balle.x, y: J.balle.y });
             this.son('golfSable', Math.min(1, e.v / 500));

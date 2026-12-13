@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.65';
+const VERSION = '5.66';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.65';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 2;
 const NOUVEAUTES = [
+  ['5.66', 'Mini-golf', 'De vrais sons : coup de putter, rebonds, balle dans le trou, plouf, sable, champignon.'],
   ['5.65', 'Mini-golf', 'Jardin et plage refaits avec les nouvelles pièces ; la plage est plus coriace. Records remis à zéro.'],
   ['5.64', 'Mini-golf', 'Bordures aux jointures plus douces ; éditeur : tuyau souterrain, tapis roulant, volcan, pont-levis, ravin sous le tremplin.'],
   ['5.63', 'Mini-golf', 'Éditeur : 7 nouvelles pièces, dont un tremplin pour sauter le vide et un accélérateur.'],
@@ -1140,6 +1141,12 @@ const Sons = {
     pas: { f: ['pas1', 'pas2', 'pas3'], v: 0.13 },        // pas dans l'herbe (Vallée, 5.07), très discret
     pasNeige: { f: ['neige1', 'neige2'], v: 0.13 }
   },
+  // Un jeu peut ajouter ses propres sons avant le premier toucher (chargés seulement sur sa page) : Sons.ajouter({ nom: { f: [...], v, a } }).
+  // a = [min, max] : l'argument de jouer (0 à 1, la force) règle le volume entre min et max.
+  ajouter: function(liste) {
+    for (var k in liste) this.FICHIERS[k] = liste[k];
+    if (this._charge) { this._charge = false; this.charger(); }
+  },
   tampons: {},      // nom du fichier → AudioBuffer décodé
   dernier: {},      // nom → dernière variante jouée
   _charge: false,
@@ -1156,6 +1163,7 @@ const Sons = {
     if (this._charge || !this.ctx || !window.fetch) return;
     this._charge = true;
     var ctx = this.ctx, T = this.tampons, vus = {};
+    Object.keys(T).forEach(function (f) { vus[f] = 1; });
     Object.keys(this.FICHIERS).forEach(function (nom) {
       Sons.FICHIERS[nom].f.forEach(function (f) {
         if (vus[f]) return; vus[f] = 1;
@@ -1244,7 +1252,9 @@ const Sons = {
     if (!ctx || ctx.state !== 'running') return;
     var t = ctx.currentTime + 0.02;
     // Avec un fichier : arg = volume relatif (choc), « moi » (zone : plus discret pour les autres), nombre de dés
-    var vol = nom === 'zone' ? (arg ? 1 : 0.5) : nom === 'choc' && typeof arg === 'number' ? arg : 1;
+    var F = this.FICHIERS[nom], plage = F && F.a;
+    var vol = nom === 'zone' ? (arg ? 1 : 0.5) : nom === 'choc' && typeof arg === 'number' ? arg
+      : plage ? plage[0] + (plage[1] - plage[0]) * Math.max(0, Math.min(1, typeof arg === 'number' ? arg : 0.5)) : 1;
     if (this.fichier(ctx, nom, t, vol)) {
       if (nom === 'des' && arg >= 3) this.fichier(ctx, nom, t + 0.09, 0.7);   // plus de dés, plus de bruit
       return;

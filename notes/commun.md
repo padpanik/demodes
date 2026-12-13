@@ -252,6 +252,9 @@ Demandé par l'utilisateur : « améliorer le côté son, il existe des banques 
   **Pions et tuiles** `tuile` : Quatre en ligne, Backgammon (pion qui avance), Lettres croisées (lettre posée). **Erreurs** `erreur` : mot refusé aux Lettres, mauvaise réponse de l'Expédition (bonne : `gain`). Assaut : choc du combat `lame`, pièce perdue `coup`. Boutique du compagnon : achat `or`.
   Pas encore de son propre : Gribouille, Petit bac, Harmonie (seulement `toc`, `zone`, `victoire`) ; ambiances de la Vallée (oiseaux, ruisseau) à venir.
 - Testé : navigateur sans tête (37 fichiers décodés, chaque nom joué sans erreur, nom inconnu et `grelots` du calendrier de l'Avent sur le secours).
+- **5.66** : `Sons.ajouter({ nom: { f, v, a } })` laisse une page déclarer ses propres sons (chargés seulement sur cette page ; fichiers dans `sons/`, à mettre aussi dans `sw.js`).
+  `a: [min, max]` : l'argument de `Sons.jouer(nom, force)` (0 à 1) règle le volume entre min et max. Premier usage : le mini-golf. Sources des fichiers : `sons/LICENCES.txt`.
+- **Sons encore fabriqués par le code** (liste donnée à l'utilisateur le 13 décembre 2026) : ambiances de la Vallée (oiseaux, ruisseau, grillons, vent, pluie), grelots du calendrier de l'Avent.
 
 ## Quitter une partie : « Arrêter » commun (5.37, demandé par l'utilisateur, **pour tout le monde**)
 
