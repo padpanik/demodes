@@ -583,6 +583,8 @@
         vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false
       },
       computed: {
+        // Partie seule en cours (lu par le bouton « Arrêter » commun de fiche-jeu.js) : l'essai d'un trou de l'éditeur y ramène
+        solo: function() { return !this.role && (this.mode === 'parcours' || this.mode === 'entrainement' || this.mode === 'essai'); },
         maxTrou: function() { return maxCoups(this.trouCourant); },
         trouCourant: function() { return this.mode === 'essai' && ESSAI ? ESSAI : this.PARCOURS[this.n]; },
         moi: function() { return this.pseudoInput.trim() || 'Moi'; },
