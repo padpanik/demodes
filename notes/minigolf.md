@@ -274,7 +274,36 @@ Choix de l'utilisateur (13 décembre 2026) : **ouvert à tout le monde** ; un tr
     bosse / creux et force, poteau / champignon, matière d'un muret, pales, tour et sens d'un moulin, cycle et part ouverte d'une barrière, bloc et aller-retour d'une navette.
   - **Trou repris du jeu** : `idJeu` gardé (affiché dans la liste) ; l'aperçu, l'essai et le texte utilisent cet identifiant : même décor (tiré de l'id), et le texte
     remplace tel quel le trou dans `minigolf-trous.js`. Un texte collé dont l'id est celui d'un trou du jeu le reprend aussi ; « Dupliquer » le retire.
-  - Pas encore : publier les retouches pour tout le monde (en attente du choix de l'utilisateur : texte à envoyer, ou publication en ligne réservée à l'admin).
+  - Publication pour tout le monde : 5.88 (plus bas).
+
+- **5.87** : « Arrêter » pendant l'essai ramène à l'éditeur (la page expose `solo`, lu par `fiche-jeu.js`).
+
+## Parcours en ligne (5.88)
+
+Choix de l'utilisateur (13 décembre 2026) : **parcours enregistrés sur le serveur**, modifier l'existant et **créer de nouveaux parcours** (comme jardin et plage) ;
+d'abord **réservé à l'admin**, à terme **tout le monde pourra proposer** un trou ou un parcours. Admin reconnu par **activation unique** (mot de passe admin
+retapé une fois, le serveur en garde l'empreinte) ; **un trou modifié perd ses records** (les autres les gardent) ; **une ambiance par parcours** ; **1 à 18 trous**.
+- Serveur : Worker `desdale-registre`, tables `golf_sets` (un parcours par ligne, `rev`, `statut` publie / retire, plus tard propose), `golf_historique` (30 versions),
+  `reglages` (`admin`). API dans `serveur-registre/LISEZMOI.md`. Pas de contrôle de groupe : les parcours sont communs à tous les codes d'accès.
+- `minigolf/minigolf-en-ligne.js` (`MGL`, chargé après `minigolf-trous.js` par le jeu et l'éditeur) : applique la copie `minigolf-sets` dès le chargement,
+  puis `MGL.lire()` relit le serveur. Liste : parcours du code (`MGT.CODE`), remplacés par leur version en ligne s'il y en a une, puis les nouveaux ;
+  `MGT.definir(l)` remplace `MGT.LISTE` sur place (la page la garde par référence) et oublie les trous compilés. Format d'un parcours :
+  `{ id, nom, ico, texte, theme, trous: [trous sans theme] }` (l'ambiance du parcours passe à chaque trou).
+- **Signatures** (`MGL.sig` : par, départ, trou, plan, objets, bordures ; pas le nom ni l'ambiance) : `minigolf-sigs` retient celle de chaque trou et de chaque
+  parcours ; à l'ouverture (`verifierSignatures`), un trou dont la signature a changé perd son record, un parcours son record total.
+  Semaine : `minigolf-semaine*.h` = signatures des trous (une semaine notée avant 5.88 est comparée aux trous du code) ; un trou changé repart de zéro et le
+  total aussi ; publié dans la fiche (`d.h`) ; le classement ne compare que les trous de même signature (le total seulement si tous le sont).
+  `commun.js` publie toutes les clés `minigolf-semaine(-<id>)` (scores `r:golf-<id>`).
+- Le jeu : parcours de 1 à 18 trous (choix entre amis : tout, et 1 à 9 / 10 à N au-delà de 9 ; carte de score sur 1 ou 2 rangées) ; liste rafraîchie à l'arrivée
+  d'une nouvelle version, sauf en pleine partie (`_aRafraichir`, appliqué au retour sur l'onglet Partie).
+- Entre amis : `pub.sg` = signature du parcours de l'hôte ; un joueur qui n'a pas la même (ou pas ce parcours) envoie `PARCOURS?`, l'hôte répond `PARCOURS`
+  (le parcours entier), gardé pour la visite (`MGL.temporaire`).
+- Éditeur : sélecteur en haut de la colonne de gauche : « Mes trous », les brouillons de parcours, « Retoucher un parcours du jeu » (copie en brouillon, trous
+  avec leur `idJeu`), « Nouveau parcours… » (identifiant tiré du nom). Brouillon : icône, nom, présentation, ambiance, ordre des trous (↑ ↓), ajout d'un de mes trous,
+  état par rapport à la version en ligne (`base` = version de départ ; alerte si plus récente en ligne). « Publier pour tout le monde » (vérifie que chaque trou
+  se joue, confirme, `MGL.publier`), « Versions précédentes » (reprendre une version dans le brouillon), « Reprendre la version du jeu », « Revenir au parcours
+  d'origine » (jardin, plage) ou « Retirer du jeu » (nouveaux), « Fermer ce brouillon ». Jeton admin : `desdale-admin-serveur`, hors sauvegarde ; « l'oublier ».
+- Essai à mener par l'utilisateur à la première publication : activer l'admin (la toute première activation fixe le mot de passe reconnu par le serveur).
 
 ## Parcours refaits (5.65)
 

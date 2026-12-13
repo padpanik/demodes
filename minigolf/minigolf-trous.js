@@ -602,16 +602,19 @@ var MGT = (function () {
 
   // Les parcours au choix (5.57) : chacun ses 18 trous, ses records et son classement de la semaine
   var LISTE = [
-    { id: 'jardin', nom: 'Le jardin', ico: '🌳', texte: '18 trous en douceur : chaque pièce à découvrir, une à une.', trous: PARCOURS },
-    { id: 'plage', nom: 'La plage', ico: '🏖️', texte: '18 trous coriaces : passages étroits, bras de mer, ponts-levis et sauts.', trous: PLAGE }
+    { id: 'jardin', nom: 'Le jardin', ico: '🌳', texte: '18 trous en douceur : chaque pièce à découvrir, une à une.', theme: 'jardin', trous: PARCOURS },
+    { id: 'plage', nom: 'La plage', ico: '🏖️', texte: '18 trous coriaces : passages étroits, bras de mer, ponts-levis et sauts.', theme: 'plage', trous: PLAGE }
   ];
+  var CODE = LISTE.slice();   // les parcours écrits ici (5.88 : ceux publiés en ligne les remplacent ou s'y ajoutent, voir minigolf-en-ligne.js)
   function parcours(id) { return LISTE.find(function (p) { return p.id === id; }) || LISTE[0]; }
 
   var compiles = {};
+  // 5.88 : la liste des parcours est remplacée sur place (la page la garde par référence) ; les trous compilés sont oubliés
+  function definir(l) { LISTE.splice.apply(LISTE, [0, LISTE.length].concat(l)); compiles = {}; }
   // Un trou compilé : par son objet, ou par son rang dans le jardin (ancien usage)
   function trouCompile(x) { var h = typeof x === 'number' ? PARCOURS[x] : x; return compiles[h.id] || (compiles[h.id] = compiler(h)); }
 
-  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, PLAGE: PLAGE, LISTE: LISTE, parcours: parcours, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE, FORMES: FORMES, tourne: tourne, PIECES: PIECES, dirPiece: dirPiece };
+  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, PLAGE: PLAGE, LISTE: LISTE, CODE: CODE, definir: definir, parcours: parcours, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE, FORMES: FORMES, tourne: tourne, PIECES: PIECES, dirPiece: dirPiece };
 })();
 
 if (typeof module !== 'undefined') module.exports = MGT;

@@ -175,9 +175,9 @@
             <button v-for="x in LISTE_PARCOURS" :key="x.id" :class="{ actif: parc === x.id }" @click="choisirParcours(x.id)">{{ x.ico }} {{ x.nom }}<small>par {{ x.trous.reduce((t, h) => t + h.par, 0) }}</small></button>
           </div>
           <p class="sys-msg" style="margin-top:0">{{ LISTE_PARCOURS.find(x => x.id === parc).texte }}</p>
-          <button class="btn principal" style="width:100%" @click="demarrerSolo">⛳ {{ soloEnCours ? 'Reprendre au trou ' + (sauve.n + 1) : 'Jouer les 18 trous' }}</button>
+          <button class="btn principal" style="width:100%" @click="demarrerSolo">⛳ {{ soloEnCours ? 'Reprendre au trou ' + (sauve.n + 1) : 'Jouer les ' + PARCOURS.length + (PARCOURS.length > 1 ? ' trous' : ' trou') }}</button>
           <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
-          <div class="records-mg" v-if="records[parc === 'jardin' ? 'total' : 'total-' + parc]">Ton record sur 18 trous : {{ records[parc === 'jardin' ? 'total' : 'total-' + parc] }} coups (<span :class="classeEcart(records[parc === 'jardin' ? 'total' : 'total-' + parc] - PAR_TOTAL)">{{ ecartTexte(records[parc === 'jardin' ? 'total' : 'total-' + parc] - PAR_TOTAL) }}</span>)</div>
+          <div class="records-mg" v-if="records[parc === 'jardin' ? 'total' : 'total-' + parc]">Ton record sur {{ PARCOURS.length }} trous : {{ records[parc === 'jardin' ? 'total' : 'total-' + parc] }} coups (<span :class="classeEcart(records[parc === 'jardin' ? 'total' : 'total-' + parc] - PAR_TOTAL)">{{ ecartTexte(records[parc === 'jardin' ? 'total' : 'total-' + parc] - PAR_TOTAL) }}</span>)</div>
         </div>
         <div class="carte">
           <h2 style="margin-top:0">🏆 Classement de la semaine</h2>
@@ -185,7 +185,7 @@
           <div class="segment-mg" v-if="!role" style="margin-bottom:6px">
             <button v-for="x in LISTE_PARCOURS" :key="x.id" :class="{ actif: parc === x.id }" @click="choisirParcours(x.id)">{{ x.ico }} {{ x.nom }}</button>
           </div>
-          <div class="petit-titre">{{ nomParcours(parc) }} · 18 trous</div>
+          <div class="petit-titre">{{ nomParcours(parc) }} · {{ PARCOURS.length }} trous</div>
           <div class="classement-mg" v-if="classementParcours.length">
             <div v-for="(x, i) in classementParcours.slice(0, 8)" :key="x.id" :class="{ moi: x.moi }">
               <b>{{ i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + 'e' }}</b><span class="p">{{ x.pseudo }}</span>
@@ -279,7 +279,7 @@
         <div class="zone-mg" ref="zone" :style="{ height: hauteurZone + 'px' }"
              @pointerdown="appui" @pointermove="glisse" @pointerup="lache" @pointercancel="annuleVisee" @contextmenu.prevent>
           <canvas ref="toile"></canvas>
-          <transition name="fondu"><div class="titre-trou" v-if="titre"><small>{{ mode === 'essai' ? 'Essai de ton trou' : 'Trou ' + (n + 1) + (mode === 'parcours' ? ' sur 18' : '') }}</small><b>{{ trouCourant.nom }}</b><span>Par {{ trouCourant.par }}</span></div></transition>
+          <transition name="fondu"><div class="titre-trou" v-if="titre"><small>{{ mode === 'essai' ? 'Essai de ton trou' : 'Trou ' + (n + 1) + (mode === 'parcours' ? ' sur ' + PARCOURS.length : '') }}</small><b>{{ trouCourant.nom }}</b><span>Par {{ trouCourant.par }}</span></div></transition>
           <div class="aide-mg" v-if="aide && phase === 'visee' && !coups && !titre">👆 Tire en arrière, vise, puis lâche</div>
           <transition name="bulle"><div class="bulle-mg" v-if="bulle">{{ bulle }}</div></transition>
           <!-- Pièges : mes effets en attente, ma réserve de bonus, la pose d'un obstacle -->
@@ -340,10 +340,10 @@
               <p v-if="fin.record">🏆 {{ fin.record }}</p>
               <p class="semaine-fin" v-if="fin.suite !== 'parcours' && fin.suite !== 'essai' && meilleursTrous[n].v">Meilleur de la semaine : <b>{{ meilleursTrous[n].v }}</b> ({{ meilleursTrous[n].noms }})</p>
               <table class="carte-mg" v-if="mode === 'parcours'">
-                <template v-for="moitie in [0, 9]">
-                  <tr class="n"><th>Trou</th><td v-for="k in 9" :key="'n' + k" :class="{ ici: moitie + k - 1 === n }">{{ moitie + k }}</td></tr>
-                  <tr class="p"><th>Par</th><td v-for="k in 9" :key="'p' + k">{{ PARCOURS[moitie + k - 1].par }}</td></tr>
-                  <tr><th>Moi</th><td v-for="k in 9" :key="'s' + k" class="s" :class="classeScore(moitie + k - 1)">{{ scores[moitie + k - 1] || '' }}</td></tr>
+                <template v-for="moitie in (PARCOURS.length > 9 ? [0, 9] : [0])">
+                  <tr class="n"><th>Trou</th><td v-for="k in Math.min(9, PARCOURS.length - moitie)" :key="'n' + k" :class="{ ici: moitie + k - 1 === n }">{{ moitie + k }}</td></tr>
+                  <tr class="p"><th>Par</th><td v-for="k in Math.min(9, PARCOURS.length - moitie)" :key="'p' + k">{{ PARCOURS[moitie + k - 1].par }}</td></tr>
+                  <tr><th>Moi</th><td v-for="k in Math.min(9, PARCOURS.length - moitie)" :key="'s' + k" class="s" :class="classeScore(moitie + k - 1)">{{ scores[moitie + k - 1] || '' }}</td></tr>
                 </template>
               </table>
               <p v-if="mode === 'parcours' || mode === 'salon'">Total : <b>{{ totalCoups }}</b> coup{{ totalCoups > 1 ? 's' : '' }} · <b :class="classeEcart(ecartTotal)">{{ ecartTexte(ecartTotal) }}</b></p>
@@ -408,6 +408,7 @@
   <script src="etoiles.js"></script>
   <script src="minigolf/minigolf-moteur.js"></script>
   <script src="minigolf/minigolf-trous.js"></script>
+  <script src="minigolf/minigolf-en-ligne.js"></script>
   <script src="minigolf/minigolf-pieges.js"></script>
   <script src="minigolf/minigolf-dessin.js"></script>
   <script>
@@ -417,6 +418,21 @@
       ['minigolf-records', 'minigolf-semaine', 'minigolf-semaine-plage', 'minigolf-solo', 'minigolf-solo-plage'].forEach(k => localStorage.removeItem(k));
       ecrireStockage('minigolf-parcours-v', GOLF_PARCOURS_V);
     }
+    // 5.88 : un trou modifié (parcours en ligne) perd ses records ; le record d'un parcours, si l'un de ses trous a changé
+    // (`minigolf-sigs` = { id du trou: signature, 'total:<parcours>': signature du parcours } ; la première fois, on retient sans rien effacer)
+    function verifierSignatures() {
+      var sg = lireStockage('minigolf-sigs') || {}, rec = lireStockage('minigolf-records') || {}, change = false;
+      MGT.LISTE.forEach(p => {
+        p.trous.forEach(h => { var x = MGL.sig(h); if (sg[h.id] && sg[h.id] !== x && rec[h.id]) { delete rec[h.id]; change = true; } sg[h.id] = x; });
+        var cle = p.id === 'jardin' ? 'total' : 'total-' + p.id, xs = MGL.sigSet(p);
+        if (sg['total:' + p.id] && sg['total:' + p.id] !== xs && rec[cle]) { delete rec[cle]; change = true; }
+        sg['total:' + p.id] = xs;
+      });
+      ecrireStockage('minigolf-sigs', sg);
+      if (change) ecrireStockage('minigolf-records', rec);
+      return change;
+    }
+    verifierSignatures();
     if (typeof Etoiles !== 'undefined') Etoiles.defaiteMuette = true;   // le mini-golf joue ses propres sons de fin
 
     const MAX_COUPS = 7;
@@ -531,21 +547,26 @@
     function suffixe(p) { return (p || PARC) === 'jardin' ? '' : '-' + (p || PARC); }
     function cleSolo() { return 'minigolf-solo' + suffixe(); }
     function cleTotal() { return PARC === 'jardin' ? 'total' : 'total' + suffixe(); }
-    // Mes meilleurs de la semaine : { s: lundi, p: parcours, t: [meilleur de chaque trou, 0 = pas joué], tot: meilleur parcours (0 = pas fini) }
+    // Mes meilleurs de la semaine : { s: lundi, p: parcours, t: [meilleur de chaque trou, 0 = pas joué], tot: meilleur parcours (0 = pas fini),
+    // h: signature de chaque trou (5.88 : un trou modifié repart de zéro, et le meilleur parcours aussi) }
     function lireSemaine() {
-      var s = lireStockage('minigolf-semaine' + suffixe());
+      var s = lireStockage('minigolf-semaine' + suffixe()), h = MGL.sigs(MGT.parcours(PARC));
       if (!s || s.s !== lundiCourant() || !Array.isArray(s.t) || (s.g || 1) !== GOLF_PARCOURS_V) s = { s: lundiCourant(), p: PARC, g: GOLF_PARCOURS_V, t: [], tot: 0 };
+      var anc = Array.isArray(s.h) ? s.h : sigsFiche({}, PARC);   // semaine notée avant 5.88 : avec les trous du code
+      if (anc.length !== h.length || anc.some((x, i) => x !== h[i])) { s.t = s.t.map((x, i) => anc[i] === h[i] ? x : 0); s.tot = 0; }
+      s.t = s.t.slice(0, PARCOURS.length);
       for (var i = 0; i < PARCOURS.length; i++) s.t[i] = s.t[i] || 0;
+      s.h = h;
       return s;
     }
+    // Signatures des trous d'une fiche d'ami : écrites depuis 5.88 ; avant, c'étaient celles du parcours du code
+    function sigsFiche(d, parc) { if (Array.isArray(d.h)) return d.h; var c = MGT.CODE.find(p => p.id === parc); return c ? MGL.sigs(c) : []; }
     function parTotal() { return PARCOURS.reduce((t, h) => t + h.par, 0); }
     // Trous au choix d'une partie entre amis (sur le parcours choisi)
     function choixTrous() {
-      var l = [
-        { id: 'tout', nom: '18 trous', trous: PARCOURS.map((h, i) => i) },
-        { id: 'aller', nom: 'Trous 1 à 9', trous: PARCOURS.slice(0, 9).map((h, i) => i) },
-        { id: 'retour', nom: 'Trous 10 à 18', trous: PARCOURS.slice(9).map((h, i) => i + 9) }
-      ];
+      var n = PARCOURS.length, l = [{ id: 'tout', nom: n + (n > 1 ? ' trous' : ' trou'), trous: PARCOURS.map((h, i) => i) }];
+      if (n > 9) l.push({ id: 'aller', nom: 'Trous 1 à 9', trous: PARCOURS.slice(0, 9).map((h, i) => i) },
+                        { id: 'retour', nom: n === 10 ? 'Trou 10' : 'Trous 10 à ' + n, trous: PARCOURS.slice(9).map((h, i) => i + 9) });
       l.forEach(c => { c.par = c.trous.reduce((t, i) => t + PARCOURS[i].par, 0); });
       return l;
     }
@@ -633,12 +654,16 @@
         },
         // Classement de la semaine (5.47) : fiches du registre dont le score r:golf est de cette semaine ; ma fiche remplacée par mon record local (plus frais)
         golfSemaine: function() {
-          var lundi = this.semaine.s, moi = (typeof Joueur !== 'undefined' && Joueur.id) || '', l = [], vuMoi = false, parc = this.parc;
+          var lundi = this.semaine.s, moi = (typeof Joueur !== 'undefined' && Joueur.id) || '', l = [], vuMoi = false, parc = this.parc, mes = this.semaine.h || [];
           (this.fiches || []).forEach(f => {
             var x = f.scores && f.scores['r:golf' + suffixe(parc)], d = (x && x.d) || {};
             var estMoi = f.id === moi;
             if (estMoi) { vuMoi = true; l.push({ id: f.id, pseudo: f.pseudo, v: this.semaine.tot || 0, t: this.semaine.t, moi: true }); return; }
-            if (x && d.s === lundi && (d.p || 'jardin') === parc && (d.g || 1) === GOLF_PARCOURS_V && Array.isArray(d.t)) l.push({ id: f.id, pseudo: f.pseudo, v: x.v || 0, t: d.t, moi: false });
+            if (x && d.s === lundi && (d.p || 'jardin') === parc && (d.g || 1) === GOLF_PARCOURS_V && Array.isArray(d.t)) {
+              // 5.88 : seuls comptent les trous joués dans la même version que la mienne (et le parcours entier s'ils le sont tous)
+              var hs = sigsFiche(d, parc), memes = hs.length === mes.length && mes.every((y, i) => hs[i] === y);
+              l.push({ id: f.id, pseudo: f.pseudo, v: memes ? x.v || 0 : 0, t: d.t.map((c, i) => hs[i] === mes[i] ? c : 0), moi: false });
+            }
           });
           if (!vuMoi && this.registreActif && this.semaine.t.some(x => x > 0)) l.push({ id: moi || 'moi', pseudo: pseudoPortail() || 'Moi', v: this.semaine.tot || 0, t: this.semaine.t, moi: true });
           return l;
@@ -665,7 +690,7 @@
         choixPieges: function(v) { ecrireStockage('minigolf-pieges', v); },
         pseudoInput: function() { this.sauvegarder(); },
         vibrationActive: function(v) { ecrireStockage('brillant-vibration', v); if (v) vibrer(40); },
-        onglet: function(o) { if (o === 'play') { this.$nextTick(() => this.mesurer()); this.lancerBoucle(); } else this.sauver(); }
+        onglet: function(o) { if (o === 'play') { this.$nextTick(() => this.mesurer()); this.lancerBoucle(); } else { this.sauver(); if (this._aRafraichir && this.mode !== 'salon') this.$nextTick(() => this.rafraichirParcours()); } }
       },
       created: function() {
         window.addEventListener('resize', () => this.mesurer());
@@ -680,6 +705,8 @@
           return;
         }
         if (ACCES.cleSalon) { this.restaurer(); setInterval(() => this.battement(), 4000); }
+        // 5.88 : parcours en ligne (la copie du téléphone est déjà en place ; on relit le serveur)
+        MGL.lire().then(change => { if (change) this.rafraichirParcours(); }).catch(() => {});
         if (typeof Registre !== 'undefined') {
           this.fiches = Registre.cache().fiches;
           Registre.lire(false).then(f => { this.fiches = f; }).catch(() => {});
@@ -693,8 +720,8 @@
         ecartTexte: function(e, court) { return court ? (e === 0 ? 'par' : e < 0 ? '−' + (-e) : '+' + e) : e === 0 ? 'au par' : e < 0 ? (-e) + ' sous le par' : '+' + e; },
         classeEcart: function(e) { return e < 0 ? 'ec-sous' : e === 0 ? 'ec-egal' : 'ec-dessus'; },
         // Changer de parcours (5.57) : seul, depuis l'onglet Partie ; entre amis, celui du salon (appliquerPub, LANCER)
-        choisirParcours: function(id) {
-          if (!MGT.LISTE.some(p => p.id === id) || id === PARC) return;
+        choisirParcours: function(id, force) {
+          if (!MGT.LISTE.some(p => p.id === id) || (id === PARC && !force)) return;
           if (this.mode === 'parcours' && this.enJeu) this.sauver();
           PARC = id; PARCOURS = MGT.parcours(id).trous; PAR_TOTAL = parTotal(); CHOIX_TROUS = choixTrous();
           this.parc = id; this.PARCOURS = PARCOURS; this.PAR_TOTAL = PAR_TOTAL; this.CHOIX_TROUS = CHOIX_TROUS;
@@ -702,6 +729,13 @@
           if (!this.role) { this.enJeu = false; this.fin = null; this.scores = []; }
         },
         nomParcours: function(id) { return MGT.parcours(id || PARC).nom; },
+        // 5.88 : les parcours en ligne ont changé (ou l'hôte a envoyé le sien) : on reprend la liste, sans toucher à une partie en cours
+        rafraichirParcours: function(force) {
+          if (!force && (this.onglet === 'play' || this.mode === 'salon')) { this._aRafraichir = true; return; }
+          this._aRafraichir = false;
+          if (verifierSignatures()) this.records = lireStockage('minigolf-records') || {};
+          this.choisirParcours(MGT.LISTE.some(p => p.id === PARC) ? PARC : 'jardin', true);
+        },
         classeScore: function(i) { var c = this.scores[i]; return c ? this.classeEcart(c - PARCOURS[i].par) : ''; },
         classeScoreSalon: function(k) { var c = this.pub && this.pub.j[this.moi] && this.pub.j[this.moi].s[k]; return c ? this.classeEcart(c - PARCOURS[this.pub.trous[k]].par) : ''; },
 
@@ -919,7 +953,7 @@
             if (m.parc) this.choisirParcours(m.parc);
             var c = CHOIX_TROUS.find(x => x.id === m.choix);
             if (!c) return;
-            Object.assign(P, { phase: 'jeu', partieId: nouvelId(), parc: PARC, choix: c.id, trous: c.trous.slice(), k: 0, j: {}, bilan: false, pieges: !!m.pieges, annonces: [], nAnnonce: 0 });
+            Object.assign(P, { phase: 'jeu', partieId: nouvelId(), parc: PARC, sg: MGL.sigSet(MGT.parcours(PARC)), choix: c.id, trous: c.trous.slice(), k: 0, j: {}, bilan: false, pieges: !!m.pieges, annonces: [], nAnnonce: 0 });
             P.ordre.filter(x => this.estConnecte(x)).forEach(x => { P.j[x] = this.nouveauJoueur(0); });
             if (P.pieges) this.debutTrouPieges();
           } else if (m.type === 'TIR' && P.pieges) {
@@ -1106,6 +1140,10 @@
         // ---------- Réception de l'état ----------
         appliquerPub: function(pub) {
           if (pub && pub.parc && pub.phase !== 'attente' && pub.parc !== PARC) this.choisirParcours(pub.parc);   // 5.57 : le parcours de la partie (en attente, chacun le sien : celui qui lance décide)
+          // 5.88 : pas la même version du parcours que l'hôte (ou je ne l'ai pas) : je lui demande le sien, une fois par partie
+          if (pub && pub.sg && pub.phase === 'jeu' && this.role === 'client' && (pub.parc !== PARC || MGL.sigSet(MGT.parcours(PARC)) !== pub.sg) && this._demandeParcours !== pub.partieId) {
+            this._demandeParcours = pub.partieId; this.envoyerHote({ action: 'PARCOURS?' });
+          }
           var ancien = this.pub;
           this.pub = pub;
           // Annonces des pièges (qui pose quoi, qui vise qui, mes bonus) : seulement les nouvelles
@@ -1352,6 +1390,9 @@
               if (!p) return;
               this.traiterJeu(p, data.m || {});
               break;
+            case 'PARCOURS?':   // 5.88 : un joueur n'a pas ma version du parcours de la partie
+              try { conn.send({ action: 'PARCOURS', set: MGL.exporter(MGT.parcours((pubHote && pubHote.parc) || PARC)) }); } catch (e) {}
+              break;
           }
         },
         perteClient: function(conn) {
@@ -1429,6 +1470,13 @@
               break;
             case 'TIR': this.tirAutre(data.p, data.m || {}); break;
             case 'TRACE': this.recevoirTrace(data); break;
+            case 'PARCOURS':   // 5.88 : le parcours de l'hôte, pour cette partie
+              if (data.set && Array.isArray(data.set.trous)) {
+                try { MGL.temporaire(data.set); } catch (e) { break; }
+                this.rafraichirParcours(true); this.choisirParcours(data.set.id, true);
+                this._k = null; if (this.pub) this.suivreSalon(this.pub);
+              }
+              break;
             case 'REFUS':
               if (data.fatal) { alert(data.message); this.reinitialiserPeer(false); this.pub = null; this.suivreSalon(null); this.sauvegarder(); }
               break;
@@ -1748,7 +1796,7 @@
             ecrireStockage('minigolf-records', this.records);
             this.noterSemaine(this.n, nb, this.mode === 'parcours' && suite === 'parcours' ? this.totalCoups : 0);
           }
-          if (suite === 'parcours') Etoiles.finDePartie(NOM_JEU, this.ecartTotal <= 0, false, null, { trous: 18, parcours: PARC });
+          if (suite === 'parcours') Etoiles.finDePartie(NOM_JEU, this.ecartTotal <= 0, false, null, { trous: PARCOURS.length, parcours: PARC });
           var bon = ecart <= 0;
           if (suite === 'parcours') {
             var e = this.ecartTotal;

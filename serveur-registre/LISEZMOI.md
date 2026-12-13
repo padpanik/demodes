@@ -19,6 +19,11 @@
   - **4.27, la boîte aux lettres** (table `lettres`) : `POST /b/<destinataire>` (corps `{ de, p, mot, calin, cadeau: { r, n } }`, jeton **de l'expéditeur** ;
     mot = identifiant d'une phrase toute faite, cadeau = 1 à 3 bois, pierre, plante ou cristal ; une lettre toutes les 10 min d'un même ami au même ami (429),
     40 en attente au plus (409)) ; `GET /b/<id>` (son jeton : ses lettres, celles de plus de 60 jours oubliées) ; `DELETE /b/<id>?jusqua=<n>` (vider après lecture).
+  - **5.88, les parcours du mini-golf** (tables `golf_sets`, `golf_historique`, `reglages`) : `GET /g` (tous : `{ sets: [{ id, rev, statut, vu, set }] }`,
+    `statut` = `publie` ou `retire`) ; `POST /admin` (en-tête `X-Admin` = jeton de 64 hexadécimaux tiré du mot de passe admin sur le téléphone, `MGL.activer` :
+    **la première activation garde l'empreinte**, ensuite seul ce jeton est reconnu, 403 sinon) ; avec `X-Admin` : `PUT /g/<id>` (160 Ko au plus, 1 à 18 trous,
+    `rev` + 1, l'ancienne version va dans `golf_historique`, 30 gardées), `DELETE /g/<id>` (statut `retire`), `GET /g/<id>/versions`.
+    Changer d'admin : `DELETE FROM reglages WHERE cle = 'admin'` (API D1), puis réactiver depuis l'éditeur.
 - Quotas gratuits D1 : 5 millions de lignes lues et 100 000 écrites par jour (au-delà : échec, pas de facture). L'appli publie au plus toutes les 2 min,
   seulement si la fiche a changé (30 s après une fin de partie, au passage en arrière-plan), et relit les fiches au plus toutes les 10 min (copie `desdale-registre-cache`).
 - **Secret à poser par l'utilisateur** (jamais dans le dépôt) : `CLE`, dans le tableau de bord Cloudflare (Worker `desdale-registre`, variables et secrets)

@@ -6,6 +6,8 @@
 // Une fiche ne s'écrit qu'avec son jeton (tiré par le téléphone, gardé dans sa sauvegarde) : le premier envoi « réserve » l'identifiant.
 // 4.27 : la copie de chaque maison (table maisons : visite quand l'ami n'est pas là) et la boîte aux lettres
 // (table lettres : petits mots tout faits, câlin, cadeau de récolte, lus au retour de l'ami).
+// 5.88 : les parcours du mini-golf (tables golf_sets, golf_historique) : lus par tous, écrits par l'admin seul
+// (empreinte de son jeton gardée dans reglages à la première activation). Plus tard : propositions de tous (statut « propose »).
 // Base D1 « desdale-registre », liaison DB (voir schema.sql et LISEZMOI.md).
 
 const ID = /^[a-z0-9]{4,40}$/i;
@@ -20,6 +22,10 @@ const BOITE_MAX = 40;                 // lettres en attente dans une boîte
 const ECART_LETTRE = 10 * 60 * 1000;  // une lettre toutes les 10 min d'un même ami à un même ami
 const OUBLI_LETTRE = 60 * 24 * 3600 * 1000;
 const RESSOURCES = ['bois', 'pierre', 'plante', 'cristal'];
+const SET_MAX = 160 * 1024;           // un parcours de 18 trous fait 6 à 15 Ko
+const VERSIONS_GARDEES = 30;          // versions précédentes gardées par parcours (pour revenir en arrière)
+const ID_SET = /^[a-z0-9]{2,16}$/;
+const JETON_ADMIN = /^[0-9a-f]{64}$/;
 
 function entetes(origine, env) {
   const ok = (env.ORIGINES || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -27,7 +33,7 @@ function entetes(origine, env) {
   if (origine && ok.indexOf(origine) !== -1) {
     h['Access-Control-Allow-Origin'] = origine;
     h['Access-Control-Allow-Methods'] = 'GET, PUT, POST, DELETE, OPTIONS';
-    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type, X-Desdale';
+    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type, X-Desdale, X-Admin';
     h['Access-Control-Max-Age'] = '86400';
   }
   return h;
@@ -69,6 +75,46 @@ function nettoyerFiche(f) {
   return { pseudo, profil: p, scores: sc };
 }
 
+// ---------- Parcours du mini-golf (5.88) ----------
+async function empreinteAdmin(jeton) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('desdale-admin-serveur:' + jeton));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+// L'admin : le jeton (X-Admin, tiré de son mot de passe sur le téléphone) dont l'empreinte a été gardée à l'activation
+async function estAdmin(req, env) {
+  const j = req.headers.get('X-Admin') || '';
+  if (!JETON_ADMIN.test(j)) return false;
+  const r = await env.DB.prepare("SELECT valeur FROM reglages WHERE cle = 'admin'").first();
+  if (!r) return false;
+  const e = await empreinteAdmin(j);
+  let d = e.length === r.valeur.length ? 0 : 1;
+  for (let i = 0; i < e.length && i < r.valeur.length; i++) d |= e.charCodeAt(i) ^ r.valeur.charCodeAt(i);
+  return d === 0;
+}
+// Un parcours : nom, icône, texte, ambiance, 1 à 18 trous au format de minigolf-trous.js (plan en texte, objets) ; le reste est ignoré
+function nettoyerSet(s, id) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.trous) || !s.trous.length || s.trous.length > 18) return null;
+  const nom = String(s.nom || '').trim().slice(0, 40);
+  if (!nom) return null;
+  const pt = p => Array.isArray(p) && p.length === 2 && p.every(x => typeof x === 'number' && isFinite(x) && Math.abs(x) < 100);
+  const vus = {}, trous = [];
+  for (const t of s.trous) {
+    if (!t || typeof t !== 'object' || typeof t.id !== 'string' || !/^[a-z0-9]{2,24}$/i.test(t.id) || vus[t.id]) return null;
+    vus[t.id] = true;
+    if (!Array.isArray(t.plan) || !t.plan.length || t.plan.length > 12 || t.plan.some(l => typeof l !== 'string' || l.length > 60)) return null;
+    if (!pt(t.depart) || !pt(t.trou)) return null;
+    const par = Math.round(Number(t.par));
+    if (!(par >= 1 && par <= 9)) return null;
+    const o = { id: t.id, nom: String(t.nom || '').trim().slice(0, 40) || 'Sans nom', par, depart: t.depart, trou: t.trou };
+    if (t.bord === 'pierre') o.bord = 'pierre';
+    o.plan = t.plan;
+    o.objets = Array.isArray(t.objets) ? t.objets.filter(x => x && typeof x === 'object' && typeof x.t === 'string').slice(0, 80) : [];
+    trous.push(o);
+  }
+  return { id, nom, ico: String(s.ico || '⛳').slice(0, 8), texte: String(s.texte || '').trim().slice(0, 160),
+    theme: /^[a-z]{2,12}$/.test(s.theme || '') ? s.theme : 'jardin', trous };
+}
+
 // Une lettre : un mot tout fait (son identifiant, le texte est sur le téléphone), un câlin, un petit cadeau de récolte
 function nettoyerLettre(q) {
   if (!q || typeof q !== 'object') return null;
@@ -106,6 +152,65 @@ export default {
         return { id: x.id, pseudo: x.pseudo, profil, scores, vu: x.vu };
       });
       return reponse(200, { t: maintenant, fiches }, h);
+    }
+
+    // ---------- Parcours du mini-golf (5.88) ----------
+    // Tous les parcours en ligne (« retire » : le parcours redevient celui du jeu, ou disparaît s'il n'y est pas)
+    if (url.pathname === '/g' && req.method === 'GET') {
+      const r = await env.DB.prepare("SELECT id, donnees, rev, statut, vu FROM golf_sets WHERE statut IN ('publie', 'retire') ORDER BY cree").all();
+      const sets = (r.results || []).map(x => {
+        let d = null;
+        if (x.statut === 'publie') { try { d = JSON.parse(x.donnees); } catch (e) {} }
+        return { id: x.id, rev: x.rev, statut: x.statut, vu: x.vu, set: d };
+      });
+      return reponse(200, { t: maintenant, sets }, h);
+    }
+    // Activation de l'admin : la première fois, l'empreinte du jeton est gardée ; ensuite, seul ce jeton est reconnu
+    if (url.pathname === '/admin' && req.method === 'POST') {
+      const j = req.headers.get('X-Admin') || '';
+      if (!JETON_ADMIN.test(j)) return reponse(400, { erreur: 'jeton' }, h);
+      await env.DB.prepare("INSERT OR IGNORE INTO reglages (cle, valeur) VALUES ('admin', ?)").bind(await empreinteAdmin(j)).run();
+      if (!await estAdmin(req, env)) return reponse(403, { erreur: 'admin' }, h);
+      return reponse(200, { ok: true }, h);
+    }
+    const g = url.pathname.match(/^\/g\/([^/]+)(\/versions)?$/);
+    if (g) {
+      const id = g[1];
+      if (!ID_SET.test(id)) return reponse(404, { erreur: 'adresse' }, h);
+      if (!await estAdmin(req, env)) return reponse(403, { erreur: 'admin' }, h);
+      const avant = await env.DB.prepare('SELECT donnees, rev, statut FROM golf_sets WHERE id = ?').bind(id).first();
+      const garder = () => [
+        env.DB.prepare('INSERT INTO golf_historique (id, donnees, rev, statut, t) VALUES (?, ?, ?, ?, ?)').bind(id, avant.donnees, avant.rev, avant.statut, maintenant),
+        env.DB.prepare('DELETE FROM golf_historique WHERE id = ?1 AND n NOT IN (SELECT n FROM golf_historique WHERE id = ?1 ORDER BY n DESC LIMIT ?2)').bind(id, VERSIONS_GARDEES)
+      ];
+      // Versions précédentes (pour revenir en arrière : le téléphone republie celle qu'on choisit)
+      if (g[2] && req.method === 'GET') {
+        const r = await env.DB.prepare('SELECT n, donnees, rev, statut, t FROM golf_historique WHERE id = ? ORDER BY n DESC LIMIT ?').bind(id, VERSIONS_GARDEES).all();
+        const versions = (r.results || []).map(x => { let d = null; try { d = JSON.parse(x.donnees); } catch (e) {} return { n: x.n, rev: x.rev, statut: x.statut, t: x.t, set: d }; });
+        return reponse(200, { t: maintenant, versions }, h);
+      }
+      if (g[2]) return reponse(405, { erreur: 'méthode' }, h);
+      if (req.method === 'PUT') {
+        const corps = await req.text();
+        if (corps.length > SET_MAX) return reponse(413, { erreur: 'trop grand' }, h);
+        let d;
+        try { d = nettoyerSet(JSON.parse(corps), id); } catch (e) { d = null; }
+        if (!d) return reponse(400, { erreur: 'format' }, h);
+        const rev = avant ? avant.rev + 1 : 1;
+        await env.DB.batch((avant ? garder() : []).concat([
+          env.DB.prepare("INSERT INTO golf_sets (id, donnees, rev, statut, auteur, vu, cree) VALUES (?1, ?2, ?3, 'publie', 'admin', ?4, ?4) " +
+            "ON CONFLICT(id) DO UPDATE SET donnees = excluded.donnees, rev = excluded.rev, statut = 'publie', vu = excluded.vu").bind(id, JSON.stringify(d), rev, maintenant)
+        ]));
+        return reponse(200, { ok: true, rev, t: maintenant }, h);
+      }
+      if (req.method === 'DELETE') {
+        if (!avant) return reponse(404, { erreur: 'aucun' }, h);
+        await env.DB.batch(garder().concat([
+          env.DB.prepare("UPDATE golf_sets SET statut = 'retire', rev = rev + 1, vu = ? WHERE id = ?").bind(maintenant, id)
+        ]));
+        return reponse(200, { ok: true }, h);
+      }
+      return reponse(405, { erreur: 'méthode' }, h);
     }
 
     const m = url.pathname.match(/^\/([rmb])\/([^/]+)$/);

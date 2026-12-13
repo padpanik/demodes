@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.87';
+const VERSION = '5.88';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.87';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.88', 'Mini-golf', 'Les parcours se publient en ligne depuis l\'éditeur (admin) : jardin et plage retouchés, et de nouveaux parcours de 1 à 18 trous. Un trou modifié repart sans record.'],
   ['5.87', 'Mini-golf', 'Essai d\'un trou de l\'éditeur : « Arrêter » ramène à l\'éditeur.'],
   ['5.86', 'Mini-golf', 'Éditeur de trous : sable, eau, pentes, murets, moulins… se posent, se déplacent et se règlent (outil 👆). Un trou repris du jeu garde son identifiant : son texte remplace tel quel le trou du parcours.'],
   ['5.85', 'Vallée', 'Bouton maison en haut, à côté du menu : retour direct à l\'accueil.'],
@@ -385,7 +386,7 @@ var DEMENAGEMENT = { ouvert: true, ancienHote: 'padpanik.github.io', nouvelle: '
 
 var Sauvegarde = (function () {
   var NOTRES = /^(brillant|desdale|compagnon|expedition|yams2?|bg|assaut|bataille|gribouille|petitbac|agents|quatre|domino|lettres|donjon|joyaux|dix|chinchon|cieljo|poker|harmonie|tarot|mahjong|minigolf|vallee)-/;
-  var EXCLUES = ['brillant-acces', 'brillant-client-id', 'desdale-admin', 'desdale-nuage', 'desdale-registre-etat', 'desdale-registre-cache', 'desdale-registre-adresse', 'desdale-meteo', 'desdale-meteo-pos'];
+  var EXCLUES = ['brillant-acces', 'brillant-client-id', 'desdale-admin', 'desdale-admin-serveur', 'minigolf-sets', 'desdale-nuage', 'desdale-registre-etat', 'desdale-registre-cache', 'desdale-registre-adresse', 'desdale-meteo', 'desdale-meteo-pos'];
   function gardee(k) { return NOTRES.test(k) && EXCLUES.indexOf(k) === -1 && !/-sauvegarde(-v1)?$/.test(k) && !/-prive$/.test(k); }
   function cles() { var l = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (gardee(k)) l.push(k); } } catch (e) {} return l.sort(); }
   function creer() {
@@ -790,11 +791,17 @@ var Registre = (function () {
     // (d.t, dans l'ordre du parcours, 0 = pas joué) ; d.s = le lundi (un score d'une autre semaine ne compte plus), d.p = le parcours
     // 5.57 : un score par parcours (r:golf pour le jardin, r:golf-plage pour la plage)
     // 5.65 : parcours refaits (d.g = leur version ; un score d'avant ne compte plus)
-    ['', '-plage'].forEach(function (suf) {
+    // 5.88 : parcours en ligne, tous ceux de la semaine (r:golf-<id>) ; d.h = signature de chaque trou (un trou modifié ne se compare plus)
+    var clesGolf = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i), mk = /^minigolf-semaine(-[a-z0-9]{2,16})?$/.exec(k || ''); if (mk) clesGolf.push(mk[1] || ''); } } catch (e) {}
+    clesGolf.slice(0, 20).forEach(function (suf) {
       var mg = lireStockage('minigolf-semaine' + suf);
       if (mg && (mg.g || 1) !== GOLF_PARCOURS_V) return;
-      if (mg && mg.s === lundiCourant() && Array.isArray(mg.t) && mg.t.some(function (x) { return x > 0; }))
-        s['r:golf' + suf] = { v: mg.tot || 0, d: { s: mg.s, p: mg.p || 'jardin', g: GOLF_PARCOURS_V, t: mg.t.slice(0, 40).map(function (x) { return Math.max(0, Math.min(99, x | 0)); }) } };
+      if (mg && mg.s === lundiCourant() && Array.isArray(mg.t) && mg.t.some(function (x) { return x > 0; })) {
+        var dg = { s: mg.s, p: mg.p || 'jardin', g: GOLF_PARCOURS_V, t: mg.t.slice(0, 40).map(function (x) { return Math.max(0, Math.min(99, x | 0)); }) };
+        if (Array.isArray(mg.h)) dg.h = mg.h.slice(0, 40).map(function (x) { return String(x).slice(0, 8); });
+        s['r:golf' + suf] = { v: mg.tot || 0, d: dg };
+      }
     });
     return s;
   }
@@ -822,6 +829,21 @@ var Registre = (function () {
         : r.status === 429 ? 'Publication trop rapprochée.' : 'Le registre ne répond pas (' + r.status + ').');
       e.statut = r.status; throw e;
     }, function () { throw new Error('Pas de connexion au registre.'); });
+  }
+
+  // 5.88 : appel libre au registre (parcours du mini-golf…) : rend le JSON, ou une erreur avec son statut et le message du serveur
+  function appel(methode, chemin, corps, entetes) {
+    if (!possible() || !cleSalon()) return Promise.reject(new Error('Pas de code d\'accès.'));
+    var h = { 'X-Desdale': cleSalon() };
+    if (corps) h['Content-Type'] = 'application/json';
+    Object.keys(entetes || {}).forEach(function (k) { h[k] = entetes[k]; });
+    return fetch(adresse() + chemin, { method: methode, cache: 'no-store', headers: h, body: corps }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.ok) return j;
+        var e = new Error(r.status === 401 ? 'Le serveur ne reconnaît pas le code d\'accès.' : (j && j.erreur) || 'Le serveur ne répond pas (' + r.status + ').');
+        e.statut = r.status; throw e;
+      });
+    }, function () { throw new Error('Pas de connexion au serveur.'); });
   }
 
   // Publie ma fiche. force = sans attendre ni vérifier qu'elle a changé.
@@ -1025,7 +1047,7 @@ var Registre = (function () {
     });
   }
 
-  return { possible: possible, actif: actif, etat: etat, fiche: fiche, publier: publier, bientot: bientot,
+  return { possible: possible, actif: actif, etat: etat, fiche: fiche, publier: publier, bientot: bientot, appel: appel,
     lire: lire, cache: cache, retirer: retirer, activer: activer, demarrer: demarrer,
     instantane: instantane, publierMaison: publierMaison, bientotMaison: bientotMaison, lireMaison: lireMaison,
     MOTS: MOTS, CADEAUX: CADEAUX, texteMot: texteMot, ecrireLettre: ecrireLettre, relever: relever, courrier: courrier, nonLues: nonLues, marquerLues: marquerLues };

@@ -19,7 +19,7 @@
     .tete-ed a { text-decoration: none; color: #2c3e50; font-weight: 700; font-size: 0.95em; }
     .cols-ed { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 900px) {
-      .cols-ed { grid-template-columns: 220px minmax(0, 1fr) 300px; align-items: start; }
+      .cols-ed { grid-template-columns: 250px minmax(0, 1fr) 300px; align-items: start; }
       .cols-ed > .carte { margin-bottom: 0; }
     }
     .carte h2 { font-size: 1em; margin: 0 0 8px; }
@@ -53,6 +53,24 @@
     .reg-ed .seg button.actif { border-color: #f08c00; background: #fff4e6; }
     .objet-ed .actions-ed .btn { padding: 7px 8px; font-size: 0.85rem; }
     .liste-ed .jeu-ed { font-size: 0.75em; color: #2b8a3e; font-weight: 700; }
+    /* Parcours (5.88) */
+    .coll-ed { width: 100%; font: inherit; font-weight: 700; font-size: 0.95em; padding: 8px; border-radius: 10px; border: 1.5px solid #cfd7dd; background: #fff; margin-bottom: 8px; }
+    .set-ed { border: 1.5px solid #c5e1f5; background: #f3f9fe; border-radius: 12px; padding: 9px; margin-bottom: 8px; }
+    .set-ed .champ-ed { margin-bottom: 6px; }
+    .set-ed .champ-ed input, .set-ed .champ-ed textarea { font-size: 0.92rem; padding: 6px 8px; width: 100%; box-sizing: border-box; min-width: 0; }
+    .set-ed .ligne-ed .seg button { padding: 5px 7px; font-size: 0.88em; }
+    .set-ed textarea { font: inherit; font-weight: 400; border-radius: 10px; border: 1.5px solid #cfd7dd; resize: vertical; min-height: 44px; }
+    .set-ed .deux { display: flex; gap: 6px; }
+    .set-ed .deux .champ-ed:first-child { width: 58px; flex: none; }
+    .set-ed .deux .champ-ed:last-child { flex: 1; min-width: 0; }
+    .etat-set { font-size: 0.8em; color: #495057; margin: 4px 0 8px; line-height: 1.35; }
+    .etat-set.alerte { color: #c92a2a; }
+    .liste-ed .ordre-ed { display: flex; gap: 2px; }
+    .liste-ed .ordre-ed i { font-style: normal; color: #868e96; font-size: 0.75em; min-width: 1.4em; }
+    .versions-ed { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+    .versions-ed div { display: flex; align-items: center; gap: 8px; border: 1.5px solid #e1e7ec; border-radius: 10px; padding: 7px 9px; font-size: 0.88em; }
+    .versions-ed div span { flex: 1; }
+    .versions-ed .btn { padding: 6px 10px; font-size: 0.85rem; }
     .plan-ed { display: flex; justify-content: center; }
     .plan-ed svg { touch-action: none; user-select: none; -webkit-user-select: none; display: block; }
     .aide-ed { font-size: 0.8em; color: #6b7a86; margin-top: 6px; text-align: center; line-height: 1.35; }
@@ -95,15 +113,42 @@
     <div class="cols-ed">
       <!-- Mes trous -->
       <div class="carte">
-        <h2>Mes trous</h2>
+        <select class="coll-ed" v-model="collChoix" title="Mes trous, ou un parcours à retoucher">
+          <option value="">📁 Mes trous</option>
+          <option v-for="x in sets" :key="x.id" :value="x.id">{{ x.ico }} {{ x.nom }} (parcours)</option>
+          <optgroup label="Retoucher un parcours du jeu">
+            <option v-for="p in LISTE" :key="'j' + p.id" v-if="!sets.some(x => x.id === p.id)" :value="'+' + p.id">{{ p.ico }} {{ p.nom }}</option>
+          </optgroup>
+          <option value="*">✨ Nouveau parcours…</option>
+        </select>
+        <!-- Le parcours ouvert (5.88) -->
+        <div class="set-ed" v-if="set">
+          <div class="deux">
+            <label class="champ-ed">Icône <input type="text" v-model="set.ico" maxlength="4" @input="enregistrer"></label>
+            <label class="champ-ed">Nom du parcours <input type="text" v-model="set.nom" maxlength="40" @input="enregistrer"></label>
+          </div>
+          <label class="champ-ed">Présentation <textarea v-model="set.texte" maxlength="160" @input="enregistrer"></textarea></label>
+          <div class="ligne-ed"><span>Ambiance</span>
+            <div class="seg"><button v-for="t in THEMES" :key="t.id" :class="{ actif: set.theme === t.id }" @click="changerThemeSet(t.id)">{{ t.ico }} {{ t.nom }}</button></div>
+          </div>
+          <div class="etat-set" :class="{ alerte: etatSet.alerte }">{{ etatSet.texte }}</div>
+        </div>
         <div class="liste-ed">
-          <button v-for="t in trous" :key="t.id" :class="{ actif: t.id === courant }" @click="choisir(t.id)">
-            <span>{{ t.nom || 'Sans nom' }} <span class="jeu-ed" v-if="t.idJeu" :title="'Retouche du trou ' + t.idJeu + ' du jeu'">{{ t.idJeu }}</span></span><small>par {{ t.par }}</small>
+          <button v-for="(t, i) in liste" :key="t.id" :class="{ actif: t.id === courant }" @click="choisir(t.id)">
+            <span><span class="ordre-ed" v-if="set" style="display:inline"><i>{{ i + 1 }}.</i></span> {{ t.nom || 'Sans nom' }} <span class="jeu-ed" v-if="t.idJeu && !set" :title="'Retouche du trou ' + t.idJeu + ' du jeu'">{{ t.idJeu }}</span></span><small>par {{ t.par }}</small>
           </button>
         </div>
         <div class="petits-ed">
-          <button class="btn" @click="nouveau">➕ Nouveau trou</button>
-          <button class="btn" @click="dupliquer" :disabled="!h">📄 Dupliquer</button>
+          <div class="actions-ed" v-if="set && h">
+            <button class="btn" @click="deplacerTrou(-1)" :disabled="liste.indexOf(h) <= 0" title="Avancer ce trou dans le parcours">↑ Monter</button>
+            <button class="btn" @click="deplacerTrou(1)" :disabled="liste.indexOf(h) >= liste.length - 1" title="Reculer ce trou dans le parcours">↓ Descendre</button>
+          </div>
+          <button class="btn" @click="nouveau" :disabled="set && liste.length >= 18">➕ Nouveau trou</button>
+          <button class="btn" @click="dupliquer" :disabled="!h || (set && liste.length >= 18)">📄 Dupliquer</button>
+          <select v-if="set && trous.length" v-model="depuisMes" @change="ajouterDeMesTrous" :disabled="liste.length >= 18">
+            <option value="">Ajouter un de mes trous…</option>
+            <option v-for="t in trous" :key="t.id" :value="t.id">{{ t.nom }}</option>
+          </select>
           <select v-model="modele" @change="partirDe">
             <option value="">Partir d'un trou du jeu…</option>
             <optgroup v-for="p in LISTE" :key="p.id" :label="p.ico + ' ' + p.nom">
@@ -111,6 +156,14 @@
             </optgroup>
           </select>
           <button class="btn" @click="ouvrirImport">📥 Coller un trou</button>
+          <template v-if="set">
+            <button class="btn principal" @click="publierSet" :disabled="enCours">☁️ Publier pour tout le monde</button>
+            <button class="btn" @click="ouvrirVersions" :disabled="enCours || !enLigneSet">🕘 Versions précédentes</button>
+            <button class="btn" @click="reprendreDuJeu" :disabled="enCours">↺ Reprendre la version du jeu</button>
+            <button class="btn" v-if="enLigneSet && enLigneSet.statut === 'publie'" @click="retirerSet" :disabled="enCours">{{ estDuCode ? '⏪ Revenir au parcours d\'origine' : '🚫 Retirer du jeu' }}</button>
+            <button class="btn" @click="fermerSet">✕ Fermer ce brouillon</button>
+          </template>
+          <button class="btn" v-if="estAdmin" @click="oublierAdmin" style="font-size:0.8rem">🔑 Admin activé ici · l'oublier</button>
         </div>
       </div>
 
@@ -235,7 +288,7 @@
         <div class="ligne-ed"><span>Par</span>
           <div class="par-ed"><button @click="changerPar(-1)">−</button><b>{{ h.par }}</b><button @click="changerPar(1)">+</button></div>
         </div>
-        <div class="ligne-ed"><span>Ambiance</span>
+        <div class="ligne-ed" v-if="!set"><span>Ambiance</span>
           <div class="seg"><button v-for="t in THEMES" :key="t.id" :class="{ actif: (h.theme || 'jardin') === t.id }" @click="changer('theme', t.id)">{{ t.ico }} {{ t.nom }}</button></div>
         </div>
         <div class="ligne-ed"><span>Bordures</span>
@@ -270,6 +323,32 @@
         </div>
       </div>
     </div>
+    <!-- Activer l'admin sur le serveur (5.88) -->
+    <div class="voile-ed" v-if="adminOuvert" @click.self="adminOuvert = false">
+      <form class="boite" @submit.prevent="activerAdmin">
+        <h2 style="margin:0 0 6px;font-size:1.05em">🔑 Publier en tant qu'admin</h2>
+        <p class="sys-msg" style="margin:0">Ton mot de passe admin, une fois sur cet appareil. La toute première fois, le serveur le retient et n'en reconnaîtra plus d'autre.</p>
+        <input type="password" v-model="mdp" autocomplete="current-password" style="width:100%;box-sizing:border-box;margin-top:8px;font:inherit;padding:9px 10px;border-radius:10px;border:1.5px solid #cfd7dd" placeholder="Mot de passe admin">
+        <div class="erreur-ed" v-if="erreurAdmin">{{ erreurAdmin }}</div>
+        <div class="actions-ed" style="margin-top:8px">
+          <button class="btn principal" type="submit" :disabled="!mdp || enCours">{{ enCours ? 'Vérification…' : 'Activer' }}</button>
+          <button class="btn" type="button" @click="adminOuvert = false">Annuler</button>
+        </div>
+      </form>
+    </div>
+    <!-- Versions précédentes d'un parcours en ligne -->
+    <div class="voile-ed" v-if="versions" @click.self="versions = null">
+      <div class="boite">
+        <h2 style="margin:0 0 6px;font-size:1.05em">🕘 Versions précédentes · {{ set && set.nom }}</h2>
+        <p class="sys-msg" style="margin:0">« Reprendre » remet cette version dans ton brouillon ; elle ne change pour tout le monde qu'une fois publiée.</p>
+        <div class="versions-ed">
+          <div v-for="v in versions" :key="v.n"><span><b>Version {{ v.rev }}</b> · {{ dateCourte(v.t) }} · {{ v.statut === 'retire' ? 'retiré du jeu' : (v.set ? v.set.trous.length + ' trous' : '') }}</span>
+            <button class="btn" v-if="v.set && v.set.trous" @click="reprendreVersion(v)">Reprendre</button></div>
+          <p class="sys-msg" v-if="!versions.length">Aucune version précédente.</p>
+        </div>
+        <div class="actions-ed" style="margin-top:8px"><button class="btn" @click="versions = null">Fermer</button></div>
+      </div>
+    </div>
     <transition name="fondu"><div class="bulle-ed" v-if="bulle">{{ bulle }}</div></transition>
   </div>
 
@@ -277,6 +356,7 @@
   <script src="commun.js"></script>
   <script src="minigolf/minigolf-moteur.js"></script>
   <script src="minigolf/minigolf-trous.js"></script>
+  <script src="minigolf/minigolf-en-ligne.js"></script>
   <script src="minigolf/minigolf-dessin.js"></script>
   <script>
     if (!ACCES.memorise()) location.replace('index.html');
@@ -291,6 +371,17 @@
     function arrondi(v) { return Math.round(v * 100) / 100; }
     function cran(v) { return Math.round(v * 20) / 20; }   // départ et trou au vingtième de tuile
     function nouvelId() { return 'e' + Date.now().toString(36) + Math.floor(Math.random() * 36).toString(36); }
+    function nouvelIdJeu() { return 'x' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+    // Un parcours du jeu → brouillon de l'éditeur (chaque trou garde son identifiant du jeu dans idJeu)
+    function brouillonDe(p) {
+      return { id: p.id, nom: p.nom, ico: p.ico || '⛳', texte: p.texte || '', theme: p.theme || 'jardin', base: p.rev || 0,
+        trous: p.trous.map(x => { var h = nettoyer(copie(x)); h.nom = x.nom; h.idJeu = x.id; delete h.theme; return h; }) };
+    }
+    function identifiantSet(nom, pris) {
+      var b = (nom || 'parcours').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'parcours', id = b, k = 2;
+      while (pris(id) || id.length < 2) id = (b + k++).slice(0, 16);
+      return id;
+    }
     function trouDeBase(n) {
       return { id: nouvelId(), nom: 'Mon trou ' + n, par: 2, depart: [1.5, 4.62], trou: [1.5, 0.5],
                plan: ['.. ## ..', '.. ## ..', '.. ## ..', '.. ## ..', '.. ## ..'], objets: [] };
@@ -453,7 +544,12 @@
         var trous = Array.isArray(d.trous) ? d.trous : [];
         if (!trous.length) trous = [trouDeBase(1)];
         var courant = trous.some(t => t.id === d.courant) ? d.courant : trous[0].id;
+        var sets = Array.isArray(d.sets) ? d.sets.filter(x => x && Array.isArray(x.trous) && x.trous.length) : [];
+        var coll = sets.some(x => x.id === d.coll) ? d.coll : '';
+        var liste = coll ? sets.find(x => x.id === coll).trous : trous;
+        courant = liste.some(t => t.id === d.courant) ? d.courant : liste[0].id;
         return {
+          sets: sets, coll: coll, depuisMes: '', enCours: false, adminOuvert: false, mdp: '', erreurAdmin: '', versions: null, estAdmin: MGL.estAdmin(), majLigne: 0,
           trous: trous, courant: courant, g: [], outil: '#', rot: 0, survol: null, pile: [],
           LISTE: MGT.LISTE, THEMES: THEMES, BORDS: [{ id: 'bois', nom: 'Bois' }, { id: 'pierre', nom: 'Pierre' }],
           PIECES: MGT.PIECES, MARGE_PLAN: 0.55, OBJETS: OBJETS, sel: -1,
@@ -461,7 +557,19 @@
         };
       },
       computed: {
-        h: function() { return this.trous.find(t => t.id === this.courant) || null; },
+        set: function() { return this.coll ? this.sets.find(x => x.id === this.coll) || null : null; },
+        collChoix: { get: function() { return this.coll; }, set: function(v) { this.changerColl(v); } },
+        liste: function() { return this.set ? this.set.trous : this.trous; },
+        h: function() { return this.liste.find(t => t.id === this.courant) || null; },
+        theme: function() { return this.set ? this.set.theme : (this.h && this.h.theme) || 'jardin'; },
+        enLigneSet: function() { this.majLigne; return this.set ? MGL.enLigne(this.set.id) : null; },
+        estDuCode: function() { return !!this.set && MGT.CODE.some(p => p.id === this.set.id); },
+        etatSet: function() {
+          var s = this.set, e = this.enLigneSet; if (!s) return {};
+          if (e && e.rev > s.base) return { alerte: true, texte: '⚠ Une version plus récente (' + e.rev + ') est en ligne : « Reprendre la version du jeu » pour partir d\'elle.' };
+          if (e && e.statut === 'publie') return { texte: 'En ligne : version ' + e.rev + '. Tes retouches restent sur cet appareil jusqu\'à « Publier ».' };
+          return { texte: this.estDuCode ? 'Parcours d\'origine du jeu. Tes retouches restent sur cet appareil jusqu\'à « Publier ».' : 'Pas encore en ligne : « Publier » l\'ajoute au jeu de tout le monde.' };
+        },
         nl: function() { return this.g.length; },
         nc: function() { return this.g.length ? this.g[0].length : 0; },
         attrsPlan: function() {
@@ -516,7 +624,7 @@
         // Le trou tel que le jeu le voit, et ce qui l'empêche d'être joué
         compile: function() {
           if (!this.h) return null;
-          try { var t = MGT.compiler(Object.assign({}, this.h, { plan: planDe(this.g), id: this.h.idJeu || this.h.id })); return { trou: t, prep: MG.preparer(t) }; } catch (e) { return null; }
+          try { var t = MGT.compiler(Object.assign({}, this.h, { plan: planDe(this.g), id: this.h.idJeu || this.h.id, theme: this.theme })); return { trou: t, prep: MG.preparer(t) }; } catch (e) { return null; }
         },
         soucis: function() {
           var l = [], h = this.h, c = this.compile;
@@ -546,6 +654,7 @@
         window.addEventListener('keydown', e => this.touche(e));
         this.mesurer();
         this.$nextTick(() => this.dessinerApercu());
+        MGL.lire().then(() => { this.majLigne++; }).catch(() => {});
       },
       methods: {
         montrer: function(t) { this.bulle = t; clearTimeout(this._tb); this._tb = setTimeout(() => { this.bulle = ''; }, 2200); },
@@ -579,48 +688,159 @@
         enregistrer: function() {
           // la grille n'est écrite que dans le trou qu'elle montre (juste après un changement de trou, elle montre encore l'ancien)
           if (this.h && this._gDe === this.courant) { this.h.plan = planDe(this.g); this.h.maj = Date.now(); }
-          ecrireStockage(CLE, { trous: this.trous, courant: this.courant });
+          ecrireStockage(CLE, { trous: this.trous, courant: this.courant, sets: this.sets, coll: this.coll });
         },
         instantane: function() { return JSON.stringify({ g: this.g, h: this.h }); },
         memoriser: function(snap) { this.pile.push(snap || this.instantane()); if (this.pile.length > 60) this.pile.shift(); },
         annuler: function() {
           var s = this.pile.pop(); if (!s) return;
-          var o = JSON.parse(s), i = this.trous.findIndex(t => t.id === this.courant);
+          var o = JSON.parse(s), i = this.liste.findIndex(t => t.id === this.courant);
           if (i < 0) return;
-          this.trous.splice(i, 1, o.h); this.g = o.g; this.enregistrer();
+          this.liste.splice(i, 1, o.h); this.g = o.g; this.enregistrer();
           if (this.sel >= (o.h.objets || []).length) this.sel = -1;
         },
         // ---------- Mes trous ----------
         choisir: function(id) { this.courant = id; this.voirTexte = false; this.enregistrer(); },
-        ajouter: function(h) { this.trous.push(h); this.courant = h.id; this.enregistrer(); },
-        nouveau: function() { this.ajouter(trouDeBase(this.trous.length + 1)); },
+        // Dans un parcours, chaque trou a son identifiant du jeu (idJeu), unique dans le parcours
+        ajouter: function(h) {
+          if (this.set) { delete h.theme; if (!h.idJeu || this.liste.some(t => t.idJeu === h.idJeu)) h.idJeu = nouvelIdJeu(); }
+          this.liste.push(h); this.courant = h.id; this.enregistrer();
+        },
+        nouveau: function() { this.ajouter(trouDeBase(this.liste.length + 1)); },
         dupliquer: function() { var h = copie(this.h); h.id = nouvelId(); h.nom = (h.nom + ' (copie)').slice(0, 40); delete h.idJeu; this.ajouter(h); },
+        ajouterDeMesTrous: function() {
+          var x = this.trous.find(t => t.id === this.depuisMes); this.depuisMes = '';
+          if (!x) return;
+          var h = copie(x); h.id = nouvelId(); this.ajouter(h); this.montrer('« ' + h.nom + ' » ajouté au parcours');
+        },
+        deplacerTrou: function(d) {
+          var l = this.liste, i = l.indexOf(this.h), j = i + d;
+          if (i < 0 || j < 0 || j >= l.length) return;
+          this.enregistrer(); var x = l.splice(i, 1)[0]; l.splice(j, 0, x); this.enregistrer();
+        },
         partirDe: function() {
           var v = this.modele.split('|'), p = MGT.parcours(v[0]), x = p.trous[+v[1]];
           this.modele = '';
           if (!x) return;
           var h = nettoyer(copie(x)); h.nom = x.nom; h.theme = x.theme && x.theme !== 'jardin' ? x.theme : undefined; h.idJeu = x.id;
-          this.ajouter(h); this.montrer('« ' + x.nom + ' » copié dans tes trous');
+          if (this.set && this.liste.length >= 18) return this.montrer('18 trous au plus dans un parcours');
+          this.ajouter(h); this.montrer('« ' + x.nom + ' » copié dans ' + (this.set ? 'le parcours' : 'tes trous'));
         },
         supprimer: function() {
           if (!this.h || !confirm('Supprimer « ' + (this.h.nom || 'ce trou') + ' » ?')) return;
-          var i = this.trous.findIndex(t => t.id === this.courant);
-          this.trous.splice(i, 1);
-          if (!this.trous.length) this.trous.push(trouDeBase(1));
-          this.courant = this.trous[Math.max(0, i - 1)].id; this.enregistrer();
+          var l = this.liste, i = l.findIndex(t => t.id === this.courant);
+          l.splice(i, 1);
+          if (!l.length) this.ajouter(trouDeBase(1));
+          this.courant = l[Math.max(0, i - 1)].id; this.enregistrer();
         },
         ouvrirImport: function() { this.importOuvert = true; this.texteImport = ''; this.erreurImport = ''; },
         importer: function() {
           try {
             var o = lireTexte(this.texteImport), l = (Array.isArray(o) ? o : [o]).map(nettoyer);
             if (!l.length) throw new Error('Aucun trou dans ce texte.');
-            l.forEach(h => this.trous.push(h));
+            if (this.set && this.liste.length + l.length > 18) throw new Error('18 trous au plus dans un parcours.');
+            l.forEach(h => this.ajouter(h));
             this.courant = l[l.length - 1].id; this.enregistrer();
             this.importOuvert = false; this.montrer(l.length > 1 ? l.length + ' trous ajoutés' : '« ' + l[0].nom + ' » ajouté');
           } catch (e) {
             this.erreurImport = e instanceof SyntaxError ? 'Texte illisible : copie-le en entier, de la première accolade { à la dernière }.' : e.message;
           }
         },
+        // ---------- Parcours (5.88) : brouillons sur l'appareil, publiés par l'admin sur le serveur ----------
+        changerColl: function(v) {
+          this.enregistrer();
+          if (v === '*') {
+            var nom = (prompt('Nom du nouveau parcours ?', 'Mon parcours') || '').trim().slice(0, 40);
+            if (!nom) { var c = this.coll; this.coll = '-'; this.$nextTick(() => { this.coll = c; }); return; }
+            var id = identifiantSet(nom, x => MGT.LISTE.some(p => p.id === x) || this.sets.some(p => p.id === x));
+            var s = { id: id, nom: nom, ico: '⛳', texte: '', theme: 'jardin', base: 0, trous: [] };
+            this.sets.push(s); this.coll = id; this.ajouter(trouDeBase(1));
+          } else if (v[0] === '+') {
+            var p = MGT.parcours(v.slice(1));
+            this.sets.push(brouillonDe(p)); this.coll = p.id;
+          } else this.coll = v;
+          this.courant = this.liste[0].id; this.sel = -1; this.enregistrer();
+        },
+        changerThemeSet: function(t) { this.set.theme = t; this.enregistrer(); this.dessinerApercu(); },
+        reprendreDuJeu: function() {
+          if (!confirm('Remplacer ton brouillon par la version du jeu (' + (this.enLigneSet && this.enLigneSet.statut === 'publie' ? 'en ligne, version ' + this.enLigneSet.rev : 'd\'origine') + ') ?')) return;
+          this.enCours = true;
+          MGL.lire().catch(() => {}).then(() => {
+            this.enCours = false; this.majLigne++;
+            var p = MGT.LISTE.find(x => x.id === this.set.id);
+            if (!p) return this.montrer('Ce parcours n\'est plus dans le jeu');
+            var i = this.sets.indexOf(this.set); this.sets.splice(i, 1, brouillonDe(p));
+            this.courant = this.liste[0].id; this.enregistrer();
+          });
+        },
+        fermerSet: function() {
+          if (!confirm('Fermer ce brouillon ? Les retouches non publiées seront perdues.')) return;
+          var i = this.sets.indexOf(this.set); this.sets.splice(i, 1); this.coll = ''; this.courant = this.trous[0].id; this.enregistrer();
+        },
+        // Ce qui empêche un trou d'être joué (le même contrôle que pour l'essai)
+        bloquants: function(h) {
+          var l = [];
+          try {
+            var t = MGT.compiler(Object.assign({}, h, { id: h.idJeu || h.id, theme: this.set ? this.set.theme : h.theme })), prep = MG.preparer(t);
+            var dedans = (p, r) => { var x = MGT.MARGE + p[0] * T, y = MGT.MARGE + p[1] * T; return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(d => prep.dedans(x + d[0], y + d[1])); };
+            if (!dedans(h.depart, MG.R_BALLE + 2)) l.push('départ hors du parcours');
+            if (!dedans(h.trou, MG.R_TROU + 2)) l.push('trou hors du parcours');
+          } catch (e) { l.push('ne se construit pas'); }
+          if (!(h.nom || '').trim()) l.push('sans nom');
+          var nU = 0, nO = 0; h.plan.forEach(li => li.split(/\s+/).forEach(c => { if (c[0] === 'u') nU++; if (c[0] === 'o') nO++; }));
+          if (nU !== nO) l.push('tuyaux');
+          return l;
+        },
+        exporterSet: function() {
+          var s = this.set;
+          return { id: s.id, nom: s.nom.trim(), ico: (s.ico || '⛳').trim() || '⛳', texte: (s.texte || '').trim(), theme: s.theme,
+            trous: s.trous.map(h => { var t = { id: h.idJeu || nouvelIdJeu(), nom: h.nom, par: h.par, depart: h.depart, trou: h.trou }; if (h.bord === 'pierre') t.bord = 'pierre'; t.plan = h.plan; t.objets = h.objets || []; return t; }) };
+        },
+        publierSet: function() {
+          this.enregistrer();
+          if (!MGL.estAdmin()) { this.adminOuvert = true; this.erreurAdmin = ''; this._puis = 'publier'; return; }
+          var s = this.set, mauvais = s.trous.map((h, i) => ({ i: i, l: this.bloquants(h) })).filter(x => x.l.length);
+          if (!s.nom.trim()) return alert('Donne un nom au parcours.');
+          if (mauvais.length) return alert('Ces trous ne peuvent pas être joués :\n' + mauvais.map(x => (x.i + 1) + '. ' + s.trous[x.i].nom + ' : ' + x.l.join(', ')).join('\n'));
+          var e = this.enLigneSet;
+          if (e && e.rev > s.base && !confirm('Une version plus récente (' + e.rev + ') est en ligne. La remplacer quand même par ton brouillon ?')) return;
+          if (!confirm('Publier « ' + s.nom + ' » (' + s.trous.length + ' trous) pour tout le monde ?\nLes trous modifiés perdent leurs records.')) return;
+          this.enCours = true;
+          MGL.publier(this.exporterSet()).then(r => {
+            s.base = r.rev; this.majLigne++; this.enregistrer(); this.montrer('Publié : version ' + r.rev);
+          }).catch(err => { this.estAdmin = MGL.estAdmin(); alert('Publication impossible : ' + err.message); }).then(() => { this.enCours = false; });
+        },
+        retirerSet: function() {
+          if (!MGL.estAdmin()) { this.adminOuvert = true; this.erreurAdmin = ''; this._puis = 'retirer'; return; }
+          var q = this.estDuCode ? 'Revenir pour tout le monde au parcours d\'origine du jeu ? (la version en ligne reste dans les versions précédentes)'
+            : 'Retirer « ' + this.set.nom + ' » du jeu de tout le monde ? (il reste dans les versions précédentes, et dans ton brouillon)';
+          if (!confirm(q)) return;
+          this.enCours = true;
+          MGL.retirer(this.set.id).then(() => { this.majLigne++; this.montrer('C\'est fait'); })
+            .catch(err => { this.estAdmin = MGL.estAdmin(); alert('Impossible : ' + err.message); }).then(() => { this.enCours = false; });
+        },
+        ouvrirVersions: function() {
+          if (!MGL.estAdmin()) { this.adminOuvert = true; this.erreurAdmin = ''; this._puis = 'versions'; return; }
+          this.enCours = true;
+          MGL.versions(this.set.id).then(v => { this.versions = v; }).catch(err => { this.estAdmin = MGL.estAdmin(); alert(err.message); }).then(() => { this.enCours = false; });
+        },
+        reprendreVersion: function(v) {
+          if (!confirm('Remettre la version ' + v.rev + ' dans ton brouillon ?')) return;
+          var b = brouillonDe(MGL.exporter(Object.assign({}, v.set, { rev: 0 }))), s = this.set;
+          b.base = s.base; b.id = s.id;
+          this.sets.splice(this.sets.indexOf(s), 1, b); this.courant = this.liste[0].id; this.versions = null; this.enregistrer();
+          this.montrer('Version ' + v.rev + ' dans le brouillon : publie-la pour la remettre en ligne');
+        },
+        activerAdmin: function() {
+          this.enCours = true; this.erreurAdmin = '';
+          MGL.activer(this.mdp).then(() => {
+            this.mdp = ''; this.adminOuvert = false; this.estAdmin = true; this.montrer('Admin activé sur cet appareil');
+            var puis = this._puis; this._puis = null; this.enCours = false;
+            if (puis === 'publier') this.publierSet(); else if (puis === 'retirer') this.retirerSet(); else if (puis === 'versions') this.ouvrirVersions();
+          }).catch(e => { this.erreurAdmin = e.message; this.enCours = false; });
+        },
+        oublierAdmin: function() { if (confirm('Oublier l\'admin sur cet appareil ? (il faudra retaper le mot de passe pour publier)')) { MGL.oublier(); this.estAdmin = false; } },
+        dateCourte: function(t) { var d = new Date(t); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); },
         // ---------- Fiche ----------
         changerPar: function(d) { var p = Math.max(1, Math.min(9, this.h.par + d)); if (p === this.h.par) return; this.memoriser(); this.h.par = p; this.enregistrer(); },
         changer: function(k, v) {
@@ -864,7 +1084,7 @@
         essayer: function() {
           if (this.bloque) return;
           this.enregistrer();
-          ecrireStockage(CLE_ESSAI, Object.assign(copie(this.h), { id: this.h.idJeu || this.h.id }));
+          ecrireStockage(CLE_ESSAI, Object.assign(copie(this.h), { id: this.h.idJeu || this.h.id, theme: this.theme }));
           location.href = 'minigolf/?essai';
         },
         copier: function() {
