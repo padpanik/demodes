@@ -223,7 +223,7 @@ Choix de l'utilisateur (13 décembre 2026) : **ouvert à tout le monde** ; un tr
 - Fiche : nom, par (1 à 9), ambiance (jardin, plage : champ `theme`), bordures (bois, pierre). **Aperçu** dessiné par `MGD` (le vrai rendu, mis à jour à chaque retouche).
 - **Soucis** (bloquent l'essai et la copie) : aucune pièce, départ ou trou hors du parcours (cercle de la balle / du trou + 2 unités, par `prep.dedans`), départ à moins de 0,6 tuile du trou, sans nom.
   Avis seulement : pièces qui ne se touchent pas par un côté, plus de 3 colonnes.
-- **Objets** (sable, eau, pentes, moulins…) : gardés et dessinés en gros traits sur le plan quand le trou vient du jeu (« Partir d'un trou du jeu… ») ou d'un texte collé, **pas encore modifiables**.
+- **Objets** (sable, eau, pentes, moulins…) : gardés et dessinés en gros traits sur le plan quand le trou vient du jeu (« Partir d'un trou du jeu… ») ou d'un texte collé ; modifiables depuis 5.86 (plus bas).
 - Stockage : `minigolf-editeur` = `{ trous: [trou au format du jeu + maj], courant }` ; `minigolf-editeur-essai` = le trou à essayer. Ids `e` + base 36.
   Piège évité : la grille (`g`) n'est réécrite dans le plan que du trou qu'elle montre (`_gDe`), sinon changer de trou recopiait l'ancien plan dans le nouveau.
 - **Texte** (`texteTrou`) : au format de `minigolf-trous.js` (`bord` et `theme` omis s'ils valent bois / jardin). **Coller un trou** : relu sans `eval` (`lireTexte` : guillemets simples
@@ -263,6 +263,18 @@ Choix de l'utilisateur (13 décembre 2026) : **ouvert à tout le monde** ; un tr
   - **Ravin** : les cases vides juste devant un tremplin (jusqu'à la première pièce) sont dessinées en ravin rocheux (`trou.ravins`).
 
 **Choix pris par Claude, à confirmer** : limites 5 × 12, règles des soucis, trou de départ (une allée droite par 2), carte repliée en mode simple.
+
+- **5.86, objets modifiables** (demandé par l'utilisateur : retoucher les trous du jeu, « gérer le sable, l'eau, etc. ») :
+  - Seconde rangée de la palette « Objets » : 👆 choisir (V), puis les 14 objets du format (`OBJETS`, `objetDefaut`). Clic = objet de taille par défaut ;
+    glisser en le posant = sa taille (ovale, rayon) ou son autre bout (muret, barrière, course de la navette) ; l'outil passe ensuite à 👆, objet choisi.
+  - 👆 : clic = le plus petit objet sous le point (`toucheObjet`, un poteau dans le sable se choisit), glisser = le déplacer ; poignées (`poignees`) :
+    rayon, rayons d'un ovale, coins d'un rectangle (le coin opposé reste fixe), sommets d'un polygone, bouts d'un muret, d'une barrière, d'une navette.
+    Positions au vingtième de tuile, Maj = au centième. Flèches : un cran (Maj : 0,01), Suppr : retirer, Ctrl+D : dupliquer, Échap, clic droit sur un objet : le retirer.
+  - Réglages (en haut de la colonne de droite) : sable / glace / eau et ovale / rectangle (un polygone devient le rectangle qui l'entoure), sens et force d'une pente,
+    bosse / creux et force, poteau / champignon, matière d'un muret, pales, tour et sens d'un moulin, cycle et part ouverte d'une barrière, bloc et aller-retour d'une navette.
+  - **Trou repris du jeu** : `idJeu` gardé (affiché dans la liste) ; l'aperçu, l'essai et le texte utilisent cet identifiant : même décor (tiré de l'id), et le texte
+    remplace tel quel le trou dans `minigolf-trous.js`. Un texte collé dont l'id est celui d'un trou du jeu le reprend aussi ; « Dupliquer » le retire.
+  - Pas encore : publier les retouches pour tout le monde (en attente du choix de l'utilisateur : texte à envoyer, ou publication en ligne réservée à l'admin).
 
 ## Parcours refaits (5.65)
 
