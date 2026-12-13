@@ -279,8 +279,27 @@ records effacés sans souci (« on est toujours en phase d'élaboration »).
 
 **Choix pris par Claude, à confirmer** : les 36 trous et leurs par.
 
+## Jardin refait en profondeur (5.69)
+
+Demandé par l'utilisateur : « ça manque d'originalité », reprendre le jardin en profondeur, exploiter les blocs, **mesurer l'originalité**, trajets non triviaux.
+- **Mesure** : `node minigolf/minigolf-originalite.js [jardin|plage]` : par trou, vue directe (ligne droite sans mur ni eau du départ au trou), virages du chemin à pied
+  (> 35°), détour (chemin à pied / vol d'oiseau), part des tirs (120 directions × 17 forces) qui font un trou en un, part qui finit à l'eau ou hors du parcours,
+  mécanismes ; pour le parcours : trous à vue directe, trous sans virage, moyennes, mécanismes différents, trous qui se ressemblent (même forme ou mêmes mécanismes).
+  Avant / après : vue directe 7 → **0** sur 18 ; trous sans virage 7 → **1** ; virages moyens 1,5 → **2,3** ; trou en un 0,9 % → **0,2 %** des tirs ; aucun trou semblable.
+- **Les 18 trous** (par 55), un concept chacun : 1 Le premier pas (L) · 2 Le sablier géant (entonnoir, couloir, entonnoir) · 3 La diagonale (couloir en biais, poteau au milieu : bandes à 45°) ·
+  4 Le raccourci (pont-levis entre départ et trou, ou le tour en U) · 5 La toupie (arène ronde, moulin au centre) · 6 Le serpent (couloirs étroits en S) ·
+  7 Le contre-courant (trois couloirs : tapis contraire au milieu, sable ou bosse sur les côtés) · 8 Les quilles (champ de poteaux) · 9 Le volcan (trou au sommet, muret devant, ressorts) ·
+  10 Le tuyau malin (bande dans une poche à tuyau qui ressort près du trou, ou le long tour) · 11 Le tourbillon (anneau de tapis, trou au centre derrière trois murets, entrée par le haut) ·
+  12 Le gué (tremplin au-dessus d'un ravin, ou le tour par le pont-levis) · 13 Le flipper (accélérateur, ressorts, trou dans une poche) ·
+  14 Les deux tuyaux (l'un ressort près du trou, l'autre ramène au départ ; anneaux de couleur) · 15 Le labyrinthe (gardé) · 16 Le grand saut (accélérateur, tremplin, deux tuiles de vide, sable à l'arrivée) ·
+  17 Le grand détour (gardé) · 18 La grande finale (virage arrondi → tremplin → pont-levis → couloir étroit → volcan).
+- Remise à zéro : `GOLF_PARCOURS_V` = 3. Chaque trou jouable dans son par (solveur).
+
+**Choix pris par Claude, à confirmer** : les 18 trous et leurs par.
+
 ## Pistes pour la suite
 
+- Plage : la reprendre de la même façon, mesure à l'appui (demandé : « dans un premier temps » le jardin).
 - Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.
 - Éditeur, étape 2 : poser et régler les objets (sable, glace, eau, pentes, bosses, poteaux, ressorts, murets, blocs, tunnels, moulins, barrières, navettes) ;
   vérifier le par avec le solveur ; peut-être des trous partagés en ligne.

@@ -3,14 +3,15 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.68';
+const VERSION = '5.69';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
-const GOLF_PARCOURS_V = 2;
+const GOLF_PARCOURS_V = 3;   // 3 : jardin refait en profondeur (5.69)
 const NOUVEAUTES = [
+  ['5.69', 'Mini-golf', 'Le jardin entièrement redessiné : 18 trous qui ne se jouent plus en ligne droite. Records remis à zéro.'],
   ['5.68', 'Tous les jeux', 'Une nouvelle fanfare de victoire.'],
   ['5.67', 'Vallée', 'Une ambiance sonore : oiseaux le jour, grillons la nuit, ruisseau, vent de la montagne et pluie. Grelots au calendrier de l\'Avent.'],
   ['5.66', 'Mini-golf', 'De vrais sons : coup de putter, rebonds, balle dans le trou, plouf, sable, champignon.'],
