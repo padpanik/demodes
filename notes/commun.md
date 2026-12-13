@@ -255,7 +255,7 @@ Demandé par l'utilisateur : « améliorer le côté son, il existe des banques 
 - **5.66** : `Sons.ajouter({ nom: { f, v, a } })` laisse une page déclarer ses propres sons (chargés seulement sur cette page ; fichiers dans `sons/`, à mettre aussi dans `sw.js`).
   `a: [min, max]` : l'argument de `Sons.jouer(nom, force)` (0 à 1) règle le volume entre min et max. Premier usage : le mini-golf. Sources des fichiers : `sons/LICENCES.txt`.
 - **5.67 : ambiances** : `Sons.ambiance({ nom: niveau })` mêle de longues boucles (`sons/ambiance-<nom>.mp3`, volumes de base `Sons.AMBIANCES`) ; fondu de 2 s, chargement à la première demande, arrêt à 0, silence quand la page est cachée (`visibilitychange`) ; les points de boucle sautent le silence ajouté par l'encodeur MP3 (`_ambCharger`). Boucles fabriquées hors du dépôt (fin fondue dans le début). Utilisé par la Vallée (`notes/vallee.md`). Grelots de l'Avent : `Sons.ajouter` dans `compagnon-avent.js`.
-- **Fournis par l'utilisateur et pas encore branchés** : « win » (jingle de 3,7 s, usage à lui demander).
+- **5.68** : `victoire` = « win » (fanfare de 3,2 s fournie par l'utilisateur, choix : « victoire générale »), à la place des deux jingles Kenney. **À trouver ensuite par l'utilisateur** : un son de défaite et un son « sous le par » (mini-golf).
 
 ## Quitter une partie : « Arrêter » commun (5.37, demandé par l'utilisateur, **pour tout le monde**)
 

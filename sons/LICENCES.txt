@@ -23,5 +23,6 @@ ambiance-ruisseau.mp3  « riviere »   : 20 s
 ambiance-pluie.mp3     « pluie »     : 28 s
 ambiance-vent.mp3      « vent »      : 15 s (l'enregistrement de 8 s, puis à l'envers)
 grelots.mp3            « bell »      : calendrier de l'Avent (poche ouverte)
+victoire.mp3           « win »       : la victoire dans toute l'appli (5.68, remplace les deux jingles Kenney)
 
 Si un fichier manque, la page joue le son fabriqué par le code.

@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.67';
+const VERSION = '5.68';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.67';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 2;
 const NOUVEAUTES = [
+  ['5.68', 'Tous les jeux', 'Une nouvelle fanfare de victoire.'],
   ['5.67', 'Vallée', 'Une ambiance sonore : oiseaux le jour, grillons la nuit, ruisseau, vent de la montagne et pluie. Grelots au calendrier de l\'Avent.'],
   ['5.66', 'Mini-golf', 'De vrais sons : coup de putter, rebonds, balle dans le trou, plouf, sable, champignon.'],
   ['5.65', 'Mini-golf', 'Jardin et plage refaits avec les nouvelles pièces ; la plage est plus coriace. Records remis à zéro.'],
@@ -1122,7 +1123,7 @@ const Sons = {
     toc: { f: ['toc'], v: 0.35 },                          // toucher, choix, petite confirmation
     zone: { f: ['zone'], v: 0.55 },                        // à toi de jouer, notification
     erreur: { f: ['erreur'], v: 0.4 },
-    victoire: { f: ['victoire1', 'victoire2'], v: 0.6 },   // partie gagnée, quête rendue
+    victoire: { f: ['victoire'], v: 1 },                   // partie gagnée, quête rendue (5.68 : fanfare fournie par l'utilisateur)
     defaite: { f: ['defaite'], v: 0.55 },
     gain: { f: ['gain'], v: 0.55 },                        // petite récompense
     choc: { f: ['choc1', 'choc2', 'choc3'], v: 0.6 },      // un choc sourd (domino posé, obstacle, cœur perdu…)

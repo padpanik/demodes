@@ -5,7 +5,7 @@
 //   version mise en ligne est donc visible dès le prochain lancement.
 // Pensez à changer VERSION à chaque mise en ligne (même numéro que dans commun.js et brilliant/index.html).
 
-const VERSION = '5.67';
+const VERSION = '5.68';
 const CACHE = 'desdale-' + VERSION;
 // Au-delà de ce délai sans réponse du réseau, on sert la copie gardée (réseau faible)
 const DELAI_RESEAU = 3000;
@@ -66,8 +66,7 @@ const FICHIERS = [
   './sons/tuile1.mp3',
   './sons/tuile2.mp3',
   './sons/tuile3.mp3',
-  './sons/victoire1.mp3',
-  './sons/victoire2.mp3',
+  './sons/victoire.mp3',
   './sons/zone.mp3',
   // Une page par dossier (jeu/), les fichiers communs à la racine
   './',
