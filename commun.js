@@ -3,12 +3,15 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.64';
+const VERSION = '5.65';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
 // à qui n'a pas encore vu cette version. [version, jeu ou partie de l'appli, ce qui change]
+// Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
+const GOLF_PARCOURS_V = 2;
 const NOUVEAUTES = [
+  ['5.65', 'Mini-golf', 'Jardin et plage refaits avec les nouvelles pièces ; la plage est plus coriace. Records remis à zéro.'],
   ['5.64', 'Mini-golf', 'Bordures aux jointures plus douces ; éditeur : tuyau souterrain, tapis roulant, volcan, pont-levis, ravin sous le tremplin.'],
   ['5.63', 'Mini-golf', 'Éditeur : 7 nouvelles pièces, dont un tremplin pour sauter le vide et un accélérateur.'],
   ['5.62', 'Mini-golf', 'Éditeur : une pièce posée se tourne (outil ↻, touche R ou molette).'],
@@ -754,10 +757,12 @@ var Registre = (function () {
     // Mini-golf, classement de la semaine (5.47) : meilleur parcours de 18 trous (v, 0 s'il n'est pas fini) et meilleur score de chaque trou
     // (d.t, dans l'ordre du parcours, 0 = pas joué) ; d.s = le lundi (un score d'une autre semaine ne compte plus), d.p = le parcours
     // 5.57 : un score par parcours (r:golf pour le jardin, r:golf-plage pour la plage)
+    // 5.65 : parcours refaits (d.g = leur version ; un score d'avant ne compte plus)
     ['', '-plage'].forEach(function (suf) {
       var mg = lireStockage('minigolf-semaine' + suf);
+      if (mg && (mg.g || 1) !== GOLF_PARCOURS_V) return;
       if (mg && mg.s === lundiCourant() && Array.isArray(mg.t) && mg.t.some(function (x) { return x > 0; }))
-        s['r:golf' + suf] = { v: mg.tot || 0, d: { s: mg.s, p: mg.p || 'jardin', t: mg.t.slice(0, 40).map(function (x) { return Math.max(0, Math.min(99, x | 0)); }) } };
+        s['r:golf' + suf] = { v: mg.tot || 0, d: { s: mg.s, p: mg.p || 'jardin', g: GOLF_PARCOURS_V, t: mg.t.slice(0, 40).map(function (x) { return Math.max(0, Math.min(99, x | 0)); }) } };
     });
     return s;
   }

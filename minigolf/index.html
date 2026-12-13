@@ -411,6 +411,11 @@
   <script src="minigolf/minigolf-dessin.js"></script>
   <script>
     if (!ACCES.memorise()) location.replace('index.html');
+    // 5.65 : parcours refaits, on repart de zéro (records, semaine, parcours en cours)
+    if ((lireStockage('minigolf-parcours-v') || 1) !== GOLF_PARCOURS_V) {
+      ['minigolf-records', 'minigolf-semaine', 'minigolf-semaine-plage', 'minigolf-solo', 'minigolf-solo-plage'].forEach(k => localStorage.removeItem(k));
+      ecrireStockage('minigolf-parcours-v', GOLF_PARCOURS_V);
+    }
     if (typeof Etoiles !== 'undefined') Etoiles.defaiteMuette = true;   // le mini-golf joue ses propres sons de fin
 
     const MAX_COUPS = 7;
@@ -512,7 +517,7 @@
     // Mes meilleurs de la semaine : { s: lundi, p: parcours, t: [meilleur de chaque trou, 0 = pas joué], tot: meilleur parcours (0 = pas fini) }
     function lireSemaine() {
       var s = lireStockage('minigolf-semaine' + suffixe());
-      if (!s || s.s !== lundiCourant() || !Array.isArray(s.t)) s = { s: lundiCourant(), p: PARC, t: [], tot: 0 };
+      if (!s || s.s !== lundiCourant() || !Array.isArray(s.t) || (s.g || 1) !== GOLF_PARCOURS_V) s = { s: lundiCourant(), p: PARC, g: GOLF_PARCOURS_V, t: [], tot: 0 };
       for (var i = 0; i < PARCOURS.length; i++) s.t[i] = s.t[i] || 0;
       return s;
     }
@@ -613,7 +618,7 @@
             var x = f.scores && f.scores['r:golf' + suffixe(parc)], d = (x && x.d) || {};
             var estMoi = f.id === moi;
             if (estMoi) { vuMoi = true; l.push({ id: f.id, pseudo: f.pseudo, v: this.semaine.tot || 0, t: this.semaine.t, moi: true }); return; }
-            if (x && d.s === lundi && (d.p || 'jardin') === parc && Array.isArray(d.t)) l.push({ id: f.id, pseudo: f.pseudo, v: x.v || 0, t: d.t, moi: false });
+            if (x && d.s === lundi && (d.p || 'jardin') === parc && (d.g || 1) === GOLF_PARCOURS_V && Array.isArray(d.t)) l.push({ id: f.id, pseudo: f.pseudo, v: x.v || 0, t: d.t, moi: false });
           });
           if (!vuMoi && this.registreActif && this.semaine.t.some(x => x > 0)) l.push({ id: moi || 'moi', pseudo: pseudoPortail() || 'Moi', v: this.semaine.tot || 0, t: this.semaine.t, moi: true });
           return l;

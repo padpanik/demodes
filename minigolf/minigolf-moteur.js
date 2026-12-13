@@ -63,6 +63,7 @@ var MG = (function () {
   //   navette : { type: 'navette', de: [x, y], a: [x, y], l, h (taille du bloc), periode (aller-retour) }
   function horloge(ms) { return ((ms == null ? Date.now() : ms) % 3600000) / 1000; }
   function etatMobile(m, t) {
+    if (m.dec) t += m.dec;
     var u = ((t % m.periode) + m.periode) % m.periode / m.periode;
     if (m.type === 'moulin') return { angle: (m.sens || 1) * u * Math.PI * 2, w: (m.sens || 1) * Math.PI * 2 / m.periode };
     if (m.type === 'porte' || m.type === 'pont') {

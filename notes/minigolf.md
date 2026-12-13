@@ -263,6 +263,21 @@ Choix de l'utilisateur (13 décembre 2026) : **ouvert à tout le monde** ; un tr
 
 **Choix pris par Claude, à confirmer** : limites 5 × 12, règles des soucis, trou de départ (une allée droite par 2), carte repliée en mode simple.
 
+## Parcours refaits (5.65)
+
+Demandé par l'utilisateur (13 décembre 2026) : retravailler les parcours avec les nouvelles pièces, **jardin bien différent de la plage, plage plus coriace** ;
+records effacés sans souci (« on est toujours en phase d'élaboration »).
+- **Jardin** (par 49, bordures en bois) : une pièce nouvelle par trou, sur un trou facile (entonnoir, sablier, accélérateur, goulot, pont-levis, couloir en trombone,
+  tapis roulant, tuyau, volcan, tremplin), gardés : la cuvette, le labyrinthe, le grand détour (tapis à la place de la rampe) ; finale : accélérateur, pont-levis, tremplin, volcan.
+- **Plage** (par 56, bordures de pierre presque partout) : couloirs d'une tuile, bras de mer, sable, tapis qui pousse vers l'eau, tuyau du port, deux ponts-levis décalés,
+  saut sur une île d'une tuile, volcan du phare entre ressorts, chenal étroit ; finale : tuyau → tapis → tremplin au-dessus du ravin → volcan.
+- Ponts-levis décalés dans le temps selon leur case (`dec`, 0 à 5 s, `etatMobile`).
+- **Remise à zéro** : `GOLF_PARCOURS_V` (`commun.js`, 2) ; à l'ouverture du mini-golf, une version différente dans `minigolf-parcours-v` efface `minigolf-records`,
+  `minigolf-semaine[-plage]`, `minigolf-solo[-plage]` ; la semaine et le score du registre portent `g` (version) : un score sans la bonne version est ignoré.
+- Solveur : chaque trou dans son par (jardin et plage).
+
+**Choix pris par Claude, à confirmer** : les 36 trous et leurs par.
+
 ## Pistes pour la suite
 
 - Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.
