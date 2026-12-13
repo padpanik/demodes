@@ -94,8 +94,8 @@ var Meteo = (function () {
       if (c >= 51 && c <= 57) f = 0.3; else if (c === 61 || c === 80) f = 0.45; else if (c === 63 || c === 81 || c === 66) f = 0.7; else if (c === 65 || c === 82 || c === 67) f = 1;
       else if (c >= 95) { f = 0.85; a.orage = true; }
       if (c >= 71 && c <= 77) a.neige = c === 75 ? 1 : c === 73 ? 0.7 : 0.4; else if (c === 85 || c === 86) a.neige = c === 86 ? 1 : 0.6;
-      // Décrochage : près de Noël, la pluie froide tombe en neige ; partout, sous 1,5 °C aussi
-      if (f && (D.temp <= 1.5 || (noel && D.temp <= 8))) a.neige = Math.max(a.neige, f); else a.pluie = f;
+      // Décrochage : de décembre à février, la pluie tombe en neige sous 10 °C (5.74, choix de l'utilisateur : « l'hiver est doux ») ; près de Noël aussi, et partout sous 1,5 °C
+      if (f && (D.temp <= 1.5 || ((noel || d.getMonth() === 11 || d.getMonth() < 2) && D.temp <= 10))) a.neige = Math.max(a.neige, f); else a.pluie = f;
     } else {
       // Sans météo : un temps de saison, le même toute la journée (tiré du jour)
       var r = graine(jourN);

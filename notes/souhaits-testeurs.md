@@ -6,13 +6,11 @@ Classement proposé par Claude, à valider avant chaque chantier. Rayer une lign
 ## Déjà fait
 - Potager avec récolte (Vallée), calendrier de l'Avent, ne plus se bloquer sur la route (cochés par les testeurs).
 - **5.73** : entrée et salle de bain. Entrée : porte-manteau sur pied, banquette avec chaussures visibles, porte-parapluies, paillasson. Salle de bain : baignoire, lavabo et miroir, porte-serviettes, panier à linge, canard.
+- **5.74** : neige au lieu de pluie de décembre à février sous 10 °C (choix de l'utilisateur) ; appliques globe, tulipe et bougeoir (éclairent la nuit) ; meuble haut de cuisine, casseroles suspendues, étagère à assiettes ; grand lit, coiffeuse, valet, grand miroir, télé murale et meuble télé, cheval à bascule. Tous les nouveaux meubles (5.73 et 5.74) sont sur un rayon « Nouveautés » chez Pipa jusqu'au 17 janvier 2027, puis entrent dans la vitrine qui tourne.
 - Déjà possible sans le savoir : plus de chaises (la chaise est « Toujours en rayon » chez Pipa) ; le banc du jardin va aussi à l'intérieur.
 
 ## Facile (surtout des dessins de meubles, plusieurs par version)
-- **Neige au lieu de pluie** : aujourd'hui (`meteo.js`), la pluie tombe en neige sous 1,5 °C, ou près de Noël sous 8 °C. Exemple de règle : neige en hiver sous 4 à 5 °C. Le seuil reste à choisir.
-- Cuisine : meuble haut, casserole suspendue, assiettes, robot, mixeur ; banc assorti à la grande table.
-- Appliques murales, plusieurs modèles, qui éclairent la nuit.
-- Chambre : coiffeuse, valet, grand miroir sur pied, télé (au mur ou sur meuble), cheval de bois, lit deux personnes.
+- Cuisine : robot, mixeur (attendent « poser sur les meubles ») ; banc assorti à la grande table (le banc du jardin va déjà dedans).
 - Jardin : plus de fleurs (massifs et pots), table de ping-pong, tonnelle, table de jardin, transat.
 - Déco : cadres de plusieurs modèles.
 - Compléments entrée / salle de bain : porte-manteau mural, commode longue avec clés et vase, grand tapis ; douche, meuble colonne, sèche-serviettes, sèche-cheveux.
@@ -31,7 +29,7 @@ Classement proposé par Claude, à valider avant chaque chantier. Rayer une lign
 - **Vallée selon la saison** : mer l'été, montagne l'hiver. Ce sont de nouveaux décors entiers, au-delà de la neige et des feuilles déjà en place.
 
 ## Ordre suggéré par Claude (non décidé)
-1. La règle de la neige, puis une première fournée de meubles faciles (cuisine, chambre, appliques).
+1. ~~La règle de la neige, puis une première fournée de meubles faciles~~ : fait (5.74).
 2. Dormir sur le lit et les bibelots sans socle.
 3. La chasse aux œufs, à finir avant fin mars 2027.
 4. Le reste selon les envies de l'utilisateur.

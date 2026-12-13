@@ -927,6 +927,17 @@
               </div>
             </div>
           </div>
+          <div v-if="articlesNouveaux.length" class="etal-m">
+            <h3>Nouveautés <small>· jusqu'au {{ finNouveautes }}</small></h3>
+            <div class="articles-m">
+              <div v-for="a in articlesNouveaux" :key="a.id" class="article-m" :class="{ trop: a.prix > etoiles }" @click="achatM = a">
+                <span v-if="a.n" class="atoi">×{{ a.n }}</span>
+                <span class="vig" v-html="a.vig"></span>
+                <b>{{ a.nom }}</b>
+                <span class="etiquette-p"><span v-html="ETOILE_P"></span>{{ a.prix }}</span>
+              </div>
+            </div>
+          </div>
           <div class="etal-m">
             <h3>Toujours en rayon <small>· pour la cuisine</small></h3>
             <div class="articles-m">
@@ -1564,6 +1575,12 @@
           return v.rares.map(id => ({ id: id, rare: true })).concat(v.objets.map(id => ({ id: id }))).map(a => ({
             id: a.id, rare: a.rare, genre: 'objet', nom: M[a.id].nom, prix: M[a.id].prix, n: n[a.id] || 0, vig: CPM.vignette(a.id, null, 66), vigG: CPM.vignette(a.id, null, 120) }));
         },
+        // Les nouveautés (5.74) : tous les nouveaux meubles en vente pendant quelques semaines
+        articlesNouveaux: function() {
+          var M = CPM.MEUBLES, n = this.possedesM;
+          return CPM.nouveautes(this.maintenant).map(id => ({ id: id, genre: 'objet', nom: M[id].nom, prix: M[id].prix, n: n[id] || 0, vig: CPM.vignette(id, null, 66), vigG: CPM.vignette(id, null, 120) }));
+        },
+        finNouveautes: function() { var d = new Date(CPM.FIN_NOUVEAUTES + 'T00:00:00'); d.setDate(d.getDate() - 1); return d.getDate() + ' ' + ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][d.getMonth()]; },
         // L'essentiel de la cuisine, toujours en vente (4.50)
         articlesToujours: function() {
           var M = CPM.MEUBLES, n = this.possedesM;
@@ -2154,16 +2171,16 @@
             case 'sieste': case 'dormir':
               v.posture = 'couche'; v.sieste = true;
               this._levee = t + 15000 + Math.random() * 15000; this._occupe = t + 2000;
-              dire(o.ob.m === 'arbre' ? 'Une petite sieste à l\'ombre… 😌' : o.ob.m === 'lit' ? 'Un petit somme près du lit… 😴' : 'Une petite sieste… 😴');
+              dire(o.ob.m === 'arbre' ? 'Une petite sieste à l\'ombre… 😌' : (o.ob.m === 'lit' || o.ob.m === 'litDouble') ? 'Un petit somme près du lit… 😴' : 'Une petite sieste… 😴');
               break;
-            case 'jouer': this.geste('queue', 2400); setTimeout(() => this.animer('🎲', 1), 300); dire(o.ob.m === 'ballon' ? 'À moi le ballon !' : o.ob.m === 'arcade' ? 'Encore une partie !' : o.ob.m === 'canard' ? 'Coin coin !' : 'On joue ?'); break;
+            case 'jouer': this.geste('queue', 2400); setTimeout(() => this.animer('🎲', 1), 300); dire(o.ob.m === 'ballon' ? 'À moi le ballon !' : o.ob.m === 'arcade' ? 'Encore une partie !' : o.ob.m === 'canard' ? 'Coin coin !' : o.ob.m === 'chevalBois' ? 'Hue, dada !' : 'On joue ?'); break;
             case 'bain': this.geste('queue', 2400); this.animer('🫧', 3); dire(this.signes.toilette ? 'Vite, un bon bain ! 🛁' : 'Plouf ! 🫧'); break;
             case 'sortir': this.geste('regard', 2400); dire(o.ob.m === 'porteManteau' ? 'Mon écharpe et on y va ?' : this.estNuit ? 'Il fait nuit dehors…' : 'On va se promener ?'); break;
             case 'calin': this.geste('penche', 1800); this.animer('❤️', 2); dire('Mon doudou 🥰'); break;
             case 'renifler': this.geste('penche', 1800); this.animer('🌼', 1); dire('Hmm, ça sent bon !'); break;
             case 'lire': this.geste('regard', 2400); this.animer('📚', 1); dire('Une belle histoire…'); break;
             case 'chaleur': this.geste('queue', 2200); this.animer('🔥', 1); dire('Il fait bon près du feu.'); break;
-            case 'regarder': this.geste('regard', 2400); dire(o.ob.m === 'aquarium' ? 'Bonjour les poissons !' : 'Oh, regarde !'); break;
+            case 'regarder': this.geste('regard', 2400); dire(o.ob.m === 'aquarium' ? 'Bonjour les poissons !' : (o.ob.m === 'tele' || o.ob.m === 'meubleTele') ? 'Mon émission préférée ! 📺' : 'Oh, regarde !'); break;
             case 'boire': this.geste('penche', 1800); this.animer('💧', 1); dire('Un peu d\'eau fraîche.'); break;
             case 'admirer': this.geste('regard', 2400); this.animer('✨', 2); dire('Nos belles coupes !'); break;
             case 'fenetre':
