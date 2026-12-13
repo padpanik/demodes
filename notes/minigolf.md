@@ -325,6 +325,14 @@ Demandé par l'utilisateur (« c'est la bonne approche, tu peux faire la plage �
 - **Vent** : force 85 → 170.
 - **Caisse ramassée** : son `golfCaisse` = `sons/golf-ding.mp3` (petit « ding » de cloche synthétisé, libre de droits), au lieu de `or`.
 
+## Correctif du trou 8 de la plage (5.80)
+
+- Signalé par l'utilisateur : « Le bac » impossible, le bloc empêchait le passage. La navette allait et venait **dans le sens** du couloir étroit (`c0`),
+  36 unités de large dans 43 : elle le fermait toujours. Le solveur passait quand même (tir à travers la navette en mouvement), à ne pas croire seul :
+  **un obstacle qui bouge doit laisser le passage ouvert une partie de sa période** (vérifier en tirant depuis le départ).
+- Tuile pleine au milieu, chenal d'une largeur de couloir entre quatre châteaux de sable (`bloc`), et le bac **traverse de côté** une bande de 0,2 tuile :
+  le chenal s'ouvre quand il est rangé à gauche ou à droite, deux fois par période.
+
 ## Pistes pour la suite
 
 - Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.

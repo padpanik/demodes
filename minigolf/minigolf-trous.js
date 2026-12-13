@@ -516,9 +516,11 @@ var MGT = (function () {
     { id: 'b08', nom: 'Le bac', par: 3, depart: [0.5, 3.62], trou: [2.5, 0.5], bord: 'pierre',
       plan: ['## ## ##',
              '## ## ##',
-             '.. c0 ..',
+             '.. ## ..',
              '## ## ##'],
-      objets: [{ t: 'navette', de: [1.5, 2.25], a: [1.5, 2.75], l: 0.3, h: 0.16, periode: 4 }, { t: 'eau', c: [1.5, 0.95], r: [0.55, 0.25] }, { t: 'sable', c: [2.5, 3.5], r: [0.3, 0.2] }] },
+      // 5.80 : le bac traverse le chenal de côté (il le fermait en allant et venant dans le sens du passage : trou impossible)
+      objets: [{ t: 'bloc', rect: [1.0, 2.0, 1.32, 2.4] }, { t: 'bloc', rect: [1.68, 2.0, 2.0, 2.4] }, { t: 'bloc', rect: [1.0, 2.6, 1.32, 3.0] }, { t: 'bloc', rect: [1.68, 2.6, 2.0, 3.0] },
+               { t: 'navette', de: [1.16, 2.5], a: [1.84, 2.5], l: 0.3, h: 0.16, periode: 4 }, { t: 'eau', c: [1.5, 0.95], r: [0.55, 0.25] }, { t: 'sable', c: [2.5, 3.5], r: [0.3, 0.2] }] },
     { id: 'b09', nom: 'Le tapis à bagages', par: 3, depart: [0.5, 3.62], trou: [2.5, 2.5], bord: 'pierre',
       plan: ['r1 r1 r2',
              'r0 .. r2',
