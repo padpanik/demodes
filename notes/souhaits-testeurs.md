@@ -10,13 +10,12 @@ Classement proposé par Claude, à valider avant chaque chantier. Rayer une lign
 - **5.75** : le compagnon dort sur le lit (sieste et nuit, s'il n'a pas de couchage dans la pièce) ; bouton de support des bibelots en mode Arranger (sur socle, au sol, au mur, encadré) ; jardin : tonnelle fleurie, transat, table et parasol, ping-pong, rosier, lavande, tulipes (au rayon Nouveautés).
 - **5.76** : sieste sur les sièges (canapé, fauteuils, pouf, chaise, bancs, transat : `assise`) ; tableaux marine, bouquet, portrait ovale, moderne ; porte-manteau mural, commode longue (clés, vase), grand tapis 3 × 2 ; douche, meuble colonne, sèche-serviettes, sèche-cheveux ; banc de cuisine. Tous au rayon Nouveautés.
 - **5.77** : deux teintes par meuble (champ `t2`) : le bois des lits, canapé, fauteuils, rocking-chair, commodes, armoire, transat… ; le coussin des chaises et des bancs.
+- **5.78** : objets posés sur les meubles : robot, mixeur, vase, théière, pile de livres, bougies, lampe de table, corbeille de fruits, assiettes, cadre photo, petite plante, sur la table basse, le plan de travail, la grande table, la table ronde, les commodes, la coiffeuse et le chevet.
 - Déjà possible sans le savoir : plus de chaises (la chaise est « Toujours en rayon » chez Pipa) ; le banc du jardin va aussi à l'intérieur.
 
 ## Facile (surtout des dessins de meubles, plusieurs par version)
-- Cuisine : robot, mixeur (attendent « poser sur les meubles »).
 
 ## Moyen
-- **Choisir ce qu'on pose sur les meubles** : des emplacements sur le dessus des tables, plans de travail et commodes.
 - **Habits** : choisir la couleur, et de nouveaux habits (pyjama, chaussons, maillot, tenue de ski, baskets, mocassins brillants, tenue de réveillon).
 - **Chasse aux œufs de Pâques** : des œufs cachés dans les écrans de la Vallée, sur le modèle des trouvailles, pour Pâques le 28 mars 2027.
 
@@ -28,5 +27,5 @@ Classement proposé par Claude, à valider avant chaque chantier. Rayer une lign
 ## Ordre suggéré par Claude (non décidé)
 1. ~~La règle de la neige, puis une première fournée de meubles faciles~~ : fait (5.74).
 2. ~~Dormir sur le lit et les bibelots sans socle~~ : fait (5.75), avec le mobilier de jardin.
-3. La chasse aux œufs, à finir avant fin mars 2027.
+3. La chasse aux œufs, à finir avant fin mars 2027 (reportée par l'utilisateur le 13 décembre : « on a le temps »).
 4. Le reste selon les envies de l'utilisateur.

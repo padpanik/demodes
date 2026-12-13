@@ -312,6 +312,17 @@
              font: 700 0.64em system-ui, sans-serif; box-shadow: 0 2px 0 #120c09; cursor: pointer; }
     .outil.on { background: linear-gradient(#e8590c, #b8541a); color: #fff; border-color: #ffc078; }
     .aide-m { flex: 1; color: #c9b8a6; font: italic 600 0.86em/1.3 Georgia, serif; }
+    .dessus-m { flex: none; background: #2a1f18; border: 1px solid #4b3a2c; border-radius: 12px; padding: 7px; display: flex; flex-direction: column; gap: 6px; }
+    .dessus-m .places { display: flex; gap: 6px; justify-content: center; align-items: center; }
+    .dessus-m .place { width: 50px; height: 50px; border-radius: 10px; border: 2px dashed #6b5440; background: #3a2c22; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .dessus-m .place.on { border: 2px solid #e9b949; }
+    .dessus-m .place .vide { color: #c9b28f; font-size: 22px; }
+    .dessus-m .origine { font: inherit; font-size: 12px; font-style: italic; padding: 5px 10px; border-radius: 999px; border: 1px dashed #6b5440; background: none; color: #e9dcc4; }
+    .dessus-m .petits { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+    .dessus-m .petit { position: relative; width: 48px; height: 48px; border-radius: 10px; border: 1px solid #6b5440; background: #fbf3e6; padding: 0; display: flex; align-items: center; justify-content: center; }
+    .dessus-m .petit small { position: absolute; right: 2px; bottom: 1px; font-size: 10px; font-weight: 700; color: #5c3a26; }
+    .dessus-m .petit.retirer { background: #3a2c22; color: #e9dcc4; font-size: 11px; font-weight: 700; }
+    .dessus-m .aide-m { margin: 0; font-size: 12px; color: #c9b28f; text-align: center; }
     .parties-m { flex: none; display: flex; gap: 6px; justify-content: center; margin-bottom: 5px; }
     .parties-m button { font: inherit; font-size: 13px; font-weight: 700; padding: 5px 14px; border-radius: 999px; border: 1px solid #6b5440; background: #2a1f18; color: #e9dcc4; }
     .parties-m button.on { background: #e9b949; border-color: #e9b949; color: #2b1d14; }
@@ -753,10 +764,24 @@
               <div class="nom"><b>{{ CPM.nomObjet(objetChoisiM) }}</b><small>{{ aideChoisi }}</small></div>
               <button class="outil" @click="retourner" v-html="pivote(objetChoisiM) ? ico('pivoter', 18) + 'Pivoter' : ico('retourner', 18) + 'Retourner'"></button>
               <button v-if="!objetChoisiM.a || CPM.teinteDeco(objetChoisiM.a)" class="outil" :class="{ on: teintesOuvertes }" @click="teintesOuvertes = !teintesOuvertes" v-html="ico('teinte', 18) + 'Teinte'"></button>
+              <button v-if="CPM.MEUBLES[objetChoisiM.m].dessus" class="outil" :class="{ on: dessusOuvert }" @click="dessusOuvert = !dessusOuvert; teintesOuvertes = false; placeDessus = 0" v-html="ico('deco', 18) + 'Dessus'"></button>
               <button v-if="supportDe(objetChoisiM)" class="outil" @click="changerSupport" v-html="ico('deco', 18) + supportDe(objetChoisiM)"></button>
               <button class="outil" @click="ranger" v-html="ico('ranger', 18) + 'Ranger'"></button>
             </template>
             <div v-else class="aide-m">Touche un objet de la pièce pour le déplacer, ou choisis-en un ci-dessous pour le poser.</div>
+          </div>
+          <div v-if="objetChoisiM && dessusOuvert && CPM.MEUBLES[objetChoisiM.m].dessus" class="dessus-m">
+            <div class="places">
+              <button v-for="(pl, x) in CPM.MEUBLES[objetChoisiM.m].dessus.places" :key="x" class="place" :class="{ on: placeDessus === x }" @click="placeDessus = x">
+                <span v-if="posesDessus[x]" v-html="CPM.vignette(posesDessus[x], null, 40)"></span><span v-else class="vide">+</span>
+              </button>
+              <button v-if="Array.isArray(objetChoisiM.dessus)" class="origine" @click="dessusOrigine">Déco d'origine</button>
+            </div>
+            <div class="petits">
+              <button v-if="posesDessus[placeDessus]" class="petit retirer" @click="retirerDessus"><span>Retirer</span></button>
+              <button v-for="p in petitsEnStock" :key="p.id" class="petit" @click="poserDessus(p.id)"><span v-html="p.vig"></span><small>×{{ p.n }}</small></button>
+              <p v-if="!petitsEnStock.length && !posesDessus[placeDessus]" class="aide-m">Achète vases, robots, bougies… chez Pipa pour les poser ici.</p>
+            </div>
           </div>
           <div v-if="objetChoisiM && teintesOuvertes && CPM.parties(objetChoisiM)" class="parties-m">
             <button v-for="(nom, x) in CPM.parties(objetChoisiM)" :key="nom" :class="{ on: (x ? 't2' : 't') === teinteCible }" @click="teinteCible = x ? 't2' : 't'">{{ nom }}</button>
@@ -1442,6 +1467,7 @@
         CPM: CPM, iso: lireIso(), pieceVueId: 'salon', zoom: 1, centre: null,
         // Vie de l'animal dans la pièce : sa case, son sens, marche, posture, geste en cours, pas en cours (glissé d'une case à l'autre)
         teinteCible: 't',
+        dessusOuvert: false, placeDessus: 0,
         vie: { i: 3, j: 3, dir: 1, marche: false, posture: 'assis', geste: '', sieste: false, refuge: '', pas: null, lit: null },
         arranger: false, ongletArr: 'meubles', choisi: null, glisser: null, apercu: null, teintesOuvertes: false, avant: null, annonce: '',
         ONGLETS_ARR: [{ id: 'meubles', nom: 'Meubles' }, { id: 'deco', nom: 'Déco' }, { id: 'habillage', nom: 'Habillage' }],
@@ -1532,6 +1558,16 @@
             'S\'occuper de ' + n + ' toute la journée : +' + this.RECOMPENSE_JOUR + ' ⭐ (et +' + this.RECOMPENSE_SEMAINE + ' ⭐ tous les 7 jours de suite).'];
         },
         // ---------- Arranger ----------
+        // Ce qui est posé sur le meuble choisi (une case par place), et les petits objets de la malle (5.78)
+        posesDessus: function() {
+          var ob = this.objetChoisiM, m = ob && CPM.MEUBLES[ob.m];
+          if (!m || !m.dessus) return [];
+          return m.dessus.places.map((p, x) => (Array.isArray(ob.dessus) && ob.dessus[x]) || null);
+        },
+        petitsEnStock: function() {
+          var st = this.iso.stock;
+          return CPM.PETITS.filter(id => st[id] > 0).map(id => ({ id: id, n: st[id], vig: CPM.vignette(id, null, 40) }));
+        },
         objetChoisiM: function() { return this.choisi == null ? null : this.pieceM.objets[this.choisi] || null; },
         // Coin bas le plus vide de la scène : à droite si la pièce est au moins aussi profonde que large, sinon à gauche (la loupe passe alors à droite)
         coinFleches: function() { var p = this.pieceM; return (p.p || 6) >= (p.l || 6) ? 'droite' : 'gauche'; },
@@ -1576,7 +1612,7 @@
         finVitrine: function() { return this.vitrineS.fin.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); },
         possedesM: function() {
           var n = {}, st = this.iso.stock;
-          Object.keys(this.iso.pieces).forEach(id => this.iso.pieces[id].objets.forEach(o => { n[o.m] = (n[o.m] || 0) + 1; }));
+          Object.keys(this.iso.pieces).forEach(id => this.iso.pieces[id].objets.forEach(o => { n[o.m] = (n[o.m] || 0) + 1; (Array.isArray(o.dessus) ? o.dessus : []).forEach(d => { if (d) n[d] = (n[d] || 0) + 1; }); }));
           Object.keys(st).forEach(c => { n[c] = (n[c] || 0) + st[c]; });
           return n;
         },
@@ -1663,7 +1699,7 @@
       },
       watch: {
         // Un autre objet choisi : le nuancier revient à sa couleur principale
-        choisi: function() { this.teinteCible = 't'; },
+        choisi: function() { this.teinteCible = 't'; this.dessusOuvert = false; this.placeDessus = 0; },
         // Il se lève : il descend du lit (il retrouve la case devant, où il était resté)
         'vie.posture': function(p) { if (p !== 'couche' && this.vie.lit) this.vie.lit = null; },
         // La fête se termine pendant qu'on regarde son rayon : retour aux rayons habituels
@@ -2551,9 +2587,31 @@
           if (!n.t) delete n.t;
           this.$set(p.objets, this.choisi, n);
         },
+        // Poser un petit objet sur la place choisie (celui qui y était retourne dans la malle)
+        poserDessus: function(pid) {
+          var ob = this.objetChoisiM, m = CPM.MEUBLES[ob.m], st = this.iso.stock, l = this.posesDessus.slice(), x = this.placeDessus;
+          if (!(st[pid] > 0)) return;
+          if (l[x]) this.$set(st, l[x], (st[l[x]] || 0) + 1);
+          l[x] = pid; this.$set(st, pid, st[pid] - 1);
+          this.$set(ob, 'dessus', l);
+          if (x < m.dessus.places.length - 1 && !l[x + 1]) this.placeDessus = x + 1;   // place suivante, pour enchaîner
+        },
+        retirerDessus: function() {
+          var ob = this.objetChoisiM, st = this.iso.stock, l = this.posesDessus.slice(), x = this.placeDessus;
+          if (!l[x]) return;
+          this.$set(st, l[x], (st[l[x]] || 0) + 1); l[x] = null;
+          this.$set(ob, 'dessus', l);
+        },
+        // Retour à la déco dessinée avec le meuble : ce qui était posé retourne dans la malle
+        dessusOrigine: function() {
+          var ob = this.objetChoisiM, st = this.iso.stock;
+          (ob.dessus || []).forEach(d => { if (d) this.$set(st, d, (st[d] || 0) + 1); });
+          this.$delete(ob, 'dessus');
+        },
         teindre: function(t) { this.$set(this.objetChoisiM, this.teinteCible === 't2' && CPM.parties(this.objetChoisiM) ? 't2' : 't', t); },
         ranger: function() {
           var ob = this.pieceM.objets[this.choisi], c = this.cleStock(ob);
+          (Array.isArray(ob.dessus) ? ob.dessus : []).forEach(d => { if (d) this.$set(this.iso.stock, d, (this.iso.stock[d] || 0) + 1); });
           this.pieceM.objets.splice(this.choisi, 1); this.choisi = null; this.teintesOuvertes = false;
           this.$set(this.iso.stock, c, (this.iso.stock[c] || 0) + 1);
           this.dire('Rangé dans ta malle');
@@ -2594,7 +2652,7 @@
           this.sauverIso();
           this.etoiles = Etoiles.solde(); this.majJournal();
           this.achatM = null;
-          this.dire(a.genre === 'objet' ? 'Dans ta malle : pose-le avec le crayon' : 'À toi : choisis-le dans l\'habillage');
+          this.dire(a.genre !== 'objet' ? 'À toi : choisis-le dans l\'habillage' : CPM.MEUBLES[a.id].plan === 'dessus' ? 'Dans ta malle : pose-le sur un meuble (crayon, puis Dessus)' : 'Dans ta malle : pose-le avec le crayon');
         },
         // ---------- Visite chez un ami (par le salon global, de téléphone à téléphone) ----------
         demanderVisite: function(n) {

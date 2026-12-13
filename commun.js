@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.77';
+const VERSION = '5.78';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.77';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.78', 'Mon compagnon', 'Objets à poser sur les meubles (tables, plan de travail, commodes, chevet) : robot, mixeur, vase, théière, bougies, lampe… Bouton « Dessus » en mode Arranger.'],
   ['5.77', 'Mon compagnon', 'Deux couleurs par meuble : en mode Arranger, « Teinte » propose aussi le bois (lits, canapé, fauteuils, commodes…) ou le coussin (chaises, bancs).'],
   ['5.76', 'Mon compagnon', 'Il fait la sieste sur le canapé, les fauteuils et les bancs ; nouveaux tableaux, douche, meuble colonne, sèche-serviettes, porte-manteau mural, commode longue, grand tapis, banc de cuisine.'],
   ['5.75', 'Mon compagnon', 'Il dort sur son lit ; bibelots au sol, au mur ou encadrés (bouton en mode Arranger) ; au jardin : tonnelle, transat, parasol, ping-pong, rosier, lavande, tulipes.'],
