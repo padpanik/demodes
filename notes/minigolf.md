@@ -230,6 +230,10 @@ Choix de l'utilisateur (13 décembre 2026) : **ouvert à tout le monde** ; un tr
 - **Essai** : `minigolf/?essai` (mode `essai` de la page du jeu) joue `minigolf-editeur-essai` (`MGT.compiler` direct) : ↺, aucun record, classement, étoile ni défi ;
   « Arrêter » et la fenêtre de fin ramènent à l'éditeur. `MGT` expose `FORMES` et `tourne` pour le dessin des pièces.
 
+- **5.62** (demandé par l'utilisateur : tourner avant de poser n'est pas pratique) : une **pièce posée se tourne** avec l'outil ↻ (clic dessus, cadre orange au survol),
+  la touche R ou la molette au-dessus d'elle avec n'importe quel outil (`tournerCase`, un cran = un quart de tour, molette vers le haut = sens inverse) ;
+  la palette tourne en cliquant de nouveau sur la pièce déjà choisie (R sur une case vide le fait aussi).
+
 **Choix pris par Claude, à confirmer** : limites 5 × 12, règles des soucis, trou de départ (une allée droite par 2), carte repliée en mode simple.
 
 ## Pistes pour la suite

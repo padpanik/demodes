@@ -106,7 +106,7 @@
             <svg viewBox="-0.08 -0.08 1.16 1.16"><rect x="0" y="0" width="1" height="1" fill="#eef2ea"/><polygon :points="pointsPiece(k === '#' ? '##' : k + rot, 0, 0)" fill="#6dbb5c" stroke="#3f7d33" stroke-width="0.05"/></svg>
             <kbd>{{ i + 1 }}</kbd>
           </button>
-          <button class="outil" @click="tourner" title="Tourner la pièce (R)">↻<kbd>R</kbd></button>
+          <button class="outil" :class="{ actif: outil === 'tourner' }" @click="choisirOutil('tourner')" title="Tourner les pièces posées : clic sur une pièce (ou R / molette au-dessus d'elle, avec n'importe quel outil)">↻<kbd>R</kbd></button>
           <button class="outil" :class="{ actif: outil === 'gomme' }" @click="choisirOutil('gomme')" title="Gomme (clic droit aussi)">🧽<kbd>E</kbd></button>
           <span class="sep"></span>
           <button class="outil" :class="{ actif: outil === 'depart' }" @click="choisirOutil('depart')" title="Placer le départ">🏁<kbd>D</kbd></button>
@@ -115,7 +115,7 @@
           <button class="outil" @click="annuler" :disabled="!pile.length" title="Annuler (Ctrl+Z)">↶</button>
         </div>
         <div class="plan-ed">
-          <svg ref="plan" v-if="h" v-bind="attrsPlan" @pointerdown="appui" @pointermove="bouge" @pointerup="lache" @pointercancel="lache" @pointerleave="survol = null" @contextmenu.prevent>
+          <svg ref="plan" v-if="h" v-bind="attrsPlan" @pointerdown="appui" @pointermove="bouge" @pointerup="lache" @pointercancel="lache" @pointerleave="survol = null" @wheel.prevent="molette" @contextmenu.prevent>
             <rect :x="-MARGE_PLAN" :y="-MARGE_PLAN" :width="nc + 2 * MARGE_PLAN" :height="nl + 2 * MARGE_PLAN" fill="#f6f8f4" rx="0.12"/>
             <!-- Cases vides -->
             <g v-for="c in casesVides" :key="'v' + c.c + '-' + c.r"><rect :x="c.c + 0.02" :y="c.r + 0.02" width="0.96" height="0.96" rx="0.06" fill="#e7ece3" stroke="#cdd6c8" stroke-width="0.015" stroke-dasharray="0.06 0.05"/></g>
@@ -130,6 +130,7 @@
             </g>
             <!-- Fantôme de la pièce sous la souris -->
             <polygon v-if="fantome" :points="fantome" fill="#6dbb5c" opacity="0.45" stroke="#2f9e44" stroke-width="0.03" stroke-dasharray="0.08 0.05" pointer-events="none"/>
+            <rect v-if="survol && outil === 'tourner' && tournable(survol)" :x="survol.c + 0.03" :y="survol.r + 0.03" width="0.94" height="0.94" fill="none" stroke="#f08c00" stroke-width="0.04" stroke-dasharray="0.08 0.05" pointer-events="none"/>
             <rect v-if="survol && outil === 'gomme'" :x="survol.c + 0.03" :y="survol.r + 0.03" width="0.94" height="0.94" fill="none" stroke="#e03131" stroke-width="0.04" stroke-dasharray="0.08 0.05" pointer-events="none"/>
             <!-- Départ et trou -->
             <g pointer-events="none">
@@ -148,7 +149,8 @@
           </svg>
         </div>
         <div class="taille-ed" v-if="h">{{ nc }} × {{ nl }} tuiles</div>
-        <div class="aide-ed">Clic : poser la pièce · clic sur la même pièce : la tourner · glisser : peindre · clic droit : effacer<br>
+        <div class="aide-ed">Clic : poser la pièce · glisser : peindre · clic droit : effacer<br>
+          Tourner une pièce posée : outil ↻ puis clic dessus, ou R / molette avec la souris au-dessus · clic sur la pièce choisie de la palette : la tourner<br>
           Départ et trou : outils 🏁 ⛳, ou fais-les glisser · + et − au bord de la grille : ajouter ou retirer une rangée</div>
       </div>
 
@@ -448,8 +450,26 @@
           this.enregistrer();
         },
         // ---------- Outils ----------
-        choisirOutil: function(o) { this.outil = o; },
-        tourner: function() { this.rot = (this.rot + 1) % 4; if (this.outil === 'gomme' || this.outil === 'depart' || this.outil === 'trou') this.outil = 'v'; },
+        // Clic sur la pièce déjà choisie dans la palette : elle tourne
+        choisirOutil: function(o) { if (o === this.outil && 'vbd'.indexOf(o) >= 0) this.rot = (this.rot + 1) % 4; this.outil = o; },
+        // Tourner une pièce posée sur le plan (sens : 1 = sens des aiguilles d'une montre, −1 = l'inverse)
+        tournable: function(cs) { var c = cs && this.g[cs.r] && this.g[cs.r][cs.c]; return !!c && c !== '..' && c !== '##'; },
+        tournerCase: function(cs, sens) {
+          if (!this.tournable(cs)) return false;
+          var c = this.g[cs.r][cs.c];
+          this.memoriser(); this.poser(cs, c[0] + ((+c[1] + (sens || 1) + 4) % 4)); this.enregistrer();
+          return true;
+        },
+        molette: function(e) {
+          var cs = this.caseSous(this.versPlan(e));
+          if (this._molette || !e.deltaY) return;   // un cran de molette = un quart de tour (les pavés tactiles envoient des rafales)
+          if (!this.tournerCase(cs, e.deltaY < 0 ? -1 : 1)) return;
+          this._molette = true; setTimeout(() => { this._molette = false; }, 150);
+        },
+        tourner: function() {
+          if (this.tournerCase(this.survol, 1)) return;   // R au-dessus d'une pièce posée : c'est elle qui tourne
+          this.rot = (this.rot + 1) % 4; if ('vbd'.indexOf(this.outil) < 0 && this.outil !== '#') this.outil = 'v';
+        },
         touche: function(e) {
           if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName) || this.importOuvert) return;
           var k = e.key.toLowerCase();
@@ -484,6 +504,7 @@
           if (e.button !== 2 && pres(this.h.trou)) { this._tirer = 'trou'; return; }
           if (e.button !== 2 && pres(this.h.depart)) { this._tirer = 'depart'; return; }
           if (!cs) return;
+          if (e.button !== 2 && this.outil === 'tourner') { this._snap = null; this.tournerCase(cs, 1); return; }
           var code = e.button === 2 || this.outil === 'gomme' ? '..' : this.codeCourant;
           this._peint = { code: code, der: cs.c + ',' + cs.r };
           // Clic sur la même pièce : elle tournera au lâcher (si l'on n'a pas peint ailleurs)
