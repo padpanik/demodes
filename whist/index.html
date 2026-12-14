@@ -306,20 +306,25 @@
       <!-- RÈGLES -->
       <template v-slot:regles>
         <section class="carte regles">
-          <div class="titre-carte">Règles du whist</div>
+          <div class="titre-carte">Règles du whist (celles de Whisthub)</div>
           <ul>
             <li><strong>Les cartes :</strong> 52 cartes, de l'as (la plus forte) au 2. Quatre joueurs, 13 cartes chacun. Les partenaires changent à chaque donne, selon les enchères.</li>
-            <li><strong>Les enchères</strong> commencent à gauche du donneur. Chacun peut passer (il ne parle plus), ou annoncer plus fort que l'enchère du moment.</li>
-            <li><strong>Demander et emballer :</strong> le premier à parler peut demander une couleur. Un autre peut l'accepter (« emballer ») : ils joueront à deux, cette couleur en atout, pour faire 8 plis. Si personne n'accepte, le demandeur choisit : jouer seul (5 plis), annoncer plus fort, ou passer.</li>
-            <li><strong>Plus fort :</strong> petite misère, piccolo, abondance (on choisit son atout), misère, trou, grande misère, solo slim. La petite misère, le piccolo et les misères peuvent être joués par plusieurs en même temps (« moi aussi »).</li>
-            <li><strong>Le trou</strong> s'annonce tout seul quand un joueur reçoit 3 ou 4 as ; seules la grande misère et le solo slim passent encore au-dessus.</li>
-            <li><strong>Tout le monde passe :</strong> on redonne, la donne ne compte pas.</li>
-            <li><strong>Le jeu :</strong> à gauche du donneur d'entamer (sauf abondance et solo slim : le déclarant ; trou : le partenaire). On fournit la couleur demandée si on le peut, sinon on joue ce qu'on veut : on n'est pas obligé de couper. L'atout le plus fort, sinon la plus forte carte de la couleur, remporte le pli.</li>
-            <li><strong>Les misères et le piccolo</strong> se jouent sans atout. En petite misère, chacun écarte une carte avant de jouer. En grande misère, la main du déclarant est étalée après le premier pli. La donne s'arrête dès que tout est joué.</li>
+            <li><strong>Les enchères</strong> commencent à gauche du donneur et font autant de tours qu'il faut. Chaque annonce doit passer au-dessus de la plus forte (sauf rejoindre une misère). À valeur égale, la couleur la plus forte l'emporte : ♥ &gt; ♦ &gt; ♣ &gt; ♠. Passer est définitif pour la donne.</li>
+            <li><strong>Proposer et emballer :</strong> on propose une couleur (il faut en avoir une carte ; deux fois au plus la même). Un autre l'emballe : ils jouent à deux, cette couleur en atout, pour 8 plis. Celui qui emballe parle pour l'équipe : si l'on enchérit au-dessus, il monte d'un pli (jusqu'à 13) ou passe ; s'il passe, son partenaire reste lié à la couleur.</li>
+            <li><strong>Seul :</strong> dans une couleur qu'on a proposée (ou n'importe laquelle si plus personne ne peut emballer), de 5 à 8 plis. On reste ensuite lié à cette couleur.</li>
+            <li><strong>Abondance et grand chelem :</strong> seulement si l'on n'a encore rien annoncé. On choisit son atout et l'on entame.</li>
+            <li><strong>Misères et piccolo :</strong> à tout moment pour qui n'est pas lié à une couleur ; plusieurs joueurs peuvent jouer la même en même temps.</li>
+            <li><strong>Attendre :</strong> au premier tour, le joueur à gauche du donneur peut attendre ; il ne pourra ensuite qu'emballer une proposition, ou passer.</li>
+            <li><strong>Le trou</strong> s'annonce tout seul avec 3 ou 4 as ; on peut enchérir au-dessus. Le partenaire peut changer d'atout (il faut alors 9 plis). L'as d'atout est entamé par qui l'a (avec les 4 as et cœur gardé : le partenaire entame son plus haut cœur).</li>
+            <li><strong>Tour de passe :</strong> si tout le monde passe, le même donneur redonne et la donne suivante compte double (pas plus).</li>
+            <li><strong>Le jeu :</strong> à gauche du donneur d'entamer (abondance et grand chelem : le déclarant). On fournit la couleur demandée si on le peut, sinon on joue ce qu'on veut : on n'est pas obligé de couper. La donne s'arrête dès que le résultat est acquis.</li>
+            <li><strong>Misères :</strong> sans atout. Petite misère : chacun écarte une carte avant de jouer. Misère étalée : la main du déclarant est posée sur la table dès la fin des enchères.</li>
           </ul>
+          <h4>L'ordre des enchères</h4>
+          <p class="aide" style="margin:4px 0 0">Emballage 8 · seul 5 · emb. 9 · seul 6 · emb. 10 · seul 7 · emb. 11 · petite misère · emb. 12 · seul 8 · piccolo · emb. 13 · abondance 9 · trou · grande misère · abondance 10 · abondance 11 · misère étalée · abondance 12 · grand chelem.</p>
           <h4>Les contrats et le barème</h4>
           <table class="bareme-wh">
-            <tr v-for="k in ORDRE" :key="k"><td><b>{{ CONTRATS[k].nom }}</b><br>{{ DESCRIPTIFS[k].but }}</td><td>{{ DESCRIPTIFS[k].points }}</td></tr>
+            <tr v-for="k in ORDRE_TYPES" :key="k"><td><b>{{ TYPES[k].nom }}</b><br>{{ DESCRIPTIFS[k].but }}</td><td style="white-space:normal;max-width:45%">{{ DESCRIPTIFS[k].points }}</td></tr>
           </table>
           <ul>
             <li>À deux, chacun des deux reçoit les points, et chacun des deux autres les paie. Seul, on reçoit (ou paie) les points de chacun des trois autres. Le total fait toujours zéro.</li>
@@ -327,7 +332,7 @@
           <h4>Les ordinateurs</h4>
           <ul>
             <li><strong>Débutant :</strong> annonce et joue presque au hasard. <strong>Habitué :</strong> règles simples, quelques étourderies. <strong>Confirmé :</strong> compte les cartes tombées et joue ses cartes maîtresses.</li>
-            <li>Ils ne voient que ce que verrait un joueur : leur main, les cartes tombées, la main étalée d'une grande misère.</li>
+            <li>Ils ne voient que ce que verrait un joueur : leur main, les cartes tombées, la main étalée d'une misère étalée.</li>
           </ul>
         </section>
       </template>
@@ -382,8 +387,8 @@
         <!-- Bilan de la donne / de la partie -->
         <div v-if="!enDonne" class="ta-bilan">
           <template v-if="e.resultat && e.resultat.passe">
-            <div class="titre serif-ta">Tout le monde passe</div>
-            <div class="detail">On redonne : la donne ne compte pas.</div>
+            <div class="titre serif-ta">Tour de passe</div>
+            <div class="detail">Le même donneur redonne, et la donne suivante compte double.</div>
           </template>
           <template v-else-if="e.resultat">
             <div class="titre serif-ta" :class="{ chute: !e.resultat.reussi }">{{ titreDonne }}</div>
@@ -418,18 +423,20 @@
         </div>
         <div class="aide-ta">{{ enDonne ? aideMain : '' }}</div>
         <div class="ta-actions" v-if="enDonne">
-          <!-- Enchères : le choix d'une couleur -->
+          <!-- Enchères : le choix d'une couleur à proposer -->
           <div class="actions-ta" v-if="monTour && e.phase === 'encheres' && choixCouleur">
-            <button v-for="s in COULEURS" :key="s" class="ta-b coul" @click="annoncer(choixCouleur, s)" :aria-label="nomCouleur(s)" v-html="symbole(s)"></button>
+            <button v-for="a in propositions" :key="a.s" class="ta-b coul" @click="annoncer(a)" :aria-label="nomCouleur(a.s)" v-html="symbole(a.s)"></button>
             <button class="ta-b" style="min-width:0;flex:0 0 auto" @click="choixCouleur = null">✕</button>
           </div>
           <!-- Enchères : les annonces courantes, et la fenêtre de tous les contrats possibles -->
           <div class="actions-ta" v-else-if="monTour && e.phase === 'encheres'">
-            <button class="ta-b clair" @click="annoncer('passe')">Passer</button>
-            <button v-if="possibles.indexOf('demande') >= 0" class="ta-b vert" @click="choixCouleur = 'demande'">Demander</button>
-            <button v-if="possibles.indexOf('accepte') >= 0" class="ta-b vert" @click="annoncer('accepte')">Emballer <span v-html="symbole(e.meilleur.s)"></span></button>
-            <button v-if="possibles.indexOf('seul') >= 0" class="ta-b vert" @click="annoncer('seul')">Seul <span v-html="symbole(e.meilleur.s)"></span></button>
+            <button class="ta-b clair" @click="annoncer({ c: 'passe' })">Passer</button>
+            <button v-for="a in boutonsRapides" :key="a.cle" class="ta-b vert" @click="a.c === 'proposer' ? choixCouleur = true : annoncer(a)" v-html="a.texte"></button>
             <button class="ta-b or" @click="ouvrirContrats(true)">Plus fort…</button>
+          </div>
+          <!-- Trou : le partenaire garde l'atout (8 plis) ou en change (9 plis) -->
+          <div class="actions-ta" v-if="monTour && e.phase === 'trouAtout'">
+            <button v-for="s in COULEURS" :key="s" class="ta-b" :class="s === e.atout ? 'or' : 'clair'" @click="agir({ type: 'atout', s: s })"><span v-html="symbole(s)"></span>{{ s === e.atout ? ' 8 plis' : ' 9' }}</button>
           </div>
           <div class="actions-ta" v-if="monTour && e.phase === 'ecart'">
             <button class="ta-b or" :disabled="!selection" @click="agir({ type: 'ecarter', carte: selection })">{{ selection ? 'Écarter ' + nomCarte(selection) : 'Choisis la carte à écarter' }}</button>
@@ -453,7 +460,7 @@
           <h2 class="serif-ta">{{ monTour && e.phase === 'encheres' ? 'Que veux-tu annoncer ?' : 'Les contrats' }}</h2>
           <div class="wh-ou" v-html="ouEnEstOn"></div>
           <div v-for="c in contratsAff" :key="c.k" class="wh-contrat" :class="{ possible: c.boutons.length, enjeu: c.enjeu, ferme: c.ferme }">
-            <div class="tete"><b>{{ c.nom }}</b><span class="rang">{{ c.rang }}</span>
+            <div class="tete"><b>{{ c.nom }}</b>
               <span v-if="c.enjeu" class="etiq enjeu">{{ enDonne && e.phase !== 'encheres' ? 'En jeu' : 'La plus forte' }}</span>
               <span v-else-if="c.boutons.length" class="etiq possible">Possible</span>
             </div>
@@ -461,7 +468,7 @@
             <div class="det">{{ c.detail }}</div>
             <div class="pts">{{ c.points }}</div>
             <div class="boutons" v-if="c.boutons.length">
-              <button v-for="b in c.boutons" :key="b.cle" :class="{ coul: b.coul }" @click="annoncer(b.c, b.s)" v-html="b.texte"></button>
+              <button v-for="b in c.boutons" :key="b.cle" :class="{ coul: b.coul }" @click="annoncer(b.a)" v-html="b.texte"></button>
             </div>
           </div>
           <button class="btn principal" @click="voirContrats = false">{{ monTour && e.phase === 'encheres' ? 'Revenir à ma main' : 'Revenir à la table' }}</button>
@@ -474,7 +481,7 @@
           <h2 class="serif-ta">Feuille de marque</h2>
           <table class="feuille-ta">
             <tr><th>Donne</th><th v-for="j in e.joueurs" :key="'h' + j">{{ court(j) }}</th></tr>
-            <tr v-for="h in e.historique" :key="'d' + h.donne"><td>{{ h.donne }}. {{ h.declarants.map(court).join(', ') }} · {{ nomContrat(h.contrat).toLowerCase() }}{{ h.reussi ? ' ✓' : ' ✗' }}</td><td v-for="j in e.joueurs" :key="'c' + j">{{ h.gains[j] }}</td></tr>
+            <tr v-for="h in e.historique" :key="'d' + h.donne"><td>{{ h.donne }}. {{ h.declarants.map(court).join(', ') }} · {{ nomOffre({ t: h.contrat, n: h.niveau }).toLowerCase() }}{{ h.double ? ' ×2' : '' }}{{ h.reussi ? ' ✓' : ' ✗' }}</td><td v-for="j in e.joueurs" :key="'c' + j">{{ h.gains[j] }}</td></tr>
             <tr class="total"><td>Total</td><td v-for="j in e.joueurs" :key="'s' + j">{{ e.scores[j] }}</td></tr>
           </table>
           <p v-if="!e.historique.length" class="aide" style="text-align:center">Aucune donne terminée pour l'instant.</p>
@@ -507,7 +514,6 @@
     function estOrdi(n) { return estNomOrdi(n); }
     // Autour de la table ovale : moi en bas, le jeu tourne vers la droite
     const CENTRE = { x: 50, y: 48 };
-    const COURTS = { passe: 'Passe', demande: 'Demande', accepte: 'Emballe', seul: 'Seul' };
 
     // ================== RÉSEAU ==================
     let peer = null;
@@ -527,8 +533,8 @@
         NB_DONNES: WH.NB_DONNES,
         NOMS_NIVEAUX: WR.NOMS_NIVEAUX,
         COULEURS: WH.COULEURS,
-        CONTRATS: WH.CONTRATS,
-        ORDRE: WH.ORDRE,
+        TYPES: WH.TYPES,
+        ORDRE_TYPES: WH.ORDRE_TYPES,
         DESCRIPTIFS: WH.DESCRIPTIFS,
         VITRINE: ['Ks', 'Ah', 'Qc', 'Ad', 'Js'],
         onglet: 'config',
@@ -564,7 +570,7 @@
         presents: function() { return this.pub ? this.pub.ordre.filter(p => this.estPresent(p)) : []; },
         nbPartants: function() { var h = Math.min(4, this.presents.length); return h + Math.min(this.robots.length, 4 - h); },
         estJoueur: function() { return !!this.e && this.e.joueurs.indexOf(this.moiJ) !== -1; },
-        enDonne: function() { return !!this.e && ['encheres', 'ecart', 'jeu'].indexOf(this.e.phase) >= 0; },
+        enDonne: function() { return !!this.e && ['encheres', 'trouAtout', 'ecart', 'jeu'].indexOf(this.e.phase) >= 0; },
         maMain: function() { return (this.e && this.e.mains[this.moiJ]) || []; },
         joueurDuTour: function() { return this.e ? this.e.joueurs[this.e.tour] : ''; },
         monTour: function() { return this.enDonne && !this.e.pause && this.joueurDuTour === this.moiJ && (this.solo || this.connexion === 'ok'); },
@@ -573,6 +579,20 @@
         jeSuisPret: function() { return !this.pause || !!this.e.prets[this.moiJ] || (this.e.humains || []).indexOf(this.moiJ) < 0; },
         attendus: function() { var e = this.e; return this.pause ? (e.humains || []).filter(h => !e.prets[h]) : []; },
         possibles: function() { return this.monTour && this.e.phase === 'encheres' ? WH.annoncesPossibles(this.e) : []; },
+        propositions: function() { return this.possibles.filter(a => a.c === 'proposer'); },
+        meilleure: function() { return this.e && this.e.phase === 'encheres' ? WH.meilleure(this.e) : null; },
+        // Les annonces courantes en gros boutons (attendre, proposer, emballer, monter, seul) ; le reste dans « Plus fort… »
+        boutonsRapides: function() {
+          var l = [], p = this.possibles;
+          p.filter(a => a.c === 'attendre').forEach(a => l.push(Object.assign({ cle: 'att', texte: 'Attendre' }, a)));
+          if (this.propositions.length) l.push({ cle: 'prop', c: 'proposer', texte: 'Proposer' });
+          p.filter(a => a.c === 'emballer').slice(0, 2).forEach(a => l.push(Object.assign({ cle: 'emb' + a.s, texte: 'Emballer ' + this.symbole(a.s) + ' ' + a.n }, a)));
+          p.filter(a => a.c === 'monter').forEach(a => l.push(Object.assign({ cle: 'mon', texte: 'Monter à ' + a.n }, a)));
+          var x = this.e.expiree && this.e.expiree.j === this.moiJ ? this.e.expiree.s : null, seuls = p.filter(a => a.c === 'seul');
+          if (x && seuls.some(a => a.s === x)) seuls = seuls.filter(a => a.s === x);
+          if (seuls.length === 1) l.push(Object.assign({ cle: 'seul', texte: 'Seul ' + seuls[0].n + ' ' + this.symbole(seuls[0].s) }, seuls[0]));
+          return l.slice(0, 3);
+        },
         legaux: function() { return this.monTour && this.e.phase === 'jeu' ? WH.coupsLegaux(this.e, this.moiJ) : []; },
         tableVisible: function() { return this.onglet === 'play' && !!this.pub && this.pub.phase === 'jeu' && !!this.e; },
         cpTable: function() { return (this.pub && this.pub.cp) || {}; },
@@ -589,20 +609,21 @@
           return P;
         },
         siegesAff: function() {
-          var e = this.e, P = this.places, fin = !this.enDonne, d = e.plis[e.plis.length - 1], C = this.enJeu ? WH.CONTRATS[e.contrat] : null;
+          var e = this.e, P = this.places, fin = !this.enDonne, d = e.plis[e.plis.length - 1], C = this.enJeu ? WH.TYPES[e.contrat] : null, m = this.meilleure;
           return e.joueurs.map((j, k) => {
             var p = P[j], fait = '', fc = '', role = '', rc = '';
             if (e.phase === 'encheres') {
               var l = e.encheres.filter(x => x.j === j), b = l[l.length - 1];
               if (b) {
-                fait = (COURTS[b.c] || WH.CONTRATS[b.c].nom) + (b.s && b.c !== 'seul' ? ' ' + this.symbole(b.s) : '');
-                fc = b.c === 'passe' ? 'passe' : e.meilleur && e.meilleur.j.indexOf(j) >= 0 ? 'forte' : '';
+                fait = this.texteAnnonce(b);
+                fc = b.c === 'passe' ? 'passe' : m && m.j.indexOf(j) >= 0 ? 'forte' : '';
               }
               if (e.trou && (e.trou.j === j || e.trou.partenaire === j)) { role = e.trou.j === j ? 'Trou' : 'Partenaire'; rc = e.trou.j === j ? '' : 'part'; }
-            } else if (this.pause && (e.humains || []).indexOf(j) >= 0) { fait = e.prets[j] ? 'Prêt ✓' : '…'; fc = e.prets[j] ? 'pret' : 'attend'; }
+            } else if (e.phase === 'trouAtout') { if (e.trou && (e.trou.j === j || e.trou.partenaire === j)) { role = e.trou.j === j ? 'Trou' : 'Partenaire'; rc = e.trou.j === j ? '' : 'part'; } }
+            else if (this.pause && (e.humains || []).indexOf(j) >= 0) { fait = e.prets[j] ? 'Prêt ✓' : '…'; fc = e.prets[j] ? 'pret' : 'attend'; }
             else if (e.phase === 'ecart') { fait = this.aEcarte(j) ? 'Écart ✓' : ''; fc = 'pret'; }
             if (C && e.declarants.indexOf(j) >= 0) {
-              role = C.equipe && e.declarants[0] !== j ? (e.contrat === 'trou' ? 'Partenaire' : 'Emballe') : C.nom;
+              role = C.equipe && e.declarants[0] !== j ? (e.contrat === 'TR' ? 'Partenaire' : 'Emballe') : WH.nomOffre({ t: e.contrat, n: e.niveau });
               rc = C.negatif ? 'neg' : C.equipe && e.declarants[0] !== j ? 'part' : '';
             }
             return { j: j, x: p.x, y: p.y, dessin: this.avatar(j), teinte: this.teinte(j), initiale: court(j).charAt(0).toUpperCase(),
@@ -621,10 +642,14 @@
           var e = this.e, d = e.plis[e.plis.length - 1], qui = j => j === this.moiJ ? 'toi' : court(j);
           if (!this.enDonne) return null;
           if (e.phase === 'encheres') {
-            if (e.trou && e.meilleur && e.meilleur.c === 'trou') return { cle: 'trou', titre: 'Trou ! ' + (e.trou.as === 4 ? '4 as' : '3 as') + ' pour ' + qui(e.trou.j), sous: 'avec ' + qui(e.trou.partenaire) + ' (' + WH.nomCarte(e.trou.carte) + ')' };
-            if (e.dernierMot) return { cle: 'dm', titre: 'Personne n\'emballe', sous: (e.meilleur.j[0] === this.moiJ ? 'À toi' : 'À ' + court(e.meilleur.j[0])) + ' : seul, plus fort, ou passer' };
-            return { cle: 'enc', titre: 'Enchères', sous: e.meilleur ? this.texteEnchere(e.meilleur) : 'Personne n\'a encore annoncé' };
+            var m = this.meilleure, props = e.offres.filter(o => o.t === 'P');
+            if (m && m.t === 'TR') return { cle: 'trou', titre: 'Trou ! ' + (e.trou.as === 4 ? '4 as' : '3 as') + ' pour ' + qui(e.trou.j), sous: 'avec ' + qui(e.trou.partenaire) + ' (' + WH.nomCarte(e.trou.carte) + ')' };
+            var sous = m ? this.texteEnchere(m) : 'Personne n\'a encore annoncé';
+            if (props.length) sous += '<br>Proposé : ' + props.map(o => this.symbole(o.s) + ' ' + qui(o.j[0])).join(', ');
+            if (e.expiree && e.expiree.j === this.moiJ && this.monTour) sous += '<br>Personne n\'a emballé ton ' + this.symbole(e.expiree.s);
+            return { cle: 'enc', titre: e.double ? 'Enchères · donne double' : 'Enchères', sous: sous };
           }
+          if (e.phase === 'trouAtout') return { cle: 'ta', titre: 'Trou de ' + qui(e.trou.j), sous: qui(e.trou.partenaire) + ' garde l\'atout ' + this.symbole(e.atout) + ' (8 plis) ou en change (9 plis)' };
           if (e.phase === 'ecart') return { cle: 'ec', titre: 'Petite misère', sous: 'Chacun écarte une carte' };
           if (this.pause && d) return { cle: 'p' + e.plis.length, titre: (e.aCompter ? 'Dernier pli pour ' : 'Pli pour ') + qui(d.gagnant), sous: this.jeSuisPret ? 'On attend ' + this.attendus.map(court).join(', ') : '' };
           if (e.pli.length) return null;
@@ -657,7 +682,8 @@
         aideMain: function() {
           var e = this.e;
           if (!this.monTour) return '';
-          if (e.phase === 'encheres') return this.choixCouleur ? 'Choisis la couleur ' + (this.choixCouleur === 'demande' ? 'que tu demandes.' : 'de ton atout.') : '« Plus fort… » : tous les contrats possibles, expliqués.';
+          if (e.phase === 'encheres') return this.choixCouleur ? 'Choisis la couleur que tu proposes.' : '« Plus fort… » : tous les contrats possibles, expliqués.';
+          if (e.phase === 'trouAtout') return 'Garder l\'atout : 8 plis ; en changer : 9 plis.';
           if (e.phase === 'ecart') return 'Touche la carte à écarter : elle ne sera pas jouée.';
           if (e.phase === 'jeu') return this.selection ? 'Touche-la encore pour la jouer.' : 'Touche une carte claire pour la choisir.';
           return '';
@@ -668,7 +694,8 @@
           if (!e) return '';
           var j = this.joueurDuTour, moi = this.monTour;
           var qui = estOrdi(j) ? court(j) + ' réfléchit…' : this.estPresent(j) ? 'Au tour de ' + court(j) + '…' : 'Au tour de ' + court(j) + ' (absent)…';
-          if (e.phase === 'encheres') return moi ? (e.dernierMot ? 'Personne n\'emballe : à toi de choisir.' : 'À toi de parler.') : qui;
+          if (e.phase === 'encheres') return moi ? (e.expiree && e.expiree.j === this.moiJ ? 'Personne n\'a emballé : à toi de choisir.' : 'À toi de parler.') : qui;
+          if (e.phase === 'trouAtout') return moi ? 'Choisis l\'atout du trou.' : court(j) + ' choisit l\'atout du trou…';
           if (e.phase === 'ecart') return moi ? 'Écarte une carte.' : court(j) + ' écarte une carte…';
           if (this.pause) return this.jeSuisPret ? 'On attend les autres…' : 'Regarde le pli, puis touche « Prêt ».';
           return moi ? (e.pli.length ? 'À toi de jouer.' : 'À toi d\'entamer.') : qui;
@@ -676,7 +703,7 @@
         sousTitre: function() {
           var e = this.e;
           if (this.enJeu && this.enDonne) return this.texteContrat(false);
-          if (e.phase === 'encheres') return 'Enchères · donne de ' + court(e.joueurs[e.donneur]) + (e.redonnes ? ' · on a redonné' : '');
+          if (e.phase === 'encheres' || e.phase === 'trouAtout') return 'Enchères · donne de ' + court(e.joueurs[e.donneur]) + (e.double ? ' · compte double' : '');
           return 'Donne de ' + court(e.joueurs[e.donneur]);
         },
         ligneAtout: function() {
@@ -685,23 +712,24 @@
           return e.atout ? 'Atout ' + this.symbole(e.atout) + ' ' + WH.nomCouleur(e.atout) : 'Sans atout';
         },
         titreDonne: function() {
-          var r = this.e.resultat, C = WH.CONTRATS[r.contrat], fem = ['petiteMisere', 'misere', 'grandeMisere', 'abondance'].indexOf(r.contrat) >= 0;
+          var r = this.e.resultat, T = WH.TYPES[r.contrat], fem = ['PM', 'GM', 'ME', 'A'].indexOf(r.contrat) >= 0, nom = WH.nomOffre({ t: r.contrat, n: r.niveau });
           var accord = fem ? 'e' : '', qui = '';
-          if (C.negatif && r.details.length > 1) {
+          if (T.negatif && r.details.length > 1) {
             var n = r.details.filter(x => x.reussi).length;
-            return C.nom + ' : ' + n + ' sur ' + r.details.length + ' réussi' + (n > 1 ? accord + 's' : accord);
+            return T.nom + ' : ' + n + ' sur ' + r.details.length + ' réussi' + (n > 1 ? accord + 's' : accord);
           }
-          if (!C.equipe) qui = r.declarants[0] === this.moiJ ? ' (toi)' : ' ' + de(r.declarants[0]);
-          return C.nom + qui + (r.reussi ? ' réussi' + accord + (r.ecart ? ' (+' + r.ecart + ')' : '') : ' chuté' + accord + (r.ecart ? ' de ' + r.ecart : ''));
+          if (!T.equipe) qui = r.declarants[0] === this.moiJ ? ' (toi)' : ' ' + de(r.declarants[0]);
+          return nom + qui + (r.reussi ? ' réussi' + accord : ' chuté' + accord);
         },
         detailDonne: function() {
-          var r = this.e.resultat, C = WH.CONTRATS[r.contrat], l = [];
+          var r = this.e.resultat, T = WH.TYPES[r.contrat], l = [];
           l.push(r.atout ? 'Atout ' + this.symbole(r.atout) + ' ' + WH.nomCouleur(r.atout) : 'Sans atout');
-          if (C.negatif) r.details.forEach(x => l.push(court(x.j) + ' : ' + x.plis + ' pli' + (x.plis > 1 ? 's' : '') + (x.reussi ? ' ✓' : ' ✗') + ' (' + (x.points > 0 ? '+' : '') + x.points + ' par adversaire)'));
+          if (T.negatif) r.details.forEach(x => l.push(court(x.j) + ' : ' + x.plis + ' pli' + (x.plis > 1 ? 's' : '') + (x.reussi ? ' ✓' : ' ✗') + ' (' + (x.points > 0 ? '+' : '') + x.points + ' par adversaire)'));
           else {
             l.push(r.declarants.map(court).join(' et ') + ' : ' + r.faits + ' pli' + (r.faits > 1 ? 's' : '') + ' pour ' + r.objectif + ' demandés');
-            l.push('Marque : ' + (r.points > 0 ? '+' : '') + r.points + (C.equipe ? ' chacun' : ' par adversaire') + (C.equipe && r.faits === 13 ? ' (les 13 plis : doublé)' : ''));
+            l.push('Marque : ' + (r.points > 0 ? '+' : '') + r.points + (T.equipe ? ' chacun' : ' par adversaire'));
           }
+          if (r.double) l.push('Donne double (tour de passe)');
           return l.join('<br>');
         },
         gainsAff: function() {
@@ -720,23 +748,20 @@
           var e = this.e;
           if (!e) return '';
           if (this.enJeu && this.enDonne) return 'En jeu : <b>' + this.texteContrat(false) + '</b>';
-          if (e.phase === 'encheres') return e.meilleur ? 'Enchère la plus forte : <b>' + this.texteEnchere(e.meilleur) + '</b>' : 'Personne n\'a encore annoncé.';
+          if (e.phase === 'encheres') return this.meilleure ? 'Enchère la plus forte : <b>' + this.texteEnchere(this.meilleure) + '</b>' : 'Personne n\'a encore annoncé.';
           return 'Du plus petit au plus fort.';
         },
+        // Les 9 contrats, avec les annonces permises de chacun (couleur et palier sur le bouton)
         contratsAff: function() {
-          var e = this.e, enc = this.monTour && e.phase === 'encheres', poss = this.possibles, m = e.meilleur;
-          var courant = this.enJeu && this.enDonne ? e.contrat : e.phase === 'encheres' && m ? (m.c === 'demande' ? 'emballage' : m.c) : null;
-          var coul = (c) => this.COULEURS.map(s => ({ cle: c + s, c: c, s: s, coul: true, texte: this.symbole(s) }));
-          return WH.ORDRE.map(k => {
-            var D = WH.DESCRIPTIFS[k], C = WH.CONTRATS[k], b = [];
-            if (enc) {
-              if (k === 'emballage' && poss.indexOf('demande') >= 0) b = coul('demande');
-              if (k === 'emballage' && poss.indexOf('accepte') >= 0) b = [{ cle: 'acc', c: 'accepte', texte: 'Emballer en ' + this.symbole(m.s) }];
-              if (k === 'seul' && poss.indexOf('seul') >= 0) b = [{ cle: 'seul', c: 'seul', texte: 'Jouer seul en ' + this.symbole(m.s) }];
-              if (WH.ANNONCES.indexOf(k) >= 0 && poss.indexOf(k) >= 0) b = WH.AVEC_COULEUR[k] ? coul(k) : [{ cle: k, c: k, texte: m && m.c === k ? 'Moi aussi' : 'Annoncer' }];
-            }
-            return { k: k, nom: C.nom, rang: C.rang + ' / 9', but: D.but, detail: D.detail, points: D.points, boutons: b, enjeu: courant === k,
-                     ferme: enc && !b.length && courant !== k };
+          var e = this.e, enc = this.monTour && e.phase === 'encheres', poss = this.possibles, m = this.meilleure;
+          var courant = this.enJeu && this.enDonne ? e.contrat : m ? m.t : null;
+          var TYPE = { proposer: 'E', emballer: 'E', monter: 'E', seul: 'S', abondance: 'A', chelem: 'GC' };
+          return WH.ORDRE_TYPES.map(k => {
+            var D = WH.DESCRIPTIFS[k], T = WH.TYPES[k];
+            var b = !enc ? [] : poss.filter(a => (TYPE[a.c] || a.c) === k).map(a => ({ a: a, cle: a.c + (a.s || '') + (a.j || ''), coul: a.c === 'proposer' || a.c === 'chelem',
+              texte: a.c === 'proposer' ? this.symbole(a.s) : a.c === 'emballer' ? 'Emballer ' + this.symbole(a.s) + ' ' + a.n + ' (' + court(a.j) + ')' : a.c === 'monter' ? 'Monter à ' + a.n
+                : a.c === 'seul' || a.c === 'abondance' ? this.symbole(a.s) + ' ' + a.n : a.c === 'chelem' ? this.symbole(a.s) : m && m.t === a.c ? 'Moi aussi' : 'Annoncer' }));
+            return { k: k, nom: T.nom, rang: '', but: D.but, detail: D.detail, points: D.points, boutons: b, enjeu: courant === k, ferme: enc && !b.length && courant !== k };
           });
         }
       },
@@ -768,7 +793,7 @@
         svgCarte: function(c) { return WC.svg(c, this.cartes4); },
         nomCarte: WH.nomCarte,
         nomCouleur: WH.nomCouleur,
-        nomContrat: function(k, s) { return WH.nomContrat(k, s); },
+        nomOffre: WH.nomOffre,
         court: court,
         de: de,
         ouvrirProfil: function() { ouvrirProfilPortail(false); },
@@ -782,15 +807,31 @@
           var cl = s === 'h' || (s === 'd' && !this.cartes4) ? 'r' : s === 'd' ? 'b' : s === 'c' && this.cartes4 ? 'v' : 'n';
           return '<span class="sym-wh ' + cl + '">' + { s: '♠', h: '♥', c: '♣', d: '♦' }[s] + '</span>';
         },
+        // Une offre : « Emballage 9 ♥ · Alice et toi »
         texteEnchere: function(m) {
           var qui = m.j.map(j => j === this.moiJ ? 'toi' : court(j)).join(' et ');
-          var nom = m.c === 'demande' ? 'Demande' : WH.CONTRATS[m.c].nom;
-          var avecCouleur = m.s && (m.c === 'demande' || !WH.CONTRATS[m.c].negatif);
-          return nom + (avecCouleur ? ' ' + this.symbole(m.s) : '') + ' · ' + qui;
+          return WH.nomOffre(m) + (m.s && !WH.TYPES[m.t].negatif ? ' ' + this.symbole(m.s) : '') + ' · ' + qui;
+        },
+        // Ce qu'un joueur a dit, en court, au-dessus de son avatar
+        texteAnnonce: function(b) {
+          var s = b.s ? ' ' + this.symbole(b.s) : '';
+          switch (b.c) {
+            case 'passe': return 'Passe';
+            case 'attendre': return 'Attend';
+            case 'proposer': return 'Propose' + s;
+            case 'emballer': return 'Emballe' + s + ' ' + b.n;
+            case 'monter': return 'Monte à ' + b.n;
+            case 'seul': return 'Seul ' + b.n + s;
+            case 'abondance': return 'Abond. ' + b.n + s;
+            case 'chelem': return 'Chelem' + s;
+            case 'atout': return 'Atout' + s;
+            default: return WH.TYPES[b.c] ? WH.TYPES[b.c].nom : '';
+          }
         },
         texteContrat: function(court2) {
-          var e = this.e, C = WH.CONTRATS[e.contrat], qui = e.declarants.map(j => j === this.moiJ ? 'toi' : court(j)).join(' et ');
-          return C.nom + (e.atout ? ' ' + this.symbole(e.atout) : '') + (court2 ? '<small>' + qui + '</small>' : ' · ' + qui);
+          var e = this.e, qui = e.declarants.map(j => j === this.moiJ ? 'toi' : court(j)).join(' et ');
+          var nom = WH.nomOffre({ t: e.contrat, n: e.objectif && e.contrat === 'TR' ? null : e.niveau }) + (e.contrat === 'TR' ? ' (' + e.objectif + ')' : '');
+          return nom + (e.atout ? ' ' + this.symbole(e.atout) : '') + (court2 ? '<small>' + qui + '</small>' : ' · ' + qui);
         },
         // Petite misère : l'écart se fait dans l'ordre, à partir de la gauche du donneur
         aEcarte: function(j) { var e = this.e, k = (e.joueurs.indexOf(j) - e.donneur - 1 + 8) % 4; return k < (e.nbEcarts !== undefined ? e.nbEcarts : Object.keys(e.ecarts || {}).length); },
@@ -841,7 +882,7 @@
         majSoloEnCours: function() { var s = lireStockage('whist-solo'); this.soloEnCours = !!(s && s.phase !== 'finPartie'); },
         demarrerSolo: function() {
           var s = lireStockage('whist-solo');
-          if (s && s.phase !== 'finPartie' && s.v === 1) etatSolo = s;
+          if (s && s.phase !== 'finPartie' && s.v === 2) etatSolo = s;
           else return this.nouveauSolo();
           this.lancerSolo();
         },
@@ -881,7 +922,7 @@
             this.tourOrdi();
           }, this.delaiOrdi(e));
         },
-        enDonneEtat: function(e) { return ['encheres', 'ecart', 'jeu'].indexOf(e.phase) >= 0; },
+        enDonneEtat: function(e) { return ['encheres', 'trouAtout', 'ecart', 'jeu'].indexOf(e.phase) >= 0; },
 
         // ================== ACTIONS DU JOUEUR ==================
         toucher: function(c) {
@@ -894,14 +935,15 @@
           this.selection = c;
         },
         jouer: function(c) { this.agir({ type: 'jouer', carte: c }); },
-        // Une annonce ; demande, abondance et solo slim demandent d'abord la couleur
-        annoncer: function(c, s) {
-          if (WH.AVEC_COULEUR[c] && !s) { this.voirContrats = false; this.choixCouleur = c; return; }
-          var C = WH.CONTRATS[c];
-          if (C && C.rang >= 8 && !confirm(C.nom + ' : ' + WH.DESCRIPTIFS[c].but + '\n' + WH.DESCRIPTIFS[c].points + '\n\nAnnoncer ?')) return;
+        // Une annonce (objet de WH.annoncesPossibles) ; misère étalée et grand chelem demandent confirmation
+        annoncer: function(a) {
+          if (a.c === 'ME' || a.c === 'chelem') {
+            var k = a.c === 'chelem' ? 'GC' : 'ME';
+            if (!confirm(WH.TYPES[k].nom + ' : ' + WH.DESCRIPTIFS[k].but + '\n' + WH.DESCRIPTIFS[k].points + '\n\nAnnoncer ?')) return;
+          }
           this.voirContrats = false;
           this.choixCouleur = null;
-          this.agir({ type: 'encherir', c: c, s: s });
+          this.agir({ type: 'encherir', c: a.c, s: a.s, j: a.j });
         },
         agir: function(action) {
           this.selection = null;

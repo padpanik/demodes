@@ -15,7 +15,7 @@ function verifier(e) {
 var e = WH.nouvellePartie(joueurs, { donnes: 16 }, 12345);
 while (donnes < N) {
   var garde = 0;
-  while (['encheres', 'ecart', 'jeu'].indexOf(e.phase) >= 0) {
+  while (['encheres', 'trouAtout', 'ecart', 'jeu'].indexOf(e.phase) >= 0) {
     if (++garde > 500) throw new Error('Boucle');
     var j = WH.joueurDuTour(e), act = WR.action(WH.vuePour(e, j), j, niv[j]);
     var err = WH.appliquer(e, j, act);
@@ -29,11 +29,11 @@ while (donnes < N) {
     contrats[c] = (contrats[c] || 0) + 1;
     if (e.resultat.reussi) reussis[c] = (reussis[c] || 0) + 1;
     e.joueurs.forEach(function (x) { totaux[x.charAt(0)] += e.resultat.gains[x]; });
-    if (!WH.CONTRATS[c].negatif && e.resultat.faits === undefined) throw new Error('Compte');
+    if (!WH.TYPES[c].negatif && e.resultat.faits === undefined) throw new Error('Compte');
   }
   if (e.phase === 'finPartie') e = WH.nouvellePartie(joueurs, { donnes: 16 }, Math.floor(Math.random() * 1e9));
   else WH.donneSuivante(e);
 }
 console.log(N + ' donnes jouées, ' + passes + ' redonnes (tout le monde passe), ' + erreurs + ' erreurs');
-console.log('Contrats :', WH.ORDRE.map(function (c) { return c + ' ' + (contrats[c] || 0) + ' (' + (reussis[c] || 0) + ' réussis)'; }).join(', '));
+console.log('Contrats :', WH.ORDRE_TYPES.map(function (c) { return c + ' ' + (contrats[c] || 0) + ' (' + (reussis[c] || 0) + ' réussis)'; }).join(', '));
 console.log('Niveau ' + A + ' : ' + (totaux.A / N / 2).toFixed(2) + ' point par joueur et par donne ; niveau ' + B + ' : ' + (totaux.B / N / 2).toFixed(2));

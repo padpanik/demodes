@@ -52,38 +52,46 @@ var WR = (function () {
   }
 
   // ---------- Enchères ----------
+  // L'annonce la plus forte qui nous va parmi celles permises (WH.annoncesPossibles)
   function encherir(v, j, niveau) {
-    var poss = W.annoncesPossibles(v), main = v.mains[j];
-    if (niveau === 1 && Math.random() < 0.3) {
-      var simples = poss.filter(function (c) { return ['passe', 'demande', 'accepte', 'seul'].indexOf(c) >= 0; });
-      var c1 = auHasard(simples);
-      return { type: 'encherir', c: c1, s: auHasard(W.COULEURS) };
-    }
+    var poss = W.annoncesPossibles(v), main = v.mains[j], ok = [];
     var bruit = niveau === 1 ? 1.6 : niveau === 2 ? 0.6 : 0;
     var flou = function (x) { return x + (Math.random() * 2 - 1) * bruit; };
-    var best = meilleureCouleur(main), est = flou(best.v), dg = dangers(main), nd = dg.length;
-    var veut = {
-      soloSlim: est >= 12.6,
-      grandeMisere: nd === 0 && tresBasse(main),
-      misere: nd === 0,
-      abondance: est >= 7.9,
-      piccolo: nd === 1 && W.valeur(dg[0].c) >= 13,
-      petiteMisere: nd <= 1 && (nd === 0 || dg[0].exces <= 9)
-    };
-    // L'annonce la plus forte qui nous va et qui est permise
-    var choix = W.ORDRE.slice().reverse().filter(function (c) { return veut[c] && poss.indexOf(c) >= 0; })[0];
-    if (choix) return { type: 'encherir', c: choix, s: best.s };
-    if (poss.indexOf('seul') >= 0) {
-      var m = v.meilleur, e5 = flou(plisAttendus(main, m.s));
-      return { type: 'encherir', c: e5 >= 4.6 ? 'seul' : 'passe' };
+    if (niveau === 1 && Math.random() < 0.3) {
+      var simples = poss.filter(function (a) { return ['passe', 'proposer', 'emballer', 'seul'].indexOf(a.c) >= 0; });
+      return Object.assign({ type: 'encherir' }, auHasard(simples));
     }
-    if (poss.indexOf('accepte') >= 0) {
-      var s = v.meilleur.s, ea = flou(plisAttendus(main, s)), nat = parCouleur(main, s).length;
-      if (ea >= 2.7 && (nat >= 2 || ea >= 3.4)) return { type: 'encherir', c: 'accepte' };
-    }
-    if (poss.indexOf('demande') >= 0 && est >= 3.5) return { type: 'encherir', c: 'demande', s: best.s };
-    return { type: 'encherir', c: 'passe' };
+    var dg = dangers(main), nd = dg.length;
+    var est = {}; W.COULEURS.forEach(function (s) { est[s] = flou(plisAttendus(main, s)); });
+    poss.forEach(function (a) {
+      var e = a.s ? est[a.s] : 0, garde = false;
+      if (a.c === 'chelem') garde = e >= 12.6;
+      else if (a.c === 'ME') garde = nd === 0 && tresBasse(main);
+      else if (a.c === 'GM') garde = nd === 0;
+      else if (a.c === 'PI') garde = nd === 1 && W.valeur(dg[0].c) >= 13;
+      else if (a.c === 'PM') garde = nd <= 1 && (nd === 0 || dg[0].exces <= 9);
+      else if (a.c === 'abondance') garde = e >= a.n - 0.9;
+      else if (a.c === 'seul') garde = e >= a.n - 0.4;
+      else if (a.c === 'monter') garde = e + 5 >= a.n;                 // le proposeur apporte environ 4 plis
+      else if (a.c === 'emballer') garde = e >= 2.0 && e + 5.6 >= a.n && (parCouleur(main, a.s).length >= 2 || e >= 3.4);
+      else if (a.c === 'proposer') garde = e >= 3.5 && e === Math.max.apply(null, W.COULEURS.map(function (x) { return est[x]; }));
+      if (garde) ok.push(a);
+    });
+    if (!ok.length) return { type: 'encherir', c: 'passe' };
+    // Proposition restée sans réponse : on la renouvelle une fois avant de partir seul (sauf très beau jeu)
+    var x = v.expiree && v.expiree.j === j ? v.expiree.s : null;
+    var renouv = x && ok.filter(function (a) { return a.c === 'proposer' && a.s === x; })[0];
+    if (renouv && est[x] < 6) return Object.assign({ type: 'encherir' }, renouv);
+    // La plus forte enchère qui nous va (les misères et les contrats seuls d'abord, à rang égal)
+    var choix = ok.sort(function (a, b) { return rangAnnonce(v, j, b) - rangAnnonce(v, j, a); })[0];
+    return Object.assign({ type: 'encherir' }, choix);
   }
+  function rangAnnonce(v, j, a) {
+    var t = { emballer: 'E', monter: 'E', seul: 'S', abondance: 'A', chelem: 'GC', proposer: 'E' }[a.c] || a.c;
+    return a.c === 'proposer' ? -1 : W.rang({ t: t, n: a.n || 8, s: a.s });
+  }
+  // Trou : on garde l'atout
+  function atoutTrou(v) { return v.atout; }
 
   // ---------- Petite misère : la carte qu'on écarte ----------
   function ecarter(v, j) {
@@ -117,7 +125,7 @@ var WR = (function () {
     var legaux = W.coupsLegaux(v, j), main = v.mains[j];
     if (legaux.length === 1) return legaux[0];
     if (niveau === 1 || (niveau === 2 && Math.random() < 0.15)) return auHasard(legaux);
-    var C = W.CONTRATS[v.contrat];
+    var C = W.TYPES[v.contrat];
     return C.negatif ? jouerMisere(v, j, legaux, main, niveau) : jouerPlis(v, j, legaux, main, niveau);
   }
   // Contrat « à plis » : les deux camps veulent des plis
@@ -209,6 +217,7 @@ var WR = (function () {
     niveau = niveau || 2;
     if (v.pause) return { type: 'pret' };
     if (v.phase === 'encheres') return encherir(v, j, niveau);
+    if (v.phase === 'trouAtout') return { type: 'atout', s: atoutTrou(v) };
     if (v.phase === 'ecart') return { type: 'ecarter', carte: niveau === 1 ? auHasard(v.mains[j]) : ecarter(v, j) };
     return { type: 'jouer', carte: jouer(v, j, niveau) };
   }
