@@ -36,7 +36,13 @@ var MG = (function () {
     boue:  { frott: 650, trainee: 1.8 },    // flaque de boue (piège posé entre amis)
     eau:   { frott: 150, trainee: 0.32 }
   };
-  var MURS = { bois: { rebond: 0.72, glisse: 0.97 }, pierre: { rebond: 0.62, glisse: 0.95 }, ressort: { rebond: 1.15, glisse: 0.98 } };
+  // 5.89 : congère (mur de neige mou : la balle s'y arrête presque) ; « ressort » sert aussi aux bandes élastiques (murets)
+  var MURS = { bois: { rebond: 0.72, glisse: 0.97 }, pierre: { rebond: 0.62, glisse: 0.95 }, ressort: { rebond: 1.15, glisse: 0.98 }, neige: { rebond: 0.12, glisse: 0.6 } };
+  // 5.89 : portillon à sens unique (clapet) : un muret que la balle traverse dans le sens « pass » et qui l'arrête dans l'autre.
+  // Rend true si le segment s doit être ignoré pour cette balle (elle est du côté d'où l'on passe, ou elle va dans le sens permis).
+  function clapetOuvert(s, x, y, qx, qy, vx, vy) {
+    return (x - qx) * s.pass[0] + (y - qy) * s.pass[1] < 0 || vx * s.pass[0] + vy * s.pass[1] >= 0;
+  }
 
   // Puissance du tir (0 à 1) → vitesse. 5.45 : réglée sur la DISTANCE parcourue sur herbe à plat, et non plus sur la vitesse
   // (avant : vitesse ∝ p^1,35, donc distance ∝ p^2,7, pas assez linéaire au doigt). Distance = DMAX × p^EXPOSANT :
@@ -145,6 +151,7 @@ var MG = (function () {
     if (!prep.dedans(x, y)) return true;
     for (var k = 0; k < prep.segs.length; k++) {
       var s = prep.segs[k], ex = s.bx - s.ax, ey = s.by - s.ay, l2 = ex * ex + ey * ey, u = l2 ? ((x - s.ax) * ex + (y - s.ay) * ey) / l2 : 0;
+      if (s.pass) continue;
       u = u < 0 ? 0 : u > 1 ? 1 : u;
       if (Math.hypot(x - s.ax - u * ex, y - s.ay - u * ey) < R + s.r - 1.5) return true;
     }
@@ -216,7 +223,7 @@ var MG = (function () {
     return {
       trou: trou, segs: segs, poteaux: poteaux, mobiles: trou.mobiles || [], dedans: function (x, y) { return dansPoly(c, x, y); },
       sols: zones.filter(function (z) { return SOLS[z.type]; }),
-      reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
+      reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux' || z.type === 'tourbillon'; }),
       tuyaux: trou.tuyaux || [], ponts: (trou.mobiles || []).filter(function (m) { return m.type === 'pont'; }),
       sauts: (trou.sauts || []).map(function (s) { return { ax: s.a[0], ay: s.a[1], bx: s.b[0], by: s.b[1], nx: s.n[0], ny: s.n[1] }; }),
       tx: trou.trou[0], ty: trou.trou[1]
@@ -227,7 +234,7 @@ var MG = (function () {
   function preparerPieces(trou) {
     var segs = [];
     (trou.murs || []).forEach(function (m) {
-      segs.push({ ax: m.a[0], ay: m.a[1], bx: m.b[0], by: m.b[1], r: (m.ep || 10) / 2, mat: MURS[m.mat || trou.bord || 'bois'] });
+      segs.push({ ax: m.a[0], ay: m.a[1], bx: m.b[0], by: m.b[1], r: (m.ep || 10) / 2, mat: MURS[m.mat || trou.bord || 'bois'], pass: m.pass });
     });
     (trou.blocs || []).forEach(function (b) {
       var p = b.poly || b;
@@ -240,7 +247,7 @@ var MG = (function () {
       trou: trou, segs: segs, poteaux: poteaux, mobiles: trou.mobiles || [],
       dedans: function (x, y) { for (var i = 0; i < sols.length; i++) if (dansPoly(sols[i], x, y)) return true; return false; },
       sols: zones.filter(function (z) { return SOLS[z.type]; }),
-      reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux'; }),
+      reliefs: zones.filter(function (z) { return z.type === 'pente' || z.type === 'bosse' || z.type === 'creux' || z.type === 'tourbillon'; }),
       tuyaux: trou.tuyaux || [], ponts: (trou.mobiles || []).filter(function (m) { return m.type === 'pont'; }),
       sauts: (trou.sauts || []).map(function (s) { return { ax: s.a[0], ay: s.a[1], bx: s.b[0], by: s.b[1], nx: s.n[0], ny: s.n[1] }; }),
       tx: trou.trou[0], ty: trou.trou[1]
@@ -257,6 +264,12 @@ var MG = (function () {
     var ax = 0, ay = 0;
     prep.reliefs.forEach(function (z) {
       if (z.type === 'pente') { if (dans(z, x, y)) { ax += z.a[0]; ay += z.a[1]; } return; }
+      if (z.type === 'tourbillon') {   // 5.89 : force tournante (nulle au centre et au bord), qui fait virer la balle et la rejette au-dehors
+        var tx = x - z.c[0], ty = y - z.c[1], td = Math.hypot(tx, ty);
+        if (td >= z.r || td < 1e-6) return;
+        var tf = (z.sens || 1) * z.a * Math.sin(Math.PI * td / z.r);
+        ax += -ty / td * tf; ay += tx / td * tf; return;
+      }
       var rx = typeof z.r === 'number' ? z.r : z.r[0], ry = typeof z.r === 'number' ? z.r : z.r[1];
       var dx = x - z.c[0], dy = y - z.c[1], u = Math.hypot(dx / rx, dy / ry);
       if (u >= 1 || u < 1e-6) return;
@@ -364,7 +377,8 @@ var MG = (function () {
         var qx = s.ax + u * ex, qy = s.ay + u * ey, dx = x - qx, dy = y - qy, d = Math.hypot(dx, dy), lim = R + s.r;
         if (d >= lim) continue;
         var nx, ny;
-        if (s.nx !== undefined && (d < 1e-6 || (dx * s.nx + dy * s.ny) < 0 && u > 0 && u < 1)) { nx = s.nx; ny = s.ny; }   // côté du contour : toujours vers l'intérieur
+        if (s.pass) { if (clapetOuvert(s, x, y, qx, qy, vx, vy)) continue; nx = s.pass[0]; ny = s.pass[1]; }
+        else if (s.nx !== undefined && (d < 1e-6 || (dx * s.nx + dy * s.ny) < 0 && u > 0 && u < 1)) { nx = s.nx; ny = s.ny; }   // côté du contour : toujours vers l'intérieur
         else if (d < 1e-6) continue;
         else { nx = dx / d; ny = dy / d; }
         x = qx + nx * lim; y = qy + ny * lim;
@@ -425,7 +439,7 @@ var MG = (function () {
       var tx = vx - vn * nx, ty = vy - vn * ny;
       vx = tx * mat.glisse - e * vn * nx; vy = ty * mat.glisse - e * vn * ny;
       if (-vn > 30 && (dernierChoc[cle] === undefined || t - dernierChoc[cle] > 0.12)) {
-        evts.push({ i: image(), type: 'mur', f: Math.min(1, -vn / 600), x: x - nx * R, y: y - ny * R, ressort: mat === MURS.ressort });
+        evts.push({ i: image(), type: 'mur', f: Math.min(1, -vn / 600), x: x - nx * R, y: y - ny * R, ressort: mat === MURS.ressort, neige: mat === MURS.neige });
       }
       dernierChoc[cle] = t;
     }
@@ -453,7 +467,7 @@ var MG = (function () {
       var tx = b.vx - vn * nx, ty = b.vy - vn * ny;
       b.vx = tx * mat.glisse - e * vn * nx; b.vy = ty * mat.glisse - e * vn * ny;
       if (-vn > 30 && (b.dernierChoc[cle] === undefined || t - b.dernierChoc[cle] > 0.12)) {
-        b.evts.push({ i: image(), type: 'mur', f: Math.min(1, -vn / 600), x: b.x - nx * R, y: b.y - ny * R, ressort: mat === MURS.ressort });
+        b.evts.push({ i: image(), type: 'mur', f: Math.min(1, -vn / 600), x: b.x - nx * R, y: b.y - ny * R, ressort: mat === MURS.ressort, neige: mat === MURS.neige });
       }
       b.dernierChoc[cle] = t;
     }
@@ -492,7 +506,8 @@ var MG = (function () {
           var qx = sg.ax + u * ex, qy = sg.ay + u * ey, dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy), lim = R + sg.r;
           if (d >= lim) continue;
           var nx, ny;
-          if (sg.nx !== undefined && (d < 1e-6 || (dx * sg.nx + dy * sg.ny) < 0 && u > 0 && u < 1)) { nx = sg.nx; ny = sg.ny; }
+          if (sg.pass) { if (clapetOuvert(sg, b.x, b.y, qx, qy, b.vx, b.vy)) continue; nx = sg.pass[0]; ny = sg.pass[1]; }
+          else if (sg.nx !== undefined && (d < 1e-6 || (dx * sg.nx + dy * sg.ny) < 0 && u > 0 && u < 1)) { nx = sg.nx; ny = sg.ny; }
           else if (d < 1e-6) continue;
           else { nx = dx / d; ny = dy / d; }
           b.x = qx + nx * lim; b.y = qy + ny * lim;

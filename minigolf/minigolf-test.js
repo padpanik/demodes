@@ -109,8 +109,8 @@ ok(vent.x > 215, 'vent : la balle dévie (' + Math.round(vent.x - 200) + ' unit�
 
 // 11) Pièges : deux caisses sur chaque trou du parcours, un obstacle posé gêne les autres mais pas celui qui l'a posé
 var MGP = require('./minigolf-pieges.js'), MGT2 = require('./minigolf-trous.js'), sansCaisse = [];
-MGT2.PARCOURS.forEach(function (h, i) { var t = MGT2.trou(i); if (MGP.caisses(t, MG.preparer(t)).length < 2) sansCaisse.push(i + 1); });
-ok(!sansCaisse.length, 'deux caisses sur chaque trou' + (sansCaisse.length ? ' (manquent : ' + sansCaisse.join(', ') + ')' : ''));
+MGT2.LISTE.forEach(function (pc) { pc.trous.forEach(function (h) { var t = MGT2.trou(h); if (MGP.caisses(t, MG.preparer(t)).length < 2) sansCaisse.push(h.id); }); });
+ok(!sansCaisse.length, 'deux caisses sur chaque trou des quatre parcours' + (sansCaisse.length ? ' (manquent : ' + sansCaisse.join(', ') + ')' : ''));
 // Une allée droite (le 1er trou du jardin n'en est plus une depuis 5.69)
 var t1 = MGT2.compiler({ id: 'test-allee', nom: 'Allée', par: 2, depart: [1.5, 3.62], trou: [1.5, 0.5], plan: ['.. ## ..', '.. ## ..', '.. ## ..', '.. ## ..'] }), base = MG.preparer(t1), mur = { t: 'muret', p: 'Alice', x: t1.trou[0], y: t1.trou[1] + 140 };
 ok(MGP.placeLibre(t1, base, mur, [], []) === '', 'muret posable au milieu de l\'allée');
@@ -129,6 +129,30 @@ for (var tmo = 0; tmo < 6; tmo += 0.25) { var rmo = MG.simuler(pmo, 240, 700, 0,
 ok(arrivees.passe && arrivees.bloque, 'moulin : selon l\'instant du tir, la balle passe ou se fait renvoyer');
 var rm1 = MG.simuler(pmo, 215, 700, 0, -MG.vitesse(0.6), 1.5), rm2 = MG.simuler(pmo, 215, 700, 0, -MG.vitesse(0.6), 1.5);
 ok(rm1.x === rm2.x && rm1.y === rm2.y, 'moulin : même instant, même tir, même résultat');
+
+// 13) 5.89 : nouveaux obstacles (portillon à sens unique, congère, bande élastique, tourbillon)
+var allee = function (objets) { return MGT2.compiler({ id: 'test-589', nom: 'Essai', par: 2, depart: [1.5, 3.62], trou: [9, 9], plan: ['.. ## ..', '.. ## ..', '.. ## ..', '.. ## ..'], objets: objets }); };
+var yDe = function (y) { return 14 + y * 120; };
+var tcl = allee([{ t: 'clapet', a: [1, 2], b: [2, 2], dir: 'n' }]), pcl = MG.preparer(tcl);
+var monte = MG.simuler(pcl, tcl.depart[0], tcl.depart[1], 0, -MG.vitesse(0.7));
+ok(monte.y < yDe(2) - 20, 'portillon : vers le nord, la balle passe (' + Math.round(monte.y) + ')');
+var desc = MG.simuler(pcl, tcl.depart[0], yDe(0.5), 0, MG.vitesse(0.7));
+ok(desc.y < yDe(2), 'portillon : vers le sud, il arrête la balle (' + Math.round(desc.y) + ')');
+var tco = allee([{ t: 'congere', a: [1, 1], b: [2, 1] }]), tbo = allee([{ t: 'muret', a: [1, 1], b: [2, 1] }]), tel = allee([{ t: 'elastique', a: [1, 1], b: [2, 1] }]);
+var recul = function (t) {   // vitesse de la balle juste après le premier choc
+  var r = MG.simuler(MG.preparer(t), t.depart[0], t.depart[1], 0, -MG.vitesse(0.8)), e = r.evts.filter(function (x) { return x.type === 'mur'; })[0], i = e.i + 2;
+  return (r.trace[2 * i + 3] - r.trace[2 * i + 1]) * MG.IMAGES_PAR_S;
+};
+var rC = recul(tco), rB = recul(tbo), rE = recul(tel);
+ok(rC < rB / 3 && rE > rB * 1.3, 'vitesse au rebond, même tir : congère ' + Math.round(rC) + ', bois ' + Math.round(rB) + ', élastique ' + Math.round(rE));
+var ttb = allee([{ t: 'tourbillon', c: [1.5, 1.5], r: 0.6, f: 500 }]), ptb = MG.preparer(ttb);
+var vire = MG.simuler(ptb, ttb.depart[0] + 20, ttb.depart[1], 0, -MG.vitesse(0.45));
+ok(Math.abs(vire.x - (ttb.depart[0] + 20)) > 25 && vire.duree < 20, 'tourbillon : la balle vire (' + Math.round(vire.x - ttb.depart[0] - 20) + ' unités) et finit par s\'arrêter');
+var tbs = allee([{ t: 'tourbillon', c: [1.5, 1.5], r: 0.6, f: 500, sens: -1 }]), v1 = MG.simuler(ptb, ttb.depart[0], ttb.depart[1], 0, -MG.vitesse(0.45)), vire2 = MG.simuler(MG.preparer(tbs), ttb.depart[0], ttb.depart[1], 0, -MG.vitesse(0.45));
+ok(Math.abs(v1.x - ttb.depart[0]) > 10 && Math.abs((v1.x - ttb.depart[0]) + (vire2.x - ttb.depart[0])) < 0.5, 'tourbillon : l\'autre sens fait virer de l\'autre côté');
+var longs2 = 0;
+for (var a2 = 0; a2 < 360; a2 += 10) for (var p3 = 0.1; p3 <= 1; p3 += 0.15) if (MG.simuler(ptb, ttb.depart[0], yDe(2.3), Math.cos(a2 * Math.PI / 180) * MG.vitesse(p3), Math.sin(a2 * Math.PI / 180) * MG.vitesse(p3)).duree > 15) longs2++;
+ok(!longs2, 'tourbillon : aucun tir sans fin (' + longs2 + ')');
 
 console.log(echecs ? '\n' + echecs + ' échec(s)' : '\nTout est bon.');
 process.exit(echecs ? 1 : 0);

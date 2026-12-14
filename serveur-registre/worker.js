@@ -106,7 +106,7 @@ function nettoyerSet(s, id) {
     const par = Math.round(Number(t.par));
     if (!(par >= 1 && par <= 9)) return null;
     const o = { id: t.id, nom: String(t.nom || '').trim().slice(0, 40) || 'Sans nom', par, depart: t.depart, trou: t.trou };
-    if (t.bord === 'pierre') o.bord = 'pierre';
+    if (t.bord === 'pierre' || t.bord === 'neige') o.bord = t.bord;   // 5.89 : bordures en congère (montagne)
     o.plan = t.plan;
     o.objets = Array.isArray(t.objets) ? t.objets.filter(x => x && typeof x === 'object' && typeof x.t === 'string').slice(0, 80) : [];
     trous.push(o);

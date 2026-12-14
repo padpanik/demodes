@@ -81,7 +81,7 @@
     .champ-ed input { font: inherit; font-weight: 400; font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #cfd7dd; }
     .ligne-ed { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 0.85em; font-weight: 700; color: #495057; }
     .ligne-ed > span { flex: 1; }
-    .ligne-ed .seg { display: flex; gap: 4px; }
+    .ligne-ed .seg { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
     .ligne-ed .seg button, .par-ed button { border: 1.5px solid #d6dde3; background: #fff; border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 0.95em; cursor: pointer; }
     .ligne-ed .seg button.actif { border-color: #2f9e44; background: #ebfbee; }
     .par-ed { display: flex; align-items: center; gap: 8px; }
@@ -263,6 +263,12 @@
             <div class="seg"><button v-for="d in [['n', '⬆'], ['e', '➡'], ['s', '⬇'], ['o', '⬅']]" :key="d[0]" :class="{ actif: objet.dir === d[0] }" @click="regler('dir', d[0])">{{ d[1] }}</button></div></div>
           <label class="reg-ed" v-if="objet.t === 'pente'"><span>Force (240 : un coup faible ne monte pas)</span><input type="number" min="40" max="900" step="20" :value="objet.f || 240" @change="reglerNombre('f', $event, 40, 900)"></label>
           <label class="reg-ed" v-if="objet.t === 'bosse' || objet.t === 'creux'"><span>Force</span><input type="number" min="40" max="900" step="20" :value="objet.f || 300" @change="reglerNombre('f', $event, 40, 900)"></label>
+          <template v-if="objet.t === 'tourbillon'">
+            <label class="reg-ed"><span>Force (300 : doux, 500 : fort)</span><input type="number" min="100" max="900" step="20" :value="objet.f || 420" @change="reglerNombre('f', $event, 100, 900)"></label>
+            <div class="reg-ed"><span>Sens</span><div class="seg"><button :class="{ actif: (objet.sens || 1) === 1 }" @click="regler('sens', undefined)">↻</button><button :class="{ actif: objet.sens === -1 }" @click="regler('sens', -1)">↺</button></div></div>
+          </template>
+          <div class="reg-ed" v-if="objet.t === 'clapet'"><span>On passe vers</span>
+            <div class="seg"><button v-for="d in [['n', '⬆'], ['e', '➡'], ['s', '⬇'], ['o', '⬅']]" :key="d[0]" :class="{ actif: (objet.dir || 'n') === d[0] }" @click="regler('dir', d[0])">{{ d[1] }}</button></div></div>
           <div class="reg-ed" v-if="objet.t === 'muret'"><span>Matière</span>
             <div class="seg"><button :class="{ actif: !objet.mat }" @click="regler('mat', undefined)">Comme les bordures</button><button v-for="b in BORDS" :key="b.id" :class="{ actif: objet.mat === b.id }" @click="regler('mat', b.id)">{{ b.nom }}</button></div></div>
           <template v-if="objet.t === 'moulin'">
@@ -446,21 +452,21 @@
       if (!point(o.depart) || !point(o.trou)) throw new Error('Il manque le départ ou le trou.');
       return {
         id: nouvelId(), nom: String(o.nom || 'Trou collé').slice(0, 40), par: Math.max(1, Math.min(9, Math.round(nombre(o.par, 3)))),
-        depart: o.depart.slice(), trou: o.trou.slice(), bord: o.bord === 'pierre' ? 'pierre' : undefined,
+        depart: o.depart.slice(), trou: o.trou.slice(), bord: o.bord === 'pierre' || o.bord === 'neige' ? o.bord : undefined,
         theme: THEMES.some(t => t.id === o.theme) && o.theme !== 'jardin' ? o.theme : undefined,
         plan: planDe(g), objets: Array.isArray(o.objets) ? o.objets.filter(x => x && typeof x.t === 'string') : [],
         idJeu: trouDuJeu(o.id) ? o.id : undefined
       };
     }
     function trouDuJeu(id) { var r = null; MGT.LISTE.forEach(p => p.trous.forEach(x => { if (x.id === id) r = x; })); return r; }
-    const THEMES = [{ id: 'jardin', nom: 'Jardin', ico: '🌳' }, { id: 'plage', nom: 'Plage', ico: '🏖️' }];
+    const THEMES = [{ id: 'jardin', nom: 'Jardin', ico: '🌳' }, { id: 'plage', nom: 'Plage', ico: '🏖️' }, { id: 'automne', nom: 'Forêt d\'automne', ico: '🍂' }, { id: 'neige', nom: 'Montagne', ico: '🏔️' }];
 
     // Objets dessinés sur le plan (en tuiles), à gros traits : on les reconnaît, on ne les modifie pas encore
     const LOOK = {
-      sable: ['#f2d892', '#c9a64a'], glace: ['#d0ebff', '#74c0fc'], eau: ['#4dabf7', '#1971c2'], pente: ['rgba(255,255,255,0.35)', '#5c940d'],
+      tourbillon: ['rgba(255,255,255,0.35)', '#adb5bd'], sable: ['#f2d892', '#c9a64a'], glace: ['#d0ebff', '#74c0fc'], eau: ['#4dabf7', '#1971c2'], pente: ['rgba(255,255,255,0.35)', '#5c940d'],
       bosse: ['rgba(255,255,255,0.4)', '#5c940d'], creux: ['rgba(0,0,0,0.12)', '#2b8a3e'], bloc: ['#ced4da', '#495057'], tunnel: ['rgba(120,90,50,0.45)', '#7c5a2b']
     };
-    const ICONES = { pente: { n: '⬆', s: '⬇', e: '➡', o: '⬅' }, bosse: '⛰️', creux: '🕳️', moulin: '🌀', navette: '↔️', ressort: '🍄', poteau: '•', tunnel: '🚇' };
+    const ICONES = { pente: { n: '⬆', s: '⬇', e: '➡', o: '⬅' }, bosse: '⛰️', creux: '🕳️', moulin: '🌀', navette: '↔️', ressort: '🍄', poteau: '•', tunnel: '🚇', tourbillon: '🍃', clapet: { n: '⬆', s: '⬇', e: '➡', o: '⬅' } };
 
     // ---------- Objets (5.86) : la palette, l'objet posé par défaut, ses poignées ----------
     const OBJETS = [
@@ -468,7 +474,8 @@
       { t: 'pente', nom: 'Pente' }, { t: 'bosse', nom: 'Bosse' }, { t: 'creux', nom: 'Creux' },
       { t: 'poteau', nom: 'Poteau' }, { t: 'ressort', nom: 'Champignon' }, { t: 'muret', nom: 'Muret' },
       { t: 'bloc', nom: 'Bloc de pierre' }, { t: 'tunnel', nom: 'Tunnel' },
-      { t: 'moulin', nom: 'Moulin' }, { t: 'porte', nom: 'Barrière' }, { t: 'navette', nom: 'Bloc qui coulisse' }
+      { t: 'moulin', nom: 'Moulin' }, { t: 'porte', nom: 'Barrière' }, { t: 'navette', nom: 'Bloc qui coulisse' },
+      { t: 'tourbillon', nom: 'Tourbillon' }, { t: 'clapet', nom: 'Portillon à sens unique' }, { t: 'congere', nom: 'Congère (mur mou)' }, { t: 'elastique', nom: 'Bande élastique' }
     ];
     function objetDefaut(t, p) {
       var x = p[0], y = p[1], R = (a, b, c, d) => [a, b, c, d].map(arrondi), P = (a, b) => [arrondi(a), arrondi(b)];
@@ -484,6 +491,9 @@
         case 'moulin': return { t: t, c: P(x, y), r: 0.42, periode: 5 };
         case 'porte': return { t: t, a: P(x - 0.32, y), b: P(x + 0.32, y), periode: 5, ouvert: 0.4 };
         case 'navette': return { t: t, de: P(x - 0.3, y), a: P(x + 0.3, y), l: 0.3, h: 0.2, periode: 4 };
+        case 'tourbillon': return { t: t, c: P(x, y), r: 0.45, f: 420 };
+        case 'clapet': return { t: t, a: P(x - 0.32, y), b: P(x + 0.32, y), dir: 'n' };
+        case 'congere': case 'elastique': return { t: t, a: P(x - 0.4, y), b: P(x + 0.4, y) };
       }
     }
     function coinsRect(q) { return [[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]]; }
@@ -522,16 +532,16 @@
       if (o.poly) f.poly = o.poly.map(p => p.join(',')).join(' ');
       else if (o.rect) { var q = o.rect; f.poly = [[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]].map(p => p.join(',')).join(' '); }
       else if (o.c) { var r = typeof o.r === 'number' ? [o.r, o.r] : Array.isArray(o.r) ? o.r : [0.08, 0.08]; f.ell = [o.c[0], o.c[1], r[0], r[1]]; }
-      if (o.a && o.b) { f.ligne = [o.a[0], o.a[1], o.b[0], o.b[1]]; f.trait = o.t === 'porte' ? '#e8590c' : '#8d6e63'; }
+      if (o.a && o.b) { f.ligne = [o.a[0], o.a[1], o.b[0], o.b[1]]; f.trait = { porte: '#e8590c', clapet: '#f59f00', congere: '#74c0fc', elastique: '#e03131' }[o.t] || '#8d6e63'; }
       if (o.de && o.a) {
         f.ligne = [o.de[0], o.de[1], o.a[0], o.a[1]];
         var mx = (o.de[0] + o.a[0]) / 2, my = (o.de[1] + o.a[1]) / 2, l2 = (o.l || 0.35) / 2, h2 = (o.h || 0.2) / 2;
         f.navette = [[mx - l2, my - h2], [mx + l2, my - h2], [mx + l2, my + h2], [mx - l2, my + h2]].map(p => p.join(',')).join(' ');
       }
-      var ico = o.t === 'pente' ? ICONES.pente[o.dir] : ICONES[o.t];
+      var ico = o.t === 'pente' || o.t === 'clapet' ? ICONES[o.t][o.dir || 'n'] : ICONES[o.t];
       if (o.t === 'poteau' || o.t === 'ressort') { f.fond = o.t === 'ressort' ? '#e03131' : '#868e96'; f.trait = '#343a40'; }
       if (ico && o.t !== 'poteau') {
-        var cx = o.c ? o.c[0] : o.rect ? (o.rect[0] + o.rect[2]) / 2 : o.de ? (o.de[0] + o.a[0]) / 2 : 0, cy = o.c ? o.c[1] : o.rect ? (o.rect[1] + o.rect[3]) / 2 : o.de ? (o.de[1] + o.a[1]) / 2 : 0;
+        var cx = o.c ? o.c[0] : o.rect ? (o.rect[0] + o.rect[2]) / 2 : o.de ? (o.de[0] + o.a[0]) / 2 : o.a && o.b ? (o.a[0] + o.b[0]) / 2 : 0, cy = o.c ? o.c[1] : o.rect ? (o.rect[1] + o.rect[3]) / 2 : o.de ? (o.de[1] + o.a[1]) / 2 : o.a && o.b ? (o.a[1] + o.b[1]) / 2 : 0;
         f.ico = [cx, cy, ico];
       }
       return f;
@@ -551,7 +561,7 @@
         return {
           sets: sets, coll: coll, depuisMes: '', enCours: false, adminOuvert: false, mdp: '', erreurAdmin: '', versions: null, estAdmin: MGL.estAdmin(), majLigne: 0,
           trous: trous, courant: courant, g: [], outil: '#', rot: 0, survol: null, pile: [],
-          LISTE: MGT.LISTE, THEMES: THEMES, BORDS: [{ id: 'bois', nom: 'Bois' }, { id: 'pierre', nom: 'Pierre' }],
+          LISTE: MGT.LISTE, THEMES: THEMES, BORDS: [{ id: 'bois', nom: 'Bois' }, { id: 'pierre', nom: 'Pierre' }, { id: 'neige', nom: 'Congère' }],
           PIECES: MGT.PIECES, MARGE_PLAN: 0.55, OBJETS: OBJETS, sel: -1,
           modele: '', importOuvert: false, texteImport: '', erreurImport: '', voirTexte: false, bulle: '', largeurDispo: 600, hauteurDispo: 700
         };
@@ -794,7 +804,7 @@
         exporterSet: function() {
           var s = this.set;
           return { id: s.id, nom: s.nom.trim(), ico: (s.ico || '⛳').trim() || '⛳', texte: (s.texte || '').trim(), theme: s.theme,
-            trous: s.trous.map(h => { var t = { id: h.idJeu || nouvelIdJeu(), nom: h.nom, par: h.par, depart: h.depart, trou: h.trou }; if (h.bord === 'pierre') t.bord = 'pierre'; t.plan = h.plan; t.objets = h.objets || []; return t; }) };
+            trous: s.trous.map(h => { var t = { id: h.idJeu || nouvelIdJeu(), nom: h.nom, par: h.par, depart: h.depart, trou: h.trou }; if (h.bord === 'pierre' || h.bord === 'neige') t.bord = h.bord; t.plan = h.plan; t.objets = h.objets || []; return t; }) };
         },
         publierSet: function() {
           this.enregistrer();

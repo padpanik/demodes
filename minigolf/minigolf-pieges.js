@@ -84,6 +84,7 @@ var MGP = (function () {
       if (!prep.dedans(x, y) || MG_.solEn(prep, x, y) === 'eau') return false;
       for (var k = 0; k < prep.segs.length; k++) {
         var s = prep.segs[k], ex = s.bx - s.ax, ey = s.by - s.ay, l2 = ex * ex + ey * ey, u = l2 ? ((x - s.ax) * ex + (y - s.ay) * ey) / l2 : 0;
+        if (s.pass) continue;   // 5.89 : un portillon à sens unique se passe dans un sens
         u = u < 0 ? 0 : u > 1 ? 1 : u;
         if (Math.hypot(x - s.ax - u * ex, y - s.ay - u * ey) < R + s.r) return false;
       }
@@ -116,10 +117,12 @@ var MGP = (function () {
     var g = 2166136261; for (var i = 0; i < trou.id.length; i++) { g ^= trou.id.charCodeAt(i); g = Math.imul(g, 16777619); }
     var a = g >>> 0, alea = function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     var l = [], W = trou.taille[0], H = trou.taille[1];
-    for (var essai = 0; essai < 400 && l.length < 2; essai++) {
+    // 5.89 : si l'herbe ne suffit pas (trous de la montagne, presque tout en glace), on pose aussi sur la glace
+    for (var essai = 0; essai < 800 && l.length < 2; essai++) {
       var x = Math.round(30 + alea() * (W - 60)), y = Math.round(30 + alea() * (H - 60)), bon = prep.dedans(x, y);
       for (var k = 0; bon && k < 8; k++) { var an = k * Math.PI / 4; bon = prep.dedans(x + Math.cos(an) * 20, y + Math.sin(an) * 20); }
-      if (!bon || MG_.solEn(prep, x, y) !== 'herbe') continue;
+      var sol = bon && MG_.solEn(prep, x, y);
+      if (!bon || (sol !== 'herbe' && !(essai >= 400 && sol === 'glace'))) continue;
       if (Math.hypot(x - trou.trou[0], y - trou.trou[1]) < 70 || Math.hypot(x - trou.depart[0], y - trou.depart[1]) < 90) continue;
       if ((trou.blocs || []).some(function (b) { return MG_.dansPoly(b, x, y); })) continue;
       if (l.some(function (c) { return Math.hypot(c.x - x, c.y - y) < 120; })) continue;

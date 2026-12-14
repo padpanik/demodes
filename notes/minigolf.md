@@ -408,9 +408,45 @@ seulement la bulle « ⏳ Le moulin va pousser ta balle… ».
 - **Maximum de coups** (demandé par l'utilisateur, le par 5 du 18 rendait 7 trop juste) : `maxCoups(h)` = 7 au moins, par + 3 sinon (8 au trou 18 du jardin) ;
   `maxTrou` (page) et `maxHote()` (hôte d'un salon) partout où valait 7 : balle ramassée, trou fini sans attendre, absents, arrivée en cours de partie.
 
+## Forêt d'automne et montagne, nouveaux obstacles (5.89)
+
+Demandé par l'utilisateur (14 décembre 2026) : **deux environnements de plus**, générés comme la refonte du jardin (originalité mesurée, **vraie difficulté originale**),
+avec de **nouveaux types d'obstacles** si besoin. Choix de Claude, à confirmer : les ambiances (forêt d'automne, montagne), les 36 trous et leurs par, les quatre obstacles.
+- **Obstacles nouveaux** (moteur, objets du plan, éditeur, dessin) :
+  - `tourbillon` (`{ t, c, r, f, sens }`, zone `tourbillon` du moteur) : force **tournante** `f · sin(π d / r)`, nulle au centre et au bord, sens des aiguilles (1) ou inverse (−1) ;
+    elle fait virer la balle et la rejette au-dehors (jamais d'orbite sans fin : test). Chaotique à dessein (à 0,6 tuile et 500 : une balle déviée de 30 à 150 unités).
+    Dessin : cercle de vent et flèches (fond), feuilles ou flocons qui tournent (chaque image).
+  - `clapet` (`{ t, a, b, dir }`) : **portillon à sens unique**, muret `pass: [nx, ny]` (normale tournée vers `dir`) ; `clapetOuvert` : ignoré si la balle est du côté
+    d'où l'on passe ou va dans le sens permis, sinon il la renvoie. Ignoré par `ecrasee` et par `MGP.passages`. Dessin : planchettes et chevrons jaunes.
+  - `congere` (`{ t, a, b }`, matière `neige` : rebond 0,12, glisse 0,6) : **mur mou**, la balle s'y arrête presque ; aussi en bordures de trou (`bord: 'neige'`,
+    « Congère » dans l'éditeur ; le Worker du registre accepte `bord: 'neige'` depuis 5.89, redéployé). Choc : son du sable.
+  - `elastique` (`{ t, a, b }`, matière `ressort`, 1,15) : **bande élastique** rouge et blanche entre deux piquets.
+- **Ambiances** (`MGD.THEMES`, décors `decorTheme` dans `MGT`) : `automne` (litière de feuilles, gazon moussu, rondins, arbres roux, souches, citrouilles,
+  champignons, fougères ; sable dessiné en **tas de feuilles**, bloc = **souche**, tunnel = butte moussue) ; `neige` (paillettes, **piste damée** à rainures,
+  sapins enneigés, bonshommes de neige, traces, lacs gelés ; sable = **neige poudreuse**, bloc = **bloc de glace**, ravin = **crevasse** bleue, glace plus soutenue).
+  Couleurs de thème ajoutées : `couronne`, `grainFonce`, `reliefClair`, `reliefOmbre`, `penteOmbre`, `ravin*`. Ordre de dessin des zones (5.89) : tapis, accélérateurs,
+  tremplins, puis sable et glace, puis l'ombrage des reliefs (une bosse se voit aussi sous la glace), puis l'eau.
+- **La forêt d'automne** (`AUTOMNE`, ids `a01…`, par 52) : 1 L'orée (tourbillon au coude) · 2 Le portillon (trou dans un enclos, on n'entre que par le haut) ·
+  3 La vieille souche (tourbillon autour d'une souche) · 4 Les feuilles mortes (chicane de tas de feuilles) · 5 Le gué (pont-levis sur le ruisseau) ·
+  6 La bande élastique (trou dans un coin, par la bande) · 7 Le terrier (deux terriers qui ressortent dans un tourbillon) · 8 Les tourbillons (trois, sens alternés, élastique devant le départ) ·
+  9 La ronde des champignons (cercle de champignons ouvert au nord) · 10 Le moulin du ruisseau (le gué passe sous le moulin) · 11 Sens interdit (labyrinthe à portillons) ·
+  12 Le tronc couché (saut au-dessus du ravin ou le long détour) · 13 Le chablis (rondins et élastique en travers) · 14 Le sous-bois (tronc creux, tourbillon) ·
+  15 La rivière (courant vers l'eau à traverser) · 16 La fourmilière (volcan dans un tourbillon) · 17 La grande clairière (le court chemin est un portillon à l'envers, moulin) ·
+  18 Le grand chêne (tourbillon, pont-levis, tremplin, portillon, volcan).
+- **La montagne** (`NEIGE`, ids `n01…`, par 57, la plus coriace) : 1 La piste verte · 2 La patinoire · 3 Le slalom (montée, congères) · 4 Le téléski · 5 Le pont de glace
+  (bande de glace étroite au-dessus de l'eau) · 6 Le blizzard · 7 Le lac gelé · 8 Les séracs · 9 Les bosses · 10 Le refuge (portillon) · 11 L'avalanche (navette) ·
+  12 Le grand tremplin · 13 Le col (goulot, pentes vers l'eau) · 14 La piste de luge (tout en glace, bordures en congère) · 15 Les télécabines (tuyaux) ·
+  16 Le glacier (volcan sur la glace) · 17 La grande descente (slalom de congères en descente) · 18 Le sommet (téléski, glace, tremplin, volcan, blizzard).
+- **Mesures** (`minigolf-originalite.js`) : vue directe 0 / 18 pour les deux ; virages moyens 2,6 (forêt) et 2,9 (montagne) contre 2,3 (jardin) et 3,2 (plage) ;
+  « en 1 » 0,1 % et 0,0 % ; risque (eau, hors) 5,1 % et 7,4 % (jardin 3,5 %, plage 9,6 %) ; mécanismes différents 18 et 21 ; aucun trou semblable.
+  La difficulté de la montagne vient surtout de la glace (la balle file) et des congères (plus de bandes), pas seulement de l'eau.
+- **Outils** : solveur et mesure acceptent `automne` et `neige` ; la carte des distances du solveur tient compte des murs (sauf bordures au bord d'un ravin) et des
+  portillons (sens unique), celle de la mesure des portillons. Jardin et plage revérifiés avec ce solveur : chaque trou dans son par.
+  Caisses des pièges : sur la glace si l'herbe ne suffit pas (2 par trou sur les quatre parcours, test).
+
 ## Pistes pour la suite
 
 - Pièces encore possibles : plateau tournant, tuyaux de couleur choisie, pont-levis à réglages.
 - Éditeur, étape 2 : poser et régler les objets (sable, glace, eau, pentes, bosses, poteaux, ressorts, murets, blocs, tunnels, moulins, barrières, navettes) ;
   vérifier le par avec le solveur ; peut-être des trous partagés en ligne.
-- Autres parcours (ambiances : automne, neige) : même boîte de pièces, un thème dans `MGD.THEMES` et un décor dans `MGT`.
+- Autres parcours : même boîte de pièces, un thème dans `MGD.THEMES` et un décor dans `MGT` (forêt d'automne et montagne faites en 5.89).

@@ -74,6 +74,8 @@ var MGT = (function () {
   //   { t: 'pente', rect: [...], dir: 'n' | 's' | 'e' | 'o' (sens de la descente), f: force } · { t: 'bosse' | 'creux', c, r, f }
   //   { t: 'poteau' | 'ressort', c, r } · { t: 'muret', a: [x, y], b: [x, y] } · { t: 'bloc', rect } · { t: 'tunnel', rect }
   //   Qui bougent : { t: 'moulin', c, r, n, periode, sens } · { t: 'porte', a, b, periode, ouvert } · { t: 'navette', de, a, l, h, periode }
+  //   5.89 : { t: 'congere', a, b } (mur mou) · { t: 'elastique', a, b } (bande qui renvoie) · { t: 'clapet', a, b, dir } (portillon : on ne passe que vers dir)
+  //          { t: 'tourbillon', c, r, f, sens } (force tournante : 1 = sens des aiguilles d'une montre)
   var T = 120, MARGE = 14, EP = 10;
   var FORMES = {
     '#': [[0, 0], [T, 0], [T, T], [0, T]],
@@ -250,6 +252,15 @@ var MGT = (function () {
       else if (o.t === 'bosse' || o.t === 'creux') zones.push({ type: o.t, c: P(o.c), r: L(o.r), a: o.f || 300 });
       else if (o.t === 'poteau' || o.t === 'ressort') poteaux.push({ c: P(o.c), r: L(o.r || 0.08), mat: o.t === 'ressort' ? 'ressort' : 'pierre' });
       else if (o.t === 'muret') murs.push({ a: P(o.a), b: P(o.b), ep: EP, mat: o.mat || h.bord || 'bois' });
+      // 5.89 : congère (mur de neige mou), bande élastique (renvoie plus fort), portillon à sens unique, tourbillon
+      else if (o.t === 'congere') murs.push({ a: P(o.a), b: P(o.b), ep: 14, mat: 'neige' });
+      else if (o.t === 'elastique') murs.push({ a: P(o.a), b: P(o.b), ep: 8, mat: 'ressort' });
+      else if (o.t === 'clapet') {
+        var ca = P(o.a), cb = P(o.b), cl = Math.hypot(cb[0] - ca[0], cb[1] - ca[1]) || 1, cn = [-(cb[1] - ca[1]) / cl, (cb[0] - ca[0]) / cl], cd = DIR[o.dir || 'n'];
+        if (cn[0] * cd[0] + cn[1] * cd[1] < 0) cn = [-cn[0], -cn[1]];
+        murs.push({ a: ca, b: cb, ep: 6, mat: 'bois', pass: [arrondi(cn[0] * 1000) / 1000, arrondi(cn[1] * 1000) / 1000], clapet: true });
+      }
+      else if (o.t === 'tourbillon') zones.push({ type: 'tourbillon', c: P(o.c), r: L(o.r || 0.45), a: o.f || 320, sens: o.sens || 1 });
       else if (o.t === 'bloc') blocs.push(forme(o).poly);
       else if (o.t === 'tunnel') tunnels.push(forme(o).poly);
       // Obstacles qui bougent (5.54) : moulin à pales, barrière qui s'ouvre et se ferme, bloc qui coulisse
@@ -258,7 +269,7 @@ var MGT = (function () {
       else if (o.t === 'navette') mobiles.push({ type: 'navette', de: P(o.de), a: P(o.a), l: L(o.l || 0.35), h: L(o.h || 0.2), periode: o.periode || 4 });
     });
     // L'ordre des zones compte (la dernière l'emporte) : reliefs d'abord, puis sable, glace, eau
-    var ordre = { pente: 0, bosse: 0, creux: 0, sable: 1, glace: 2, eau: 3 };
+    var ordre = { pente: 0, bosse: 0, creux: 0, tourbillon: 0, sable: 1, glace: 2, eau: 3 };
     zones.sort(function (a, b) { return ordre[a.type] - ordre[b.type]; });
     var W = arrondi(2 * MARGE + nc * T), H = arrondi(2 * MARGE + nl * T);
     var trou = {
@@ -273,6 +284,7 @@ var MGT = (function () {
   // Décor tiré au hasard (toujours le même pour un trou) dans les tuiles vides, sans jamais déborder sur le parcours
   function decorAuto(trou, cases, nc, nl, dansSol) {
     if (trou.theme === 'plage') return decorPlage(trou, cases, nc, nl, dansSol);
+    if (trou.theme === 'automne' || trou.theme === 'neige') return decorTheme(trou, cases, nc, nl, dansSol);
     var rnd = hasard(graineDe(trou.id)), d = [], pris = {};
     cases.forEach(function (c) { pris[c[0] + ',' + c[1]] = true; });
     var loin = function (x, y, r) {   // assez loin du sol et des autres éléments du décor
@@ -331,6 +343,49 @@ var MGT = (function () {
       if (rnd() < 0.55) poser('oyats', x0, y0, T, T, 10, 15, 6);
       if (rnd() < 0.4) poser('rocher', x0, y0, T, T, 6, 11, 6);
       if (rnd() < 0.35) poser('etoile', x0, y0, T, T, 6, 8, 6);
+    }
+    return d;
+  }
+
+  // Décors de la forêt d'automne et de la montagne (5.89), sur le même principe que la plage
+  function decorTheme(trou, cases, nc, nl, dansSol) {
+    var rnd = hasard(graineDe(trou.id)), d = [], pris = {}, foret = trou.theme === 'automne';
+    cases.forEach(function (c) { pris[c[0] + ',' + c[1]] = true; });
+    var petits = { champignons: 1, tasFeuilles: 1, fougere: 1, traces: 1 };
+    var loin = function (x, y, r) {
+      for (var a = 0; a < 16; a++) { var t = a * Math.PI / 8; if (dansSol(x + Math.cos(t) * (r + 16), y + Math.sin(t) * (r + 16))) return false; }
+      if (dansSol(x, y)) return false;
+      for (var i = 0; i < d.length; i++) if (Math.hypot(d[i].c[0] - x, d[i].c[1] - y) < (d[i].r + r) * 0.9) return false;
+      return true;
+    };
+    var poser = function (type, x0, y0, w, h, r0, r1, essais) {
+      for (var k = 0; k < essais; k++) {
+        var r = r0 + rnd() * (r1 - r0), x = x0 + r * 0.4 + rnd() * (w - r * 0.8), y = y0 + r * 0.4 + rnd() * (h - r * 0.8);
+        if (loin(x, y, petits[type] ? r * 0.5 : r)) { d.push({ type: type, c: [arrondi(x), arrondi(y)], r: arrondi(r) }); return true; }
+      }
+      return false;
+    };
+    for (var r = -1; r <= nl; r++) for (var c = 0; c < nc; c++) {
+      if (pris[c + ',' + r]) continue;
+      var x0 = MARGE + c * T, y0 = MARGE + r * T, t = rnd();
+      if (foret) {
+        if (t < 0.06) { if (poser('mare', x0 + 6, y0 + 6, T - 12, T - 12, 28, 38, 6)) { var m = d[d.length - 1]; m.r = [m.r, arrondi(m.r * 0.72)]; } }
+        else if (t < 0.66) poser('arbreRoux', x0, y0, T, T, 24, 37, 8);
+        else if (t < 0.8) poser('souche', x0, y0, T, T, 10, 15, 8);
+        else poser('citrouille', x0, y0, T, T, 9, 13, 8);
+        poser('tasFeuilles', x0, y0, T, T, 12, 20, 6);
+        if (rnd() < 0.5) poser('champignons', x0, y0, T, T, 8, 13, 6);
+        if (rnd() < 0.45) poser('fougere', x0, y0, T, T, 11, 16, 6);
+        if (rnd() < 0.3) poser('rocher', x0, y0, T, T, 6, 10, 6);
+      } else {
+        if (t < 0.08) { if (poser('lacGele', x0 + 6, y0 + 6, T - 12, T - 12, 28, 40, 6)) { var lg = d[d.length - 1]; lg.r = [lg.r, arrondi(lg.r * 0.7)]; } }
+        else if (t < 0.7) poser('sapin', x0, y0, T, T, 24, 36, 8);
+        else if (t < 0.8) poser('bonhomme', x0, y0, T, T, 12, 15, 8);
+        else poser('rocherNeige', x0, y0, T, T, 10, 16, 8);
+        if (rnd() < 0.6) poser('sapin', x0, y0, T, T, 14, 20, 6);
+        if (rnd() < 0.5) poser('traces', x0, y0, T, T, 14, 22, 6);
+        if (rnd() < 0.35) poser('rocherNeige', x0, y0, T, T, 6, 10, 6);
+      }
     }
     return d;
   }
@@ -600,10 +655,303 @@ var MGT = (function () {
   ];
   PLAGE.forEach(function (h) { h.theme = 'plage'; });
 
+  // ================== LA FORÊT D'AUTOMNE (5.89) ==================
+  // Feuilles mortes (elles freinent comme le sable), souches, rondins, et trois mécanismes nouveaux : tourbillons de vent,
+  // portillons à sens unique, bandes élastiques. Mesure : node minigolf/minigolf-originalite.js automne.
+  var ANNEAU = function (cx, cy, r, de, a, pas) {   // champignons en cercle, de l'angle « de » à l'angle « a » (degrés, 0 = est, 90 = sud)
+    var l = [];
+    for (var g = de; g <= a + 1e-9; g += pas) l.push({ t: 'ressort', c: [Math.round((cx + r * Math.cos(g * Math.PI / 180)) * 100) / 100, Math.round((cy + r * Math.sin(g * Math.PI / 180)) * 100) / 100], r: 0.08 });
+    return l;
+  };
+  var AUTOMNE = [
+    { id: 'a01', nom: 'L\'orée', par: 2, depart: [1.5, 3.62], trou: [2.55, 0.5],
+      plan: ['.. v3 ##',
+             '.. ## ..',
+             '.. ## ..',
+             '.. ## ..'],
+      objets: [{ t: 'tourbillon', c: [1.55, 0.6], r: 0.42, f: 380 }] },
+    { id: 'a02', nom: 'Le portillon', par: 3, depart: [1.5, 3.62], trou: [1.5, 1.6],
+      plan: ['v3 ## v0',
+             '## ## ##',
+             '## ## ##',
+             '.. ## ..'],
+      objets: [{ t: 'muret', a: [1, 1.05], b: [1, 2.15] }, { t: 'muret', a: [2, 1.05], b: [2, 2.15] }, { t: 'muret', a: [1, 2.15], b: [2, 2.15] },
+               { t: 'clapet', a: [1, 1.05], b: [2, 1.05], dir: 's' }, { t: 'sable', c: [1.5, 0.35], r: [0.32, 0.16] }] },
+    { id: 'a03', nom: 'La vieille souche', par: 2, depart: [2.5, 3.62], trou: [1.5, 0.4],
+      plan: ['v3 ## v0',
+             '## ## ##',
+             'v2 ## ##',
+             '.. .. ##'],
+      objets: [{ t: 'bloc', rect: [1.22, 1.22, 1.78, 1.78] }, { t: 'tourbillon', c: [1.5, 1.5], r: 0.95, f: 360, sens: -1 }] },
+    { id: 'a04', nom: 'Les feuilles mortes', par: 3, depart: [2.5, 4.62], trou: [0.5, 0.5],
+      plan: ['b3 ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '.. .. ##'],
+      objets: [{ t: 'sable', rect: [0, 1.25, 2.1, 1.6] }, { t: 'sable', rect: [0.9, 2.55, 3, 2.9] }, { t: 'bloc', rect: [0.85, 0.2, 1.15, 0.8] }, { t: 'sable', c: [2.5, 0.45], r: [0.3, 0.2] }, { t: 'bloc', rect: [1.05, 1.85, 1.45, 2.15] }] },
+    { id: 'a05', nom: 'Le gué', par: 3, depart: [2.5, 3.62], trou: [0.45, 0.45],
+      plan: ['## ## ##',
+             '## p0 ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'eau', rect: [0, 1, 1, 2] }, { t: 'eau', rect: [2, 1, 3, 2] }, { t: 'bloc', rect: [0.85, 0, 1.1, 0.72] }] },
+    { id: 'a06', nom: 'La bande élastique', par: 2, depart: [2.5, 4.62], trou: [0.4, 0.4],
+      plan: ['## ## ..',
+             '## ## ..',
+             '.. ## ##',
+             '.. .. ##',
+             '.. .. ##'],
+      objets: [{ t: 'elastique', a: [1.35, 0.02], b: [1.98, 0.65] }, { t: 'bloc', rect: [0.25, 0.9, 1.0, 1.18] }] },
+    { id: 'a07', nom: 'Le terrier', par: 2, depart: [1.5, 4.62], trou: [1.5, 0.45],
+      plan: ['## ## ##',
+             'o1 ## o3',
+             '.. .. ..',
+             'u0 .. u0',
+             '## ## ##'],
+      objets: [{ t: 'tourbillon', c: [1.5, 1.35], r: 0.45, f: 420 }, { t: 'sable', c: [1.5, 0.75], r: [0.22, 0.12] }] },
+    { id: 'a08', nom: 'Les tourbillons', par: 3, depart: [1.5, 4.62], trou: [1.5, 0.4],
+      plan: ['v3 ## v0',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '.. ## ..'],
+      objets: [{ t: 'tourbillon', c: [0.55, 2.0], r: 0.5, f: 450 }, { t: 'tourbillon', c: [2.45, 2.0], r: 0.5, f: 450, sens: -1 }, { t: 'tourbillon', c: [1.5, 1.15], r: 0.45, f: 450 },
+               { t: 'elastique', a: [1.2, 2.75], b: [1.8, 2.75] }] },
+    { id: 'a09', nom: 'La ronde des champignons', par: 2, depart: [1.5, 3.62], trou: [1.5, 1.05],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '.. ## ..'],
+      objets: ANNEAU(1.5, 1.05, 0.42, -50, 230, 20).concat([{ t: 'sable', c: [1.5, 0.22], r: [0.4, 0.14] }]) },
+    { id: 'a10', nom: 'Le moulin du ruisseau', par: 3, depart: [2.5, 4.62], trou: [0.5, 0.45],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '.. .. ##'],
+      objets: [{ t: 'eau', poly: [[0, 2.0], [1.15, 1.86], [1.15, 2.36], [0, 2.5]] }, { t: 'eau', poly: [[1.85, 1.78], [3, 1.65], [3, 2.15], [1.85, 2.28]] },
+               { t: 'moulin', c: [1.5, 2.08], r: 0.36, periode: 5 }, { t: 'sable', c: [1.2, 0.5], r: [0.2, 0.3] }, { t: 'bloc', rect: [1.6, 3.05, 2.0, 3.35] }] },
+    { id: 'a11', nom: 'Sens interdit', par: 3, depart: [0.5, 3.62], trou: [0.5, 0.5],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'muret', a: [0.6, 2.0], b: [2.4, 2.0] }, { t: 'clapet', a: [0, 2.0], b: [0.6, 2.0], dir: 's' },
+               { t: 'muret', a: [1.5, 0], b: [1.5, 1.45] }, { t: 'clapet', a: [1.5, 1.45], b: [1.5, 2.0], dir: 'o' }] },
+    { id: 'a12', nom: 'Le tronc couché', par: 3, depart: [0.5, 4.62], trou: [0.5, 0.45],
+      plan: ['## ## ##',
+             '.. .. c0',
+             '.. .. c0',
+             '## j0 k1',
+             '## ## ..'],
+      objets: [{ t: 'eau', c: [1.5, 0.2], r: [0.3, 0.14] }, { t: 'sable', c: [1.5, 0.75], r: [0.3, 0.15] }] },
+    { id: 'a13', nom: 'Le chablis', par: 3, depart: [2.5, 4.62], trou: [0.5, 0.5],
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'muret', a: [0, 3.3], b: [1.8, 2.75] }, { t: 'elastique', a: [3, 2.15], b: [1.5, 1.75] }, { t: 'muret', a: [0, 1.1], b: [1.2, 1.35] },
+               { t: 'bloc', rect: [2.1, 0.35, 2.5, 0.75] }, { t: 'sable', c: [0.55, 2.2], r: [0.3, 0.2] }] },
+    { id: 'a14', nom: 'Le sous-bois', par: 3, depart: [2.5, 3.62], trou: [2.5, 0.5],
+      plan: ['## ## ##',
+             '## .. ..',
+             '## ## ##',
+             '.. .. ##'],
+      objets: [{ t: 'tunnel', rect: [0.9, 2.05, 2.1, 2.95] }, { t: 'tourbillon', c: [1.5, 0.5], r: 0.45, f: 420, sens: -1 }, { t: 'sable', c: [0.5, 1.4], r: [0.25, 0.2] }] },
+    { id: 'a15', nom: 'La rivière', par: 3, depart: [0.5, 3.62], trou: [2.5, 0.5],
+      plan: ['## r2 ##',
+             '## r2 ##',
+             '## r2 ##',
+             '## .. ##'],
+      objets: [{ t: 'eau', rect: [1.05, 2.55, 1.95, 3.0] }, { t: 'bloc', rect: [2.05, 0.9, 2.6, 1.15] }, { t: 'sable', c: [0.5, 0.5], r: [0.28, 0.2] }] },
+    { id: 'a16', nom: 'La fourmilière', par: 3, depart: [2.5, 3.62], trou: [1.5, 1.5],
+      plan: ['## ## ..',
+             '## l0 ##',
+             '.. ## ##',
+             '.. .. ##'],
+      objets: [{ t: 'tourbillon', c: [1.5, 1.5], r: 0.9, f: 300 }, { t: 'muret', a: [1.0, 2.3], b: [2.35, 2.3] }] },
+    { id: 'a17', nom: 'La grande clairière', par: 4, depart: [0.5, 6.62], trou: [0.5, 0.45],
+      plan: ['v3 ## v0',
+             '## ## ##',
+             '## .. ##',
+             '## .. ##',
+             '## ## ##',
+             '## .. ..',
+             '## .. ..'],
+      objets: [{ t: 'clapet', a: [0, 2.0], b: [1, 2.0], dir: 's' }, { t: 'moulin', c: [2.5, 2.5], r: 0.34, periode: 6 }, { t: 'tourbillon', c: [1.5, 0.75], r: 0.5, f: 420, sens: -1 },
+               { t: 'sable', c: [0.5, 4.5], r: [0.25, 0.2] }] },
+    { id: 'a18', nom: 'Le grand chêne', par: 5, depart: [0.5, 6.62], trou: [1.5, 0.5],
+      plan: ['## l0 ##',
+             '## ## ##',
+             '.. .. ..',
+             '.. .. j0',
+             '## p1 ##',
+             '## .. ..',
+             '## .. ..'],
+      objets: [{ t: 'tourbillon', c: [0.5, 5.5], r: 0.42, f: 380 }, { t: 'sable', c: [2.5, 1.4], r: [0.3, 0.18] }, { t: 'clapet', a: [0, 0.98], b: [0.95, 0.98], dir: 'n' }] }
+  ];
+  AUTOMNE.forEach(function (h) { h.theme = 'automne'; });
+
+  // ================== LA MONTAGNE (5.89) ==================
+  // Le plus coriace : glace partout (la balle file), congères qui amortissent tout (plus de bande), pentes, crevasses d'eau glacée,
+  // neige poudreuse qui freine, blocs de glace, blizzards (tourbillons). Mesure : node minigolf/minigolf-originalite.js neige.
+  var NEIGE = [
+    { id: 'n01', nom: 'La piste verte', par: 2, depart: [0.5, 3.62], trou: [2.55, 0.5], bord: 'pierre',
+      plan: ['## ## ##',
+             '## .. ..',
+             '## .. ..',
+             '## .. ..'],
+      objets: [{ t: 'glace', rect: [1.0, 0, 3, 1] }, { t: 'congere', a: [2.88, 0.12], b: [2.88, 0.88] }] },
+    { id: 'n02', nom: 'La patinoire', par: 2, depart: [1.5, 3.5], trou: [1.5, 0.9], bord: 'neige',
+      plan: ['v3 ## v0',
+             '## ## ##',
+             '## ## ##',
+             'v2 ## v1'],
+      objets: [{ t: 'glace', rect: [0, 1.45, 3, 4] }, { t: 'glace', rect: [0, 0, 1.0, 1.45] }, { t: 'glace', rect: [2.0, 0, 3, 1.45] },
+               { t: 'bloc', rect: [1.2, 1.95, 1.8, 2.25] }, { t: 'poteau', c: [0.6, 1.2], r: 0.08 }, { t: 'poteau', c: [2.4, 1.2], r: 0.08 }] },
+    { id: 'n03', nom: 'Le slalom', par: 4, depart: [2.5, 4.62], trou: [0.5, 0.4], bord: 'pierre',
+      plan: ['## ## ..',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'pente', rect: [0, 0, 3, 5], dir: 's', f: 150 },
+               { t: 'congere', a: [0, 1.0], b: [1.45, 1.0] }, { t: 'congere', a: [1.1, 2.2], b: [3, 2.2] }, { t: 'congere', a: [0, 3.4], b: [1.9, 3.4] }] },
+    { id: 'n04', nom: 'Le téléski', par: 3, depart: [0.5, 4.62], trou: [0.55, 0.5], bord: 'pierre',
+      plan: ['## ## ##',
+             '.. .. r0',
+             '.. .. r0',
+             '.. .. r0',
+             '## ## ##'],
+      objets: [{ t: 'glace', rect: [0, 0, 2.0, 1] }, { t: 'congere', a: [0.12, 0.1], b: [0.12, 0.9] }, { t: 'bloc', rect: [1.2, 0.0, 1.45, 0.4] }] },
+    { id: 'n05', nom: 'Le pont de glace', par: 3, depart: [0.5, 4.62], trou: [2.5, 0.5], bord: 'pierre',
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'eau', rect: [0, 2.0, 1.35, 2.8] }, { t: 'eau', rect: [1.65, 2.0, 3, 2.8] }, { t: 'glace', rect: [1.35, 1.9, 1.65, 2.9] },
+               { t: 'sable', c: [1.5, 3.6], r: [0.35, 0.2] }, { t: 'congere', a: [2.0, 0.95], b: [3.0, 0.95] }] },
+    { id: 'n06', nom: 'Le blizzard', par: 3, depart: [1.5, 4.62], trou: [0.5, 0.5], bord: 'pierre',
+      plan: ['## ## v0',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '.. ## ..'],
+      objets: [{ t: 'glace', rect: [0, 1.2, 3, 3.6] }, { t: 'tourbillon', c: [0.9, 2.4], r: 0.6, f: 420 }, { t: 'tourbillon', c: [2.1, 1.7], r: 0.55, f: 420, sens: -1 },
+               { t: 'congere', a: [0.0, 1.0], b: [1.2, 1.0] }, { t: 'sable', c: [1.6, 0.5], r: [0.3, 0.2] }] },
+    { id: 'n07', nom: 'Le lac gelé', par: 3, depart: [2.5, 4.62], trou: [0.5, 0.45], bord: 'neige',
+      plan: ['b3 ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '.. .. ##'],
+      objets: [{ t: 'glace', rect: [0, 1.0, 3, 4] }, { t: 'eau', c: [1.45, 2.55], r: [0.3, 0.22] }, { t: 'eau', c: [2.1, 1.9], r: [0.32, 0.22] }, { t: 'eau', c: [0.7, 1.5], r: [0.25, 0.18] }] },
+    { id: 'n08', nom: 'Les séracs', par: 3, depart: [0.5, 4.62], trou: [2.5, 0.5], bord: 'pierre',
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## .. ..'],
+      objets: [{ t: 'glace', rect: [0, 0.9, 3, 4] }, { t: 'bloc', rect: [0.35, 2.6, 0.75, 3.0] }, { t: 'bloc', rect: [1.3, 2.0, 1.7, 2.4] }, { t: 'bloc', rect: [2.2, 2.7, 2.6, 3.1] },
+               { t: 'bloc', rect: [0.9, 1.1, 1.3, 1.5] }, { t: 'bloc', rect: [2.0, 1.2, 2.4, 1.6] }, { t: 'congere', a: [1.7, 0.85], b: [3.0, 0.85] }] },
+    { id: 'n09', nom: 'Les bosses', par: 3, depart: [1.5, 4.62], trou: [1.5, 0.45], bord: 'pierre',
+      plan: ['b3 ## b0',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '.. ## ..'],
+      objets: [{ t: 'pente', rect: [0, 0, 3, 4], dir: 's', f: 120 }].concat([[0.6, 1.0], [1.5, 1.4], [2.4, 1.0], [0.9, 2.2], [2.1, 2.2], [1.5, 3.0], [0.5, 3.2], [2.5, 3.2]].map(function (c) { return { t: 'bosse', c: c, r: 0.3, f: 380 }; }))
+               .concat([{ t: 'bloc', rect: [1.3, 2.15, 1.7, 2.45] }]) },
+    { id: 'n10', nom: 'Le refuge', par: 3, depart: [2.5, 4.62], trou: [0.75, 1.0], bord: 'pierre',
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '.. .. ##'],
+      objets: [{ t: 'bloc', rect: [0.25, 0.45, 1.3, 0.55] }, { t: 'bloc', rect: [0.25, 1.45, 1.3, 1.55] }, { t: 'bloc', rect: [0.2, 0.45, 0.3, 1.55] },
+               { t: 'clapet', a: [1.3, 0.55], b: [1.3, 1.45], dir: 'o' }, { t: 'congere', a: [0.2, 2.4], b: [2.2, 2.4] }, { t: 'glace', rect: [1.4, 0, 3, 2.3] }] },
+    { id: 'n11', nom: 'L\'avalanche', par: 3, depart: [0.5, 4.62], trou: [2.5, 0.5], bord: 'pierre',
+      plan: ['.. ## ##',
+             '.. ## ..',
+             '## ## ..',
+             '## .. ..',
+             '## .. ..'],
+      objets: [{ t: 'navette', de: [1.2, 1.5], a: [1.8, 1.5], l: 0.3, h: 0.5, periode: 4 }, { t: 'pente', rect: [0, 2, 2, 3], dir: 'o', f: 200 }, { t: 'eau', rect: [0, 2.0, 0.3, 3.0] },
+               { t: 'glace', rect: [1, 0, 3, 1] }, { t: 'congere', a: [2.9, 0.1], b: [2.9, 0.9] }] },
+    { id: 'n12', nom: 'Le grand tremplin', par: 3, depart: [1.5, 7.62], trou: [0.5, 0.5], bord: 'pierre',
+      plan: ['## ## ##',
+             '## ## ##',
+             '.. .. ..',
+             '.. .. ..',
+             '.. j0 ..',
+             '.. a0 ..',
+             '.. ## ..',
+             '.. ## ..'],
+      objets: [{ t: 'glace', rect: [0, 0, 3, 2] }, { t: 'congere', a: [0.1, 0.08], b: [2.9, 0.08] }, { t: 'eau', c: [2.5, 0.6], r: [0.3, 0.25] }] },
+    { id: 'n13', nom: 'Le col', par: 3, depart: [1.5, 4.62], trou: [0.45, 0.45], bord: 'pierre',
+      plan: ['## ## ##',
+             '.. g2 ..',
+             '## ## ##',
+             '## ## ##',
+             '.. ## ..'],
+      objets: [{ t: 'pente', rect: [0, 2, 1.4, 4], dir: 'o', f: 260 }, { t: 'pente', rect: [1.6, 2, 3, 4], dir: 'e', f: 260 },
+               { t: 'eau', rect: [0, 2, 0.35, 4] }, { t: 'eau', rect: [2.65, 2, 3, 4] }, { t: 'glace', rect: [0, 0, 3, 1] }] },
+    { id: 'n14', nom: 'La piste de luge', par: 4, depart: [2.5, 5.62], trou: [0.5, 0.45], bord: 'neige',
+      plan: ['## c1 k0',
+             '.. .. c0',
+             'k3 c1 k1',
+             'c0 .. ..',
+             'k2 c1 k0',
+             '.. .. ##'],
+      objets: [{ t: 'glace', rect: [0, 0, 3, 6] }] },
+    { id: 'n15', nom: 'Les télécabines', par: 3, depart: [0.5, 4.62], trou: [2.5, 0.5], bord: 'pierre',
+      plan: ['## ## ##',
+             'o1 .. ..',
+             '.. .. ..',
+             '## u0 ..',
+             '## ## u0'],
+      objets: [{ t: 'glace', rect: [0, 0, 3, 1] }, { t: 'congere', a: [2.9, 0.1], b: [2.9, 0.9] }, { t: 'sable', c: [1.5, 0.5], r: [0.2, 0.3] }] },
+    { id: 'n16', nom: 'Le glacier', par: 3, depart: [2.5, 4.62], trou: [1.5, 1.5], bord: 'pierre',
+      plan: ['## ## ##',
+             '## l0 ##',
+             '## ## ##',
+             '.. ## ##',
+             '.. .. ##'],
+      objets: [{ t: 'glace', rect: [0, 0, 3, 3] }, { t: 'muret', a: [0.7, 2.6], b: [2.3, 2.6] }, { t: 'congere', a: [0.1, 0.1], b: [2.9, 0.1] }] },
+    { id: 'n17', nom: 'La grande descente', par: 4, depart: [0.5, 0.4], trou: [2.5, 6.55], bord: 'pierre',
+      plan: ['## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##',
+             '## ## ##'],
+      objets: [{ t: 'pente', rect: [0, 0, 3, 7], dir: 's', f: 120 }, { t: 'glace', rect: [0, 1.2, 3, 2.9] }, { t: 'congere', a: [0, 3.0], b: [2.05, 3.0] },
+               { t: 'sable', rect: [2.1, 3.1, 3, 3.6] }, { t: 'congere', a: [0.95, 4.6], b: [3, 4.6] }, { t: 'bloc', rect: [1.3, 3.75, 1.7, 4.1] },
+               { t: 'congere', a: [1.6, 6.0], b: [3, 6.0] }, { t: 'eau', c: [0.5, 6.55], r: [0.32, 0.25] }, { t: 'glace', rect: [0, 5.0, 1.6, 5.9] }] },
+    { id: 'n18', nom: 'Le sommet', par: 5, depart: [2.5, 7.62], trou: [1.5, 0.5], bord: 'pierre',
+      plan: ['## l0 ##',
+             '## ## ##',
+             '.. .. ..',
+             'j0 .. ..',
+             '## ## ##',
+             '.. .. r0',
+             '.. .. r0',
+             '.. .. ##'],
+      objets: [{ t: 'glace', rect: [0, 4, 2, 5] }, { t: 'eau', rect: [0.4, 4.0, 1.4, 4.25] }, { t: 'congere', a: [0.1, 4.25], b: [0.1, 4.9] },
+               { t: 'congere', a: [0.1, 0.1], b: [0.9, 0.1] }, { t: 'glace', rect: [0, 0.9, 3, 2] }, { t: 'tourbillon', c: [2.4, 1.4], r: 0.45, f: 420 }] }
+  ];
+  NEIGE.forEach(function (h) { h.theme = 'neige'; });
+
   // Les parcours au choix (5.57) : chacun ses 18 trous, ses records et son classement de la semaine
   var LISTE = [
     { id: 'jardin', nom: 'Le jardin', ico: '🌳', texte: '18 trous en douceur : chaque pièce à découvrir, une à une.', theme: 'jardin', trous: PARCOURS },
-    { id: 'plage', nom: 'La plage', ico: '🏖️', texte: '18 trous coriaces : passages étroits, bras de mer, ponts-levis et sauts.', theme: 'plage', trous: PLAGE }
+    { id: 'plage', nom: 'La plage', ico: '🏖️', texte: '18 trous coriaces : passages étroits, bras de mer, ponts-levis et sauts.', theme: 'plage', trous: PLAGE },
+    { id: 'automne', nom: 'La forêt d\'automne', ico: '🍂', texte: '18 trous sous les feuilles : tourbillons de vent, portillons à sens unique, bandes élastiques.', theme: 'automne', trous: AUTOMNE },
+    { id: 'neige', nom: 'La montagne', ico: '🏔️', texte: '18 trous pour les experts : glace qui file, congères qui amortissent, pentes et crevasses.', theme: 'neige', trous: NEIGE }
   ];
   var CODE = LISTE.slice();   // les parcours écrits ici (5.88 : ceux publiés en ligne les remplacent ou s'y ajoutent, voir minigolf-en-ligne.js)
   function parcours(id) { return LISTE.find(function (p) { return p.id === id; }) || LISTE[0]; }
@@ -614,7 +962,7 @@ var MGT = (function () {
   // Un trou compilé : par son objet, ou par son rang dans le jardin (ancien usage)
   function trouCompile(x) { var h = typeof x === 'number' ? PARCOURS[x] : x; return compiles[h.id] || (compiles[h.id] = compiler(h)); }
 
-  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, PLAGE: PLAGE, LISTE: LISTE, CODE: CODE, definir: definir, parcours: parcours, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE, FORMES: FORMES, tourne: tourne, PIECES: PIECES, dirPiece: dirPiece };
+  return { arc: arc, ESSAI: ESSAI, PARCOURS: PARCOURS, PLAGE: PLAGE, AUTOMNE: AUTOMNE, NEIGE: NEIGE, LISTE: LISTE, CODE: CODE, definir: definir, parcours: parcours, compiler: compiler, trou: trouCompile, T: T, MARGE: MARGE, FORMES: FORMES, tourne: tourne, PIECES: PIECES, dirPiece: dirPiece };
 })();
 
 if (typeof module !== 'undefined') module.exports = MGT;

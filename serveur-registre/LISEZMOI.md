@@ -28,6 +28,7 @@
   seulement si la fiche a changé (30 s après une fin de partie, au passage en arrière-plan), et relit les fiches au plus toutes les 10 min (copie `desdale-registre-cache`).
 - **Secret à poser par l'utilisateur** (jamais dans le dépôt) : `CLE`, dans le tableau de bord Cloudflare (Worker `desdale-registre`, variables et secrets)
   ou `npx wrangler secret put CLE` dans ce dossier. Sans lui, le Worker répond 401 et « Mes amis » affiche « Le registre ne reconnaît pas le code d'accès ».
+- 5.89 : `nettoyerSet` garde `bord: 'neige'` (congères de la montagne) ; redéployé le 14 décembre 2026.
 - Redéployer (seulement si `worker.js` change) : API Cloudflare, `PUT /accounts/<compte>/workers/scripts/desdale-registre` en multipart :
   `metadata` = `{ main_module: "worker.js", compatibility_date: "2026-11-01", keep_bindings: ["secret_text"], bindings: [
   { type: "d1", name: "DB", id: "b55bb2f1-dd4d-4504-a9c7-8768f0587a8a" },

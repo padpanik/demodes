@@ -1,4 +1,4 @@
-// Mesure l'originalité et la difficulté des trous d'un parcours (5.66) : node minigolf/minigolf-originalite.js [jardin|plage]
+// Mesure l'originalité et la difficulté des trous d'un parcours (5.66) : node minigolf/minigolf-originalite.js [jardin|plage|automne|neige]
 // Pour chaque trou :
 //   vue    : le trou se voit-il depuis le départ (ligne droite sur le sol, sans mur ni eau) ? Oui = trajet trivial.
 //   virages : changements de direction du chemin à pied (de plus de 35°), sans compter les sauts et les tuyaux.
@@ -25,13 +25,24 @@ function carte(t, prep) {
     var auRavin = (t.ravins || []).some(function (q) { return x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3]; });   // le ravin d'un tremplin se saute
     libre[j * nx + i] = auRavin || (prep.dedans(x, y) && MG.solEn(prep, x, y) !== 'eau' && !(t.blocs || []).some(function (b) { return MG.dansPoly(b, x, y); }) && !pres(prep, x, y, 7)) ? 1 : 0;
   }
+  // 5.89 : un pas de la balle de (x1, y1) vers (x0, y0) qui traverse un portillon contre son sens est interdit
+  var portillons = prep.segs.filter(function (s) { return s.pass; });
+  var contre = function (x1, y1, x0, y0) {
+    for (var k = 0; k < portillons.length; k++) {
+      var s = portillons[k], d1 = (x1 - s.ax) * s.pass[0] + (y1 - s.ay) * s.pass[1], d0 = (x0 - s.ax) * s.pass[0] + (y0 - s.ay) * s.pass[1];
+      if (!(d1 > 0 && d0 <= 0)) continue;
+      var u = d1 / (d1 - d0), px = x1 + (x0 - x1) * u, py = y1 + (y0 - y1) * u, ex = s.bx - s.ax, ey = s.by - s.ay, w = ((px - s.ax) * ex + (py - s.ay) * ey) / (ex * ex + ey * ey);
+      if (w >= -0.05 && w <= 1.05) return true;
+    }
+    return false;
+  };
   var i0 = Math.floor(t.trou[0] / pas), j0 = Math.floor(t.trou[1] / pas), file = [j0 * nx + i0]; D[file[0]] = 0;
   for (var k = 0; k < file.length; k++) {
     var c = file[k], ci = c % nx, cj = (c - ci) / nx;
     for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
       var ii = ci + di, jj = cj + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
       var n = jj * nx + ii, d = D[c] + (di && dj ? 1.414 : 1) * pas;
-      if (libre[n] && d < D[n]) { D[n] = d; file.push(n); }
+      if (libre[n] && d < D[n] && !contre((ii + 0.5) * pas, (jj + 0.5) * pas, (ci + 0.5) * pas, (cj + 0.5) * pas)) { D[n] = d; file.push(n); }
     }
   }
   var f = function (x, y) { var i = Math.floor(x / pas), j = Math.floor(y / pas); return i < 0 || j < 0 || i >= nx || j >= ny ? Infinity : D[j * nx + i]; };
@@ -59,18 +70,21 @@ function carte(t, prep) {
 function pres(prep, x, y, r) {
   for (var k = 0; k < prep.segs.length; k++) {
     var s = prep.segs[k], ex = s.bx - s.ax, ey = s.by - s.ay, l2 = ex * ex + ey * ey, u = l2 ? ((x - s.ax) * ex + (y - s.ay) * ey) / l2 : 0;
+    if (s.pass && !pres.strict) continue;   // 5.89 : un portillon à sens unique se passe (dans un sens)
     u = Math.max(0, Math.min(1, u));
     if (Math.hypot(x - s.ax - u * ex, y - s.ay - u * ey) < r + s.r) return true;
   }
   return prep.poteaux.some(function (o) { return Math.hypot(x - o.x, y - o.y) < r + o.r; });
 }
 function vueDirecte(t, prep) {
+  pres.strict = true;
   var a = t.depart, b = t.trou, n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4);
   for (var i = 0; i <= n; i++) {
     var x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n;
-    if (!prep.dedans(x, y) || MG.solEn(prep, x, y) === 'eau' || pres(prep, x, y, MG.R_BALLE)) return false;
+    if (!prep.dedans(x, y) || MG.solEn(prep, x, y) === 'eau' || pres(prep, x, y, MG.R_BALLE)) { pres.strict = false; return false; }
     if ((t.tunnels || []).length && false) return false;
   }
+  pres.strict = false;
   if ((t.sauts || []).length || (t.tuyaux || []).length) return false;   // un saut ou un tuyau sur la ligne n'est pas « direct » au sens simple
   return true;
 }

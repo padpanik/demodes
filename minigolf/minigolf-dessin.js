@@ -28,7 +28,9 @@ var MGD = (function () {
     trou: '#1b2a17', drapeau: '#f03e3e', drapeauFonce: '#b02525',
     riveMare: '#86c46e', riveEau: '#b9e9a0',
     butte: '#8ad86a', butteMoy: '#4f9b3d', butteFonce: '#3a7a2c', butteTrait: 'rgba(30,70,20,0.5)',
-    blocDessus: '#c9ccd1', blocClair: '#e3e6ea', blocFlanc: '#8e939b', blocTrait: '#5a5f66', blocJoint: 'rgba(90,95,102,0.35)'
+    blocDessus: '#c9ccd1', blocClair: '#e3e6ea', blocFlanc: '#8e939b', blocTrait: '#5a5f66', blocJoint: 'rgba(90,95,102,0.35)',
+    couronne: 'rgba(160,240,110,0.35)', grainFonce: 'rgba(20,70,10,0.10)', reliefClair: 'rgba(255,255,220,0.55)', penteOmbre: 'rgba(20,70,10,0.24)', reliefOmbre: 'rgba(15,60,10,0.42)',
+    ravin1: '#2a2119', ravin2: '#4a3a2a', ravinBord: '#8a7560', ravinPierre: '#9c8670'
   };
   // Ambiances (5.57) : couleurs propres à un parcours, posées sur celles du jardin à la création de la vue (une vue à la fois)
   var BASE = Object.assign({}, C);
@@ -42,6 +44,29 @@ var MGD = (function () {
       riveMare: '#f6e7c3', riveEau: '#f3e2b6',
       butte: '#fbecc6', butteMoy: '#efd49a', butteFonce: '#d6b571', butteTrait: 'rgba(150,110,40,0.45)',   // tunnel : une dune
       blocDessus: '#efd08a', blocClair: '#fbe7b4', blocFlanc: '#c69f55', blocTrait: '#8a6a2c', blocJoint: 'rgba(150,110,40,0.4)', chateau: 1   // bloc : château de sable
+    },
+    // 5.89 : la forêt d'automne (sous-bois de feuilles mortes, gazon moussu, bordures en rondins, souches, tas de feuilles à la place du sable)
+    automne: {
+      sol: '#7a5634', solFonce: '#5a3d22', solClair: '#a27443', litiere: 1,
+      gazon1: '#a9c45c', gazon2: '#9fba52',
+      boisDessus: '#a06c40', boisClair: '#c48d58', boisFlanc: '#6b4425', boisTrait: '#3f2714',
+      sable: '#d9822b', sableFonce: '#9c4a18', sableBord: '#7a3a12', feuilles: 1,
+      eau: '#3f86a8', eauFonce: '#22506a', eauRive: '#9cc3cf', riveMare: '#8f7d4c', riveEau: '#b8a877',
+      butte: '#9bb84f', butteMoy: '#728f35', butteFonce: '#4f6a24', butteTrait: 'rgba(50,60,20,0.5)',
+      blocDessus: '#c99c64', blocClair: '#e6c48f', blocFlanc: '#6b4425', blocTrait: '#3f2714', blocJoint: 'rgba(110,70,35,0.55)', souche: 1,
+      couronne: 'rgba(240,205,90,0.35)', grainFonce: 'rgba(70,60,10,0.12)'
+    },
+    // 5.89 : la montagne enneigée (piste damée, neige poudreuse à la place du sable, blocs de glace, crevasses, congères)
+    neige: {
+      sol: '#f3f7fb', solFonce: '#bfd1e4', solClair: '#ffffff', neigeSol: 1,
+      gazon1: '#cfdfee', gazon2: '#c6d8e9', damee: 1, reliefClair: 'rgba(255,255,255,0.7)', penteOmbre: 'rgba(50,90,150,0.26)', reliefOmbre: 'rgba(60,100,160,0.42)',
+      sable: '#ffffff', sableFonce: '#a9c1da', sableBord: '#8eaacb', poudreuse: 1,
+      glace: '#94d0f0', glaceClair: '#d2effd', glaceBord: '#3f95c8',
+      eau: '#2b6f9e', eauFonce: '#113a5c', eauRive: '#cfe6f5', riveMare: '#e3eef8', riveEau: '#f3f8fd',
+      butte: '#ffffff', butteMoy: '#e4eef7', butteFonce: '#b4c9df', butteTrait: 'rgba(80,110,150,0.45)',
+      blocDessus: '#bfe6fa', blocClair: '#effaff', blocFlanc: '#5f9ec8', blocTrait: '#356f99', blocJoint: 'rgba(255,255,255,0.7)', glacon: 1,
+      couronne: 'rgba(150,200,245,0.45)', grainFonce: 'rgba(60,90,140,0.10)',
+      ravin1: '#123354', ravin2: '#3b78a8', ravinBord: '#eef5fb', ravinPierre: '#ffffff'
     }
   };
   function appliquerTheme(nom) { Object.keys(C).forEach(function (k) { delete C[k]; }); Object.assign(C, BASE, THEMES[nom] || {}); }
@@ -88,6 +113,24 @@ var MGD = (function () {
     ctx.strokeStyle = rgba(C.solClair, 0.9); ctx.stroke(clair);
     ctx.fillStyle = rgba(C.solFonce, 0.5); ctx.fill(grains);
   }
+  // 5.89 : forêt d'automne : litière de feuilles mortes (petites feuilles ovales de quatre couleurs, un tracé par couleur)
+  function litiere(ctx, rnd, x0, y0, x1, y1, n) {
+    var cs = ['#c8641e', '#e3a234', '#9b3d1a', '#b98a2e'], ps = cs.map(function () { return new Path2D(); });
+    for (var i = 0; i < n; i++) {
+      var x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0), l = 2.6 + rnd() * 2.6, a = rnd() * Math.PI, p = ps[Math.floor(rnd() * 4)];
+      p.moveTo(x + Math.cos(a) * l, y + Math.sin(a) * l); p.ellipse(x, y, l, l * 0.5, a, 0, Math.PI * 2);
+    }
+    ps.forEach(function (p, k) { ctx.fillStyle = rgba(cs[k], 0.8); ctx.fill(p); });
+  }
+  // 5.89 : montagne : congères douces et paillettes de neige
+  function neigeSol(ctx, rnd, x0, y0, x1, y1, n) {
+    var ombres = new Path2D(), brille = new Path2D(), bleus = new Path2D();
+    for (var i = 0; i < n / 8; i++) { var x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0), r = 14 + rnd() * 30; ombres.moveTo(x + r, y); ombres.ellipse(x, y, r, r * 0.45, -0.2, 0, Math.PI * 2); }
+    for (i = 0; i < n; i++) { brille.rect(x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0), 1.4, 1.4); bleus.rect(x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0), 1.1, 1.1); }
+    ctx.fillStyle = 'rgba(150,180,215,0.16)'; ctx.fill(ombres);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill(brille);
+    ctx.fillStyle = 'rgba(120,160,210,0.35)'; ctx.fill(bleus);
+  }
   // Taches claires et sombres du jardin, et grain du gazon : quelques tracés seulement
   function taches(ctx, rnd, x0, y0, w, h, n) {
     var clair = new Path2D(), fonce = new Path2D();
@@ -102,7 +145,7 @@ var MGD = (function () {
     var clair = new Path2D(), fonce = new Path2D();
     for (var i = 0; i < n; i++) (rnd() < 0.5 ? clair : fonce).rect(rnd() * W, rnd() * H, 1.2, 1.2);
     ctx.fillStyle = 'rgba(255,255,255,0.09)'; ctx.fill(clair);
-    ctx.fillStyle = 'rgba(20,70,10,0.10)'; ctx.fill(fonce);
+    ctx.fillStyle = C.grainFonce; ctx.fill(fonce);
   }
   function ombre(ctx, x, y, rx, ry, a) {
     var g = ctx.createRadialGradient(x, y, 0, x, y, rx);
@@ -240,6 +283,105 @@ var MGD = (function () {
       ctx.strokeStyle = 'rgba(120,150,60,0.9)'; ctx.stroke(fonce);
       ctx.strokeStyle = 'rgba(190,200,110,0.95)'; ctx.stroke(clair);
     },
+    // ---- Forêt d'automne (5.89) ----
+    arbreRoux: function (ctx, d, rnd) {
+      var pal = [['#8f3a18', '#c4561f', '#ec8a3a'], ['#9c5f16', '#d58f1f', '#f5c04a'], ['#74291a', '#ad3a1f', '#de612e'], ['#7d6a1c', '#b19a2a', '#dcc85a']][Math.floor(rnd() * 4)];
+      ombre(ctx, d.c[0] + d.r * 0.35, d.c[1] + d.r * 0.42, d.r * 1.05, d.r * 0.9, 0.42);
+      feuillage(ctx, rnd, d.c[0], d.c[1], d.r, pal[0], pal[1], pal[2], 7);
+    },
+    souche: function (ctx, d, rnd) {
+      var x = d.c[0], y = d.c[1], r = d.r;
+      ombre(ctx, x + r * 0.4, y + r * 0.5, r * 1.2, r * 0.9, 0.4);
+      ctx.fillStyle = '#5a3a1e'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d4a46a'; ctx.beginPath(); ctx.arc(x, y, r * 0.78, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(110,70,35,0.55)'; ctx.lineWidth = 0.8;
+      for (var k = 1; k < 4; k++) { ctx.beginPath(); ctx.arc(x + 0.5, y + 0.5, r * 0.78 * k / 4, 0, Math.PI * 2); ctx.stroke(); }
+      if (rnd() < 0.6) { ctx.fillStyle = '#7fae3a'; ctx.beginPath(); ctx.ellipse(x - r * 0.7, y + r * 0.3, r * 0.35, r * 0.2, 0.5, 0, Math.PI * 2); ctx.fill(); }
+    },
+    citrouille: function (ctx, d) {
+      var x = d.c[0], y = d.c[1], r = d.r;
+      ombre(ctx, x + r * 0.4, y + r * 0.5, r * 1.15, r * 0.85, 0.4);
+      for (var k = -1; k <= 1; k++) {
+        ctx.fillStyle = k ? '#e8590c' : '#f76707'; ctx.beginPath(); ctx.ellipse(x + k * r * 0.4, y, r * 0.6, r * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(140,50,0,0.45)'; ctx.lineWidth = 0.8; ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.4, r * 0.2, r * 0.12, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5c7a1f'; ctx.fillRect(x - 1.5, y - r * 0.2, 3, r * 0.4);
+      ctx.fillStyle = '#74a12a'; ctx.beginPath(); ctx.ellipse(x + r * 0.35, y - r * 0.1, r * 0.3, r * 0.14, 0.6, 0, Math.PI * 2); ctx.fill();
+    },
+    tasFeuilles: function (ctx, d, rnd) { litiere(ctx, rnd, d.c[0] - d.r, d.c[1] - d.r * 0.7, d.c[0] + d.r, d.c[1] + d.r * 0.7, Math.round(d.r * 3)); },
+    champignons: function (ctx, d, rnd) {
+      for (var i = 0; i < 2 + Math.floor(rnd() * 3); i++) {
+        var a = rnd() * Math.PI * 2, rr = d.r * 0.6 * Math.sqrt(rnd()), x = d.c[0] + Math.cos(a) * rr, y = d.c[1] + Math.sin(a) * rr, s = 2.8 + rnd() * 2.4;
+        ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.arc(x + 1.2, y + 1.6, s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rnd() < 0.7 ? '#e03131' : '#c77d3a'; ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; [[-0.35, -0.3], [0.3, -0.1], [-0.05, 0.4]].forEach(function (q) { ctx.beginPath(); ctx.arc(x + q[0] * s, y + q[1] * s, s * 0.18, 0, Math.PI * 2); ctx.fill(); });
+      }
+    },
+    fougere: function (ctx, d, rnd) {
+      var x = d.c[0], y = d.c[1];
+      ctx.strokeStyle = '#4f7a24'; ctx.lineCap = 'round';
+      for (var k = 0; k < 5; k++) {
+        var a = rnd() * Math.PI * 2, l = d.r * (0.7 + rnd() * 0.3), ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l;
+        ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.lineWidth = 1;
+        for (var j = 1; j < 6; j++) {
+          var px = x + (ex - x) * j / 6, py = y + (ey - y) * j / 6, f = (6 - j) * 1.1;
+          ctx.strokeStyle = j % 2 ? '#6f9a32' : '#4f7a24';
+          ctx.beginPath(); ctx.moveTo(px - Math.sin(a) * f, py + Math.cos(a) * f); ctx.lineTo(px + Math.sin(a) * f, py - Math.cos(a) * f); ctx.stroke();
+        }
+      }
+    },
+    // ---- Montagne (5.89) ----
+    sapin: function (ctx, d, rnd) {
+      var x = d.c[0], y = d.c[1], r = d.r;
+      ombre(ctx, x + r * 0.45, y + r * 0.5, r * 1.05, r * 0.85, 0.3);
+      [[1, '#1f4d34'], [0.74, '#2b6b45'], [0.48, '#3a8454']].forEach(function (c, ic) {
+        var rr = r * c[0], n = 9, a0 = rnd() * 0.6;
+        ctx.fillStyle = c[1]; ctx.beginPath();
+        for (var k = 0; k < n * 2; k++) { var a = a0 + k * Math.PI / n, q = k % 2 ? rr * 0.68 : rr; if (k) ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); else ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';   // neige sur les branches (côté éclairé)
+        for (k = 0; k < n; k++) { var b = a0 + k * 2 * Math.PI / n; if (Math.cos(b - 3.9) < 0.1) continue; ctx.beginPath(); ctx.ellipse(x + Math.cos(b) * rr * 0.78, y + Math.sin(b) * rr * 0.78, rr * 0.16, rr * 0.09, b, 0, Math.PI * 2); ctx.fill(); }
+      });
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 1, y - 1, r * 0.12, 0, Math.PI * 2); ctx.fill();
+    },
+    rocherNeige: function (ctx, d, rnd) {
+      DECOR.rocher(ctx, d, rnd);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.ellipse(d.c[0] - d.r * 0.15, d.c[1] - d.r * 0.25, d.r * 0.7, d.r * 0.45, -0.3, 0, Math.PI * 2); ctx.fill();
+    },
+    bonhomme: function (ctx, d) {
+      var x = d.c[0], y = d.c[1], r = d.r;
+      ombre(ctx, x + r * 0.5, y + r * 0.6, r * 1.3, r, 0.3);
+      [[0, 0, 1], [0, 0, 0.7], [0, 0, 0.45]].forEach(function (q, k) {
+        var g = ctx.createRadialGradient(x - r * q[2] * 0.35, y - r * q[2] * 0.35, 1, x, y, r * q[2]);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(1, k ? '#dfe9f3' : '#c9d8e8');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * q[2], 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.strokeStyle = '#e03131'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0.3, 1.6); ctx.stroke();
+      ctx.fillStyle = '#f76707'; ctx.beginPath(); ctx.moveTo(x + r * 0.1, y - r * 0.05); ctx.lineTo(x + r * 0.62, y + r * 0.2); ctx.lineTo(x + r * 0.08, y + r * 0.12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#212529'; [[-0.15, -0.2], [0.18, -0.22]].forEach(function (q) { ctx.beginPath(); ctx.arc(x + q[0] * r, y + q[1] * r, 1.3, 0, Math.PI * 2); ctx.fill(); });
+    },
+    traces: function (ctx, d, rnd) {
+      var a = rnd() * Math.PI * 2, x = d.c[0] - Math.cos(a) * d.r, y = d.c[1] - Math.sin(a) * d.r, n = Math.round(d.r / 4);
+      ctx.fillStyle = 'rgba(120,150,190,0.4)';
+      for (var k = 0; k < n; k++) {
+        var px = x + Math.cos(a) * k * 8 + Math.sin(a) * (k % 2 ? 3 : -3), py = y + Math.sin(a) * k * 8 - Math.cos(a) * (k % 2 ? 3 : -3);
+        ctx.beginPath(); ctx.ellipse(px, py, 2.6, 1.6, a, 0, Math.PI * 2); ctx.fill();
+      }
+    },
+    lacGele: function (ctx, d, rnd) {
+      ctx.save();
+      trace(ctx, d); ctx.lineWidth = 6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      var g = ctx.createLinearGradient(d.c[0] - d.r[0], d.c[1] - d.r[1], d.c[0] + d.r[0], d.c[1] + d.r[1]);
+      g.addColorStop(0, '#cdeefd'); g.addColorStop(1, '#79bfe6');
+      trace(ctx, d); ctx.fillStyle = g; ctx.fill(); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      for (var k = 0; k < 5; k++) { var px = d.c[0] + (rnd() - 0.5) * d.r[0] * 1.4, py = d.c[1] + (rnd() - 0.5) * d.r[1] * 1.4; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 10, py - 6); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(40,90,140,0.35)'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(d.c[0] - d.r[0] * 0.5, d.c[1]); ctx.lineTo(d.c[0], d.c[1] + d.r[1] * 0.2); ctx.lineTo(d.c[0] + d.r[0] * 0.3, d.c[1] - d.r[1] * 0.4); ctx.stroke();
+      ctx.restore();
+    },
     nenuphar: function (ctx, d, rnd) {
       var x = d.c[0], y = d.c[1], r = d.r, a0 = rnd() * Math.PI * 2;
       ctx.fillStyle = 'rgba(10,50,90,0.3)'; ctx.beginPath(); ctx.arc(x + 1.5, y + 2, r, 0, Math.PI * 2); ctx.fill();
@@ -250,10 +392,12 @@ var MGD = (function () {
   };
 
   // Décor dessiné sous la balle (le reste, arbres, buissons, palmiers, parasols, au-dessus)
-  var SOUS = { mare: 1, nenuphar: 1, fleurs: 1, rocher: 1, flaque: 1, coquillages: 1, etoile: 1, oyats: 1 };
+  var SOUS = { mare: 1, nenuphar: 1, fleurs: 1, rocher: 1, flaque: 1, coquillages: 1, etoile: 1, oyats: 1,
+               tasFeuilles: 1, champignons: 1, fougere: 1, citrouille: 1, souche: 1, traces: 1, lacGele: 1, rocherNeige: 1 };
 
   // ---------- Bordures en relief (le long d'un chemin : contour du parcours ou mur intérieur) ----------
   function bordures(ctx, chemin, ep, mat) {
+    if (mat === 'neige') return congere(ctx, chemin, ep);
     var pierre = mat === 'pierre', dessus = pierre ? C.pierreDessus : C.boisDessus, clair = pierre ? C.pierreClair : C.boisClair,
         flanc = pierre ? C.pierreFlanc : C.boisFlanc, trait = pierre ? C.pierreTrait : C.boisTrait;
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -358,6 +502,8 @@ var MGD = (function () {
     ctx.fillStyle = C.sol; ctx.fillRect(-600, -600, W + 1200, H + 1200);
     taches(ctx, rnd, -120, -200, W + 240, H + 400, Math.round((W + 240) * (H + 400) / 520));
     if (trou.theme === 'plage') ridesSable(ctx, rnd, -100, -180, W + 100, H + 180, Math.round((W + 200) * (H + 360) / 900));
+    else if (C.litiere) litiere(ctx, rnd, -100, -180, W + 100, H + 180, Math.round((W + 200) * (H + 360) / 60));
+    else if (C.neigeSol) neigeSol(ctx, rnd, -100, -180, W + 100, H + 180, Math.round((W + 200) * (H + 360) / 120));
     else touffes(ctx, rnd, -100, -180, W + 100, H + 180, Math.round((W + 200) * (H + 360) / 420));
     (trou.decor || []).forEach(function (d) { if (SOUS[d.type]) DECOR[d.type](ctx, d, rnd); });
     (trou.ravins || []).forEach(function (q) { ravin(ctx, q, rnd); });
@@ -370,7 +516,16 @@ var MGD = (function () {
       ctx.beginPath(); ctx.moveTo(-10, yb); ctx.lineTo(W + 10, yb - 18); ctx.lineTo(W + 10, yb + 16); ctx.lineTo(-10, yb + 34); ctx.closePath(); ctx.fill();
     }
     grain(ctx, rnd, W, H, Math.round(W * H / 110));
-    (trou.zones || []).forEach(function (z) { if (ZONES[z.type]) ZONES[z.type](ctx, z, rnd); });
+    if (C.damee) {   // 5.89 : piste damée, fines rainures du dameur
+      var rain = new Path2D();
+      for (var yr = -60; yr < H + 60; yr += 5) { rain.moveTo(-10, yr); rain.lineTo(W + 10, yr - 30); }
+      ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.stroke(rain);
+    }
+    // 5.89 : tapis, accélérateurs et tremplins, puis les sols (sable, glace), puis l'ombrage des reliefs par-dessus (une bosse se voit aussi
+    // sous la glace), et l'eau en dernier
+    var zs = trou.zones || [], plat = function (z) { return z.type === 'pente' && (z.tapis || z.boost || z.saut); }, rel = { pente: 1, bosse: 1, creux: 1, tourbillon: 1 };
+    zs.filter(plat).concat(zs.filter(function (z) { return z.type === 'sable' || z.type === 'glace'; }), zs.filter(function (z) { return rel[z.type] && !plat(z); }), zs.filter(function (z) { return z.type === 'eau'; }))
+      .forEach(function (z) { if (ZONES[z.type]) ZONES[z.type](ctx, z, rnd); });
     (trou.tuyaux || []).forEach(function (tu) { var c = COULEURS_TUYAU[tu.k % COULEURS_TUYAU.length]; boucheTuyau(ctx, tu.e, c, null); boucheTuyau(ctx, tu.s, c, tu.d); });
     // Ombre des bordures, des murets et des blocs sur le gazon (lumière en haut à gauche)
     ctx.save(); ctx.translate(3, 4); ctx.lineCap = 'round';
@@ -385,7 +540,11 @@ var MGD = (function () {
 
     // Bordures du parcours, puis murets, blocs et poteaux
     bordures(ctx, function () { cheminMurs(ctx, bords); }, 10, trou.bord);
-    murets.forEach(function (m) { var un = [m]; bordures(ctx, function () { cheminMurs(ctx, un); }, m.ep || 10, m.mat || 'bois'); });
+    murets.forEach(function (m) {
+      if (m.clapet) return portillon(ctx, m);
+      if (m.mat === 'ressort') return elastique(ctx, m);
+      var un = [m]; bordures(ctx, function () { cheminMurs(ctx, un); }, m.ep || 10, m.mat || 'bois');
+    });
     (trou.blocs || []).forEach(function (b) { bloc(ctx, b, rnd); });
     (trou.poteaux || []).forEach(function (o) {
       if (o.mat === 'ressort') ressort(ctx, o);
@@ -403,7 +562,7 @@ var MGD = (function () {
     });
     var t = trou.trou, R = MG.R_TROU;
     var gc = ctx.createRadialGradient(t[0], t[1], R, t[0], t[1], R * 2.6);
-    gc.addColorStop(0, 'rgba(160,240,110,0.35)'); gc.addColorStop(1, 'rgba(160,240,110,0)');
+    gc.addColorStop(0, C.couronne); gc.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(t[0], t[1], R * 2.6, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(t[0], t[1], R + 1.3, 0, Math.PI * 2); ctx.fill();
     var gt = ctx.createRadialGradient(t[0] + R * 0.35, t[1] + R * 0.45, 1, t[0], t[1], R);
@@ -419,6 +578,8 @@ var MGD = (function () {
     var g = ctx.createLinearGradient(b[0], b[1], b[2], b[3]); g.addColorStop(0, C.blocClair); g.addColorStop(1, C.blocDessus);
     trace(ctx, { poly: poly }); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = C.blocTrait; ctx.stroke();
     if (C.chateau) { chateau(ctx, b); ctx.restore(); return; }
+    if (C.souche) { souche(ctx, poly, b); ctx.restore(); return; }
+    if (C.glacon) { glacon(ctx, poly, b); ctx.restore(); return; }
     ctx.clip();
     ctx.strokeStyle = C.blocJoint; ctx.lineWidth = 1;
     for (var y = b[1] + 12, k = 0; y < b[3]; y += 12, k++) {
@@ -493,7 +654,12 @@ var MGD = (function () {
       DECOR.coquillages(ctx, { c: [cx, cy], r: Math.min(w, h) * 0.35 }, rnd);
       ctx.restore(); return;
     }
+    if (C.neigeSol) {   // 5.89 : une congère, la balle passe dessous
+      neigeSol(ctx, rnd, x0, y0, x1, y1, Math.round((x1 - x0) * (y1 - y0) / 40));
+      ctx.restore(); return;
+    }
     touffes(ctx, rnd, x0, y0, x1, y1, Math.round((x1 - x0) * (y1 - y0) / 140));
+    if (C.litiere) { litiere(ctx, rnd, x0, y0, x1, y1, Math.round((x1 - x0) * (y1 - y0) / 90)); ctx.restore(); return; }
     var couleurs = ['#ffffff', '#ffe066', '#ff8fab'];
     for (var i = 0; i < 6; i++) fleur(ctx, x0 + 8 + rnd() * (x1 - x0 - 16), y0 + 8 + rnd() * (y1 - y0 - 16), 2.4, couleurs[i % 3]);
     ctx.restore();
@@ -550,15 +716,15 @@ var MGD = (function () {
     var x0 = q[0] + 6, y0 = q[1] + 6, w = q[2] - q[0] - 12, h = q[3] - q[1] - 12;
     ctx.save();
     var g = ctx.createLinearGradient(x0, y0, x0 + w * 0.3, y0 + h);
-    g.addColorStop(0, '#2a2119'); g.addColorStop(1, '#4a3a2a');
+    g.addColorStop(0, C.ravin1); g.addColorStop(1, C.ravin2);
     ctx.fillStyle = g; arrondi(ctx, x0, y0, w, h, 14); ctx.fill();
-    ctx.strokeStyle = '#8a7560'; ctx.lineWidth = 4; arrondi(ctx, x0, y0, w, h, 14); ctx.stroke();
+    ctx.strokeStyle = C.ravinBord; ctx.lineWidth = 4; arrondi(ctx, x0, y0, w, h, 14); ctx.stroke();
     ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.5;   // fissures
     for (var k = 0; k < 5; k++) {
       var px = x0 + 10 + rnd() * (w - 20), py = y0 + 10 + rnd() * (h - 20);
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (rnd() - 0.5) * 22, py + 8 + rnd() * 10); ctx.stroke();
     }
-    ctx.fillStyle = '#9c8670';   // pierres du bord
+    ctx.fillStyle = C.ravinPierre;   // pierres du bord
     for (k = 0; k < 10; k++) { var b = rnd() * 4 | 0, u = rnd(), ppx = b < 2 ? x0 + u * w : b === 2 ? x0 : x0 + w, ppy = b < 2 ? (b ? y0 : y0 + h) : y0 + u * h; ctx.beginPath(); ctx.arc(ppx, ppy, 2.5 + rnd() * 2.5, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   }
@@ -627,6 +793,146 @@ var MGD = (function () {
     ctx.restore();
   }
 
+  // ---------- 5.89 : nouveaux obstacles et matières ----------
+  // Congère : bourrelet de neige mou (la balle s'y arrête presque), le long d'un chemin (muret ou bordure)
+  function congere(ctx, chemin, ep) {
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.translate(4, 6); chemin(); ctx.lineWidth = ep + 8; ctx.strokeStyle = 'rgba(40,70,110,0.22)'; ctx.stroke();
+    ctx.translate(-4, -6); chemin(); ctx.lineWidth = ep + 6; ctx.strokeStyle = '#a9bfd8'; ctx.stroke();
+    ctx.translate(-1, -2); chemin(); ctx.lineWidth = ep + 3; ctx.strokeStyle = '#dbe7f3'; ctx.stroke();
+    chemin(); ctx.lineWidth = ep; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.translate(-1.5, -1.5); chemin(); ctx.lineWidth = Math.max(2, ep * 0.35); ctx.strokeStyle = 'rgba(255,255,255,1)'; ctx.setLineDash([3, 7]); ctx.stroke();
+    ctx.restore();
+  }
+  // Bande élastique : caoutchouc rouge et blanc tendu entre deux piquets, elle renvoie la balle plus fort
+  function elastique(ctx, m) {
+    var a = m.a, b = m.b, ep = m.ep || 8;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0] + 3, a[1] + 5); ctx.lineTo(b[0] + 3, b[1] + 5); ctx.lineWidth = ep + 2; ctx.strokeStyle = 'rgba(15,40,10,0.28)'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineWidth = ep + 2; ctx.strokeStyle = '#7a1414'; ctx.stroke();
+    ctx.lineWidth = ep; ctx.strokeStyle = '#e03131'; ctx.stroke();
+    ctx.lineCap = 'butt'; ctx.setLineDash([6, 6]); ctx.lineWidth = ep - 2; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1] - 2); ctx.lineTo(b[0], b[1] - 2); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.stroke();
+    [a, b].forEach(function (q) {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.arc(q[0] + 2, q[1] + 3, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#495057'; ctx.beginPath(); ctx.arc(q[0], q[1], 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#adb5bd'; ctx.beginPath(); ctx.arc(q[0] - 1.5, q[1] - 1.5, 2.6, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+  // Portillon à sens unique : planchettes basculantes entre deux poteaux, chevrons jaunes dans le sens où l'on passe
+  function portillon(ctx, m) {
+    var a = m.a, b = m.b, n = m.pass, dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0] + 3, a[1] + 5); ctx.lineTo(b[0] + 3, b[1] + 5); ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(15,40,10,0.22)'; ctx.stroke();
+    // Planchettes, penchées vers le côté où elles s'ouvrent
+    var nb = Math.max(3, Math.round(l / 12)), w = l / nb;
+    for (var k = 0; k < nb; k++) {
+      var cx = a[0] + ux * w * (k + 0.5), cy = a[1] + uy * w * (k + 0.5);
+      ctx.save(); ctx.translate(cx, cy); ctx.transform(ux, uy, n[0], n[1], 0, 0);
+      ctx.fillStyle = '#7a4a22'; ctx.fillRect(-w / 2 + 0.8, -2, w - 1.6, 8);
+      ctx.fillStyle = k % 2 ? '#e8b56b' : '#d9a256'; ctx.fillRect(-w / 2 + 0.8, -3, w - 1.6, 6);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-w / 2 + 1.5, -3, w - 3, 1.5);
+      ctx.restore();
+    }
+    // Chevrons du sens de passage, de chaque côté
+    ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    [-1, 1].forEach(function (sg) {
+      var cx = (a[0] + b[0]) / 2 + n[0] * 13 * sg, cy = (a[1] + b[1]) / 2 + n[1] * 13 * sg;
+      for (var j = -1; j <= 1; j += 2) {
+        var px = cx + ux * j * l * 0.25, py = cy + uy * j * l * 0.25;
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.moveTo(px - ux * 6 - n[0] * 4 + 1, py - uy * 6 - n[1] * 4 + 1.5); ctx.lineTo(px + n[0] * 4 + 1, py + n[1] * 4 + 1.5); ctx.lineTo(px + ux * 6 - n[0] * 4 + 1, py + uy * 6 - n[1] * 4 + 1.5); ctx.stroke();
+        ctx.strokeStyle = '#ffd43b'; ctx.beginPath(); ctx.moveTo(px - ux * 6 - n[0] * 4, py - uy * 6 - n[1] * 4); ctx.lineTo(px + n[0] * 4, py + n[1] * 4); ctx.lineTo(px + ux * 6 - n[0] * 4, py + uy * 6 - n[1] * 4); ctx.stroke();
+      }
+    });
+    [a, b].forEach(function (q) {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.arc(q[0] + 2, q[1] + 3, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7a4a22'; ctx.beginPath(); ctx.arc(q[0], q[1], 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c48d58'; ctx.beginPath(); ctx.arc(q[0] - 1, q[1] - 1, 3, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+  // Souche (bloc de la forêt) : écorce, bois clair, cernes
+  function souche(ctx, poly, b) {
+    var cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, w = b[2] - b[0], h = b[3] - b[1];
+    trace(ctx, { poly: poly }); ctx.lineWidth = 5; ctx.strokeStyle = '#5a3a1e'; ctx.stroke();
+    ctx.save(); trace(ctx, { poly: poly }); ctx.clip();
+    ctx.strokeStyle = C.blocJoint; ctx.lineWidth = 1.2;
+    for (var k = 1; k < 7; k++) { var f = k / 7; ctx.beginPath(); ctx.ellipse(cx + 1, cy + 1, w * 0.5 * f, h * 0.5 * f, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(80,45,20,0.5)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + w * 0.4, cy - h * 0.15); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,240,200,0.35)'; ctx.beginPath(); ctx.ellipse(cx - w * 0.18, cy - h * 0.2, w * 0.12, h * 0.07, -0.4, 0, Math.PI * 2); ctx.fill();
+  }
+  // Bloc de glace (montagne) : translucide, reflets et fêlures
+  function glacon(ctx, poly, b) {
+    var w = b[2] - b[0], h = b[3] - b[1];
+    ctx.save(); trace(ctx, { poly: poly }); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(b[0] + w * 0.15, b[1] + h * 0.55); ctx.lineTo(b[0] + w * 0.55, b[1] + h * 0.15); ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(b[0] + w * 0.35, b[1] + h * 0.75); ctx.lineTo(b[0] + w * 0.75, b[1] + h * 0.35); ctx.stroke();
+    ctx.strokeStyle = 'rgba(60,120,170,0.45)'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(b[0] + w * 0.6, b[1] + h * 0.6); ctx.lineTo(b[0] + w * 0.8, b[1] + h * 0.7); ctx.lineTo(b[0] + w * 0.85, b[1] + h * 0.92); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b[0] + 2, b[3] - 3); ctx.lineTo(b[0] + 2, b[1] + 2); ctx.lineTo(b[2] - 3, b[1] + 2); ctx.stroke();
+  }
+  // Tas de feuilles mortes (le « sable » de la forêt : il freine autant)
+  function tasFeuilles(ctx, z, rnd) {
+    var b = boite(z), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, R = Math.max(b[2] - b[0], b[3] - b[1]) / 2;
+    ctx.save();
+    ctx.save(); ctx.translate(2.5, 3.5); trace(ctx, z); ctx.fillStyle = 'rgba(70,40,10,0.3)'; ctx.fill(); ctx.restore();
+    var g = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.25, 2, cx, cy, R);
+    g.addColorStop(0, '#e9a24a'); g.addColorStop(1, C.sable);
+    trace(ctx, z); ctx.fillStyle = g; ctx.fill();
+    ctx.clip();
+    litiere(ctx, rnd, b[0] - 4, b[1] - 4, b[2] + 4, b[3] + 4, Math.round((b[2] - b[0] + 8) * (b[3] - b[1] + 8) / 9));
+    ctx.restore();
+    ctx.save(); trace(ctx, z); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(120,60,15,0.45)'; ctx.stroke(); ctx.restore();
+  }
+  // Neige poudreuse (le « sable » de la montagne)
+  function poudreuse(ctx, z, rnd) {
+    var b = boite(z), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, R = Math.max(b[2] - b[0], b[3] - b[1]) / 2;
+    ctx.save();
+    ctx.save(); ctx.translate(2.5, 3.5); trace(ctx, z); ctx.fillStyle = 'rgba(70,100,150,0.25)'; ctx.fill(); ctx.restore();
+    var g = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.3, 2, cx, cy, R);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#f4f8fc'); g.addColorStop(1, '#d5e3f0');
+    trace(ctx, z); ctx.fillStyle = g; ctx.fill(); ctx.clip();
+    neigeSol(ctx, rnd, b[0], b[1], b[2], b[3], Math.round((b[2] - b[0]) * (b[3] - b[1]) / 25));
+    ctx.strokeStyle = 'rgba(150,180,215,0.5)'; ctx.lineWidth = 1;   // petites vagues de neige
+    for (var k = -2; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(cx, cy + k * 8, R * 0.8, R * 0.3, -0.1, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    ctx.restore();
+    ctx.save(); trace(ctx, z); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); ctx.restore();
+  }
+  // Tourbillon : cercle de vent tournant (fond), feuilles ou flocons qui tournent (à chaque image)
+  function tourbillonFond(ctx, z) {
+    var x = z.c[0], y = z.c[1], r = z.r, sg = z.sens || 1;
+    ctx.save();
+    var g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.08)'); g.addColorStop(0.55, 'rgba(255,255,255,0.3)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.lineCap = 'round'; ctx.strokeStyle = C.neigeSol ? 'rgba(70,120,180,0.5)' : 'rgba(255,255,255,0.7)';
+    for (var k = 0; k < 3; k++) {
+      var a0 = k * Math.PI * 2 / 3, rr = r * 0.62;
+      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, rr, a0, a0 + sg * 1.3, sg < 0); ctx.stroke();
+      var a1 = a0 + sg * 1.3, px = x + Math.cos(a1) * rr, py = y + Math.sin(a1) * rr, tx = -Math.sin(a1) * sg, ty = Math.cos(a1) * sg;
+      ctx.fillStyle = C.neigeSol ? 'rgba(70,120,180,0.55)' : 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.moveTo(px + tx * 7, py + ty * 7); ctx.lineTo(px - ty * 5 - tx * 2, py + tx * 5 - ty * 2); ctx.lineTo(px + ty * 5 - tx * 2, py - tx * 5 - ty * 2); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function tourbillonAnime(ctx, z, t) {
+    var x = z.c[0], y = z.c[1], r = z.r, sg = z.sens || 1;
+    ctx.save();
+    for (var k = 0; k < 9; k++) {
+      var f = 0.3 + (k % 4) * 0.17, a = sg * t / 1000 * (2.6 - f * 1.4) + k * 2.39, px = x + Math.cos(a) * r * f, py = y + Math.sin(a) * r * f;
+      if (C.neigeSol) { ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(60,110,170,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(px, py, 2 + (k % 3) * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      else {
+        ctx.fillStyle = C.litiere ? ['#d9822b', '#e3a234', '#b23a1f'][k % 3] : ['#5cb848', '#8fd36a', '#3d8a33'][k % 3];
+        ctx.beginPath(); ctx.ellipse(px, py, 3.6, 1.8, a + Math.PI / 2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   var ZONES = {
     pente: function (ctx, z) {
       if (z.boost) return accelerateur(ctx, z);
@@ -636,7 +942,7 @@ var MGD = (function () {
       var demi = Math.abs(ux) * (b[2] - b[0]) / 2 + Math.abs(uy) * (b[3] - b[1]) / 2;
       ctx.save(); trace(ctx, z); ctx.clip();
       var g = ctx.createLinearGradient(cx - ux * demi, cy - uy * demi, cx + ux * demi, cy + uy * demi);   // haut de la pente clair, bas plus sombre
-      g.addColorStop(0, 'rgba(255,255,230,0.30)'); g.addColorStop(0.5, 'rgba(255,255,255,0.04)'); g.addColorStop(1, 'rgba(20,70,10,0.24)');
+      g.addColorStop(0, 'rgba(255,255,230,0.30)'); g.addColorStop(0.5, 'rgba(255,255,255,0.04)'); g.addColorStop(1, C.penteOmbre);
       ctx.fillStyle = g; ctx.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
       // Chevrons qui montrent la descente
       ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -653,7 +959,10 @@ var MGD = (function () {
     },
     bosse: function (ctx, z) { relief(ctx, z, 1); if (z.volcan) cratere(ctx, z); },
     creux: function (ctx, z) { if (!z.tuyau) relief(ctx, z, -1); },
+    tourbillon: function (ctx, z) { tourbillonFond(ctx, z); },
     sable: function (ctx, z, rnd) {
+      if (C.feuilles) return tasFeuilles(ctx, z, rnd);
+      if (C.poudreuse) return poudreuse(ctx, z, rnd);
       var b = boite(z), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, R = Math.max(b[2] - b[0], b[3] - b[1]) / 2;
       ctx.save();
       trace(ctx, z); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.stroke();
@@ -709,10 +1018,10 @@ var MGD = (function () {
     ctx.save(); trace(ctx, z); ctx.clip();
     var o = sens > 0 ? -1 : 1;   // bosse : éclairée en haut à gauche ; creux : l'inverse
     var g = ctx.createRadialGradient(x + o * r * 0.35, y + o * r * 0.35, 0, x + o * r * 0.2, y + o * r * 0.2, r * 0.95);
-    g.addColorStop(0, 'rgba(255,255,220,0.55)'); g.addColorStop(1, 'rgba(255,255,220,0)');
+    g.addColorStop(0, C.reliefClair); g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
     var g2 = ctx.createRadialGradient(x - o * r * 0.4, y - o * r * 0.4, 0, x - o * r * 0.2, y - o * r * 0.2, r * 0.9);
-    g2.addColorStop(0, 'rgba(15,60,10,0.42)'); g2.addColorStop(1, 'rgba(15,60,10,0)');
+    g2.addColorStop(0, C.reliefOmbre); g2.addColorStop(1, 'rgba(15,60,10,0)');
     ctx.fillStyle = g2; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
     ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2;   // courbes de niveau
     [0.35, 0.62, 0.88].forEach(function (k) { ctx.beginPath(); ctx.arc(x, y, r * k, 0, Math.PI * 2); ctx.stroke(); });
@@ -1047,7 +1356,7 @@ var MGD = (function () {
     var ctx = canvas.getContext('2d');
     var vue = { echelle: 1, dpr: 1, fond: null, dessus: null, L: 0, H: 0, mx: 0, my: 0, k: 1, M: 1, ox: 0, oy: 0 };
     var eaux = (trou.zones || []).filter(function (z) { return z.type === 'eau'; }).concat((trou.decor || []).filter(function (d) { return d.type === 'mare' || d.type === 'flaque'; }));
-    var W = trou.taille[0], Hw = trou.taille[1], tapis = (trou.zones || []).filter(function (z) { return z.tapis; });
+    var W = trou.taille[0], Hw = trou.taille[1], tapis = (trou.zones || []).filter(function (z) { return z.tapis; }), tourb = (trou.zones || []).filter(function (z) { return z.type === 'tourbillon'; });
 
     vue.taille = function (L, H) {
       var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -1100,6 +1409,7 @@ var MGD = (function () {
       (etat.caisses || []).forEach(function (c) { caisse(ctx, c, t); });
       if (etat.pose) apercuPose(ctx, etat.pose, t, trou);
       tapis.forEach(function (z) { tapisLattes(ctx, z, t); });
+      tourb.forEach(function (z) { tourbillonAnime(ctx, z, t); });
       if (trou.mobiles && trou.mobiles.length) { var h = MG.horloge(); trou.mobiles.forEach(function (m) { mobile(ctx, m, h); }); }
       if (etat.monEffet) effetsTrou(ctx, etat.monEffet, t, trou);
       // Sillage de la balle
