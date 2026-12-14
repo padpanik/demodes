@@ -15,6 +15,7 @@ dix/questions/LISEZMOI.md
 donjon/donjon-simulation.js
 vallee/vallee-test.js
 mahjong/mahjong-test.js
+whist/whist-simulation.js
 serveur-tension
 serveur-sauvegarde
 serveur-registre

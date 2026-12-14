@@ -12,7 +12,7 @@ var IconesJeux = (function () {
     brilliant: ['#9775fa', '#6741d9'], yams: ['#ff6b6b', '#e03131'], backgammon: ['#e8a061', '#a8591f'],
     assaut: ['#94b04a', '#55701c'], bataille: ['#4dabf7', '#1864ab'], gribouille: ['#f783ac', '#d6336c'],
     petitbac: ['#3bc9db', '#0c8599'], agents: ['#68727c', '#25292e'], quatre: ['#748ffc', '#3b5bdb'],
-    domino: ['#51cf66', '#2b8a3e'], lettres: ['#ffa94d', '#e8590c'], expedition: ['#da77f2', '#9c36b5'], donjon: ['#ffa94d', '#a8590f'], joyaux: ['#38d9a9', '#087f5b'], dix: ['#fcc419', '#e67700'], chinchon: ['#f06595', '#a61e4d'], cieljo: ['#74c0fc', '#1971c2'], harmonie: ['#b197fc', '#5f3dc4'], tarot: ['#e8738a', '#8c1d2f'], poker: ['#20c997', '#0b6e4f'], mahjong: ['#ff8787', '#c92a2a'], minigolf: ['#94d82d', '#4f8a0b']
+    domino: ['#51cf66', '#2b8a3e'], lettres: ['#ffa94d', '#e8590c'], expedition: ['#da77f2', '#9c36b5'], donjon: ['#ffa94d', '#a8590f'], joyaux: ['#38d9a9', '#087f5b'], dix: ['#fcc419', '#e67700'], chinchon: ['#f06595', '#a61e4d'], cieljo: ['#74c0fc', '#1971c2'], harmonie: ['#b197fc', '#5f3dc4'], tarot: ['#e8738a', '#8c1d2f'], whist: ['#63c99a', '#1d6b4c'], poker: ['#20c997', '#0b6e4f'], mahjong: ['#ff8787', '#c92a2a'], minigolf: ['#94d82d', '#4f8a0b']
   };
   var B = '#fff';   // couleur du dessin (blanc sur fond plein, couleur du jeu sur fond clair) ; c[1] = touche d'accent
   function pips(cx, cy, s, n, c) {   // points d'un dé de côté s centré en cx, cy
@@ -117,6 +117,12 @@ var IconesJeux = (function () {
              '<rect x="28" y="15" width="19" height="32" rx="3" transform="rotate(18 38 31)" fill="' + B + '" opacity="0.55"/>' +
              '<rect x="18.5" y="9" width="19" height="34" rx="3" fill="' + B + '"/>' +
              '<path d="M28 18.5l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.8-4.9 2.8 1.1-5.3-4-3.7 5.4-.6z" fill="' + c[1] + '"/>';
+    },
+    // Whist : deux cartes en éventail, un cœur sur celle du dessus
+    whist: function (c) {
+      return '<rect x="11" y="13" width="21" height="31" rx="3.2" transform="rotate(-15 21 29)" fill="' + B + '" opacity="0.6"/>' +
+             '<rect x="22" y="10" width="22" height="33" rx="3.4" transform="rotate(9 33 27)" fill="' + B + '"/>' +
+             '<path d="M33 33.5 C31.8 32.3 26.6 29 26.6 25.4 C26.6 22.9 28.5 21.5 30.1 21.5 C31.5 21.5 32.5 22.4 33 23.3 C33.5 22.4 34.5 21.5 35.9 21.5 C37.5 21.5 39.4 22.9 39.4 25.4 C39.4 29 34.2 32.3 33 33.5 Z" fill="' + c[1] + '" transform="rotate(9 33 27)"/>';
     },
     // Poker : un jeton (bords crantés) et un pique au milieu
     poker: function (c) {

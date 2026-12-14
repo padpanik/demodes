@@ -5,7 +5,7 @@
 //   version mise en ligne est donc visible dès le prochain lancement.
 // Pensez à changer VERSION à chaque mise en ligne (même numéro que dans commun.js et brilliant/index.html).
 
-const VERSION = '5.91';
+const VERSION = '5.92';
 const CACHE = 'desdale-' + VERSION;
 // Au-delà de ce délai sans réponse du réseau, on sert la copie gardée (réseau faible)
 const DELAI_RESEAU = 3000;
@@ -113,6 +113,10 @@ const FICHIERS = [
   './tarot/tarot-regles.js',
   './tarot/tarot-robot.js',
   './tarot/tarot-cartes.js',
+  './whist/',
+  './whist/whist-regles.js',
+  './whist/whist-robot.js',
+  './whist/whist-cartes.js',
   './poker/',
   './poker/poker-regles.js',
   './chinchon/',

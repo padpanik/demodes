@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- La page est rangée dans son dossier : les adresses relatives partent de la racine du site (fichiers communs) -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Whist · Désdale</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f3f5f7">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Désdale">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="reseau.js"></script>
+  <link rel="stylesheet" href="commun.css">
+  <style>
+    .segment { display: flex; background: #e3e8ec; border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 8px; }
+    .segment button { flex: 1; border: none; background: transparent; border-radius: 8px; padding: 8px 4px; font: inherit; font-weight: 600; color: #5b6b78; cursor: pointer; }
+    .segment button.actif { background: #fff; color: #1d2b36; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    .segment button:disabled { cursor: default; }
+    .petit-titre { font-size: 0.85em; font-weight: 700; color: #5b6b78; margin: 6px 0 4px; }
+    .regles ul { padding-left: 18px; margin: 8px 0 0; font-size: 0.88em; line-height: 1.45; color: #3b4b57; }
+    .regles h4 { margin: 12px 0 0; font-size: 0.95em; }
+    .panneau-vide { text-align: center; padding: 36px 16px; color: #5b6b78; }
+    .serif-ta { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif; }
+    .bareme-wh { width: 100%; border-collapse: collapse; font-size: 0.85em; margin-top: 6px; }
+    .bareme-wh td { padding: 4px 3px; border-bottom: 1px solid #e6ebef; vertical-align: top; }
+    .bareme-wh td:last-child { text-align: right; white-space: nowrap; font-weight: 700; }
+
+    /* ================== LA TABLE (plein écran, dans l'esprit du Poker et du Tarot) ================== */
+    body.ta-table #sg-bulle { display: none !important; }
+    .ta-ecran { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; color: #eef3ea; user-select: none; -webkit-user-select: none; overflow: hidden;
+                background: radial-gradient(ellipse at 50% 32%, #17352c 0%, #0b1d17 55%, #050d0a 100%); font-family: system-ui, sans-serif;
+                padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .ta-haut { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 7px 8px 2px; min-height: 38px; }
+    .ta-rond { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.08); color: #e6efdf; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; position: relative; }
+    .ta-rond:active { background: rgba(255,255,255,0.16); }
+    .ta-titre { flex: 1; min-width: 0; text-align: center; line-height: 1.15; border: none; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+    .ta-titre b { display: block; font-size: 0.92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ta-titre small { display: block; color: #b9cdb2; font-size: 0.74em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ta-titre small.atout { color: #ffe39a; font-weight: 700; }
+    .ta-point { width: 9px; height: 9px; border-radius: 50%; background: #40c057; flex: 0 0 auto; }
+    .ta-point.attente { background: #f0a030; }
+
+    .ta-zone { flex: 1 1 auto; position: relative; min-height: 0; }
+    .ta-rail { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 7%; border-radius: 999px; padding: 9px;
+               background: linear-gradient(160deg, #6b4630 0%, #3b2417 45%, #24150d 100%);
+               box-shadow: 0 18px 40px rgba(0,0,0,0.65), inset 0 2px 0 rgba(255,255,255,0.18), inset 0 -3px 6px rgba(0,0,0,0.5); }
+    .ta-feutre { position: relative; width: 100%; height: 100%; border-radius: 999px; overflow: hidden;
+                 background: radial-gradient(ellipse at 50% 42%, #2f7d5f 0%, #23664d 45%, #1a4f3c 80%, #133d2e 100%);
+                 box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35), inset 0 0 40px rgba(0,0,0,0.45); }
+    .ta-feutre::before { content: ''; position: absolute; inset: 14px; border-radius: 999px; border: 1.5px solid rgba(199,154,58,0.35); }
+    .ta-feutre::after { content: ''; position: absolute; inset: 0; opacity: 0.18; mix-blend-mode: overlay;
+                        background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 4px); }
+    .ta-marque { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-weight: 900; letter-spacing: 6px; color: rgba(255,240,200,0.10); font-size: 15px; }
+    .ta-marque small { display: block; font-size: 9px; letter-spacing: 2px; font-weight: 700; margin-top: 2px; }
+
+    /* Sièges : avatar, plaque au nom, ce qu'il a dit */
+    .ta-siege { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 5; width: 78px; }
+    .ta-avatar { position: relative; width: 46px; height: 46px; border-radius: 50%; background: #13261f; box-shadow: 0 0 0 2.5px #2e5547, 0 6px 14px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+    .ta-avatar .fond { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+    .ta-avatar .fond svg { width: 118%; height: 118%; margin-bottom: -14%; }
+    .ta-avatar .initiale { font-weight: 900; font-size: 20px; color: #fff; position: relative; }
+    .ta-siege.tour .ta-avatar { box-shadow: 0 0 0 3px #ffd43b, 0 0 18px rgba(255,212,59,0.55); animation: ta-tour 1.4s ease-in-out infinite; }
+    @keyframes ta-tour { 50% { box-shadow: 0 0 0 3px #ffd43b, 0 0 6px rgba(255,212,59,0.25); } }
+    .ta-siege.gagne .ta-avatar { box-shadow: 0 0 0 3px #ffd86b, 0 0 22px rgba(255,216,107,0.8); }
+    .ta-siege.absent .ta-avatar { filter: grayscale(0.85) brightness(0.6); }
+    .ta-plaque { margin-top: -7px; position: relative; z-index: 2; background: linear-gradient(#1d332a, #0e1c16); border: 1px solid rgba(220,240,200,0.16); border-radius: 9px; padding: 2px 7px 3px;
+                 text-align: center; min-width: 58px; max-width: 78px; box-shadow: 0 4px 10px rgba(0,0,0,0.45); box-sizing: border-box; }
+    .ta-plaque .n { font-size: 0.72em; font-weight: 700; color: #dce9d3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ta-plaque .t { font-size: 0.8em; font-weight: 900; color: #fff; }
+    .ta-plaque .t small { font-weight: 700; color: #ffe39a; font-size: 0.86em; }
+    .ta-siege.moi .ta-plaque { border-color: rgba(255,212,59,0.55); }
+    .ta-role { margin-top: 2px; font-size: 0.62em; font-weight: 800; color: #fff; background: #a3243a; border-radius: 6px; padding: 0 5px; line-height: 1.5; white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.4); max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
+    .ta-role.part { background: #2f7a55; }
+    .ta-role.neg { background: #5f3dc4; }
+    .ta-fait { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #f8f1e4; color: #3d2c1c; font-size: 0.68em; font-weight: 900; border-radius: 8px; padding: 1px 6px; white-space: nowrap; z-index: 6; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+    .ta-fait.passe { background: #4a5a53; color: #dfe8e0; }
+    .ta-fait.forte { background: #ffc94d; color: #2b1d00; }
+    .ta-fait.pret { background: #69db7c; color: #0b2e14; }
+    .ta-fait.attend { background: #4a5a53; color: #dfe8e0; }
+    .ta-donneur { position: absolute; transform: translate(-50%, -50%); width: 19px; height: 19px; border-radius: 50%; background: radial-gradient(#fff, #d8dde2); color: #1d2b36; font-weight: 900; font-size: 10px;
+                  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.5), inset 0 0 0 2px #adb5bd; z-index: 6; }
+
+    /* Les cartes posées devant chacun, l'annonce au centre */
+    .ta-pose { position: absolute; width: 46px; line-height: 0; transform: translate(-50%, -50%); z-index: 4; }
+    .ta-pose svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+    .ta-pose.arrive { animation: ta-pose 0.25s ease-out; }
+    @keyframes ta-pose { from { transform: translate(-50%, -50%) scale(1.25); opacity: 0.4; } }
+    .ta-pose.gagne svg { filter: drop-shadow(0 0 6px #ffd866) drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+    .ta-centre { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 6; width: 76%; pointer-events: none; }
+    .ta-annonce { text-align: center; background: rgba(8,20,15,0.8); border: 1px solid rgba(255,215,120,0.45); border-radius: 12px; padding: 5px 12px; font-weight: 800; font-size: 0.84em; color: #ffe39a;
+                  box-shadow: 0 6px 18px rgba(0,0,0,0.4); animation: ta-monte 0.35s ease-out; max-width: 100%; }
+    .ta-annonce small { display: block; color: #e8efe2; font-weight: 600; font-size: 0.86em; margin-top: 1px; }
+    @keyframes ta-monte { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .ta-actions { min-height: 55px; display: flow-root; }
+    .ta-actions .ta-b { height: 48px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ta-statut, .aide-ta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 20px; line-height: 20px; }
+    /* Grande misère : la main étalée, en haut du tapis */
+    .wh-etalee { position: absolute; left: 50%; top: 19%; transform: translateX(-50%); z-index: 8; background: rgba(8,20,15,0.85); border: 1px solid rgba(255,215,120,0.45); border-radius: 10px; padding: 3px 6px 4px; text-align: center; max-width: 96%; box-sizing: border-box; }
+    .wh-etalee b { display: block; font-size: 0.66em; color: #ffe39a; margin-bottom: 2px; }
+    .wh-etalee .cartes { display: flex; gap: 1px; justify-content: center; line-height: 0; }
+    .wh-etalee span { width: 19px; }
+    .wh-etalee svg { width: 100%; height: auto; }
+
+    /* Le bas : ma main et mes boutons */
+    .ta-bas { flex: 0 0 auto; padding: 2px 10px 10px; position: relative; z-index: 20; box-sizing: border-box; }
+    .ta-statut { text-align: center; font-size: 0.86em; color: #cfdcc6; min-height: 20px; font-weight: 600; }
+    .ta-statut.moi { color: #ffe39a; font-weight: 800; }
+    .main-ta { position: relative; margin-top: 2px; }
+    .carte-ta { position: absolute; border: none; background: none; padding: 0; line-height: 0; cursor: pointer; transition: transform 0.12s, filter 0.12s; }
+    .carte-ta svg { width: 100%; height: auto; display: block; filter: drop-shadow(-1px 1px 2px rgba(0,0,0,0.5)); }
+    .carte-ta.terne svg { filter: brightness(0.55) saturate(0.6) drop-shadow(-1px 1px 2px rgba(0,0,0,0.5)); }
+    .carte-ta.choisie { transform: translateY(-12px); }
+    .carte-ta.choisie svg { filter: drop-shadow(0 0 5px #ffb300); }
+    .carte-ta.ecartee { transform: translateY(-12px); }
+    .carte-ta.ecartee svg { filter: drop-shadow(0 0 5px #ff6b6b); }
+    .aide-ta { text-align: center; font-size: 0.78em; color: #b9cdb2; margin: 2px 0 0; min-height: 1.1em; }
+    .actions-ta { display: flex; gap: 7px; margin-top: 7px; flex-wrap: wrap; }
+    .ta-b { flex: 1; min-width: 28%; min-height: 48px; border: none; border-radius: 14px; font: inherit; font-weight: 900; font-size: 0.95em; color: #fff; cursor: pointer; padding: 4px 6px;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25); background: linear-gradient(#3e5c50, #26403a); display: flex; align-items: center; justify-content: center; gap: 5px; }
+    .ta-b:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+    .ta-b:disabled { opacity: 0.32; }
+    .ta-b.or { background: linear-gradient(#f4c04a, #d39614); color: #2b1d00; }
+    .ta-b.vert { background: linear-gradient(#3fae6a, #2a8550); }
+    .ta-b.rouge { background: linear-gradient(#c94c4c, #9b2f2f); }
+    .ta-b.clair { background: #f8f1e4; color: #3d2c1c; }
+    .ta-b.coul { font-size: 1.5em; background: #f8f1e4; min-width: 18%; }
+    .sym-wh { font-weight: 900; }
+    .sym-wh.r { color: #d6262f; }
+    .sym-wh.n { color: #141618; }
+    .sym-wh.b { color: #1c6fd1; }
+    .sym-wh.v { color: #1f8a3b; }
+    .ta-titre .sym-wh, .ta-annonce .sym-wh, .ta-fait .sym-wh, .ta-role .sym-wh { background: #f8f1e4; border-radius: 4px; padding: 0 2px; }
+
+    /* Bilan de la donne et feuille de marque */
+    .ta-bilan { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 28; width: min(94%, 380px); max-height: 94%; overflow-y: auto; box-sizing: border-box;
+                background: rgba(10,24,18,0.96); border: 1px solid rgba(255,215,120,0.45); border-radius: 16px; padding: 10px 12px 10px; box-shadow: 0 14px 36px rgba(0,0,0,0.6); animation: ta-monte 0.25s ease-out; }
+    .ta-bilan .titre { text-align: center; font-weight: 700; font-size: 1.12em; color: #ffe39a; }
+    .ta-bilan .titre.chute { color: #ff8787; }
+    .ta-bilan .detail { text-align: center; color: #cfdcc6; font-size: 0.78em; margin: 3px 0 4px; line-height: 1.4; }
+    .gains-ta { display: grid; grid-template-columns: 1fr auto auto auto; gap: 3px 12px; font-size: 0.88em; margin: 6px 0 2px; align-items: baseline; }
+    .gains-ta .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+    .gains-ta .p { color: #b9cdb2; font-size: 0.86em; text-align: right; }
+    .gains-ta .g { font-weight: 900; text-align: right; }
+    .gains-ta .g.plus { color: #69db7c; }
+    .gains-ta .g.moins { color: #ff8787; }
+    .gains-ta .t { color: #b9cdb2; text-align: right; font-size: 0.92em; }
+    .ta-voile { position: absolute; inset: 0; z-index: 50; background: rgba(0,0,0,0.6); display: flex; align-items: flex-end; justify-content: center; }
+    .ta-feuille { width: 100%; max-width: 520px; max-height: 88%; overflow-y: auto; background: #fbf6ec; color: #3d2c1c; border-radius: 20px 20px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; animation: ta-monte 0.25s ease-out; }
+    .ta-feuille h2 { margin: 0 0 8px; font-size: 1.15em; text-align: center; }
+    .ta-feuille .btn { width: 100%; margin-top: 8px; }
+    .feuille-ta { width: 100%; border-collapse: collapse; font-size: 0.8em; margin-top: 6px; }
+    .feuille-ta th, .feuille-ta td { padding: 3px 3px; text-align: right; border-bottom: 1px solid #eee2c6; }
+    .feuille-ta th:first-child, .feuille-ta td:first-child { text-align: left; }
+    .feuille-ta th { color: #7a6450; font-weight: 700; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .feuille-ta tr.total td { font-weight: 800; border-bottom: none; }
+
+    /* La fenêtre des contrats : les enchères possibles et leur descriptif */
+    .wh-ou { text-align: center; font-size: 0.85em; color: #7a6450; margin: -2px 0 8px; }
+    .wh-contrat { border: 1px solid #eadfca; border-radius: 12px; padding: 7px 10px 8px; margin-bottom: 7px; background: #fff; }
+    .wh-contrat.possible { border-color: #d39614; box-shadow: 0 0 0 1.5px rgba(211,150,20,0.35); }
+    .wh-contrat.enjeu { border-color: #2f7a55; background: #f1faf4; }
+    .wh-contrat.ferme { opacity: 0.6; }
+    .wh-contrat .tete { display: flex; align-items: baseline; gap: 6px; }
+    .wh-contrat .tete b { font-size: 1em; }
+    .wh-contrat .tete .rang { font-size: 0.72em; color: #9a8670; font-weight: 700; }
+    .wh-contrat .tete .etiq { margin-left: auto; font-size: 0.68em; font-weight: 900; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+    .wh-contrat .etiq.possible { background: #ffd43b; color: #2b1d00; }
+    .wh-contrat .etiq.enjeu { background: #2f7a55; color: #fff; }
+    .wh-contrat .but { font-weight: 700; font-size: 0.88em; margin-top: 2px; }
+    .wh-contrat .det { font-size: 0.8em; color: #5c4a38; margin-top: 2px; line-height: 1.35; }
+    .wh-contrat .pts { font-size: 0.78em; color: #2f6b4c; font-weight: 700; margin-top: 3px; }
+    .wh-contrat .boutons { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+    .wh-contrat .boutons button { flex: 1; min-width: 20%; border: none; border-radius: 10px; padding: 8px 4px; font: inherit; font-weight: 900; cursor: pointer; background: linear-gradient(#f4c04a, #d39614); color: #2b1d00; }
+    .wh-contrat .boutons button.coul { font-size: 1.3em; background: #f8f1e4; box-shadow: inset 0 0 0 1.5px #d39614; padding: 4px; }
+
+    /* Salle d'attente */
+    .attente-ta .presents { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+    .attente-ta .presents span { background: #eef4ff; border-radius: 12px; padding: 4px 10px; font-weight: 700; font-size: 0.9em; }
+    .attente-ta .presents span.absent { opacity: 0.45; }
+    .attente-ta .presents button { border: none; background: none; cursor: pointer; font: inherit; padding: 0 0 0 4px; color: #5b6b78; }
+    .vitrine-ta { display: flex; justify-content: center; gap: 4px; margin: 2px 0 8px; }
+    .vitrine-ta span { width: 44px; line-height: 0; }
+    .vitrine-ta span:nth-child(1) { transform: rotate(-10deg) translateY(4px); }
+    .vitrine-ta span:nth-child(2) { transform: rotate(-4deg); }
+    .vitrine-ta span:nth-child(4) { transform: rotate(4deg); }
+    .vitrine-ta span:nth-child(5) { transform: rotate(10deg) translateY(4px); }
+    .vitrine-ta svg { width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25)); }
+  </style>
+</head>
+<body>
+  <div id="app" v-cloak class="app">
+
+    <fiche-jeu jeu="whist" nom="Whist" resume="Désdale · le whist belge à quatre, contre l'ordinateur ou entre amis" :onglet.sync="onglet" :son.sync="sonActif" :connexion="role ? connexion : ''">
+
+      <!-- PARTIE : salon, jouer seul -->
+      <template v-slot:partie>
+        <section class="carte salon-actif" v-if="role">
+          <div class="salon-tete">
+            <span class="pastille" :class="{ attente: connexion !== 'ok' }"></span>
+            <div>
+              <div class="salon-nom">Salon « {{ roomCode }} »</div>
+              <div class="salon-role">Tu joues en tant que {{ moi }} · {{ connexionTexte }}</div>
+            </div>
+          </div>
+          <div class="actions-accueil">
+            <button class="btn principal" @click="onglet = 'play'">Jouer →</button>
+            <button class="btn" @click="quitterSalon">Quitter</button>
+          </div>
+        </section>
+
+        <template v-if="!role">
+          <div class="vitrine-ta"><span v-for="c in VITRINE" :key="c" v-html="svgCarte(c)"></span></div>
+          <section class="carte bloc-options">
+            <div class="titre-carte">Partie <small>seul, ou dans le salon que tu ouvres</small></div>
+            <div class="petit-titre">Nombre de donnes</div>
+            <div class="segment">
+              <button v-for="n in NB_DONNES" :key="n" :class="{ actif: options.donnes === n }" @click="options.donnes = n">{{ n }}</button>
+            </div>
+            <div class="petit-titre">Niveau des ordinateurs</div>
+            <div class="segment">
+              <button v-for="n in [1, 2, 3]" :key="n" :class="{ actif: options.niveau === n }" @click="options.niveau = n">{{ NOMS_NIVEAUX[n] }}</button>
+            </div>
+          </section>
+          <section class="carte bloc-amis">
+            <div class="titre-carte">À quatre, chacun sur son téléphone</div>
+            <div class="pseudo-portail">Ton pseudo : <b>{{ pseudoInput || '(à choisir)' }}</b><button class="lien-profil" @click="ouvrirProfil">✏️ {{ pseudoInput ? 'Changer' : 'Choisir' }}</button></div>
+            <label class="champ">Nom du salon
+              <input type="text" v-model="channelInput" placeholder="ex : whist-du-dimanche" autocomplete="off">
+            </label>
+            <div class="salons-connus" v-if="salonsConnus.length">
+              <span v-for="nom in salonsConnus" :key="nom" class="salon-puce" :class="{ actif: estSalonSaisi(nom) }">
+                <button class="nom" @click="channelInput = nom">{{ nom }}</button>
+                <button class="oter" @click="oublierSalon(nom)" aria-label="Retirer de la liste">✕</button>
+              </span>
+            </div>
+            <button class="btn principal" style="width:100%;margin-top:8px" @click="entrerSalon()" :disabled="entreeEnCours">{{ entreeEnCours ? 'Connexion au salon…' + (entreeEnCours > 1 ? ' essai ' + entreeEnCours + '/4' : '') : 'Entrer dans le salon' }}</button>
+            <div class="aide">Moins de quatre ? L'hôte complète la table avec des ordinateurs.</div>
+          </section>
+          <section class="carte bloc-seul">
+            <div class="titre-carte">Seul contre l'ordinateur</div>
+            <button class="btn principal" style="width:100%" @click="demarrerSolo">🤖 {{ soloEnCours ? 'Reprendre la partie' : 'Jouer seul' }}</button>
+            <abandon-solo v-if="soloEnCours" @abandonner="abandonnerSolo"></abandon-solo>
+            <button v-if="soloEnCours" class="btn" style="width:100%;margin-top:6px" @click="nouveauSolo">Nouvelle partie</button>
+            <div class="aide">Trois ordinateurs à la table ; l'un d'eux peut devenir ton partenaire selon les enchères.</div>
+            <div class="aide" v-if="serieRecord > 1">Record : {{ serieRecord }} parties gagnées d'affilée contre l'ordinateur.</div>
+          </section>
+        </template>
+
+        <p class="version">Désdale · Whist · version {{ version }}</p>
+      </template>
+
+      <!-- JOUER -->
+      <template v-slot:jouer>
+        <div v-if="!pub" class="panneau-vide">
+          <p>Joue seul ou entre dans un salon depuis l'onglet « Partie ».</p>
+          <button class="btn principal" @click="onglet = 'config'">Aller à l'onglet « Partie »</button>
+        </div>
+
+        <!-- Salle d'attente du salon -->
+        <section v-else-if="pub.phase === 'attente'" class="carte attente-ta">
+          <div class="titre-carte">Salle d'attente</div>
+          <div class="petit-titre">À la table ({{ nbPartants }} / 4)</div>
+          <div class="presents">
+            <span v-for="p in pub.ordre" :key="p" :class="{ absent: !estPresent(p) }">{{ p }}{{ p === moi ? ' (moi)' : '' }}</span>
+            <span v-for="r in robots" :key="r">{{ r }}<button v-if="role === 'hote'" @click="envoyerJeu({ type: 'ROBOT', ajouter: false, nom: r })" aria-label="Retirer">✕</button></span>
+          </div>
+          <button v-if="role === 'hote' && nbPartants < 4" class="btn" style="width:100%;margin-bottom:8px" @click="envoyerJeu({ type: 'ROBOT', ajouter: true })">🤖 Ajouter un ordinateur</button>
+          <div class="petit-titre">Nombre de donnes {{ role === 'hote' ? '' : '(choisi par l\'hôte)' }}</div>
+          <div class="segment">
+            <button v-for="n in NB_DONNES" :key="n" :disabled="role !== 'hote'" :class="{ actif: pub.opts.donnes === n }" @click="reglerSalon({ donnes: n })">{{ n }}</button>
+          </div>
+          <template v-if="robots.length">
+            <div class="petit-titre">Niveau des ordinateurs</div>
+            <div class="segment">
+              <button v-for="n in [1, 2, 3]" :key="n" :disabled="role !== 'hote'" :class="{ actif: pub.opts.niveau === n }" @click="reglerSalon({ niveau: n })">{{ NOMS_NIVEAUX[n] }}</button>
+            </div>
+          </template>
+          <button v-if="role === 'hote'" class="btn principal" style="width:100%;margin-top:8px" :disabled="nbPartants < 4" @click="envoyerJeu({ type: 'COMMENCER' })">
+            {{ nbPartants < 4 ? 'Il faut être 4 (ajoute des ordinateurs)' : 'Commencer' }}</button>
+          <div v-else class="aide">L'hôte lance la partie quand tout le monde est là.</div>
+          <div class="aide" v-if="presents.length > 4">On joue à 4 : les premiers arrivés jouent, les suivants regardent.</div>
+        </section>
+
+        <div v-else-if="e" class="panneau-vide">
+          <p>La table est ouverte.</p>
+          <button class="btn principal" @click="onglet = 'play'">Revenir à la table</button>
+        </div>
+      </template>
+
+      <!-- RÉGLAGES -->
+      <template v-slot:reglages>
+        <section class="carte reglages">
+          <div class="titre-carte">Réglages</div>
+          <reglages-base :son.sync="sonActif" :vibration.sync="vibrationActive"></reglages-base>
+          <label style="display:flex;gap:8px;align-items:center;padding:5px 0"><input type="checkbox" v-model="cartes4"> Cartes en 4 couleurs (carreau bleu, trèfle vert)</label>
+        </section>
+      </template>
+
+      <!-- RÈGLES -->
+      <template v-slot:regles>
+        <section class="carte regles">
+          <div class="titre-carte">Règles du whist</div>
+          <ul>
+            <li><strong>Les cartes :</strong> 52 cartes, de l'as (la plus forte) au 2. Quatre joueurs, 13 cartes chacun. Les partenaires changent à chaque donne, selon les enchères.</li>
+            <li><strong>Les enchères</strong> commencent à gauche du donneur. Chacun peut passer (il ne parle plus), ou annoncer plus fort que l'enchère du moment.</li>
+            <li><strong>Demander et emballer :</strong> le premier à parler peut demander une couleur. Un autre peut l'accepter (« emballer ») : ils joueront à deux, cette couleur en atout, pour faire 8 plis. Si personne n'accepte, le demandeur choisit : jouer seul (5 plis), annoncer plus fort, ou passer.</li>
+            <li><strong>Plus fort :</strong> petite misère, piccolo, abondance (on choisit son atout), misère, trou, grande misère, solo slim. La petite misère, le piccolo et les misères peuvent être joués par plusieurs en même temps (« moi aussi »).</li>
+            <li><strong>Le trou</strong> s'annonce tout seul quand un joueur reçoit 3 ou 4 as ; seules la grande misère et le solo slim passent encore au-dessus.</li>
+            <li><strong>Tout le monde passe :</strong> on redonne, la donne ne compte pas.</li>
+            <li><strong>Le jeu :</strong> à gauche du donneur d'entamer (sauf abondance et solo slim : le déclarant ; trou : le partenaire). On fournit la couleur demandée si on le peut, sinon on joue ce qu'on veut : on n'est pas obligé de couper. L'atout le plus fort, sinon la plus forte carte de la couleur, remporte le pli.</li>
+            <li><strong>Les misères et le piccolo</strong> se jouent sans atout. En petite misère, chacun écarte une carte avant de jouer. En grande misère, la main du déclarant est étalée après le premier pli. La donne s'arrête dès que tout est joué.</li>
+          </ul>
+          <h4>Les contrats et le barème</h4>
+          <table class="bareme-wh">
+            <tr v-for="k in ORDRE" :key="k"><td><b>{{ CONTRATS[k].nom }}</b><br>{{ DESCRIPTIFS[k].but }}</td><td>{{ DESCRIPTIFS[k].points }}</td></tr>
+          </table>
+          <ul>
+            <li>À deux, chacun des deux reçoit les points, et chacun des deux autres les paie. Seul, on reçoit (ou paie) les points de chacun des trois autres. Le total fait toujours zéro.</li>
+          </ul>
+          <h4>Les ordinateurs</h4>
+          <ul>
+            <li><strong>Débutant :</strong> annonce et joue presque au hasard. <strong>Habitué :</strong> règles simples, quelques étourderies. <strong>Confirmé :</strong> compte les cartes tombées et joue ses cartes maîtresses.</li>
+            <li>Ils ne voient que ce que verrait un joueur : leur main, les cartes tombées, la main étalée d'une grande misère.</li>
+          </ul>
+        </section>
+      </template>
+    </fiche-jeu>
+
+    <!-- ================== LA TABLE (plein écran) ================== -->
+    <div class="ta-ecran" v-if="tableVisible">
+      <div class="ta-haut">
+        <button class="ta-rond" @click="onglet = 'config'" aria-label="Quitter la table"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="ta-titre" @click="ouvrirContrats()" aria-label="Voir les contrats">
+          <b class="serif-ta">Whist · donne {{ e.donne }} / {{ e.opts.donnes }}</b>
+          <small v-html="sousTitre"></small>
+          <small class="atout" v-html="ligneAtout"></small>
+        </button>
+        <button class="ta-rond" @click="ouvrirContrats()" aria-label="Les contrats"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><path d="M12 17.3v.2"/></svg></button>
+        <button class="ta-rond" @click="voirFeuille = true" aria-label="Feuille de marque"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></button>
+        <button class="ta-rond" @click="sonActif = !sonActif" :aria-label="sonActif ? 'Couper le son' : 'Remettre le son'">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path v-if="sonActif" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path v-else d="M17 9l5 6M22 9l-5 6"/></svg>
+        </button>
+        <button v-if="!solo" class="ta-rond" @click="ouvrirChat" aria-label="Discuter"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+        <span v-if="!solo" class="ta-point" :class="{ attente: connexion !== 'ok' }"></span>
+      </div>
+
+      <div class="ta-zone" ref="zone">
+        <div class="ta-rail"><div class="ta-feutre"><div class="ta-marque serif-ta">DÉSDALE<small>WHIST</small></div></div></div>
+
+        <!-- Grande misère : la main étalée -->
+        <div class="wh-etalee" v-for="d in etaleesAff" :key="'et' + d.j"><b>Main étalée {{ d.j === moiJ ? 'de toi' : de(d.j) }}</b>
+          <div class="cartes"><span v-for="c in d.cartes" :key="c" v-html="svgCarte(c)"></span></div>
+        </div>
+
+        <!-- Au centre : l'annonce du moment -->
+        <div class="ta-centre">
+          <div v-if="annonceCentre" class="ta-annonce" :key="annonceCentre.cle"><span v-html="annonceCentre.titre"></span><small v-if="annonceCentre.sous" v-html="annonceCentre.sous"></small></div>
+        </div>
+
+        <!-- Les cartes posées devant chacun -->
+        <div v-for="p in pliAff" :key="'p' + p.j + p.c" class="ta-pose" :class="{ arrive: !p.fini, gagne: p.gagne }" :style="{ left: placeCarte(p.j).x + '%', top: 'calc(' + placeCarte(p.j).y + '% + ' + (placeCarte(p.j).dy || 0) + 'px)' }" v-html="svgCarte(p.c)"></div>
+
+        <!-- Les sièges, dans l'ordre du jeu -->
+        <div v-if="donneurPos" class="ta-donneur" :style="{ left: donneurPos.x + '%', top: donneurPos.y + '%' }" title="Donneur">D</div>
+        <div v-for="s in siegesAff" :key="'s' + s.j" class="ta-siege" :class="s.classes" :style="{ left: s.x + '%', top: s.y + '%' }">
+          <div class="ta-avatar">
+            <div class="fond" :style="{ background: s.teinte }" v-html="s.dessin"></div>
+            <span v-if="!s.dessin" class="initiale">{{ s.initiale }}</span>
+            <span v-if="s.fait" class="ta-fait" :class="s.faitClasse" v-html="s.fait"></span>
+          </div>
+          <div class="ta-plaque"><div class="n">{{ s.nomAff }}</div><div class="t">{{ s.score > 0 ? '+' + s.score : s.score }}<small v-if="s.plis !== null"> · {{ s.plis }} pli{{ s.plis > 1 ? 's' : '' }}</small></div></div>
+          <span v-if="s.role" class="ta-role" :class="s.roleClasse">{{ s.role }}</span>
+        </div>
+
+        <!-- Bilan de la donne / de la partie -->
+        <div v-if="!enDonne" class="ta-bilan">
+          <template v-if="e.resultat && e.resultat.passe">
+            <div class="titre serif-ta">Tout le monde passe</div>
+            <div class="detail">On redonne : la donne ne compte pas.</div>
+          </template>
+          <template v-else-if="e.resultat">
+            <div class="titre serif-ta" :class="{ chute: !e.resultat.reussi }">{{ titreDonne }}</div>
+            <div class="detail" v-html="detailDonne"></div>
+          </template>
+          <div class="titre serif-ta" v-if="e.phase === 'finPartie'" style="margin-top:6px">{{ titreFin }}</div>
+          <div class="gains-ta">
+            <template v-for="g in gainsAff">
+              <span class="n" :key="'n' + g.j">{{ g.rang ? g.rang + '. ' : '' }}{{ g.j }}{{ g.j === moiJ && g.j !== 'Moi' ? ' (moi)' : '' }}</span>
+              <span class="p" :key="'p' + g.j">{{ g.plis !== null ? g.plis + ' pli' + (g.plis > 1 ? 's' : '') : '' }}</span>
+              <span class="g" :class="g.gain > 0 ? 'plus' : g.gain < 0 ? 'moins' : ''" :key="'g' + g.j">{{ g.gain > 0 ? '+' + g.gain : g.gain }}</span>
+              <span class="t" :key="'t' + g.j">{{ g.total }}</span>
+            </template>
+          </div>
+          <div class="actions-ta">
+            <button v-if="e.phase === 'finDonne' && (solo || estJoueur)" class="ta-b or" @click="donneSuivante">{{ e.resultat && e.resultat.passe ? 'Redonner' : 'Donne suivante' }}</button>
+            <button v-if="e.phase === 'finPartie' && (solo || estJoueur)" class="ta-b or" @click="nouvellePartie">Nouvelle partie</button>
+            <button class="ta-b" @click="voirFeuille = true">Feuille de marque</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Le bas : ma main et ce que je peux faire (hauteur fixe : la table ne change pas de taille) -->
+      <div class="ta-bas">
+        <div class="ta-statut" :class="{ moi: monTour || (pause && !jeSuisPret) }">{{ enDonne ? statut : '' }}</div>
+        <div class="main-ta" ref="main" :style="{ height: hauteurMain + 'px' }">
+          <template v-if="estJoueur && enDonne">
+            <button v-for="m in mainAff" :key="m.c" class="carte-ta" :style="m.style"
+                    :class="{ terne: m.terne, choisie: selection === m.c && e.phase === 'jeu', ecartee: selection === m.c && e.phase === 'ecart' }"
+                    @click="toucher(m.c)" :aria-label="nomCarte(m.c)" v-html="svgCarte(m.c)"></button>
+          </template>
+        </div>
+        <div class="aide-ta">{{ enDonne ? aideMain : '' }}</div>
+        <div class="ta-actions" v-if="enDonne">
+          <!-- Enchères : le choix d'une couleur -->
+          <div class="actions-ta" v-if="monTour && e.phase === 'encheres' && choixCouleur">
+            <button v-for="s in COULEURS" :key="s" class="ta-b coul" @click="annoncer(choixCouleur, s)" :aria-label="nomCouleur(s)" v-html="symbole(s)"></button>
+            <button class="ta-b" style="min-width:0;flex:0 0 auto" @click="choixCouleur = null">✕</button>
+          </div>
+          <!-- Enchères : les annonces courantes, et la fenêtre de tous les contrats possibles -->
+          <div class="actions-ta" v-else-if="monTour && e.phase === 'encheres'">
+            <button class="ta-b clair" @click="annoncer('passe')">Passer</button>
+            <button v-if="possibles.indexOf('demande') >= 0" class="ta-b vert" @click="choixCouleur = 'demande'">Demander</button>
+            <button v-if="possibles.indexOf('accepte') >= 0" class="ta-b vert" @click="annoncer('accepte')">Emballer <span v-html="symbole(e.meilleur.s)"></span></button>
+            <button v-if="possibles.indexOf('seul') >= 0" class="ta-b vert" @click="annoncer('seul')">Seul <span v-html="symbole(e.meilleur.s)"></span></button>
+            <button class="ta-b or" @click="ouvrirContrats(true)">Plus fort…</button>
+          </div>
+          <div class="actions-ta" v-if="monTour && e.phase === 'ecart'">
+            <button class="ta-b or" :disabled="!selection" @click="agir({ type: 'ecarter', carte: selection })">{{ selection ? 'Écarter ' + nomCarte(selection) : 'Choisis la carte à écarter' }}</button>
+          </div>
+          <div class="actions-ta" v-if="pause && !jeSuisPret">
+            <button class="ta-b vert" @click="agir({ type: 'pret' })">Prêt ✓</button>
+          </div>
+          <div class="actions-ta" v-if="monTour && e.phase === 'jeu' && selection">
+            <button class="ta-b or" @click="jouer(selection)">Jouer {{ nomCarte(selection) }}</button>
+          </div>
+          <div class="actions-ta" v-if="!solo && role === 'hote' && joueurDuTourAbsent && !pause">
+            <button class="ta-b" @click="envoyerJeu({ type: 'REMPLACER' })">Jouer à la place de {{ court(joueurDuTour) }}</button>
+          </div>
+        </div>
+        <div class="ta-actions" v-else></div>
+      </div>
+
+      <!-- Les contrats : enchères possibles et descriptif -->
+      <div class="ta-voile" v-if="voirContrats" @click.self="voirContrats = false">
+        <div class="ta-feuille">
+          <h2 class="serif-ta">{{ monTour && e.phase === 'encheres' ? 'Que veux-tu annoncer ?' : 'Les contrats' }}</h2>
+          <div class="wh-ou" v-html="ouEnEstOn"></div>
+          <div v-for="c in contratsAff" :key="c.k" class="wh-contrat" :class="{ possible: c.boutons.length, enjeu: c.enjeu, ferme: c.ferme }">
+            <div class="tete"><b>{{ c.nom }}</b><span class="rang">{{ c.rang }}</span>
+              <span v-if="c.enjeu" class="etiq enjeu">{{ enDonne && e.phase !== 'encheres' ? 'En jeu' : 'La plus forte' }}</span>
+              <span v-else-if="c.boutons.length" class="etiq possible">Possible</span>
+            </div>
+            <div class="but">{{ c.but }}</div>
+            <div class="det">{{ c.detail }}</div>
+            <div class="pts">{{ c.points }}</div>
+            <div class="boutons" v-if="c.boutons.length">
+              <button v-for="b in c.boutons" :key="b.cle" :class="{ coul: b.coul }" @click="annoncer(b.c, b.s)" v-html="b.texte"></button>
+            </div>
+          </div>
+          <button class="btn principal" @click="voirContrats = false">{{ monTour && e.phase === 'encheres' ? 'Revenir à ma main' : 'Revenir à la table' }}</button>
+        </div>
+      </div>
+
+      <!-- Feuille de marque -->
+      <div class="ta-voile" v-if="voirFeuille" @click.self="voirFeuille = false">
+        <div class="ta-feuille">
+          <h2 class="serif-ta">Feuille de marque</h2>
+          <table class="feuille-ta">
+            <tr><th>Donne</th><th v-for="j in e.joueurs" :key="'h' + j">{{ court(j) }}</th></tr>
+            <tr v-for="h in e.historique" :key="'d' + h.donne"><td>{{ h.donne }}. {{ h.declarants.map(court).join(', ') }} · {{ nomContrat(h.contrat).toLowerCase() }}{{ h.reussi ? ' ✓' : ' ✗' }}</td><td v-for="j in e.joueurs" :key="'c' + j">{{ h.gains[j] }}</td></tr>
+            <tr class="total"><td>Total</td><td v-for="j in e.joueurs" :key="'s' + j">{{ e.scores[j] }}</td></tr>
+          </table>
+          <p v-if="!e.historique.length" class="aide" style="text-align:center">Aucune donne terminée pour l'instant.</p>
+          <button class="btn principal" @click="voirFeuille = false">Revenir à la table</button>
+          <button v-if="solo" class="btn" @click="voirFeuille = false; quitterSolo()">Arrêter la partie (elle reste à reprendre)</button>
+          <button v-if="!solo && role === 'hote'" class="btn" @click="voirFeuille = false; envoyerJeu({ type: 'ARRETER' })">Arrêter la partie (salle d'attente)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="icones-jeux.js"></script>
+  <script src="fiche-jeu.js"></script>
+  <script src="joueur.js"></script>
+  <script src="commun.js"></script>
+  <script src="etoiles.js"></script>
+  <script src="compagnon/compagnon-commun.js"></script>
+  <script src="whist/whist-regles.js"></script>
+  <script src="whist/whist-robot.js"></script>
+  <script src="whist/whist-cartes.js"></script>
+  <script>
+    if (!ACCES.memorise()) location.replace('index.html');
+
+    const CLE_SAUVEGARDE = 'whist-sauvegarde';
+    const JEU_RESEAU = 'wh';
+    const DELAI_SILENCE = 15000;
+    const MAX_SALONS = 8;
+    const NOM_JEU = 'Whist';
+    function copie(o) { return JSON.parse(JSON.stringify(o)); }
+    function estOrdi(n) { return estNomOrdi(n); }
+    // Autour de la table ovale : moi en bas, le jeu tourne vers la droite
+    const CENTRE = { x: 50, y: 48 };
+    const COURTS = { passe: 'Passe', demande: 'Demande', accepte: 'Emballe', seul: 'Seul' };
+
+    // ================== RÉSEAU ==================
+    let peer = null;
+    let connections = [];
+    let connParPseudo = {};
+    let hostConn = null;
+    let dernierMsgHote = 0;
+    let monPseudo = '';
+    let pubHote = null;       // chez l'hôte : { ordre, robots, opts, phase, partieId, etat (complet, avec toutes les mains) }
+    let salle = { infos: {} };
+    let etatSolo = null;      // en solo : l'état complet (mains des ordinateurs comprises)
+
+    new Vue({
+      el: '#app',
+      data: {
+        version: VERSION,
+        NB_DONNES: WH.NB_DONNES,
+        NOMS_NIVEAUX: WR.NOMS_NIVEAUX,
+        COULEURS: WH.COULEURS,
+        CONTRATS: WH.CONTRATS,
+        ORDRE: WH.ORDRE,
+        DESCRIPTIFS: WH.DESCRIPTIFS,
+        VITRINE: ['Ks', 'Ah', 'Qc', 'Ad', 'Js'],
+        onglet: 'config',
+        pub: null,
+        joueurs: [],
+        solo: false,
+        options: WH.normaliserOptions(lireStockage('whist-options')),
+        cartes4: !!lireStockage('whist-4couleurs'),
+        selection: null,
+        choixCouleur: null,
+        voirFeuille: false,
+        voirContrats: false,
+        largeur: 340,
+        historique: [],
+        pseudoInput: pseudoPour('whist-sauvegarde'),
+        channelInput: lireStockage('whist-dernier-salon') || lireStockage('brillant-dernier-salon') || '',
+        salonsConnus: lireStockage('brillant-salons') || [],
+        role: null,
+        connexion: 'aucune',
+        roomCode: '',
+        entreeEnCours: false,
+        sonActif: lireStockage('brillant-son') !== false,
+        vibrationActive: lireStockage('brillant-vibration') !== null ? lireStockage('brillant-vibration') !== false : lireStockage('brillant-son') !== false,
+        soloEnCours: false
+      },
+      computed: {
+        moi: function() { return this.pseudoInput.trim() || 'Moi'; },
+        moiJ: function() { return this.solo && this.e ? this.e.joueurs[0] : this.moi; },
+        serieRecord: function() { this.soloEnCours; return Etoiles.meilleureSerie('whist'); },
+        connexionTexte: function() { return { ok: 'en ligne', connexion: 'connexion…', perdue: 'reconnexion…', aucune: 'hors ligne' }[this.connexion]; },
+        e: function() { return this.pub && this.pub.e; },
+        robots: function() { return (this.pub && this.pub.robots) || []; },
+        presents: function() { return this.pub ? this.pub.ordre.filter(p => this.estPresent(p)) : []; },
+        nbPartants: function() { var h = Math.min(4, this.presents.length); return h + Math.min(this.robots.length, 4 - h); },
+        estJoueur: function() { return !!this.e && this.e.joueurs.indexOf(this.moiJ) !== -1; },
+        enDonne: function() { return !!this.e && ['encheres', 'ecart', 'jeu'].indexOf(this.e.phase) >= 0; },
+        maMain: function() { return (this.e && this.e.mains[this.moiJ]) || []; },
+        joueurDuTour: function() { return this.e ? this.e.joueurs[this.e.tour] : ''; },
+        monTour: function() { return this.enDonne && !this.e.pause && this.joueurDuTour === this.moiJ && (this.solo || this.connexion === 'ok'); },
+        // Pause après un pli : chacun dit « Prêt »
+        pause: function() { return !!(this.e && this.e.pause && this.e.phase === 'jeu'); },
+        jeSuisPret: function() { return !this.pause || !!this.e.prets[this.moiJ] || (this.e.humains || []).indexOf(this.moiJ) < 0; },
+        attendus: function() { var e = this.e; return this.pause ? (e.humains || []).filter(h => !e.prets[h]) : []; },
+        possibles: function() { return this.monTour && this.e.phase === 'encheres' ? WH.annoncesPossibles(this.e) : []; },
+        legaux: function() { return this.monTour && this.e.phase === 'jeu' ? WH.coupsLegaux(this.e, this.moiJ) : []; },
+        tableVisible: function() { return this.onglet === 'play' && !!this.pub && this.pub.phase === 'jeu' && !!this.e; },
+        cpTable: function() { return (this.pub && this.pub.cp) || {}; },
+        enJeu: function() { return !!this.e && !!this.e.contrat; },
+        // Les places autour de la table, moi en bas (comme au Poker et au Tarot)
+        places: function() {
+          var e = this.e, n = 4, k0 = Math.max(0, e.joueurs.indexOf(this.moiJ)), P = {};
+          e.joueurs.forEach((j, i) => {
+            var rel = (i - k0 + n) % n, a = (90 - rel * 360 / n) * Math.PI / 180;
+            var x = 50 + 41 * Math.cos(a), y = 49 + 41 * Math.sin(a);
+            var bas = rel === 0 ? 0 : y > 40 ? 6 : 4;
+            P[j] = { x: Math.max(12, Math.min(88, x)), y: Math.max(12, Math.min(89, y)), cx: CENTRE.x + 0.47 * (x - CENTRE.x), cy: CENTRE.y + 0.45 * (y - CENTRE.y) + bas };
+          });
+          return P;
+        },
+        siegesAff: function() {
+          var e = this.e, P = this.places, fin = !this.enDonne, d = e.plis[e.plis.length - 1], C = this.enJeu ? WH.CONTRATS[e.contrat] : null;
+          return e.joueurs.map((j, k) => {
+            var p = P[j], fait = '', fc = '', role = '', rc = '';
+            if (e.phase === 'encheres') {
+              var l = e.encheres.filter(x => x.j === j), b = l[l.length - 1];
+              if (b) {
+                fait = (COURTS[b.c] || WH.CONTRATS[b.c].nom) + (b.s && b.c !== 'seul' ? ' ' + this.symbole(b.s) : '');
+                fc = b.c === 'passe' ? 'passe' : e.meilleur && e.meilleur.j.indexOf(j) >= 0 ? 'forte' : '';
+              }
+              if (e.trou && (e.trou.j === j || e.trou.partenaire === j)) { role = e.trou.j === j ? 'Trou' : 'Partenaire'; rc = e.trou.j === j ? '' : 'part'; }
+            } else if (this.pause && (e.humains || []).indexOf(j) >= 0) { fait = e.prets[j] ? 'Prêt ✓' : '…'; fc = e.prets[j] ? 'pret' : 'attend'; }
+            else if (e.phase === 'ecart') { fait = this.aEcarte(j) ? 'Écart ✓' : ''; fc = 'pret'; }
+            if (C && e.declarants.indexOf(j) >= 0) {
+              role = C.equipe && e.declarants[0] !== j ? (e.contrat === 'trou' ? 'Partenaire' : 'Emballe') : C.nom;
+              rc = C.negatif ? 'neg' : C.equipe && e.declarants[0] !== j ? 'part' : '';
+            }
+            return { j: j, x: p.x, y: p.y, dessin: this.avatar(j), teinte: this.teinte(j), initiale: court(j).charAt(0).toUpperCase(),
+                     nomAff: j === this.moiJ && j === 'Moi' ? 'Moi' : j.replace(/^🤖\s*/, '🤖'), score: e.scores[j], role: role, roleClasse: rc, fait: fait, faitClasse: fc,
+                     plis: e.phase === 'jeu' || fin && e.resultat && !e.resultat.passe ? WH.plisDe(e, j) : null,
+                     classes: { tour: this.enDonne && !e.pause && e.tour === k, moi: j === this.moiJ, gagne: this.pause && d && d.gagnant === j, absent: !this.solo && !this.estPresent(j) } };
+          });
+        },
+        donneurPos: function() {
+          var e = this.e, p = this.places[e.joueurs[e.donneur]];
+          if (!p || !this.enDonne) return null;
+          return { x: Math.max(4, Math.min(96, p.x + (p.x >= 50 ? 13 : -13))), y: p.y + 4 };
+        },
+        // Ce qu'on annonce au centre de la table
+        annonceCentre: function() {
+          var e = this.e, d = e.plis[e.plis.length - 1], qui = j => j === this.moiJ ? 'toi' : court(j);
+          if (!this.enDonne) return null;
+          if (e.phase === 'encheres') {
+            if (e.trou && e.meilleur && e.meilleur.c === 'trou') return { cle: 'trou', titre: 'Trou ! ' + (e.trou.as === 4 ? '4 as' : '3 as') + ' pour ' + qui(e.trou.j), sous: 'avec ' + qui(e.trou.partenaire) + ' (' + WH.nomCarte(e.trou.carte) + ')' };
+            if (e.dernierMot) return { cle: 'dm', titre: 'Personne n\'emballe', sous: (e.meilleur.j[0] === this.moiJ ? 'À toi' : 'À ' + court(e.meilleur.j[0])) + ' : seul, plus fort, ou passer' };
+            return { cle: 'enc', titre: 'Enchères', sous: e.meilleur ? this.texteEnchere(e.meilleur) : 'Personne n\'a encore annoncé' };
+          }
+          if (e.phase === 'ecart') return { cle: 'ec', titre: 'Petite misère', sous: 'Chacun écarte une carte' };
+          if (this.pause && d) return { cle: 'p' + e.plis.length, titre: (e.aCompter ? 'Dernier pli pour ' : 'Pli pour ') + qui(d.gagnant), sous: this.jeSuisPret ? 'On attend ' + this.attendus.map(court).join(', ') : '' };
+          if (e.pli.length) return null;
+          if (!e.plis.length) return { cle: 'deb', titre: this.texteContrat(true), sous: 'Entame : ' + qui(e.joueurs[e.entameur]) };
+          return null;
+        },
+        etaleesAff: function() {
+          var e = this.e;
+          return (e && e.etalees || []).filter(j => j !== this.moiJ).map(j => ({ j: j, cartes: e.mains[j] || [] }));
+        },
+        pliAff: function() {
+          var e = this.e;
+          if (e.pli.length) return e.pli.map(x => ({ j: x.j, c: x.c }));
+          var d = e.plis[e.plis.length - 1];
+          if (e.humains && e.humains.length && !e.pause && this.enDonne) return [];       // le pli a été vu : tapis libre
+          return d ? d.cartes.map(x => ({ j: x.j, c: x.c, fini: true, gagne: x.j === d.gagnant })) : [];
+        },
+        // Ma main sur une rangée (13 cartes au plus), rangée par couleur, l'atout d'abord
+        mainAff: function() {
+          var l = WH.trier(this.maMain, this.e.atout), n = l.length;
+          var W = this.largeurCarte, pas = Math.min(W + 3, (this.largeur - W) / Math.max(1, n - 1));
+          var jeu = this.monTour && this.e.phase === 'jeu';
+          return l.map((c, i) => {
+            var gauche = (this.largeur - (W + pas * (n - 1))) / 2 + i * pas;
+            return { c: c, terne: jeu && this.legaux.indexOf(c) < 0, style: { left: gauche + 'px', top: '12px', width: W + 'px', zIndex: i + 1 } };
+          });
+        },
+        largeurCarte: function() { return Math.min(64, Math.floor(this.largeur * 0.18)); },
+        hauteurMain: function() { return 14 + Math.round(this.largeurCarte * 70 / 50); },
+        aideMain: function() {
+          var e = this.e;
+          if (!this.monTour) return '';
+          if (e.phase === 'encheres') return this.choixCouleur ? 'Choisis la couleur ' + (this.choixCouleur === 'demande' ? 'que tu demandes.' : 'de ton atout.') : '« Plus fort… » : tous les contrats possibles, expliqués.';
+          if (e.phase === 'ecart') return 'Touche la carte à écarter : elle ne sera pas jouée.';
+          if (e.phase === 'jeu') return this.selection ? 'Touche-la encore pour la jouer.' : 'Touche une carte claire pour la choisir.';
+          return '';
+        },
+        joueurDuTourAbsent: function() { return this.enDonne && !this.estPresent(this.joueurDuTour); },
+        statut: function() {
+          var e = this.e;
+          if (!e) return '';
+          var j = this.joueurDuTour, moi = this.monTour;
+          var qui = estOrdi(j) ? court(j) + ' réfléchit…' : this.estPresent(j) ? 'Au tour de ' + court(j) + '…' : 'Au tour de ' + court(j) + ' (absent)…';
+          if (e.phase === 'encheres') return moi ? (e.dernierMot ? 'Personne n\'emballe : à toi de choisir.' : 'À toi de parler.') : qui;
+          if (e.phase === 'ecart') return moi ? 'Écarte une carte.' : court(j) + ' écarte une carte…';
+          if (this.pause) return this.jeSuisPret ? 'On attend les autres…' : 'Regarde le pli, puis touche « Prêt ».';
+          return moi ? (e.pli.length ? 'À toi de jouer.' : 'À toi d\'entamer.') : qui;
+        },
+        sousTitre: function() {
+          var e = this.e;
+          if (this.enJeu && this.enDonne) return this.texteContrat(false);
+          if (e.phase === 'encheres') return 'Enchères · donne de ' + court(e.joueurs[e.donneur]) + (e.redonnes ? ' · on a redonné' : '');
+          return 'Donne de ' + court(e.joueurs[e.donneur]);
+        },
+        ligneAtout: function() {
+          var e = this.e;
+          if (!this.enJeu || !this.enDonne) return ' ';
+          return e.atout ? 'Atout ' + this.symbole(e.atout) + ' ' + WH.nomCouleur(e.atout) : 'Sans atout';
+        },
+        titreDonne: function() {
+          var r = this.e.resultat, C = WH.CONTRATS[r.contrat], fem = ['petiteMisere', 'misere', 'grandeMisere', 'abondance'].indexOf(r.contrat) >= 0;
+          var accord = fem ? 'e' : '', qui = '';
+          if (C.negatif && r.details.length > 1) {
+            var n = r.details.filter(x => x.reussi).length;
+            return C.nom + ' : ' + n + ' sur ' + r.details.length + ' réussi' + (n > 1 ? accord + 's' : accord);
+          }
+          if (!C.equipe) qui = r.declarants[0] === this.moiJ ? ' (toi)' : ' ' + de(r.declarants[0]);
+          return C.nom + qui + (r.reussi ? ' réussi' + accord + (r.ecart ? ' (+' + r.ecart + ')' : '') : ' chuté' + accord + (r.ecart ? ' de ' + r.ecart : ''));
+        },
+        detailDonne: function() {
+          var r = this.e.resultat, C = WH.CONTRATS[r.contrat], l = [];
+          l.push(r.atout ? 'Atout ' + this.symbole(r.atout) + ' ' + WH.nomCouleur(r.atout) : 'Sans atout');
+          if (C.negatif) r.details.forEach(x => l.push(court(x.j) + ' : ' + x.plis + ' pli' + (x.plis > 1 ? 's' : '') + (x.reussi ? ' ✓' : ' ✗') + ' (' + (x.points > 0 ? '+' : '') + x.points + ' par adversaire)'));
+          else {
+            l.push(r.declarants.map(court).join(' et ') + ' : ' + r.faits + ' pli' + (r.faits > 1 ? 's' : '') + ' pour ' + r.objectif + ' demandés');
+            l.push('Marque : ' + (r.points > 0 ? '+' : '') + r.points + (C.equipe ? ' chacun' : ' par adversaire') + (C.equipe && r.faits === 13 ? ' (les 13 plis : doublé)' : ''));
+          }
+          return l.join('<br>');
+        },
+        gainsAff: function() {
+          var e = this.e, g = e.resultat ? e.resultat.gains : {}, fin = e.phase === 'finPartie', p = e.resultat && !e.resultat.passe ? e.resultat.plis : null;
+          var l = e.joueurs.map(j => ({ j: j, gain: g[j] || 0, total: e.scores[j], plis: p ? p[j] : null }));
+          if (fin) { l.sort((a, b) => b.total - a.total); l.forEach((x, k) => { x.rang = k && l[k - 1].total === x.total ? l[k - 1].rang : k + 1; }); }
+          return l;
+        },
+        titreFin: function() {
+          var v = WH.vainqueurs(this.e);
+          if (v.indexOf(this.moiJ) >= 0) return v.length > 1 ? '🏆 Victoire partagée !' : '🏆 Tu gagnes la partie !';
+          return '🏆 ' + v.map(court).join(' et ') + (v.length > 1 ? ' gagnent' : ' gagne') + ' la partie';
+        },
+        // ---------- La fenêtre des contrats ----------
+        ouEnEstOn: function() {
+          var e = this.e;
+          if (!e) return '';
+          if (this.enJeu && this.enDonne) return 'En jeu : <b>' + this.texteContrat(false) + '</b>';
+          if (e.phase === 'encheres') return e.meilleur ? 'Enchère la plus forte : <b>' + this.texteEnchere(e.meilleur) + '</b>' : 'Personne n\'a encore annoncé.';
+          return 'Du plus petit au plus fort.';
+        },
+        contratsAff: function() {
+          var e = this.e, enc = this.monTour && e.phase === 'encheres', poss = this.possibles, m = e.meilleur;
+          var courant = this.enJeu && this.enDonne ? e.contrat : e.phase === 'encheres' && m ? (m.c === 'demande' ? 'emballage' : m.c) : null;
+          var coul = (c) => this.COULEURS.map(s => ({ cle: c + s, c: c, s: s, coul: true, texte: this.symbole(s) }));
+          return WH.ORDRE.map(k => {
+            var D = WH.DESCRIPTIFS[k], C = WH.CONTRATS[k], b = [];
+            if (enc) {
+              if (k === 'emballage' && poss.indexOf('demande') >= 0) b = coul('demande');
+              if (k === 'emballage' && poss.indexOf('accepte') >= 0) b = [{ cle: 'acc', c: 'accepte', texte: 'Emballer en ' + this.symbole(m.s) }];
+              if (k === 'seul' && poss.indexOf('seul') >= 0) b = [{ cle: 'seul', c: 'seul', texte: 'Jouer seul en ' + this.symbole(m.s) }];
+              if (WH.ANNONCES.indexOf(k) >= 0 && poss.indexOf(k) >= 0) b = WH.AVEC_COULEUR[k] ? coul(k) : [{ cle: k, c: k, texte: m && m.c === k ? 'Moi aussi' : 'Annoncer' }];
+            }
+            return { k: k, nom: C.nom, rang: C.rang + ' / 9', but: D.but, detail: D.detail, points: D.points, boutons: b, enjeu: courant === k,
+                     ferme: enc && !b.length && courant !== k };
+          });
+        }
+      },
+      watch: {
+        sonActif: function(v) { ecrireStockage('brillant-son', v); },
+        vibrationActive: function(v) { ecrireStockage('brillant-vibration', v); if (v) vibrer(40); },
+        options: { deep: true, handler: function(v) { ecrireStockage('whist-options', v); } },
+        cartes4: function(v) { ecrireStockage('whist-4couleurs', v); },
+        pseudoInput: function() { this.sauvegarder(); },
+        onglet: function() { this.$nextTick(() => this.mesurer()); },
+        monTour: function(v) { if (!v) { this.choixCouleur = null; if (this.voirContrats && this._contratsPourAnnoncer) this.voirContrats = false; } },
+        tableVisible: { immediate: true, handler: function(v) { document.body.classList.toggle('ta-table', !!v); this.$nextTick(() => this.mesurer()); } }
+      },
+      created: function() {
+        // Le pseudo se choisit sur le portail (profil du salon global) ; on le suit tant qu'on n'est pas dans un salon
+        window.addEventListener('desdale-profil', () => { if (!this.role) this.pseudoInput = pseudoPortail(); });
+        window.addEventListener('resize', () => this.mesurer());
+        if (!ACCES.cleSalon) return;
+        this.majSoloEnCours();
+        this.restaurer();
+        setInterval(() => this.battement(), 4000);
+        document.addEventListener('visibilitychange', () => this.auRetourPremierPlan());
+        window.addEventListener('online', () => this.auRetourPremierPlan());
+        window.addEventListener('pageshow', () => this.auRetourPremierPlan());
+      },
+      mounted: function() { this.mesurer(); },
+      updated: function() { if (this.$refs.main && Math.abs(this.$refs.main.clientWidth - this.largeur) > 2) this.mesurer(); },
+      methods: {
+        svgCarte: function(c) { return WC.svg(c, this.cartes4); },
+        nomCarte: WH.nomCarte,
+        nomCouleur: WH.nomCouleur,
+        nomContrat: function(k, s) { return WH.nomContrat(k, s); },
+        court: court,
+        de: de,
+        ouvrirProfil: function() { ouvrirProfilPortail(false); },
+        mesurer: function() {
+          var el = this.$refs.main;
+          var l = el ? el.clientWidth : Math.min(window.innerWidth, 600) - 20;
+          if (l > 0) this.largeur = l;
+        },
+        // Le symbole d'une couleur, en couleur
+        symbole: function(s) {
+          var cl = s === 'h' || (s === 'd' && !this.cartes4) ? 'r' : s === 'd' ? 'b' : s === 'c' && this.cartes4 ? 'v' : 'n';
+          return '<span class="sym-wh ' + cl + '">' + { s: '♠', h: '♥', c: '♣', d: '♦' }[s] + '</span>';
+        },
+        texteEnchere: function(m) {
+          var qui = m.j.map(j => j === this.moiJ ? 'toi' : court(j)).join(' et ');
+          var nom = m.c === 'demande' ? 'Demande' : WH.CONTRATS[m.c].nom;
+          var avecCouleur = m.s && (m.c === 'demande' || !WH.CONTRATS[m.c].negatif);
+          return nom + (avecCouleur ? ' ' + this.symbole(m.s) : '') + ' · ' + qui;
+        },
+        texteContrat: function(court2) {
+          var e = this.e, C = WH.CONTRATS[e.contrat], qui = e.declarants.map(j => j === this.moiJ ? 'toi' : court(j)).join(' et ');
+          return C.nom + (e.atout ? ' ' + this.symbole(e.atout) : '') + (court2 ? '<small>' + qui + '</small>' : ' · ' + qui);
+        },
+        // Petite misère : l'écart se fait dans l'ordre, à partir de la gauche du donneur
+        aEcarte: function(j) { var e = this.e, k = (e.joueurs.indexOf(j) - e.donneur - 1 + 8) % 4; return k < (e.nbEcarts !== undefined ? e.nbEcarts : Object.keys(e.ecarts || {}).length); },
+        // La carte du joueur d'en face descend un peu quand une main étalée est montrée sous sa plaque
+        placeCarte: function(j) {
+          var p = this.places[j];
+          if (!p) return CENTRE;
+          return { x: p.cx, y: p.cy, dy: j === this.moiJ ? -2 : this.etaleesAff.length && p.y < 30 ? 14 : 0 };
+        },
+        ouvrirChat: function() { if (window.SalonGlobal && SalonGlobal.ouvrir) SalonGlobal.ouvrir(); },
+        ouvrirContrats: function(pourAnnoncer) { this._contratsPourAnnoncer = !!pourAnnoncer; this.voirContrats = true; },
+        monCompagnon: function() { var a = lireStockage('compagnon-animal'); return a && a.espece ? { e: a.espece, c: a.couleur, p: a.porte || {} } : null; },
+        teinte: function(nom) {
+          var h = 0; for (var i = 0; i < nom.length; i++) h = (h * 31 + nom.charCodeAt(i)) % 360;
+          return estOrdi(nom) ? 'radial-gradient(circle at 50% 35%, hsl(' + h + ',30%,42%), hsl(' + h + ',35%,22%))' : 'radial-gradient(circle at 50% 35%, hsl(' + h + ',55%,58%), hsl(' + h + ',50%,32%))';
+        },
+        // L'avatar : le compagnon du joueur, un petit robot pour l'ordinateur, sinon son initiale (comme au Poker)
+        avatar: function(nom) {
+          if (estOrdi(nom)) return this.dessinRobot(nom);
+          var c = this.cpTable[nom];
+          if (!c || typeof CP === 'undefined') return '';
+          var cle = nom + JSON.stringify(c), cache = this._avatars || (this._avatars = {});
+          if (!cache[cle]) { try { cache[cle] = '<svg viewBox="0 -6 200 216">' + CP.dessin(CP.animalDe(c), 'content', false) + '</svg>'; } catch (x) { cache[cle] = ''; } }
+          return cache[cle];
+        },
+        dessinRobot: function(nom) {
+          var h = 0; for (var i = 0; i < nom.length; i++) h = (h * 31 + nom.charCodeAt(i)) % 360;
+          var c = 'hsl(' + h + ',45%,62%)', f = 'hsl(' + h + ',40%,40%)';
+          return '<svg viewBox="0 0 60 60"><line x1="30" y1="10" x2="30" y2="17" stroke="' + f + '" stroke-width="2.5"/><circle cx="30" cy="9" r="3.2" fill="#ffd43b"/>' +
+            '<rect x="13" y="17" width="34" height="27" rx="9" fill="' + c + '" stroke="' + f + '" stroke-width="2"/><rect x="18" y="23" width="24" height="12" rx="6" fill="#13261f"/>' +
+            '<circle cx="24.5" cy="29" r="3" fill="#ffd8a8"/><circle cx="35.5" cy="29" r="3" fill="#ffd8a8"/><rect x="25" y="38" width="10" height="2.4" rx="1.2" fill="' + f + '"/>' +
+            '<rect x="9" y="25" width="4" height="10" rx="2" fill="' + f + '"/><rect x="47" y="25" width="4" height="10" rx="2" fill="' + f + '"/><path d="M18 60 Q18 46 30 46 Q42 46 42 60 Z" fill="' + f + '"/></svg>';
+        },
+        ajouterLog: function(m, systeme) {
+          this.historique.push({ m: m, s: !!systeme });
+          if (this.historique.length > 100) this.historique.splice(0, this.historique.length - 100);
+        },
+        vibre: function(motif) { if (this.vibrationActive) vibrer(motif); },
+        son: function(nom, arg) { if (this.sonActif) Sons.jouer(nom, arg); },
+        estPresent: function(p) {
+          if (this.solo || p === this.moi || estOrdi(p)) return true;
+          if (this.role === 'hote') return !!(salle.infos[p] && salle.infos[p].connecte);
+          var j = this.joueurs.find(x => x.pseudo === p);
+          return !j || j.connecte !== false;
+        },
+
+        // ================== SOLO ==================
+        majSoloEnCours: function() { var s = lireStockage('whist-solo'); this.soloEnCours = !!(s && s.phase !== 'finPartie'); },
+        demarrerSolo: function() {
+          var s = lireStockage('whist-solo');
+          if (s && s.phase !== 'finPartie' && s.v === 1) etatSolo = s;
+          else return this.nouveauSolo();
+          this.lancerSolo();
+        },
+        nouveauSolo: function() {
+          etatSolo = WH.nouvellePartie([this.moi].concat(nomsOrdis(3, [this.moi])), this.options, undefined, [this.moi]);
+          etatSolo.partieId = nouvelId();
+          this.lancerSolo();
+        },
+        lancerSolo: function() {
+          this.solo = true;
+          this.majSolo(true);
+          this.onglet = 'play';
+          this.tourOrdi();
+        },
+        majSolo: function(debut) {
+          var ancien = this.pub;
+          var cp = {}, mc = this.monCompagnon();
+          if (mc) cp[etatSolo.joueurs[0]] = mc;
+          this.pub = { phase: 'jeu', ordre: etatSolo.joueurs, robots: [], opts: etatSolo.opts, partieId: etatSolo.partieId, cp: cp, e: WH.vuePour(etatSolo, etatSolo.joueurs[0]) };
+          if (!debut && ancien) this.reagir(ancien, this.pub);
+          ecrireStockage('whist-solo', etatSolo);
+          this.majSoloEnCours();
+        },
+        abandonnerSolo: function() { localStorage.removeItem('whist-solo'); if (this.solo) this.quitterSolo(); else { etatSolo = null; this.majSoloEnCours(); } },
+        quitterSolo: function() { clearTimeout(this._timerOrdi); this.solo = false; this.pub = null; etatSolo = null; this.selection = null; this.choixCouleur = null; this.onglet = 'config'; this.majSoloEnCours(); },
+        delaiOrdi: function(e) { return e.phase === 'jeu' ? 650 + Math.random() * 350 : 900; },
+        tourOrdi: function() {
+          clearTimeout(this._timerOrdi);
+          var e = etatSolo;
+          if (!this.solo || !e || e.pause || !this.enDonneEtat(e) || !estOrdi(WH.joueurDuTour(e))) return;
+          this._timerOrdi = setTimeout(() => {
+            if (!this.solo || etatSolo !== e || e.pause || !this.enDonneEtat(e)) return;
+            var j = WH.joueurDuTour(e);
+            if (!estOrdi(j)) return;
+            WH.appliquer(e, j, WR.action(WH.vuePour(e, j), j, e.opts.niveau));
+            this.majSolo();
+            this.tourOrdi();
+          }, this.delaiOrdi(e));
+        },
+        enDonneEtat: function(e) { return ['encheres', 'ecart', 'jeu'].indexOf(e.phase) >= 0; },
+
+        // ================== ACTIONS DU JOUEUR ==================
+        toucher: function(c) {
+          var e = this.e;
+          if (!this.monTour) return this.vibre(30);
+          if (e.phase === 'ecart') { this.selection = this.selection === c ? null : c; return; }
+          if (e.phase !== 'jeu') return;
+          if (this.legaux.indexOf(c) < 0) return this.vibre(60);
+          if (this.selection === c) return this.jouer(c);
+          this.selection = c;
+        },
+        jouer: function(c) { this.agir({ type: 'jouer', carte: c }); },
+        // Une annonce ; demande, abondance et solo slim demandent d'abord la couleur
+        annoncer: function(c, s) {
+          if (WH.AVEC_COULEUR[c] && !s) { this.voirContrats = false; this.choixCouleur = c; return; }
+          var C = WH.CONTRATS[c];
+          if (C && C.rang >= 8 && !confirm(C.nom + ' : ' + WH.DESCRIPTIFS[c].but + '\n' + WH.DESCRIPTIFS[c].points + '\n\nAnnoncer ?')) return;
+          this.voirContrats = false;
+          this.choixCouleur = null;
+          this.agir({ type: 'encherir', c: c, s: s });
+        },
+        agir: function(action) {
+          this.selection = null;
+          if (this.solo) {
+            if (WH.appliquer(etatSolo, etatSolo.joueurs[0], action)) return this.vibre(60);
+            this.majSolo();
+            return this.tourOrdi();
+          }
+          this.envoyerJeu({ type: 'ACTION', partieId: this.pub.partieId, action: action });
+        },
+        donneSuivante: function() {
+          this.voirFeuille = false;
+          if (this.solo) { WH.donneSuivante(etatSolo); this.majSolo(); return this.tourOrdi(); }
+          this.envoyerJeu({ type: 'DONNE' });
+        },
+        nouvellePartie: function() {
+          this.voirFeuille = false;
+          if (this.solo) {
+            etatSolo = WH.nouvellePartie(etatSolo.joueurs.slice(), Object.assign({}, this.options), undefined, [etatSolo.joueurs[0]]);
+            etatSolo.partieId = nouvelId();
+            this.majSolo(true);
+            return this.tourOrdi();
+          }
+          this.envoyerJeu({ type: 'NOUVELLE' });
+        },
+        reglerSalon: function(o) { if (this.role === 'hote') this.envoyerJeu({ type: 'REGLAGES', opts: o }); },
+        envoyerJeu: function(m) {
+          if (this.role === 'hote') return this.traiterJeu(monPseudo, m);
+          if (this.connexion !== 'ok') return;
+          this.envoyerHote({ action: 'JEU', m: m });
+        },
+
+        // ================== HÔTE : il arbitre et garde toutes les mains ==================
+        estConnecte: function(p) { return p === monPseudo || !!(salle.infos[p] && salle.infos[p].connecte); },
+        traiterJeu: function(p, m) {
+          if (!pubHote) return;
+          var e = pubHote.etat, hote = p === monPseudo;
+          if (m.type === 'REGLAGES') {
+            if (!hote || pubHote.phase !== 'attente') return;
+            pubHote.opts = WH.normaliserOptions(Object.assign({}, pubHote.opts, m.opts));
+          } else if (m.type === 'ROBOT') {
+            if (!hote || pubHote.phase !== 'attente') return;
+            var rs = pubHote.robots = pubHote.robots || [];
+            if (!m.ajouter) pubHote.robots = rs.filter(r => r !== m.nom);
+            else if (rs.length < 3) rs.push(nomsOrdis(1, rs.concat(pubHote.ordre))[0]);
+          } else if (m.type === 'COMMENCER') {
+            if (!hote || pubHote.phase !== 'attente') return;
+            var joueurs = pubHote.ordre.filter(x => this.estConnecte(x)).slice(0, 4);
+            joueurs = joueurs.concat((pubHote.robots || []).slice(0, 4 - joueurs.length));
+            if (joueurs.length < 4) return;
+            pubHote.etat = WH.nouvellePartie(joueurs, pubHote.opts, undefined, joueurs.filter(x => !estOrdi(x)));
+            pubHote.partieId = pubHote.etat.partieId = nouvelId();
+            pubHote.phase = 'jeu';
+          } else if (m.type === 'ACTION') {
+            if (!e || m.partieId !== pubHote.partieId || !m.action) return;
+            if (WH.appliquer(e, p, m.action)) return;
+          } else if (m.type === 'REMPLACER') {
+            // Le joueur du tour est absent : l'hôte fait jouer un ordinateur confirmé à sa place (une action)
+            if (!hote || !e || !this.enDonneEtat(e)) return;
+            var j = WH.joueurDuTour(e);
+            if (this.estConnecte(j) || estOrdi(j)) return;
+            WH.appliquer(e, j, WR.action(WH.vuePour(e, j), j, 3));
+          } else if (m.type === 'DONNE') {
+            if (!e || e.phase !== 'finDonne' || e.joueurs.indexOf(p) === -1) return;
+            WH.donneSuivante(e);
+          } else if (m.type === 'NOUVELLE') {
+            if (!e || e.phase !== 'finPartie' || e.joueurs.indexOf(p) === -1) return;
+            pubHote.phase = 'attente'; pubHote.etat = null; pubHote.partieId = null;
+          } else if (m.type === 'ARRETER') {
+            if (!hote) return;
+            pubHote.phase = 'attente'; pubHote.etat = null; pubHote.partieId = null;
+          } else return;
+          this.publier();
+        },
+        // Ce que voit chaque joueur : sa main seulement
+        etatPour: function(pseudo) {
+          return { ordre: pubHote.ordre.slice(), robots: (pubHote.robots || []).slice(), opts: pubHote.opts, phase: pubHote.phase, partieId: pubHote.partieId, cp: pubHote.cp || {},
+                   e: pubHote.etat ? WH.vuePour(pubHote.etat, pseudo) : null };
+        },
+        // C'est le téléphone de l'hôte qui fait jouer les ordinateurs du salon
+        tourRobot: function() {
+          clearTimeout(this._timerRobot);
+          var e = pubHote && pubHote.etat;
+          if (this.role !== 'hote' || !e || e.pause || !this.enDonneEtat(e) || !estOrdi(WH.joueurDuTour(e))) return;
+          this._timerRobot = setTimeout(() => {
+            var f = pubHote && pubHote.etat;
+            if (this.role !== 'hote' || f !== e || e.pause || !this.enDonneEtat(e) || !estOrdi(WH.joueurDuTour(e))) return;
+            var j = WH.joueurDuTour(e);
+            WH.appliquer(e, j, WR.action(WH.vuePour(e, j), j, pubHote.opts.niveau));
+            this.publier();
+          }, this.delaiOrdi(e));
+        },
+
+        // ================== RÉCEPTION DE L'ÉTAT ==================
+        appliquerPub: function(pub) {
+          var ancien = this.pub;
+          this.pub = pub;
+          if (ancien && !this._restauration && !this.solo) this.reagir(ancien, pub);
+          this.sauvegarder();
+        },
+        reagir: function(a, p) {
+          var ea = a && a.e, e = p.e, moi = this.moiJ;
+          if (!e) return;
+          if (ea && (ea.donne !== e.donne || ea.essai !== e.essai)) this.son('melange');   // une nouvelle donne
+          if (!ea || ea.essai !== e.essai || ea.phase !== e.phase) { this.selection = null; this.choixCouleur = null; }
+          // Une carte posée sur le tapis
+          var nA = ea && ea.essai === e.essai ? ea.plis.length * 4 + ea.pli.length : 0, nB = e.plis.length * 4 + e.pli.length;
+          if (nB > nA) { this.son('carte'); this.vibre(12); }
+          // À moi de jouer
+          if (this.enDonne && e.joueurs[e.tour] === moi && (!ea || ea.tour !== e.tour || ea.phase !== e.phase || ea.essai !== e.essai)) this.vibre([30, 40, 30]);
+          // Fin de donne : je gagne des points ?
+          if ((e.phase === 'finDonne' || e.phase === 'finPartie') && ea && ea.phase !== e.phase && e.resultat && !e.resultat.passe) {
+            if ((e.resultat.gains[moi] || 0) > 0) { setTimeout(() => this.son('victoire'), 300); this.vibre([100, 60, 100]); }
+          }
+          // Fin de partie : les étoiles du compagnon (une seule fois par partie)
+          if (e.phase === 'finPartie' && (!ea || ea.phase !== 'finPartie') && e.joueurs.indexOf(moi) !== -1) {
+            var gagne = WH.vainqueurs(e).indexOf(moi) !== -1;
+            Etoiles.finDePartie(NOM_JEU, gagne, !this.solo && e.joueurs.filter(x => !estOrdi(x)).length > 1, p.partieId, { joueurs: 4 });
+            if (this.solo) Etoiles.serie('whist', gagne, NOM_JEU);
+          }
+        },
+        publier: function() {
+          var e = pubHote && pubHote.etat;
+          if (e && e.pause && e.humains.filter(h => this.estConnecte(h)).every(h => e.prets[h])) WH.appliquer(e, monPseudo, { type: 'pret', tous: true });
+          if (pubHote) { var cp = this.monCompagnon(); pubHote.cp = pubHote.cp || {}; if (cp) pubHote.cp[monPseudo] = cp; else delete pubHote.cp[monPseudo]; }
+          this.diffuser();
+          this.appliquerPub(this.etatPour(monPseudo));
+          this.tourRobot();
+        },
+        // ---------- Liste des salons ----------
+        estSalonSaisi: function(nom) { return ACCES.simplifier(nom) === ACCES.simplifier(this.channelInput); },
+        retenirSalon: function(nom) {
+          var cle = ACCES.simplifier(nom);
+          this.salonsConnus = [nom].concat((lireStockage('brillant-salons') || this.salonsConnus).filter(n => ACCES.simplifier(n) !== cle)).slice(0, MAX_SALONS);
+          ecrireStockage('brillant-salons', this.salonsConnus);
+          ecrireStockage('whist-dernier-salon', nom);
+        },
+        oublierSalon: function(nom) {
+          var cle = ACCES.simplifier(nom);
+          this.salonsConnus = this.salonsConnus.filter(n => ACCES.simplifier(n) !== cle);
+          ecrireStockage('brillant-salons', this.salonsConnus);
+          if (ACCES.simplifier(this.channelInput) === cle) this.channelInput = this.salonsConnus[0] || '';
+        },
+
+        // ---------- Sauvegarde ----------
+        sauvegarder: function() {
+          if (this._restauration) return;
+          ecrireStockage(CLE_SAUVEGARDE, {
+            t: Date.now(), fini: !!(this.pub && this.pub.e && this.pub.e.phase === 'finPartie'),   // salon oublié au retour s'il est fini (30 min) ou laissé 6 h (salonPerime)
+            pseudo: this.pseudoInput, role: this.role, salon: this.roomCode, pub: this.role ? this.pub : null,
+            pubHote: this.role === 'hote' ? pubHote : null, salle: this.role === 'hote' ? salle : null
+          });
+        },
+        restaurer: function() {
+          var sv = lireStockage(CLE_SAUVEGARDE);
+          monPseudo = this.moi;
+          if (!sv) return;
+          if (sv.role && sv.salon && sv.pub) {
+            this.role = sv.role;
+            this.roomCode = sv.salon;
+            this.onglet = 'play';
+            this.connexion = 'perdue';
+            this._restauration = true;
+            this.appliquerPub(sv.pub);
+            this._restauration = false;
+            if (sv.role === 'hote') {
+              pubHote = sv.pubHote || copie(sv.pub);
+              if (pubHote.etat && !pubHote.etat.humains) { pubHote.etat.humains = pubHote.etat.joueurs.filter(x => !estOrdi(x)); pubHote.etat.prets = {}; }
+              salle = sv.salle || { infos: {} };
+              Object.values(salle.infos).forEach(i => { i.connecte = false; });
+              this.creerPartie(true);
+            } else this.rejoindrePartie(true);
+          }
+        },
+
+        // ---------- Entrée dans un salon ----------
+        validerPseudo: function() {
+          monPseudo = this.pseudoInput.trim();
+          if (!monPseudo) { ouvrirProfilPortail(true); return false; }
+          return true;
+        },
+        entrerSalon: function() {
+          if (this.role || this._entree) return;
+          if (this.solo) this.quitterSolo();
+          if (!this.validerPseudo()) return;
+          if (!this.channelInput.trim()) { alert('Saisis un nom de salon.'); return; }
+          fermerAutresSalons('whist');   // un seul salon à la fois sur ce téléphone
+          this._entree = { essais: 0 };
+          this.entreeEnCours = true;
+          this.creerPartie(false);
+        },
+        finEntree: function(reussie, message) {
+          var e = this._entree;
+          this._entree = null;
+          this.entreeEnCours = false;
+          if (reussie) this.retenirSalon(this.roomCode);
+          else if (e && message) alert(message);
+        },
+        suiteEntree: function() {
+          var e = this._entree;
+          if (!e) return;
+          this.reinitialiserPeer(false);
+          if (++e.essais >= 4) return this.finEntree(false, 'Impossible d\'entrer dans le salon pour le moment.\n\nSi vous êtes sur le même Wi-Fi (location, hôtel, Wi-Fi invité…), il empêche souvent les téléphones de se parler : passe l\'un des deux en 4G/5G (Wi-Fi coupé), puis réessaie.');
+          this.entreeEnCours = e.essais + 1;   // « essai 2/4 » sur le bouton
+          setTimeout(() => { if (this._entree === e && !this.role) this.creerPartie(false); }, 1200);
+        },
+        quitterSalon: function() {
+          if (!confirm('Quitter le salon ?')) return;
+          if (this.role === 'client' && peer) {
+            this.envoyerHote({ action: 'DEPART' });
+            var ancienPeer = peer;
+            peer = null;
+            setTimeout(() => { try { ancienPeer.destroy(); } catch (e) {} }, 400);
+          }
+          this.reinitialiserPeer(false);
+          pubHote = null;
+          salle = { infos: {} };
+          this.pub = null;
+          this.ajouterLog('Tu as quitté le salon.', true);
+          this.sauvegarder();
+        },
+        reinitialiserPeer: function(garder) {
+          clearTimeout(this._timerReco);
+          var ancien = peer;
+          peer = null;
+          connections = [];
+          connParPseudo = {};
+          hostConn = null;
+          if (ancien) { try { ancien.destroy(); } catch (e) {} }
+          if (!garder) { this.role = null; this.joueurs = []; this.roomCode = ''; this.connexion = 'aucune'; }
+        },
+        planifierReconnexion: function(delai) {
+          clearTimeout(this._timerReco);
+          this._timerReco = setTimeout(() => {
+            if (!this.role || this.connexion === 'ok') return;
+            if (this.role === 'hote') return this.creerPartie(true);
+            this._echecsClient = (this._echecsClient || 0) + 1;
+            if (this._echecsClient >= 4 && this.pub) { this._echecsClient = 0; return this.reprendreLeSalon(); }
+            this.rejoindrePartie(true);
+          }, delai || 3000);
+        },
+        // L'hôte ne répond plus : on rouvre le salon. Les mains des autres étaient chez lui : la partie en cours s'arrête
+        // (retour à la salle d'attente, on relance une partie).
+        reprendreLeSalon: function() {
+          pubHote = { ordre: this.pub.ordre.slice(), robots: (this.pub.robots || []).slice(), opts: this.pub.opts || WH.normaliserOptions(), phase: 'attente', partieId: null, etat: null };
+          salle = { infos: {} };
+          pubHote.ordre.forEach(p => { if (p !== monPseudo) salle.infos[p] = { connecte: false, clientId: null }; });
+          this._repriseParClient = true;
+          this.role = 'hote';
+          this.ajouterLog('L\'hôte ne répond plus : tu rouvres le salon.', true);
+          this.creerPartie(true);
+        },
+
+        // ---------- Hôte ----------
+        creerPartie: function(reprise) {
+          var nom = reprise ? this.roomCode : this.channelInput.trim();
+          this.reinitialiserPeer(!!reprise);
+          this.connexion = reprise ? 'perdue' : 'connexion';
+          var monPeer = peer = creerPeer(ACCES.idSalon(nom, JEU_RESEAU));
+          veillerOuverture(monPeer);
+          monPeer.on('open', () => {
+            if (peer !== monPeer) return;
+            // PeerJS redit « open » après une coupure du serveur (reconnect) : le salon continue tel quel
+            if (monPeer._ouvert) { if (this.role === 'hote') this.connexion = 'ok'; return; }
+            monPeer._ouvert = true;
+            this.role = 'hote';
+            this.connexion = 'ok';
+            this.roomCode = nom;
+            this._echecsReprise = 0;
+            if (reprise) {
+              this._repriseParClient = false;
+              this.ajouterLog('Salon récupéré, les autres joueurs vont se reconnecter.', true);
+            } else {
+              this.onglet = 'play';
+              this.finEntree(true);
+              salle = { infos: {} };
+              pubHote = { ordre: [monPseudo], robots: [], opts: WH.normaliserOptions(this.options), phase: 'attente', partieId: null, etat: null };
+              this.ajouterLog(monPseudo + ' a ouvert le salon.', true);
+            }
+            this.publier();
+          });
+          monPeer.on('connection', (conn) => this.brancherClient(conn));
+          monPeer.on('disconnected', () => {
+            if (peer === monPeer && !monPeer.destroyed) setTimeout(() => { try { if (monPeer.disconnected && !monPeer.destroyed) monPeer.reconnect(); } catch (e) {} }, 1000);
+          });
+          monPeer.on('error', (err) => {
+            if (peer !== monPeer) return;
+            if (reprise || this.role === 'hote') {
+              if (err.type === 'peer-unavailable') return;
+              this.connexion = 'perdue';
+              var seuil = this._repriseParClient ? 1 : 5;
+              if (err.type === 'unavailable-id' && (this._echecsReprise = (this._echecsReprise || 0) + 1) >= seuil) {
+                this._echecsReprise = 0;
+                this._repriseParClient = false;
+                this.role = 'client';
+                pubHote = null;
+                salle = { infos: {} };
+                this.ajouterLog('Le salon est tenu par un autre joueur : tu le rejoins.', true);
+                return this.rejoindrePartie(true);
+              }
+              this.planifierReconnexion(3000);
+              return;
+            }
+            if (this._entree && err.type === 'unavailable-id') return this.rejoindrePartie(false);
+            if (this._entree) return this.suiteEntree();
+            this.reinitialiserPeer(false);
+            alert('Erreur : ' + err.message);
+          });
+        },
+        brancherClient: function(conn) {
+          connections.push(conn);
+          conn.dernierMsg = Date.now();
+          conn.on('data', (data) => { conn.dernierMsg = Date.now(); this.recevoirDeClient(conn, data); });
+          conn.on('close', () => this.perteClient(conn));
+          conn.on('error', () => this.perteClient(conn));
+        },
+        majJoueurs: function() {
+          if (this.role !== 'hote' || !pubHote) return;
+          this.joueurs = pubHote.ordre.map(p => ({ pseudo: p, hote: p === monPseudo, connecte: this.estConnecte(p) }));
+        },
+        // Chaque téléphone reçoit l'état avec sa propre main seulement
+        diffuser: function() {
+          this.majJoueurs();
+          connections.forEach(c => { try { if (c.open) c.send({ action: 'ETAT', pub: this.etatPour(c.joueurPseudo), joueurs: this.joueurs }); } catch (e) {} });
+        },
+        recevoirDeClient: function(conn, data) {
+          var p = conn.joueurPseudo;
+          switch (data.action) {
+            case 'PING': break;
+            case 'REJOINDRE': {
+              var pseudo = String(data.pseudo || '').trim().slice(0, 20);
+              var existant = salle.infos[pseudo];
+              if (!pseudo || pseudo === monPseudo || (existant && existant.connecte && existant.clientId !== data.clientId && connParPseudo[pseudo] && connParPseudo[pseudo] !== conn)) {
+                try { conn.send({ action: 'REFUS', fatal: true, message: 'Ce pseudo est déjà utilisé dans ce salon.' }); } catch (e) {}
+                setTimeout(() => { try { conn.close(); } catch (e) {} }, 500);
+                return;
+              }
+              var ancienne = connParPseudo[pseudo];
+              if (ancienne && ancienne !== conn) { ancienne._remplacee = true; connections = connections.filter(c => c !== ancienne); try { ancienne.close(); } catch (e) {} }
+              conn.joueurPseudo = pseudo;
+              connParPseudo[pseudo] = conn;
+              salle.infos[pseudo] = { connecte: true, clientId: data.clientId };
+              pubHote.cp = pubHote.cp || {};
+              if (data.cp && data.cp.e) pubHote.cp[pseudo] = data.cp; else delete pubHote.cp[pseudo];
+              if (pubHote.ordre.indexOf(pseudo) !== -1) this.ajouterLog(pseudo + ' est revenu.', true);
+              else {
+                pubHote.ordre.push(pseudo);
+                this.ajouterLog(pseudo + ' a rejoint le salon.', true);
+              }
+              this.publier();
+              break;
+            }
+            case 'DEPART':
+              if (!p) return;
+              delete connParPseudo[p];
+              delete salle.infos[p];
+              pubHote.ordre = pubHote.ordre.filter(x => x !== p);
+              this.ajouterLog(p + ' a quitté le salon.', true);
+              // S'il était dans la partie, elle continue : l'hôte peut jouer à sa place
+              this.publier();
+              break;
+            case 'JEU':
+              if (!p) return;
+              this.traiterJeu(p, data.m || {});
+              break;
+          }
+        },
+        perteClient: function(conn) {
+          if (conn._perdue) return;
+          conn._perdue = true;
+          connections = connections.filter(c => c !== conn);
+          var p = conn.joueurPseudo;
+          if (!p || conn._remplacee || connParPseudo[p] !== conn) return;
+          delete connParPseudo[p];
+          if (salle.infos[p]) salle.infos[p].connecte = false;
+          this.ajouterLog(p + ' s\'est déconnecté (il peut revenir).', true);
+          this.publier();
+          this.sauvegarder();
+        },
+
+        // ---------- Client ----------
+        rejoindrePartie: function(reprise) {
+          var nom = reprise ? this.roomCode : this.channelInput.trim();
+          this.reinitialiserPeer(!!reprise);
+          this.connexion = reprise ? 'perdue' : 'connexion';
+          var monPeer = peer = creerPeer();
+          veillerOuverture(monPeer);
+          monPeer.on('open', () => {
+            if (peer !== monPeer) return;
+            if (monPeer._ouvert) { if (this.role === 'hote') this.connexion = 'ok'; return; }
+            monPeer._ouvert = true;
+            var conn = hostConn = monPeer.connect(ACCES.idSalon(nom, JEU_RESEAU), { reliable: true });
+            var delai = setTimeout(() => {
+              if (hostConn !== conn || this.connexion === 'ok') return;
+              if (this.role) this.planifierReconnexion();
+              else if (this._entree) this.suiteEntree();
+              else this.reinitialiserPeer(false);
+            }, 10000);
+            conn.on('open', () => {
+              if (hostConn !== conn) return;
+              clearTimeout(delai);
+              dernierMsgHote = Date.now();
+              this.connexion = 'ok';
+              this.role = 'client';
+              this.roomCode = nom;
+              this._echecsClient = 0;
+              if (!reprise) { this.onglet = 'play'; this.finEntree(true); }
+              conn.send({ action: 'REJOINDRE', pseudo: monPseudo, clientId: clientId, cp: this.monCompagnon() });
+            });
+            conn.on('data', (data) => { if (hostConn !== conn) return; dernierMsgHote = Date.now(); this.recevoirDeHote(data); });
+            conn.on('close', () => { if (hostConn === conn) this.perteHote(); });
+            conn.on('error', () => { if (hostConn === conn) this.perteHote(); });
+          });
+          monPeer.on('disconnected', () => { if (peer === monPeer && !monPeer.destroyed) { try { monPeer.reconnect(); } catch (e) {} } });
+          monPeer.on('error', () => {
+            if (peer !== monPeer) return;
+            if (this.role) { this.connexion = 'perdue'; this.planifierReconnexion(); }
+            else if (this._entree) this.suiteEntree();
+            else { this.reinitialiserPeer(false); alert('Impossible de joindre ce salon.\n\nSur un même Wi-Fi (location, hôtel, Wi-Fi invité…), passe l\'un des téléphones en 4G/5G puis réessaie.'); }
+          });
+        },
+        perteHote: function() {
+          if (this.connexion === 'perdue' && this._timerReco) return;
+          if (this.connexion === 'ok') this.ajouterLog('Connexion à l\'hôte perdue, reconnexion…', true);
+          var c = hostConn;
+          hostConn = null;
+          if (c) { try { c.close(); } catch (e) {} }
+          this.connexion = 'perdue';
+          this.planifierReconnexion(1500);
+        },
+        envoyerHote: function(data) { if (hostConn && hostConn.open && this.connexion === 'ok') { try { hostConn.send(data); } catch (e) {} } },
+        recevoirDeHote: function(data) {
+          switch (data.action) {
+            case 'PING': break;
+            case 'ETAT':
+              this.joueurs = data.joueurs || [];
+              if (data.pub) this.appliquerPub(data.pub);
+              break;
+            case 'REFUS':
+              if (data.fatal) { alert(data.message); this.reinitialiserPeer(false); this.pub = null; this.sauvegarder(); }
+              break;
+          }
+        },
+
+        // ---------- Surveillance de la connexion ----------
+        battement: function() {
+          var maintenant = Date.now();
+          if (this.role === 'hote' && peer) {
+            connections.slice().forEach(c => {
+              try { if (c.open) c.send({ action: 'PING' }); } catch (e) {}
+              if (maintenant - (c.dernierMsg || maintenant) > DELAI_SILENCE) { try { c.close(); } catch (e) {} this.perteClient(c); }
+            });
+            if (peer.destroyed) this.planifierReconnexion(500);
+            else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+          } else if (this.role === 'client' && this.connexion === 'ok') {
+            this.envoyerHote({ action: 'PING' });
+            if (maintenant - dernierMsgHote > DELAI_SILENCE) this.perteHote();
+          }
+        },
+        auRetourPremierPlan: function() {
+          if (document.visibilityState === 'hidden' || !this.role) return;
+          if (this.role === 'hote') {
+            if (!peer || peer.destroyed) this.creerPartie(true);
+            else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+          } else if (this.connexion !== 'ok' || Date.now() - dernierMsgHote > 8000) {
+            this.connexion = 'perdue';
+            this.rejoindrePartie(true);
+          }
+        }
+      }
+    });
+    // « de Bruno », « d'Alice »
+    function de(nom) { var n = court(nom); return (/^[aeiouyéèêàâîôûh]/i.test(n) ? 'd\'' : 'de ') + n; }
+    // Un nom court pour le tapis (sans le petit robot)
+    function court(j) { return String(j || '').replace(/^🤖\s*/, '').slice(0, 10); }
+  </script>
+  <script src="salon-global.js" data-jeu="whist"></script>
+</body>
+</html>

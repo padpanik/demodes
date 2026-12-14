@@ -48,7 +48,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
    en tête de `NOUVEAUTES` (`commun.js` : `[version, partie de l'appli, ce qui change]`), montrée une fois dans « Quoi de neuf ? ».
 2. Nouveau fichier servi : l'ajouter à `FICHIERS` dans `sw.js` (avec son dossier).
 3. Nouveau jeu : copier `lettres/index.html`, l'ajouter à la liste `jeux` d'`index.html` **et à `JEUX` de `salon-global.js`** (présence, invitations) (clé de sauvegarde, `nouveau: true` pour le badge
-   « Nouveau », à retirer quand il n'est plus récent ; porteurs actuels : Mahjong, Poker, Cieljo, Chinchón, Combien sur 10 ?, Harmonie, Tarot).
+   « Nouveau », à retirer quand il n'est plus récent ; porteurs actuels : Mahjong, Poker, Cieljo, Chinchón, Combien sur 10 ?, Harmonie, Tarot, Whist).
 4. `node --check` sur les scripts modifiés ; pas d'échappements doublés (`\\'`) après une modification par script.
 5. Tester (capture à 360 × 800), commit + push sur `main`, puis vérifier la construction Cloudflare (1 à 2 minutes).
 
@@ -60,7 +60,7 @@ Vue **2.7.16** (Options API, `new Vue`) et PeerJS **1.5.4** par CDN, versions fi
   Tous partagent la même clé réseau (serveurs inchangés) ; **un code = un groupe** : salons, salon global et fiches du registre (`profil.g`) séparés.
   Ligne fabriquée par le menu admin de Mon compagnon (« Nouveau code d'essai ») ; retirer la ligne retire l'accès. Stockage : `{ e, s, g }`.
 - Identifiant réseau d'un salon : `ACCES.prefixe()` (`'dm-' + cléSalon + '-' + [groupe + '-']`) `+ [jeu + '-'] + nomSimplifié`. Préfixes : aucun pour Brilliant, `yams`, `bg`, `as`, `bn`,
-  `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`, `hm`, `ta`, `mj`, `mg`.
+  `gb`, `pb`, `ag`, `ql`, `dm`, `lc`, `dj`, `jx`, `dx`, `cc`, `cj`, `pk`, `hm`, `ta`, `wh`, `mj`, `mg`.
 - Changer le code de départ = recalculer son empreinte et la clé `CLE` des serveurs ; les lignes `k` sont alors à refaire.
 
 ## Réseau et salons (détail et historique : `notes/commun.md`)
@@ -110,12 +110,13 @@ mode invisible 👻, chat « Tous » et « Ce salon », état de la connexion su
 ## Les jeux (règles = choix de l'utilisateur, à ne pas changer sans lui)
 
 **Une note par jeu, `notes/<jeu>.md`** (règles complètes, détail du code, historique) : la lire avant de toucher au jeu. Notes : `brilliant`, `yams`,
-`backgammon`, `assaut`, `bataille`, `gribouille`, `petitbac`, `agents`, `quatre`, `dominos`, `chinchon`, `cieljo`, `harmonie`, `tarot`, `mahjong`, et les grands chantiers ci-dessous.
+`backgammon`, `assaut`, `bataille`, `gribouille`, `petitbac`, `agents`, `quatre`, `dominos`, `chinchon`, `cieljo`, `harmonie`, `tarot`, `whist`, `mahjong`, et les grands chantiers ci-dessous.
 Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - Brilliant (règles du livret, 4 niveaux), Yams (**barème maison**), Backgammon (à deux), Assaut (pièces cachées, armée jamais envoyée en clair),
   Bataille navale (flotte gardée sur son téléphone, sons libres de droits), Gribouille, Petit bac, Agents secrets, Quatre en ligne,
   Dominos et Triominos, Chinchón, Cieljo, Combien sur 10 ? (questions maison), Harmonie (version maison de Serenity, tout le monde joue en même temps),
   Tarot (règles officielles à 3, 4 et 5, primes désactivables, ordinateurs à 4 niveaux : `node tarot/tarot-simulation.js` après retouche),
+  Whist belge à quatre (atout choisi par le demandeur, 9 contrats, barème classique, fenêtre des contrats ; ordinateurs à 3 niveaux : `node whist/whist-simulation.js 3000 3 2` après retouche),
   Mahjong solitaire (seul, partie du jour, course en salon ; `node mahjong/mahjong-test.js` après retouche d'une disposition).
 - **Sons** : `Sons.jouer(nom)` (`commun.js`) joue un vrai son de `sons/` (packs Kenney, CC0, MP3 courts, liste `Sons.FICHIERS`, un nom = une sorte de son partagée par tous les jeux), sinon le son fabriqué par le code ; sons propres à un jeu : `Sons.ajouter` dans sa page (mini-golf) ; boucles d'ambiance : `Sons.ambiance` (Vallée) ; nouveau fichier = l'ajouter aussi à `FICHIERS` de `sw.js`, source dans `sons/LICENCES.txt`. Annonce vocale du tour seulement sur le téléphone du joueur concerné.
 
@@ -137,7 +138,7 @@ Un jeu sans note (Combien sur 10 ?) en reçoit une dès qu'on y travaille.
 - **Calendrier de l'Avent** (`compagnon/compagnon-avent.js`, `notes/compagnon.md`) : article de la boutique de Noël, fenêtre à lui ; cartes de fête du Donjon (`fete`) hors de `LEGENDAIRES`.
 - **Compagnon obligatoire** pour entrer dans la Vallée ou au Donjon : `exigerCompagnon()` (`commun.js`) envoie vers l'adoption (`compagnon/?puis=`), qui propose d'y repartir.
 
-**Choix pris par Claude, encore à confirmer avec l'utilisateur** : récompenses du Donjon (5.27 : carte 4 combats ordinaires sur 10, une rare par donjon environ, passer = 4 PV, Feu renforcé, Attiser et Bastion épuisées) ; horaires des habitants, légumes et commandes du jour de la Vallée (5.08) ; cartes et chiffres des familles de cartes du Donjon (5.04) ; défi de la semaine (5.05 : ×1,6 PV et ×1,4 dégâts par cycle, héros neuf en Normal sans rien emporter) ; Dominos 4.96 (points de couleur par défaut, mots Capicúa et Chucha) ; calendrier de l'Avent (4.94 : 15 ⭐, contenu des poches, carte Étoile de Noël) ; Tripot des gobelins (4.86 : un 1 = moitié des dégâts, relance à 2 PV, 4e lieu de l'étage 2) ; réglages, dispositions et pénalités du Mahjong (4.75) ; prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
+**Choix pris par Claude, encore à confirmer avec l'utilisateur** : Whist 5.92 (seul 3 points, trou 4 + 2, pas de paliers d'enchères ni d'« attendre », voir `notes/whist.md`) ; récompenses du Donjon (5.27 : carte 4 combats ordinaires sur 10, une rare par donjon environ, passer = 4 PV, Feu renforcé, Attiser et Bastion épuisées) ; horaires des habitants, légumes et commandes du jour de la Vallée (5.08) ; cartes et chiffres des familles de cartes du Donjon (5.04) ; défi de la semaine (5.05 : ×1,6 PV et ×1,4 dégâts par cycle, héros neuf en Normal sans rien emporter) ; Dominos 4.96 (points de couleur par défaut, mots Capicúa et Chucha) ; calendrier de l'Avent (4.94 : 15 ⭐, contenu des poches, carte Étoile de Noël) ; Tripot des gobelins (4.86 : un 1 = moitié des dégâts, relance à 2 PV, 4e lieu de l'étage 2) ; réglages, dispositions et pénalités du Mahjong (4.75) ; prix du quartier (`QQ.PRIX`) ; visite hors ligne d'abord et lettres en phrases
 toutes faites (4.27) ; quelques valeurs de Chinchón et Cieljo. (Confirmés le 30 novembre 2026 : Braises des Forges 1 / 3, chiffres des failles du jour, choix maison d'Harmonie.)
 
 ## Jeux envisagés et idées en attente (liste tenue à la demande de l'utilisateur ; retirer la ligne quand c'est fait)

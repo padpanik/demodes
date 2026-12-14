@@ -22,6 +22,7 @@ var SalonGlobal = (function () {
     cieljo: { nom: 'Cieljo', page: 'cieljo/', cle: 'cieljo-sauvegarde' },
     harmonie: { nom: 'Harmonie', page: 'harmonie/', cle: 'harmonie-sauvegarde' },
     tarot: { nom: 'Tarot', page: 'tarot/', cle: 'tarot-sauvegarde' },
+    whist: { nom: 'Whist', page: 'whist/', cle: 'whist-sauvegarde' },
     mahjong: { nom: 'Mahjong', page: 'mahjong/', cle: 'mahjong-sauvegarde' },
     minigolf: { nom: 'Mini-golf', page: 'minigolf/', cle: 'minigolf-sauvegarde' },
     chinchon: { nom: 'Chinchón', page: 'chinchon/', cle: 'chinchon-sauvegarde' },

@@ -842,7 +842,7 @@
 
     // Partie en cours dans un jeu ? (pour l'afficher, et y retourner tout seul au lancement)
     // Mode simple, « Jouer seul » : jeux dont la partie solo démarre (ou reprend) directement avec ?seul (fiche-jeu.js)
-    const JEUX_SEUL = ['yams', 'mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'harmonie', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker', 'minigolf'];
+    const JEUX_SEUL = ['yams', 'mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'whist', 'harmonie', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker', 'minigolf'];
     // Mode simple : ce que la tuile du compagnon peut proposer en plus de sa maison (cochés dans « Mes jeux », clé desdale-simple-aventures)
     const AVENTURES = [
       { id: 'vallee', nom: 'La Vallée', court: 'la Vallée', ico: '🌳', page: 'vallee/', desc: 'Se promener, récolter, les quêtes' },
@@ -850,7 +850,7 @@
     ];
     const JEUX_SANS_AMIS = [];   // mode simple : jeux qui ne se jouent pas encore à plusieurs (absents de « Jouer avec mes amis »)
     // … et parmi eux, ceux qui ont des réglages : on demande « Jouer » ou « Changer les réglages » (?seul&reglages : onglet Partie, options dépliées)
-    const JEUX_REGLAGES = ['mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker'];
+    const JEUX_REGLAGES = ['mahjong', 'cieljo', 'chinchon', 'domino', 'lettres', 'tarot', 'whist', 'joyaux', 'quatre', 'brilliant', 'assaut', 'bataille', 'poker'];
     const DUREE_NOUVEAU = 10 * 24 * 3600 * 1000;   // durée du badge « Nouveau » d'un jeu
     function etatJeu(cle) {
       var sv = lireStockage(cle);
@@ -1109,7 +1109,7 @@
         },
         jeux: function() {
           this.maj;   // recalcul après « Quitter »
-          var b = etatJeu('brillant-sauvegarde-v1'), y = etatJeu('yams-sauvegarde'), g = etatJeu('bg-sauvegarde'), a = etatJeu('assaut-sauvegarde'), n = etatJeu('bataille-sauvegarde'), d = etatJeu('gribouille-sauvegarde'), pb = etatJeu('petitbac-sauvegarde'), ag = etatJeu('agents-sauvegarde'), ql = etatJeu('quatre-sauvegarde'), dm = etatJeu('domino-sauvegarde'), lc = etatJeu('lettres-sauvegarde'), jx = etatJeu('joyaux-sauvegarde'), cc = etatJeu('chinchon-sauvegarde'), cj = etatJeu('cieljo-sauvegarde'), hm = etatJeu('harmonie-sauvegarde'), hms = lireStockage('harmonie-solo'), ta = etatJeu('tarot-sauvegarde'), tas = lireStockage('tarot-solo'), pk = etatJeu('poker-sauvegarde'), pks = lireStockage('poker-solo'), mj = etatJeu('mahjong-sauvegarde'), mjs = lireStockage('mahjong-solo'), mg = etatJeu('minigolf-sauvegarde'), mgs = lireStockage('minigolf-solo'); var dx = lireStockage('dix-partie'), dxs = etatJeu('dix-sauvegarde');
+          var b = etatJeu('brillant-sauvegarde-v1'), y = etatJeu('yams-sauvegarde'), g = etatJeu('bg-sauvegarde'), a = etatJeu('assaut-sauvegarde'), n = etatJeu('bataille-sauvegarde'), d = etatJeu('gribouille-sauvegarde'), pb = etatJeu('petitbac-sauvegarde'), ag = etatJeu('agents-sauvegarde'), ql = etatJeu('quatre-sauvegarde'), dm = etatJeu('domino-sauvegarde'), lc = etatJeu('lettres-sauvegarde'), jx = etatJeu('joyaux-sauvegarde'), cc = etatJeu('chinchon-sauvegarde'), cj = etatJeu('cieljo-sauvegarde'), hm = etatJeu('harmonie-sauvegarde'), hms = lireStockage('harmonie-solo'), ta = etatJeu('tarot-sauvegarde'), tas = lireStockage('tarot-solo'), wh = etatJeu('whist-sauvegarde'), whs = lireStockage('whist-solo'), pk = etatJeu('poker-sauvegarde'), pks = lireStockage('poker-solo'), mj = etatJeu('mahjong-sauvegarde'), mjs = lireStockage('mahjong-solo'), mg = etatJeu('minigolf-sauvegarde'), mgs = lireStockage('minigolf-solo'); var dx = lireStockage('dix-partie'), dxs = etatJeu('dix-sauvegarde');
           return [
             { id: 'brilliant', nom: 'Brilliant', page: 'brilliant/', desc: 'Roll & write : remplis les zones de ta grille.', enCours: b && b.texte },
             { id: 'yams', nom: 'Yams', page: 'yams/', desc: '5 dés, 3 lancers, seul ou à plusieurs.', enCours: y && y.texte },
@@ -1124,6 +1124,7 @@
             { id: 'mahjong', nom: 'Mahjong', page: 'mahjong/', desc: 'Retire les tuiles par paires, seul ou en course entre amis.', enCours: mj ? mj.texte : mjs && mjs.phase === 'jeu' && mjs.cle === 'solo' ? '● Partie en cours (seul)' : '', solo: !mj, nouveau: true },
             { id: 'poker', nom: 'Poker', page: 'poker/', desc: 'Texas Hold\'em : tournoi ou cash game, seul ou de 2 à 9.', enCours: pk ? pk.texte : pks && pks.phase === 'jeu' && pks.e && !pks.e.fin ? '● Table en cours (seul)' : '', solo: !pk, nouveau: true },
             { id: 'tarot', nom: 'Tarot', page: 'tarot/', desc: 'Le tarot à 3, 4 ou 5, contre l\'ordinateur ou entre amis.', enCours: ta ? ta.texte : tas && tas.phase !== 'finPartie' ? '● Partie en cours (seul)' : '', solo: !ta, nouveau: true },
+            { id: 'whist', nom: 'Whist', page: 'whist/', desc: 'Le whist belge à quatre : emballage, misère, piccolo, abondance…', enCours: wh ? wh.texte : whs && whs.phase !== 'finPartie' ? '● Partie en cours (seul)' : '', solo: !wh, nouveau: true },
             { id: 'harmonie', nom: 'Harmonie', page: 'harmonie/', desc: 'Remets de l\'ordre dans ton plateau, seul ou de 2 à 8.', enCours: hm ? hm.texte : hms && hms.phase === 'jeu' ? '● Partie en cours (seul)' : '', solo: !hm, nouveau: true },
             { id: 'cieljo', nom: 'Cieljo', page: 'cieljo/', desc: 'Le plus petit total gagne, seul ou de 2 à 8.', enCours: cj && cj.texte, nouveau: true },
             { id: 'chinchon', nom: 'Chinchón', page: 'chinchon/', desc: 'Le jeu de cartes espagnol, seul ou de 2 à 4.', enCours: cc && cc.texte, nouveau: true },
