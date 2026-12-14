@@ -251,6 +251,25 @@ var VLD = (function () {
       (SAISON === 'printemps' && h > 0.35 ? [[8, 2], [20, 6], [25, 13], [12, 12], [17, -4], [5, 10]].map(b => '<circle cx="' + f(X + b[0] + +dx) + '" cy="' + (Y + b[1]) + '" r="1.7" fill="' + (h > 0.7 ? '#fff0f6' : '#fcc2d7') + '" stroke="#d6336c" stroke-width=".4"/>').join('') : '') +
       (SAISON === 'printemps' || SAISON === 'automne' ? '' : h > 0.8 ? '<circle cx="' + f(X + 21 + +dx) + '" cy="' + (Y + 8) + '" r="1.9" fill="#e03131" stroke="#7a1010" stroke-width=".6"/><circle cx="' + f(X + 12 + +dx) + '" cy="' + (Y + 14) + '" r="1.9" fill="#e03131" stroke="#7a1010" stroke-width=".6"/><circle cx="' + f(X + 24 + +dx) + '" cy="' + (Y + 17) + '" r="1.9" fill="#e03131" stroke="#7a1010" stroke-width=".6"/>' : '');
   }
+  // La côte (5.91) : un palmier penché, et des oyats sur la dune
+  function palmier(X, Y, h) {
+    var sg = h < 0.5 ? -1 : 1, tx = X + 16 + sg * 7, ty = Y - 6;
+    var palme = (a, l) => { var r = a * Math.PI / 180, ex = tx + Math.cos(r) * l, ey = ty + Math.sin(r) * l, mx = tx + Math.cos(r) * l * 0.5, my = ty + Math.sin(r) * l * 0.5 - 6;
+      return '<path d="M' + f(tx) + ' ' + f(ty) + 'Q' + f(mx) + ' ' + f(my) + ' ' + f(ex) + ' ' + f(ey) + '" stroke="' + OL + '" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+             '<path d="M' + f(tx) + ' ' + f(ty) + 'Q' + f(mx) + ' ' + f(my) + ' ' + f(ex) + ' ' + f(ey) + '" stroke="' + (a % 2 ? '#3f9a3a' : '#55b043') + '" stroke-width="4.4" fill="none" stroke-linecap="round"/>'; };
+    return '<ellipse cx="' + (X + 18) + '" cy="' + (Y + 29) + '" rx="13" ry="3.4" fill="rgba(60,40,10,.25)"/>' +
+      '<path d="M' + (X + 14) + ' ' + (Y + 30) + 'Q' + (X + 14 + sg * 2) + ' ' + (Y + 12) + ' ' + f(tx) + ' ' + f(ty) + '" stroke="' + OLB + '" stroke-width="6.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M' + (X + 14) + ' ' + (Y + 30) + 'Q' + (X + 14 + sg * 2) + ' ' + (Y + 12) + ' ' + f(tx) + ' ' + f(ty) + '" stroke="#b07a45" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="3 1.5"/>' +
+      [200, 235, 275, 310, 345, 160].map((a, k) => palme(a + (k % 2), 13 + (k % 3) * 1.5)).join('') +
+      (h > 0.35 ? '<circle cx="' + f(tx - 2) + '" cy="' + f(ty + 2.5) + '" r="2.2" fill="#7a5230" stroke="' + OLB + '" stroke-width=".7"/><circle cx="' + f(tx + 2) + '" cy="' + f(ty + 3) + '" r="2.2" fill="#7a5230" stroke="' + OLB + '" stroke-width=".7"/>' : '');
+  }
+  function oyats(X, Y, h) {
+    var l = [[6, 1], [10, -1], [14, 0], [18, 1], [22, -1], [26, 1]];
+    return '<ellipse cx="' + (X + 16) + '" cy="' + (Y + 27) + '" rx="13" ry="3.4" fill="#d9c08a"/>' +
+      l.map((q, k) => '<path d="M' + (X + q[0]) + ' ' + (Y + 27) + 'q' + (q[1] * 3) + '-9 ' + (q[1] * 5 + (k - 2.5)) + '-15" stroke="' + OL + '" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
+        '<path d="M' + (X + q[0]) + ' ' + (Y + 27) + 'q' + (q[1] * 3) + '-9 ' + (q[1] * 5 + (k - 2.5)) + '-15" stroke="' + (k % 2 ? '#a3b85a' : '#8ea64a') + '" stroke-width="1.5" fill="none" stroke-linecap="round"/>').join('') +
+      (h > 0.6 ? '<circle cx="' + (X + 15) + '" cy="' + (Y + 12) + '" r="1.6" fill="#f3e9c8"/>' : '');
+  }
   function sapin(X, Y, h) {
     var c = h > 0.5 ? ['#1f4a29', '#2b6638', '#3d8a4c'] : ['#1d4526', '#285f34', '#378046'];
     var etages = [[Y - 13, Y + 3, 9], [Y - 5, Y + 14, 12], [Y + 4, Y + 25, 14.5]];
@@ -1076,7 +1095,7 @@ var VLD = (function () {
            '<radialGradient id="vl-vig" cx="50%" cy="52%" r="72%"><stop offset="58%" stop-color="#1a1208" stop-opacity="0"/><stop offset="100%" stop-color="#1a1208" stop-opacity=".55"/></radialGradient>' +
            '<linearGradient id="vl-soleil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c4" stop-opacity=".18"/><stop offset=".5" stop-color="#fff2c4" stop-opacity="0"/><stop offset="1" stop-color="#3a2410" stop-opacity=".16"/></linearGradient></defs>');
     // Herbe : deux verts en damier très doux, taches plus sombres, brins et petites fleurs ; sous-bois sombre sous les arbres
-    SAISON = ctx.saison || '';
+    SAISON = E.saison || ctx.saison || '';   // un paysage de saison des Terres garde la sienne (5.91)
     var HERBE_SAISON = { printemps: ['#7dbb55', '#77b450', '#93cc68', '#5e9a3e', '#2f5a28', '#33612b'],
                          ete: ['#8fb24e', '#89ab4a', '#a7c160', '#6f9136', '#2f5426', '#345a29'],
                          automne: ['#8ea54c', '#889e48', '#b39a4a', '#6b8236', '#3a4a22', '#3f5025'],
@@ -1084,6 +1103,7 @@ var VLD = (function () {
     var HERBE = marais ? ['#6a9446', '#648c43', '#7a6c42', '#4d7a33', '#2a4a2c', '#2e5030']
       : sol === 'roche' ? ['#a39b8a', '#9d9584', '#eef3f7', '#7d8a5a', '#4b4844', '#524f4a']
       : sol === 'neige' ? ['#edf2f6', '#e6edf3', '#d3e0ea', '#c9d6e0', '#4f5b66', '#56626c']
+      : sol === 'sable' ? ['#efdcaa', '#e9d5a0', '#f6e8c0', '#c9b27a', '#d9c08a', '#dec691']
       : sol === 'alpage' ? ['#7fbf5a', '#79b855', '#8ccb63', '#5a9a3b', '#3d4f3a', '#435640']
       : sol === 'colline' ? ['#a3bf5f', '#9cb85a', '#b3c96f', '#728f3a', '#4f5a33', '#566238']
       : brumeuse ? ['#5f9a54', '#5a944f', '#6aa35e', '#4a8040', '#22412a', '#264730']
@@ -1098,6 +1118,12 @@ var VLD = (function () {
       if (sol === 'neige') {   // la neige : des creux bleutés et des paillettes, pas de brins d'herbe
         if (h2 > 0.55) s.push('<path d="M' + f(X + 3 + h * 10) + ' ' + f(Y + 20) + 'q8-5 16 0" stroke="#c4d4e2" stroke-width="1.6" fill="none" stroke-linecap="round"/>');
         if (h2 < 0.3) s.push('<circle cx="' + f(X + 8 + h2 * 50) + '" cy="' + f(Y + 9 + h * 12) + '" r=".9" fill="#fff"/><circle cx="' + f(X + 22 - h * 10) + '" cy="' + f(Y + 25 - h2 * 12) + '" r=".7" fill="#fff"/>');
+        continue;
+      }
+      if (sol === 'sable') {   // le sable : des rides, des coquillages, une étoile de mer de temps en temps
+        if (h2 > 0.5) s.push('<path d="M' + f(X + 4 + h * 8) + ' ' + f(Y + 14 + h2 * 8) + 'q6-3 12 0t10 0" stroke="#d6bd84" stroke-width="1.3" fill="none" stroke-linecap="round"/>');
+        if (h2 < 0.12) s.push('<path transform="translate(' + f(X + 9 + h * 14) + ' ' + f(Y + 9 + h2 * 60) + ')" d="M0-3.4L1 -1 3.4-1 1.5.6 2.2 3.2 0 1.7-2.2 3.2-1.5.6-3.4-1-1-1z" fill="#f08c5a" stroke="#b5532a" stroke-width=".6"/>');
+        else if (h2 < 0.3) s.push('<path transform="translate(' + f(X + 20 - h * 10) + ' ' + f(Y + 22 - h2 * 20) + ')" d="M-2.6 1.2a2.6 2.6 0 0 1 5.2 0z" fill="#fff4e6" stroke="#c9a77a" stroke-width=".6"/><path transform="translate(' + f(X + 20 - h * 10) + ' ' + f(Y + 22 - h2 * 20) + ')" d="M0 1.2v-2.4M-1.4 1.2l-.6-1.8M1.4 1.2l.6-1.8" stroke="#c9a77a" stroke-width=".5"/>');
         continue;
       }
       if (sol === 'roche' && h2 < 0.35) s.push('<circle cx="' + f(X + 7 + h2 * 50) + '" cy="' + f(Y + 22 - h * 10) + '" r="1.6" fill="#8a857b" stroke="#5c574f" stroke-width=".6"/><circle cx="' + f(X + 12 + h2 * 40) + '" cy="' + f(Y + 25 - h * 8) + '" r="1.1" fill="#b7b1a5"/>');
@@ -1121,6 +1147,7 @@ var VLD = (function () {
     var eau = c => c === null || !!MARCHE_EAU[c];
     (marais ? [['#3d3020', 17.5, 35, 13], ['#6b5a3a', 16, 32, 12], ['#3e6f62', 13, 26, 9]]
       : montagne ? [['#4a4a48', 17.5, 35, 13], ['#c9c2b0', 16, 32, 12], ['#4fa6c9', 13, 26, 9]]
+      : sol === 'sable' ? [['#b8945a', 17.5, 35, 13], ['#fbf0cf', 16, 32, 12], ['#2fb3c9', 13, 26, 9]]
       : [['#8a6a46', 17.5, 35, 13], ['#d9c08a', 16, 32, 12], ['#3f8ccc', 13, 26, 9]]).forEach(st => {
       for (y = 0; y < VL.H; y++) for (x = 0; x < VL.W; x++) {
         t = tu(x0 + x, y0 + y); if (!MARCHE_EAU[t]) continue;
@@ -1140,7 +1167,7 @@ var VLD = (function () {
     for (y = 0; y < VL.H; y++) for (x = 0; x < VL.W; x++) {
       t = tu(x0 + x, y0 + y); if (!MARCHE_EAU[t]) continue;
       X = x * T; Y = y * T; h = VL.hash(x0 + x, y0 + y, 3);
-      s.push('<ellipse cx="' + (X + 16) + '" cy="' + (Y + 16) + '" rx="10" ry="7" fill="' + (marais ? '#2b564b' : montagne ? '#3b8bb0' : '#2f74b2') + '" opacity=".55"/>');
+      s.push('<ellipse cx="' + (X + 16) + '" cy="' + (Y + 16) + '" rx="10" ry="7" fill="' + (marais ? '#2b564b' : montagne ? '#3b8bb0' : sol === 'sable' ? '#1b8fb0' : '#2f74b2') + '" opacity=".55"/>');
       if (montagne && h > 0.6) s.push('<path d="M' + f(X + 7 + h * 6) + ' ' + (Y + 22) + 'l5-7 4 4 3-3 5 6z" fill="#e7f5ff" opacity=".35"/>');   // le reflet des sommets
       s.push('<path class="vl-vague" d="M' + f(X + 5 + h * 10) + ' ' + f(Y + 10 + h * 8) + 'q3-3 6 0t6 0" stroke="' + (marais ? '#9cc9b4' : '#bfe3fb') + '" stroke-width="1.4" fill="none" opacity="' + (marais ? '.6' : '.85') + '"/>');
       if (marais && t === '~') {   // lentilles d'eau, nénuphars en fleur
@@ -1148,13 +1175,13 @@ var VLD = (function () {
         if (h > 0.5) s.push('<path d="M' + f(X + 9 + h * 10) + ' ' + f(Y + 19) + 'm-5.5 0a5.5 3.6 0 1 0 11 0a5.5 3.6 0 1 0-11 0" fill="#5a9a3a" stroke="' + OL + '" stroke-width=".9"/><path d="M' + f(X + 9 + h * 10) + ' ' + f(Y + 19) + 'l5-1.4" stroke="#2b564b" stroke-width="1.4"/>' +
           (h > 0.78 ? '<path d="M' + f(X + 8 + h * 10) + ' ' + f(Y + 17.5) + 'l-2.4-3 2.4 1 1.6-2.6 1.6 2.6 2.4-1-2.4 3z" fill="#ffe3ef" stroke="#c2255c" stroke-width=".6"/><circle cx="' + f(X + 9.6 + h * 10) + '" cy="' + f(Y + 16.6) + '" r=".9" fill="#ffd43b"/>' : ''));
       }
-      if (!marais && !montagne && h > 0.72 && t === '~') s.push('<ellipse cx="' + f(X + 10 + h * 8) + '" cy="' + f(Y + 20) + '" rx="4.5" ry="3" fill="#4c9a3c" stroke="' + OL + '" stroke-width=".8"/><path d="M' + f(X + 10 + h * 8) + ' ' + (Y + 20) + 'l4-1.5" stroke="#3f8ccc" stroke-width="1.2"/><circle cx="' + f(X + 12 + h * 8) + '" cy="' + (Y + 18.5) + '" r="1.6" fill="#f783ac"/>');
+      if (!marais && !montagne && sol !== 'sable' && h > 0.72 && t === '~') s.push('<ellipse cx="' + f(X + 10 + h * 8) + '" cy="' + f(Y + 20) + '" rx="4.5" ry="3" fill="#4c9a3c" stroke="' + OL + '" stroke-width=".8"/><path d="M' + f(X + 10 + h * 8) + ' ' + (Y + 20) + 'l4-1.5" stroke="#3f8ccc" stroke-width="1.2"/><circle cx="' + f(X + 12 + h * 8) + '" cy="' + (Y + 18.5) + '" r="1.6" fill="#f783ac"/>');
       if (!eau(tu(x0 + x, y0 + y + 1))) s.push('<circle cx="' + f(X + 6 + h * 20) + '" cy="' + (Y + 30) + '" r="1.8" fill="#9e9e9e" stroke="#4a4a4a" stroke-width=".6"/>');
       if (!eau(tu(x0 + x, y0 + y - 1))) s.push('<circle cx="' + f(X + 24 - h * 16) + '" cy="' + (Y + 2) + '" r="1.6" fill="#9e9e9e" stroke="#4a4a4a" stroke-width=".6"/>');
     }
     // Chemins : terre battue dans la forêt, pavés au village (comme le sol du Donjon)
-    var bord = village ? '#6f675b' : marais ? '#6e5a36' : sol === 'neige' ? '#a9bccb' : sol === 'roche' ? '#7a6a50' : '#9c7a48',
-        fond = village ? '#b9b0a2' : marais ? '#b49a66' : sol === 'neige' ? '#dde7ef' : sol === 'roche' ? '#c9b48a' : '#d6b47a';
+    var bord = village ? '#6f675b' : marais ? '#6e5a36' : sol === 'neige' ? '#a9bccb' : sol === 'sable' ? '#b8945a' : sol === 'roche' ? '#7a6a50' : '#9c7a48',
+        fond = village ? '#b9b0a2' : marais ? '#b49a66' : sol === 'neige' ? '#dde7ef' : sol === 'sable' ? '#f7ead0' : sol === 'roche' ? '#c9b48a' : '#d6b47a';
     [[bord, 14.5, 29], [fond, 12.5, 25]].forEach(st => {
       for (y = 0; y < VL.H; y++) for (x = 0; x < VL.W; x++) {
         t = tu(x0 + x, y0 + y); if (t !== ':' && t !== 'F' && t !== 'O') continue;
@@ -1185,8 +1212,10 @@ var VLD = (function () {
           s.push('<path d="M' + f(X + 9 + h * 4) + ' ' + (Y + 6) + 'q-2 10 1 20M' + f(X + 22 - h * 4) + ' ' + (Y + 6) + 'q2 10-1 20" stroke="#c09a60" stroke-width="1.2" fill="none" opacity=".55"/>');
         }
       }
-      if (t === ',') {   // fleurs
-        [[7, 9], [20, 7], [13, 20], [25, 22]].forEach((p, k) => {
+      if (t === ',' && E.zone === 'terres' && sol === 'neige') s.push(edelweiss(X + 9, Y + 12) + edelweiss(X + 21, Y + 21));   // sur les sommets : des edelweiss
+      else if (t === ',' && sol === 'sable') s.push('<path d="M' + (X + 6) + ' ' + (Y + 24) + 'q4-12 2-18M' + (X + 10) + ' ' + (Y + 24) + 'q1-10 6-15M' + (X + 22) + ' ' + (Y + 26) + 'q-2-9 3-14" stroke="#8ea64a" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="' + (X + 20) + '" cy="' + (Y + 10) + '" r="2.2" fill="#fff4e6" stroke="#c9a77a" stroke-width=".6"/>');   // sur la côte : herbes de dune
+      else if (t === ',') {   // fleurs (plus serrées dans les prés fleuris)
+        (E.biome === 'prairie' ? [[5, 7], [14, 5], [24, 8], [9, 16], [19, 15], [28, 17], [5, 25], [15, 24], [25, 26]] : [[7, 9], [20, 7], [13, 20], [25, 22]]).forEach((p, k) => {
           var c = ['#fff', '#ffd43b', '#f783ac', '#b197fc'][Math.floor(VL.hash(x0 + x, y0 + y, k) * 4)];
           s.push('<path d="M' + (X + p[0]) + ' ' + (Y + p[1] + 2) + 'v4" stroke="#3f7a2c" stroke-width="1.1"/><circle cx="' + (X + p[0]) + '" cy="' + (Y + p[1]) + '" r="2.6" fill="' + c + '" stroke="#5a4a2a" stroke-width=".5"/><circle cx="' + (X + p[0]) + '" cy="' + (Y + p[1]) + '" r=".9" fill="#f08c00"/>');
         });
@@ -1215,14 +1244,14 @@ var VLD = (function () {
     function poser(rang, svg) { objets.push([rang, svg]); }
     for (y = 0; y < VL.H; y++) for (x = 0; x < VL.W; x++) {
       var gx2 = x0 + x, gy2 = y0 + y; t = tu(gx2, gy2); X = x * T; Y = y * T; h = VL.hash(gx2, gy2, 1);
-      if (t === 'T') poser(y, marais ? (h > 0.62 ? cypres(X, Y, h) : saule(X, Y, h)) : montagne ? (sol === 'alpage' ? sapin(X, Y, h) : sapinNeige(X, Y, h)) : arbre(X, Y, h));
-      else if (t === 'k') poser(y, rocher(X, Y, h, sol === 'neige', sol === 'colline'));
+      if (t === 'T') poser(y, marais ? (h > 0.62 ? cypres(X, Y, h) : saule(X, Y, h)) : montagne ? (sol === 'alpage' ? sapin(X, Y, h) : sapinNeige(X, Y, h)) : sol === 'neige' ? sapinNeige(X, Y, h) : sol === 'sable' ? palmier(X, Y, h) : arbre(X, Y, h));
+      else if (t === 'k') poser(y, rocher(X, Y, h, sol === 'neige', sol === 'colline' || sol === 'sable'));
       else if (t === 'B') poser(y, belvedere(X, Y));
       else if (t === 'G') poser(y, VL.colOuvert(e) ? empreintes(X, Y) : colGarde(X, Y));
       else if (t === 'y') poser(y, roseaux(X, Y, h));
       else if (t === 'C') poser(y, coffre(X, Y, e.coffreM));
-      else if (t === 'S') poser(y, sapin(X, Y, h));
-      else if (t === 'b') poser(y, buisson(X, Y, h));
+      else if (t === 'S') poser(y, sol === 'neige' ? sapinNeige(X, Y, h) : sapin(X, Y, h));
+      else if (t === 'b') poser(y, sol === 'sable' ? oyats(X, Y, h) : buisson(X, Y, h));
       else if (t === 'h') poser(y, haie(X, Y, h, tu(gx2 - 1, gy2) === 'h', tu(gx2 + 1, gy2) === 'h'));
       else if (t === 'o') poser(y, souche(X, Y));
       else if (t === 'F') poser(y, fontaine(X, Y));
@@ -1291,7 +1320,7 @@ var VLD = (function () {
     });
     objets.sort((a, b) => a[0] - b[0]).forEach(o => s.push(o[1]));
     // À la montagne, des nuages bas qui passent, et des flocons au col et au sommet
-    if (montagne) {
+    if (montagne || (E.zone === 'terres' && sol === 'neige')) {
       [[40, 0], [230, 1]].forEach((n, k) => s.push('<g class="vl-nuage" style="animation-delay:-' + (k * 11) + 's"><g opacity=".55">' + boules([[n[0], 40 + k * 120, 16], [n[0] + 20, 34 + k * 120, 20], [n[0] + 42, 42 + k * 120, 15]], '#f8fbff', '#c4d4e2', 1.2) + '</g></g>'));
       if (sol !== 'alpage') for (var fk = 0; fk < 14; fk++) {
         var fx = 8 + VL.hash(ex, ey, 60 + fk) * 336, fy = -20 + VL.hash(ex, ey, 80 + fk) * 120;
@@ -1321,7 +1350,8 @@ var VLD = (function () {
   var COUL_BRUME = { '.': '#8fb987', ',': '#98c190', T: '#467a44', S: '#3d6e46' };
   var COUL_MARAIS = { '.': '#97b47a', ',': '#a3bd86', ':': '#c9b07e', '~': '#5f9a8a', T: '#4f7d3c' };
   var COUL_SOL = { colline: { '.': '#c3d68a', ',': '#cbdc94', T: '#5d9b4c' }, roche: { '.': '#bdb6a6', ',': '#c4bdad', ':': '#d6c49c' }, alpage: { '.': '#a2d47c', ',': '#aedb88', ':': '#e2cf9b' },
-                   neige: { '.': '#f1f5f8', ',': '#e9eff4', ':': '#d6e2ec', T: '#4f7d64' } };
+                   neige: { '.': '#f1f5f8', ',': '#e9eff4', ':': '#d6e2ec', T: '#4f7d64', S: '#4f7d64' },
+                   sable: { '.': '#f0dfae', ',': '#ead79f', ':': '#f7ead0', '~': '#4fb8d6', T: '#6aa84f', b: '#b5bf6a' } };
   // ctx = { cible: { x, y }, marques: { habitant: m }, tableauMarque, ecranVu: { 'ex,ey': 1 } }
   function carteSvg(e, ctx) {
     ctx = ctx || {};

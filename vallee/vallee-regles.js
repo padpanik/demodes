@@ -1113,12 +1113,30 @@ var VL = (function () {
   // Petits motifs dessinés à la main, posés au hasard dans les écrans (« . » = on ne touche pas la case)
   var MORCEAUX = {
     foret: [['TT', 'TT'], ['.T.', 'TTT'], ['SS', 'S.'], ['~~', '~~'], ['b.b', '.o.'], ['TS', '.T'], ['T.T'], ['bb'], ['.~', '~~'], ['S', 'S']],
-    collines: [['kk', 'k.'], ['k.k'], ['.k', 'kk'], ['bb', '.b'], ['~~'], ['T.', 'Tk'], ['k'], ['b.k'], [',,,', ',,,'], ['T', 'T']]
+    collines: [['kk', 'k.'], ['k.k'], ['.k', 'kk'], ['bb', '.b'], ['~~'], ['T.', 'Tk'], ['k'], ['b.k'], [',,,', ',,,'], ['T', 'T']],
+    // Les paysages de saison (5.91) : un par saison du calendrier, à côté de la forêt et des collines
+    prairie: [['T.T'], [',,,', ',,,'], ['b.b'], ['.T.', 'T.T'], [',,', ',,'], ['~~', '~.'], ['bb'], ['T', '.'], [',b,']],
+    cote: [['~~~', '~~~'], ['~~', '~.'], ['k.k'], ['.T.', 'T.T'], ['kk'], ['b.b'], [',,', ',,'], ['T.k'], ['~~~']],
+    rousse: [['TT', 'TT'], ['.T.', 'TTT'], ['TS', '.T'], ['b.b', '.o.'], ['T.T'], ['~~'], ['bb'], ['T', 'T'], ['TT', '.T']],
+    sommets: [['kk', 'k.'], ['SS', 'S.'], ['.k', 'kk'], ['S.S'], ['k.S'], ['~~'], ['kS'], [',,,'], ['S', 'S']]
   };
   var BIOMES = {
     foret: { nom: 'La forêt brumeuse', ico: '🌫️' },
-    collines: { nom: 'Les collines', ico: '⛰️' }
+    collines: { nom: 'Les collines', ico: '⛰️', feu: 'des collines' },
+    // sol : le sol de l'écran ; saison : le style des arbres et de l'herbe, quel que soit le jour
+    prairie: { nom: 'Les prés fleuris', ico: '🌼', feu: 'des prés', saison: 'printemps' },
+    cote: { nom: 'La côte', ico: '🏖️', feu: 'de la plage', saison: 'ete', sol: 'sable' },
+    rousse: { nom: 'Le bois roux', ico: '🍂', feu: 'du bois roux', saison: 'automne' },
+    sommets: { nom: 'Les sommets enneigés', ico: '🏔️', feu: 'des sommets', saison: 'hiver', sol: 'neige' }
   };
+  BIOMES.foret.feu = 'de la forêt';
+  // Le paysage de saison des Terres n (5.91, souhait des testeurs, choix de l'utilisateur : les Terres suivent le calendrier) :
+  // la saison du calendrier au milieu de ses 4 semaines (le même pour tous)
+  var BIOME_SAISON = { printemps: 'prairie', ete: 'cote', automne: 'rousse', hiver: 'sommets' };
+  function biomeSaison(n) {
+    var d = new Date(DEBUT_SAISONS); d.setDate(d.getDate() + n * DUREE_SAISON + Math.floor(DUREE_SAISON / 2));
+    return BIOME_SAISON[saisonCal(d.getTime()).s];
+  }
   // Le monde de la saison : plan d'ensemble (biomes, liens entre écrans, rivière), puis chaque écran, puis les coffres
   function genererTerres(saison) {
     TERRES.ecrans.forEach(c => retirerEcran(c.ex, c.ey));
@@ -1143,7 +1161,9 @@ var VL = (function () {
       if (y + 1 < TH && !lie(x, y, x, y + 1) && r() < 0.14) lier(x, y, x, y + 1);
     }
     // Les biomes : quelques centres, chaque écran prend celui du centre le plus proche (au moins une forêt et des collines)
-    var centres = [0, 1, 2, 3].map(i => ({ x: ri(TW), y: ri(TH), b: i === 0 ? 'foret' : i === 1 ? 'collines' : (r() < 0.5 ? 'foret' : 'collines') }));
+    // (5.91) : la forêt et les collines gardent leur centre (leurs composants rares), les deux autres prennent le paysage de la saison
+    var bs = biomeSaison(saison);
+    var centres = [0, 1, 2, 3].map(i => ({ x: ri(TW), y: ri(TH), b: i === 0 ? 'foret' : i === 1 ? 'collines' : (r(), bs) }));
     var biome = (x, y) => centres.reduce((m, c) => { var d = Math.abs(c.x - x) + Math.abs(c.y - y) + c.x * 0.001; return d < m.d ? { d: d, b: c.b } : m; }, { d: 1e9 }).b;
     var riviere = 1 + ri(TH - 2);   // une rivière d'ouest en est, sur une ligne d'écrans
     // Les lieux de la saison (3.58) : le hameau (à 3 ou 4 écrans du camp), la tour de guet (vers le milieu), 3 feux de camp aussi loin que possible
@@ -1189,7 +1209,11 @@ var VL = (function () {
     var places = [];   // pour les coffres : cases possibles par écran
     for (var cy = 0; cy < TH; cy++) for (var cx = 0; cx < TW; cx++) {
       var bi = biome(cx, cy), camp = cx === 0 && cy === campY;
-      var bordure = () => bi === 'foret' ? (r() < 0.35 ? 'S' : 'T') : (r() < 0.55 ? 'k' : r() < 0.6 ? 'T' : 'b');
+      var bordure = () => bi === 'foret' || bi === 'rousse' ? (r() < (bi === 'rousse' ? 0.15 : 0.35) ? 'S' : 'T')
+        : bi === 'prairie' ? (r() < 0.6 ? 'T' : 'b')
+        : bi === 'cote' ? (r() < 0.2 ? '~' : r() < 0.5 ? 'k' : r() < 0.7 ? 'T' : 'b')
+        : bi === 'sommets' ? (r() < 0.55 ? 'k' : 'S')
+        : (r() < 0.55 ? 'k' : r() < 0.6 ? 'T' : 'b');
       var l = [];
       for (var yy = 0; yy < H; yy++) { l.push([]); for (var xx = 0; xx < W; xx++) l[yy].push(xx === 0 || yy === 0 || xx === W - 1 || yy === H - 1 ? bordure() : r() < 0.1 ? ',' : '.'); }
       // Lisière irrégulière
@@ -1219,6 +1243,13 @@ var VL = (function () {
       if (sorties.b) for (yy = 4; yy < H; yy++) l[yy][5] = ':';
       if (sorties.g) for (xx = 0; xx <= 5; xx++) l[4][xx] = ':';
       if (sorties.d) for (xx = 5; xx < W; xx++) l[4][xx] = ':';
+      // La côte (5.91) : la mer sur chaque bord sans passage (le bord des Terres compris)
+      if (bi === 'cote' && !camp) {
+        if (!sorties.h) for (xx = 0; xx < W; xx++) l[0][xx] = '~';
+        if (!sorties.b) for (xx = 0; xx < W; xx++) l[H - 1][xx] = '~';
+        if (!sorties.g) for (yy = 0; yy < H; yy++) l[yy][0] = '~';
+        if (!sorties.d) for (yy = 0; yy < H; yy++) l[yy][W - 1] = '~';
+      }
       // Le camp : l'arche au bord ouest, le chemin jusqu'à elle, un feu de camp au calme
       if (camp) {
         for (xx = 1; xx <= 5; xx++) l[4][xx] = ':';
@@ -1229,7 +1260,7 @@ var VL = (function () {
       // La rivière, avec un pont là où passe le chemin du sud
       if (cy === riviere) for (xx = 0; xx < W; xx++) l[6][xx] = xx === 5 && sorties.b ? '=' : '~';
       var E = { id: camp ? 't-camp' : 't-' + bi, nom: camp ? 'Le camp des brumes' : BIOMES[bi].nom, ico: camp ? '⛺' : BIOMES[bi].ico, zone: 'terres', biome: bi,
-                sol: bi === 'collines' ? 'colline' : undefined, brume: bi === 'foret', l: l.map(rg => rg.join('')) };
+                sol: bi === 'collines' ? 'colline' : BIOMES[bi].sol, saison: BIOMES[bi].saison, brume: bi === 'foret', l: l.map(rg => rg.join('')) };
       ajouterEcran(TX + cx, TY + cy, E);
       TERRES.ecrans.push({ ex: TX + cx, ey: TY + cy });
       // Cases où l'on pourra poser un coffre : de l'herbe qu'on atteint depuis le centre, loin du chemin
@@ -1261,7 +1292,7 @@ var VL = (function () {
     // Les feux : celui du camp (toujours allumé), puis les 3 de la saison, nommés d'après le paysage et la direction
     var direction = c => ((c.y <= 2 ? 'nord' : c.y >= 5 ? 'sud' : '') + (c.x >= 5 ? (c.y <= 2 || c.y >= 5 ? '-est' : 'est') : c.x <= 2 ? (c.y <= 2 || c.y >= 5 ? '-ouest' : 'ouest') : '')) || 'centre';
     TERRES.feux.push({ id: 'camp', nom: 'Feu du camp', x: TX * W + 3, y: (TY + campY) * H + 2, ex: TX, ey: TY + campY });
-    feux.forEach((c, k) => TERRES.feux.push({ id: 'f' + (k + 1), nom: 'Feu ' + (biome(c.x, c.y) === 'foret' ? 'de la forêt' : 'des collines') + ' (' + direction(c) + ')',
+    feux.forEach((c, k) => TERRES.feux.push({ id: 'f' + (k + 1), nom: 'Feu ' + BIOMES[biome(c.x, c.y)].feu + ' (' + direction(c) + ')',
                                               x: (TX + c.x) * W + 3, y: (TY + c.y) * H + 2, ex: TX + c.x, ey: TY + c.y }));
     // Les failles : profondeur 1 (la plus proche du camp) et 2, lieu du Donjon tiré parmi ceux de cet étage
     TERRES.failles = failles.map((c, k) => {
@@ -2042,6 +2073,7 @@ var VL = (function () {
     LIEUX_FAB: LIEUX_FAB, RECETTES: RECETTES, livreTresors: livreTresors, PIC_TRESOR: PIC_TRESOR,
     jourDe: jourDe, pointEn: pointEn, pointOuvert: pointOuvert, pointVisible: pointVisible, prisAujourdhui: prisAujourdhui, gain: gain, recolter: recolter, assezPour: assezPour, besaceTotal: besaceTotal,
     ouvertFab: ouvertFab, recette: recette, etatRecette: etatRecette, fabriquer: fabriquer, prendreFioles: prendreFioles,
+    BIOMES: BIOMES, biomeSaison: biomeSaison,
     NB_PARCELLES: NB_PARCELLES, PARCELLES: PARCELLES, placerVoisins: placerVoisins, parcelleDe: parcelleDe, defile: defile, nettoyerVoisins: nettoyerVoisins, parcelles: parcelles,
     W: W, H: H, EW: EW, EH: EH, LARG: LARG, HAUT: HAUT, GRAINE: GRAINE, VISION: VISION,
     ECRANS: ECRANS, BATIMENTS: BATIMENTS, ACTIONS: ACTIONS, HABITANTS: HABITANTS, CHAMPIGNONS: CHAMPIGNONS, LUCIOLES: LUCIOLES, JUMELLES: JUMELLES, QUETES: QUETES, ORDRE_QUETES: ORDRE_QUETES,

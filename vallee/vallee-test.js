@@ -448,6 +448,8 @@ for (var sn = -5; sn < nbSaisons - 5; sn++) {
 }
 verif(mauvais === 0, nbSaisons + ' saisons générées, toutes justes (' + coffresVus + ' coffres) en ' + (Date.now() - t0) + ' ms');
 verif(biomesVus.foret && biomesVus.collines, 'forêt brumeuse et collines');
+verif(biomesVus.prairie && biomesVus.cote && biomesVus.rousse && biomesVus.sommets, 'les quatre paysages de saison (5.91)');
+verif(VL.biomeSaison(1) === 'sommets' && VL.biomeSaison(0) === 'rousse', 'paysage selon la saison du calendrier');
 // Même saison = même monde
 VL.genererTerres(7); var A7 = JSON.stringify(VL.ecrans().filter(c => VL.dansTerres(c.ex * 11, c.ey * 9)).map(c => c.E.l));
 VL.genererTerres(8); VL.genererTerres(7); verif(JSON.stringify(VL.ecrans().filter(c => VL.dansTerres(c.ex * 11, c.ey * 9)).map(c => c.E.l)) === A7, 'même graine, même monde');

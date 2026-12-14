@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.90';
+const VERSION = '5.91';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.90';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.91', 'Vallée', 'Les Terres suivent la saison : prés fleuris au printemps, côte et plage l\'été, bois roux l\'automne, sommets enneigés l\'hiver.'],
   ['5.90', 'Vallée', 'La Vallée suit la saison : fleurs au printemps, feuilles rousses à l\'automne, arbres nus l\'hiver. Et les couleurs des habits se voient chez les amis.'],
   ['5.89', 'Mini-golf', 'Deux nouveaux parcours : la forêt d\'automne et la montagne, avec des obstacles inédits (tourbillons, portillons à sens unique, congères, bandes élastiques).'],
   ['5.88', 'Mini-golf', 'Les parcours se publient en ligne depuis l\'éditeur (admin) : jardin et plage retouchés, et de nouveaux parcours de 1 à 18 trous. Un trou modifié repart sans record.'],
