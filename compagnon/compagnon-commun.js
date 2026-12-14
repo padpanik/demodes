@@ -589,6 +589,18 @@ var CP = (function () {
   function art(id) { return ARTICLES.find(a => a.id === id) || {}; }
   // Couleur d'un habit : celle choisie par le joueur (animal.teintes, 5.79) ou celle d'origine de l'article
   var TEINTES_HABITS = {};
+  // Les couleurs choisies des habits portés, pour le résumé envoyé aux amis (salon global, registre) : { id: '#rrggbb' }
+  function teintesPortees(a) {
+    var r = {}, t = (a && a.teintes) || {}, p = (a && a.porte) || {};
+    Object.keys(p).forEach(k => { var id = p[k]; if (/^#[0-9a-f]{6}$/i.test(t[id] || '')) r[id] = t[id].toLowerCase(); });
+    return r;
+  }
+  // Un compagnon d'ami à dessiner, depuis son résumé { e, c, p, t, s… } (5.90 : ses habits gardent leurs couleurs)
+  function animalDe(c, plus) {
+    var t = {};
+    Object.keys((c && c.t) || {}).slice(0, 12).forEach(k => { if (/^[a-z0-9-]{1,20}$/.test(k) && /^#[0-9a-f]{6}$/i.test(c.t[k])) t[k] = c.t[k]; });
+    return Object.assign({ espece: c.e, couleur: c.c, nom: c.n, porte: c.p || {}, ne: c.ne || 0, teintes: t }, plus || {});
+  }
   function col(id) { var t = TEINTES_HABITS[id]; return /^#[0-9a-f]{6}$/i.test(t || '') ? t : art(id).couleur; }
   function habit(id, c) {
     var a = art(id), k = col(id);
@@ -1222,7 +1234,7 @@ var CP = (function () {
 
   return { REFUGES: REFUGES, refugePetit: refugePetit, ESPECES: ESPECES, LANGUES: LANGUES, TRADUCTIONS: TRADUCTIONS, traduire: traduire, direEnLangue: direEnLangue, demarrerVeille: demarrerVeille, regler: regler, surveiller: surveiller, jaugesVides: jaugesVides, verifierVeille: verifierVeille, reglagesMessages: reglagesMessages, BESOINS: BESOINS, RECOMPENSE_JOUR: RECOMPENSE_JOUR, RECOMPENSE_SEMAINE: RECOMPENSE_SEMAINE, RAYONS: RAYONS, ARTICLES: ARTICLES,
            FETES: FETES, guirlande: guirlande, feteDu: feteDu, prochaineFete: prochaineFete, coeur: coeur,
-           niveaux: niveaux, humeur: humeur, signes: signes, age: age, estNuit: estNuit, dessin: dessin, art: art,
+           niveaux: niveaux, humeur: humeur, signes: signes, age: age, estNuit: estNuit, dessin: dessin, art: art, teintesPortees: teintesPortees, animalDe: animalDe,
            NIVEAUX_DEFI: NIVEAUX_DEFI, DEFIS: DEFIS, BLOCS: BLOCS, ETAGERE_MAX: ETAGERE_MAX, etatDefis: etatDefis, verifierDefis: verifierDefis,
            lireMaison: lireMaison, ecrireMaison: ecrireMaison, trophees: trophees, coupe: coupe, defisDeLaSemaine: defisDeLaSemaine };
 })();

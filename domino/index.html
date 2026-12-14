@@ -511,7 +511,7 @@
       }
       if (cp && cp.e && typeof CP !== 'undefined') {
         var cle = nom + JSON.stringify(cp);
-        if (cacheAvatars[cle] === undefined) { try { cacheAvatars[cle] = '<svg viewBox="0 -6 200 216">' + CP.dessin({ espece: cp.e, couleur: cp.c, porte: cp.p || {} }, 'content', false) + '</svg>'; } catch (x) { cacheAvatars[cle] = ''; } }
+        if (cacheAvatars[cle] === undefined) { try { cacheAvatars[cle] = '<svg viewBox="0 -6 200 216">' + CP.dessin(CP.animalDe(cp), 'content', false) + '</svg>'; } catch (x) { cacheAvatars[cle] = ''; } }
         if (cacheAvatars[cle]) return { robot: false, fond: {}, av: cacheAvatars[cle] };
       }
       return { robot: false, fond: { background: 'hsl(' + teinte(nom) + ',50%,52%)' }, av: '<span class="ini">' + (nom.trim()[0] || '?').toUpperCase() + '</span>' };

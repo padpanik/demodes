@@ -299,11 +299,11 @@
       try { Registre.cache().fiches.forEach(function (f) {
         if (!f || f.id === moi || !f.profil || !f.profil.cp || !f.profil.cp.e) return;
         var cp = f.profil.cp;
-        l[f.id] = { id: f.id, nom: f.pseudo, t: f.vu || 0, a: { espece: cp.e, couleur: cp.c, nom: cp.n, porte: cp.p || {}, ne: cp.ne || 0 }, f: f.profil.f || null };
+        l[f.id] = { id: f.id, nom: f.pseudo, t: f.vu || 0, a: CP.animalDe(cp), f: f.profil.f || null };
       }); } catch (e) {}
       try { if (window.SalonGlobal) SalonGlobal.presents().forEach(function (m) {
         var j = m.j || m.id; if (!j || j === moi || !m.cp || !m.cp.e) return;
-        var h = l[j] || (l[j] = { id: j, nom: m.pseudo, t: Date.now(), a: { espece: m.cp.e, couleur: m.cp.c, nom: m.cp.n, porte: m.cp.p || {}, ne: m.cp.ne || 0 }, f: null });
+        var h = l[j] || (l[j] = { id: j, nom: m.pseudo, t: Date.now(), a: CP.animalDe(m.cp), f: null });
         h.present = true; h.appareil = m.id; h.nom = m.pseudo || h.nom;
       }); } catch (e) {}
       return Object.keys(l).sort().map(function (id) {

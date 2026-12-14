@@ -2267,7 +2267,7 @@
         dessin: function(cp, ou) {
           if (!cp || typeof CP === 'undefined') return '';
           var pref = 'v' + (ou || 'p') + Object.keys(cacheDessins).length + '-';
-          return CP.dessin({ espece: cp.e, couleur: cp.c, porte: cp.p }, 'content', false).replace(/(id="|url\(#)v-/g, '$1' + pref);
+          return CP.dessin(CP.animalDe(cp), 'content', false).replace(/(id="|url\(#)v-/g, '$1' + pref);
         },
         dessinSvg: function(cp) {
           var k = JSON.stringify(cp);

@@ -23,6 +23,7 @@ Classement proposé par Claude, à valider avant chaque chantier. Rayer une lign
 - **Fête du changement de saison** : une journée spéciale avec plusieurs activités et des cadeaux.
 - **Piscine couverte** : grande pièce avec de l'eau, où le compagnon nage.
 - **Vallée selon la saison** : mer l'été, montagne l'hiver. Ce sont de nouveaux décors entiers, au-delà de la neige et des feuilles déjà en place.
+  **Premier pas fait (5.90)** : le style de la Vallée suit la saison du calendrier (feuillages, herbe, buissons, haies, petites choses au sol). Les décors entiers (mer, montagne) restent à décider.
 
 ## Ordre suggéré par Claude (non décidé)
 1. ~~La règle de la neige, puis une première fournée de meubles faciles~~ : fait (5.74).

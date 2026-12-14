@@ -880,7 +880,7 @@
     ];
     function dessinCp(c) {
       if (!c || !c.e) return '';
-      return CP.dessin({ espece: c.e, couleur: c.c, porte: c.p || {} }, c.h || 'calme', false);
+      return CP.dessin(CP.animalDe(c), c.h || 'calme', false);
     }
 
     new Vue({
@@ -991,10 +991,10 @@
           var atelier = VL.ouvertFab(etat, 'etabli');
           var defile = VL.defile(etat.x, etat.y);
           var cle = [defile ? 'q' : c.ex, c.ey, JSON.stringify(etat.ouverts), JSON.stringify(etat.pris), etat.coffre, etat.coffreM, VL.ORDRE_QUETES.map(id => VL.etatQuete(etat, id)).join(), JSON.stringify(this.marques), this.tableauMarque, this.animal && this.animal.nom,
-                     JSON.stringify(etat.recolte), JSON.stringify(etat.terres), this.jour, atelier, defile ? JSON.stringify(this.parcelles) : '', JSON.stringify(etat.pot.c)].join('|');
+                     JSON.stringify(etat.recolte), JSON.stringify(etat.terres), this.jour, this.ambiance.saison, atelier, defile ? JSON.stringify(this.parcelles) : '', JSON.stringify(etat.pot.c)].join('|');
           if (cle === this._cleEcran) return this._svgEcran;
           this._cleEcran = cle;
-          var ctx = { flair: this.pouvoir === 'flair', plaque: this.animal ? 'Chez ' + this.animal.nom : 'Ma maison', marques: this.marques, tableauMarque: this.tableauMarque, atelier: atelier, jour: this.jour, parcelles: this.parcelles,
+          var ctx = { saison: this.ambiance.saison, flair: this.pouvoir === 'flair', plaque: this.animal ? 'Chez ' + this.animal.nom : 'Ma maison', marques: this.marques, tableauMarque: this.tableauMarque, atelier: atelier, jour: this.jour, parcelles: this.parcelles,
                       lanterneRainette: VL.etatQuete(etat, 'lucioles') === 'finie', potager: VL.potager(etat, this.jour) };
           // Le quartier : ses 3 écrans côte à côte, en une bande que la page fait glisser
           if (defile) return this._svgEcran = [3, 4, 5].map((ex, i) => '<g transform="translate(' + (i * 352) + ' 0)">' + VLD.ecranSvg(etat, ex, c.ey, Object.assign({ sansVoile: true }, ctx)) + '</g>').join('');
@@ -1678,7 +1678,7 @@
           if (typeof Registre === 'undefined') return;
           var l = Registre.cache().fiches.filter(f => f && f.profil && f.profil.cp && f.profil.cp.e && !(window.Joueur && Joueur.estMoi(f.id)))
             .sort((a, b) => a.id < b.id ? -1 : 1)
-            .map(f => { var c = f.profil.cp; return { j: f.id, pseudo: f.pseudo, couleur: /^#[0-9a-f]{6}$/i.test(f.profil.c || '') ? f.profil.c : '#8d6e63', cp: { e: c.e, c: c.c, p: c.p || {}, n: c.n }, vu: f.vu }; });
+            .map(f => { var c = f.profil.cp; return { j: f.id, pseudo: f.pseudo, couleur: /^#[0-9a-f]{6}$/i.test(f.profil.c || '') ? f.profil.c : '#8d6e63', cp: { e: c.e, c: c.c, p: c.p || {}, t: c.t || {}, n: c.n }, vu: f.vu }; });
           if (!l.length) return;
           var r = VL.placerVoisins(this.voisins, l, Date.now());
           if (r.change) { this.voisins = r.voisins; ecrireStockage('vallee-voisins', r.voisins); }

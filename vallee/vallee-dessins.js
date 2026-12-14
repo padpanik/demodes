@@ -220,8 +220,27 @@ var VLD = (function () {
            l.map(c => '<circle cx="' + f(c[0]) + '" cy="' + f(c[1]) + '" r="' + f(c[2]) + '" fill="' + couleur + '"/>').join('');
   }
   var FEUILLES = [['#2f6a2e', '#3f8a3a', '#58a64a', '#7cc25c'], ['#2c6230', '#3b8040', '#529c4c', '#74ba62'], ['#36702c', '#4a9238', '#66ad4a', '#8ccc66']];
+  // La saison du calendrier change le style de la Vallée (5.90, souhait des testeurs) : posée par ecranSvg (ctx.saison)
+  var SAISON = '';
+  var FEUILLES_SAISON = {
+    printemps: [['#3f7a32', '#55a043', '#79c25a', '#a6dc7e'], ['#3a7334', '#4f9a47', '#72bb5e', '#9cd483'], ['#41802f', '#5aa83f', '#80c95a', '#b0e07e']],
+    ete: [['#2a5a24', '#367a2e', '#4b9638', '#6cb350'], ['#285426', '#337330', '#468c40', '#66a95a'], ['#2f6224', '#3e8030', '#55a040', '#77bf56']],
+    automne: [['#8a3a12', '#c4561c', '#e07b2a', '#f2a94a'], ['#7a4a10', '#b8781e', '#dca32e', '#f0c95a'], ['#7a2616', '#b03a1e', '#d6602e', '#ec8f4a']]
+  };
+  // L'hiver : le feuillu perd ses feuilles (branches nues, un peu de givre)
+  function arbreNu(X, Y, h) {
+    var dx = f((h - 0.5) * 4), b = '#5a3a20';
+    return '<ellipse cx="' + (X + 18) + '" cy="' + (Y + 29) + '" rx="12" ry="3.5" fill="rgba(10,20,5,.25)"/>' +
+      '<path d="M' + (X + 11.5) + ' ' + (Y + 31) + 'q2.5-2 2.5-8v-6h5v6q0 6 2.5 8z" fill="#6b4626" stroke="' + OLB + '" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<path d="M' + (X + 16.5) + ' ' + (Y + 19) + 'q-1-8 ' + dx + '-14M' + (X + 16) + ' ' + (Y + 12) + 'q-6-3-9-9M' + (X + 17) + ' ' + (Y + 10) + 'q6-2 9-8M' + (X + 15) + ' ' + (Y + 16) + 'q-5 0-9-3M' + (X + 18) + ' ' + (Y + 15) + 'q5-1 8-4" stroke="' + OLB + '" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M' + (X + 16.5) + ' ' + (Y + 19) + 'q-1-8 ' + dx + '-14M' + (X + 16) + ' ' + (Y + 12) + 'q-6-3-9-9M' + (X + 17) + ' ' + (Y + 10) + 'q6-2 9-8M' + (X + 15) + ' ' + (Y + 16) + 'q-5 0-9-3M' + (X + 18) + ' ' + (Y + 15) + 'q5-1 8-4" stroke="' + b + '" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M' + (X + 9) + ' ' + (Y + 5) + 'l-3-3M' + (X + 23) + ' ' + (Y + 4) + 'l3-3M' + (X + 11) + ' ' + (Y + 6) + 'l1-4" stroke="' + b + '" stroke-width="1.2" stroke-linecap="round"/>' +
+      '<path d="M' + (X + 6) + ' ' + (Y + 3) + 'q2-1.6 4 0M' + (X + 24) + ' ' + (Y + 2) + 'q2-1.6 4 0M' + (X + 14) + ' ' + (Y + 5) + 'q2.5-1.8 5 0" stroke="#f1f6fa" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      (h > 0.7 ? '<ellipse cx="' + (X + 16) + '" cy="' + (Y + 9) + '" rx="3.2" ry="2.6" fill="#4d7a33" stroke="' + OL + '" stroke-width=".8"/><circle cx="' + (X + 15) + '" cy="' + (Y + 8.6) + '" r=".9" fill="#f8f9fa"/>' : '');   // une boule de gui
+  }
   function arbre(X, Y, h) {
-    var p = FEUILLES[Math.floor(h * 3)], dx = f((h - 0.5) * 4), c = [[X + 9 + dx, Y + 12, 9.5], [X + 23 + dx, Y + 12, 9.5], [X + 16 + dx, Y + 2, 11], [X + 16 + dx, Y + 15, 9]];
+    if (SAISON === 'hiver') return arbreNu(X, Y, h);
+    var p = (FEUILLES_SAISON[SAISON] || FEUILLES)[Math.floor(h * 3)], dx = f((h - 0.5) * 4), c = [[X + 9 + dx, Y + 12, 9.5], [X + 23 + dx, Y + 12, 9.5], [X + 16 + dx, Y + 2, 11], [X + 16 + dx, Y + 15, 9]];
     return '<ellipse cx="' + (X + 18) + '" cy="' + (Y + 29) + '" rx="14" ry="4" fill="rgba(10,20,5,.32)"/>' +
       '<path d="M' + (X + 11.5) + ' ' + (Y + 31) + 'q2.5-2 2.5-8v-6h5v6q0 6 2.5 8z" fill="#6b4626" stroke="' + OLB + '" stroke-width="1.3" stroke-linejoin="round"/>' +
       '<path d="M' + (X + 17.5) + ' ' + (Y + 20) + 'v9" stroke="#4a2e17" stroke-width="1.2"/>' +
@@ -229,7 +248,8 @@ var VLD = (function () {
       '<circle cx="' + f(X + 20 + +dx) + '" cy="' + (Y + 16) + '" r="7.5" fill="' + p[0] + '" opacity=".8"/><circle cx="' + f(X + 26 + +dx) + '" cy="' + (Y + 13) + '" r="5" fill="' + p[0] + '" opacity=".8"/>' +
       '<circle cx="' + f(X + 13 + +dx) + '" cy="' + (Y + 0) + '" r="6" fill="' + p[2] + '"/><circle cx="' + f(X + 7 + +dx) + '" cy="' + (Y + 9) + '" r="4.5" fill="' + p[2] + '"/>' +
       '<circle cx="' + f(X + 11 + +dx) + '" cy="' + (Y - 2) + '" r="2.6" fill="' + p[3] + '"/><circle cx="' + f(X + 5.5 + +dx) + '" cy="' + (Y + 7.5) + '" r="1.8" fill="' + p[3] + '"/>' +
-      (h > 0.8 ? '<circle cx="' + f(X + 21 + +dx) + '" cy="' + (Y + 8) + '" r="1.9" fill="#e03131" stroke="#7a1010" stroke-width=".6"/><circle cx="' + f(X + 12 + +dx) + '" cy="' + (Y + 14) + '" r="1.9" fill="#e03131" stroke="#7a1010" stroke-width=".6"/><circle cx="' + f(X + 24 + +dx) + '" cy="' + (Y + 17) + '" r="1.9" fill="#e03131" stroke="#7a1010" stroke-width=".6"/>' : '');
+      (SAISON === 'printemps' && h > 0.35 ? [[8, 2], [20, 6], [25, 13], [12, 12], [17, -4], [5, 10]].map(b => '<circle cx="' + f(X + b[0] + +dx) + '" cy="' + (Y + b[1]) + '" r="1.7" fill="' + (h > 0.7 ? '#fff0f6' : '#fcc2d7') + '" stroke="#d6336c" stroke-width=".4"/>').join('') : '') +
+      (SAISON === 'printemps' || SAISON === 'automne' ? '' : h > 0.8 ? '<circle cx="' + f(X + 21 + +dx) + '" cy="' + (Y + 8) + '" r="1.9" fill="#e03131" stroke="#7a1010" stroke-width=".6"/><circle cx="' + f(X + 12 + +dx) + '" cy="' + (Y + 14) + '" r="1.9" fill="#e03131" stroke="#7a1010" stroke-width=".6"/><circle cx="' + f(X + 24 + +dx) + '" cy="' + (Y + 17) + '" r="1.9" fill="#e03131" stroke="#7a1010" stroke-width=".6"/>' : '');
   }
   function sapin(X, Y, h) {
     var c = h > 0.5 ? ['#1f4a29', '#2b6638', '#3d8a4c'] : ['#1d4526', '#285f34', '#378046'];
@@ -242,15 +262,16 @@ var VLD = (function () {
   }
   function buisson(X, Y, h) {
     var c = [[X + 9, Y + 20, 8], [X + 23, Y + 20, 8], [X + 16, Y + 14, 9]];
-    return '<ellipse cx="' + (X + 17) + '" cy="' + (Y + 28) + '" rx="14" ry="3.2" fill="rgba(10,20,5,.28)"/>' + boules(c, '#4c9a3c', OL, 1.5) +
-      '<circle cx="' + (X + 20) + '" cy="' + (Y + 22) + '" r="6" fill="#3b7f2f" opacity=".8"/><circle cx="' + (X + 13) + '" cy="' + (Y + 11) + '" r="4" fill="#6cb854"/><circle cx="' + (X + 7) + '" cy="' + (Y + 17) + '" r="2.5" fill="#6cb854"/>' +
-      (h > 0.45 ? [[9, 19], [21, 22], [18, 13], [25, 17]].map(b => '<circle cx="' + (X + b[0]) + '" cy="' + (Y + b[1]) + '" r="1.9" fill="#7048e8" stroke="#2b1a5c" stroke-width=".6"/>').join('') : '');
+    var k = SAISON === 'automne' ? ['#c8742a', '#9a4f1c', '#e8a04a'] : SAISON === 'hiver' ? ['#7d8f78', '#5f7260', '#e9f0f5'] : ['#4c9a3c', '#3b7f2f', '#6cb854'];
+    return '<ellipse cx="' + (X + 17) + '" cy="' + (Y + 28) + '" rx="14" ry="3.2" fill="rgba(10,20,5,.28)"/>' + boules(c, k[0], OL, 1.5) +
+      '<circle cx="' + (X + 20) + '" cy="' + (Y + 22) + '" r="6" fill="' + k[1] + '" opacity=".8"/><circle cx="' + (X + 13) + '" cy="' + (Y + 11) + '" r="4" fill="' + k[2] + '"/><circle cx="' + (X + 7) + '" cy="' + (Y + 17) + '" r="2.5" fill="' + k[2] + '"/>' +
+      (SAISON === 'hiver' ? '' : h > 0.45 ? [[9, 19], [21, 22], [18, 13], [25, 17]].map(b => '<circle cx="' + (X + b[0]) + '" cy="' + (Y + b[1]) + '" r="1.9" fill="#7048e8" stroke="#2b1a5c" stroke-width=".6"/>').join('') : '');
   }
   function haie(X, Y, h, gauche, droite) {
     var x1 = X + (gauche ? -1 : 2), x2 = X + (droite ? 33 : 30);
     return '<rect x="' + x1 + '" y="' + (Y + 12) + '" width="' + (x2 - x1) + '" height="18" rx="' + (gauche && droite ? 0 : 6) + '" fill="' + OL + '"/>' +
       '<rect x="' + (x1 + 1) + '" y="' + (Y + 13) + '" width="' + (x2 - x1 - 2) + '" height="16" rx="5" fill="#3f8a34"/>' +
-      boules([[X + 8, Y + 12, 7.5], [X + 24, Y + 12, 7.5], [X + 16, Y + 9, 7]], '#4c9a3c', OL, 1.4) +
+      boules([[X + 8, Y + 12, 7.5], [X + 24, Y + 12, 7.5], [X + 16, Y + 9, 7]], SAISON === 'automne' ? '#8f9a3a' : SAISON === 'hiver' ? '#4f7f4a' : '#4c9a3c', OL, 1.4) +
       '<circle cx="' + (X + 11) + '" cy="' + (Y + 7) + '" r="3" fill="#6cb854"/><circle cx="' + (X + 25) + '" cy="' + (Y + 9) + '" r="2.3" fill="#6cb854"/>' +
       '<rect x="' + (x1 + 1) + '" y="' + (Y + 24) + '" width="' + (x2 - x1 - 2) + '" height="5" fill="#2f6f28"/>' +
       (h > 0.55 ? '<circle cx="' + (X + 10) + '" cy="' + (Y + 16) + '" r="1.8" fill="#fff" stroke="#adb5bd" stroke-width=".5"/><circle cx="' + (X + 22) + '" cy="' + (Y + 19) + '" r="1.8" fill="#ffd43b" stroke="#b08900" stroke-width=".5"/>' : '');
@@ -1055,13 +1076,18 @@ var VLD = (function () {
            '<radialGradient id="vl-vig" cx="50%" cy="52%" r="72%"><stop offset="58%" stop-color="#1a1208" stop-opacity="0"/><stop offset="100%" stop-color="#1a1208" stop-opacity=".55"/></radialGradient>' +
            '<linearGradient id="vl-soleil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c4" stop-opacity=".18"/><stop offset=".5" stop-color="#fff2c4" stop-opacity="0"/><stop offset="1" stop-color="#3a2410" stop-opacity=".16"/></linearGradient></defs>');
     // Herbe : deux verts en damier très doux, taches plus sombres, brins et petites fleurs ; sous-bois sombre sous les arbres
+    SAISON = ctx.saison || '';
+    var HERBE_SAISON = { printemps: ['#7dbb55', '#77b450', '#93cc68', '#5e9a3e', '#2f5a28', '#33612b'],
+                         ete: ['#8fb24e', '#89ab4a', '#a7c160', '#6f9136', '#2f5426', '#345a29'],
+                         automne: ['#8ea54c', '#889e48', '#b39a4a', '#6b8236', '#3a4a22', '#3f5025'],
+                         hiver: ['#8fa98a', '#89a384', '#c9d8d2', '#6e8a68', '#2f4a32', '#334f36'] };
     var HERBE = marais ? ['#6a9446', '#648c43', '#7a6c42', '#4d7a33', '#2a4a2c', '#2e5030']
       : sol === 'roche' ? ['#a39b8a', '#9d9584', '#eef3f7', '#7d8a5a', '#4b4844', '#524f4a']
       : sol === 'neige' ? ['#edf2f6', '#e6edf3', '#d3e0ea', '#c9d6e0', '#4f5b66', '#56626c']
       : sol === 'alpage' ? ['#7fbf5a', '#79b855', '#8ccb63', '#5a9a3b', '#3d4f3a', '#435640']
       : sol === 'colline' ? ['#a3bf5f', '#9cb85a', '#b3c96f', '#728f3a', '#4f5a33', '#566238']
       : brumeuse ? ['#5f9a54', '#5a944f', '#6aa35e', '#4a8040', '#22412a', '#264730']
-      : ['#77b052', '#71a94d', '#679e45', '#5a913b', '#2f5a28', '#33612b'];
+      : HERBE_SAISON[SAISON] || ['#77b052', '#71a94d', '#679e45', '#5a913b', '#2f5a28', '#33612b'];
     s.push('<rect width="352" height="288" fill="' + HERBE[0] + '"/>');
     for (y = 0; y < VL.H; y++) for (x = 0; x < VL.W; x++) {
       var gx = x0 + x, gy = y0 + y; t = tu(gx, gy); X = x * T; Y = y * T; h = VL.hash(gx, gy);
@@ -1078,6 +1104,10 @@ var VLD = (function () {
       if (sol === 'alpage' && h2 > 0.9) { s.push(edelweiss(X + 10 + h * 12, Y + 12 + h2 * 6)); continue; }
       s.push('<path d="M' + f(X + 4 + h2 * 20) + ' ' + f(Y + 26 - h * 14) + 'l1.5-4.5 1.5 4.5 1.5-3.5M' + f(X + 18 - h * 10) + ' ' + f(Y + 12 + h2 * 14) + 'l1.5-4 1.5 4" stroke="' + HERBE[3] + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>');
       if (marais && h2 < 0.14) s.push('<ellipse cx="' + f(X + 10 + h * 12) + '" cy="' + f(Y + 22 - h * 8) + '" rx="5" ry="2.4" fill="#4d6a5a" opacity=".55"/><ellipse cx="' + f(X + 9 + h * 12) + '" cy="' + f(Y + 21.5 - h * 8) + '" rx="2" ry=".8" fill="#9cc9b4" opacity=".6"/>');   // une flaque
+      var ordinaire = !marais && !sol && !brumeuse;
+      if (ordinaire && SAISON === 'automne' && h2 < 0.32) [[5, 9, 20], [19, 21, -35], [12, 27, 60]].forEach((q, k) => { if (VL.hash(gx, gy, 30 + k) < 0.55) s.push('<path transform="translate(' + f(X + q[0] + h * 6) + ' ' + f(Y + q[1] - h2 * 6) + ') rotate(' + q[2] + ')" d="M-2.6 0q2.6-2.4 5.2 0q-2.6 2.4-5.2 0z" fill="' + ['#d9480f', '#f08c00', '#c92a2a'][k] + '"/>'); });
+      if (ordinaire && SAISON === 'printemps' && h2 > 0.7 && h2 <= 0.88) s.push('<circle cx="' + f(X + 22 - h * 12) + '" cy="' + f(Y + 8 + h2 * 10) + '" r="1.5" fill="' + ['#f783ac', '#ffd43b', '#b197fc', '#fff'][Math.floor(h * 4)] + '"/><circle cx="' + f(X + 22 - h * 12) + '" cy="' + f(Y + 8 + h2 * 10) + '" r=".55" fill="#f59f00"/>');
+      if (ordinaire && SAISON === 'hiver' && h2 < 0.4) s.push('<path d="M' + f(X + 5 + h2 * 40) + ' ' + f(Y + 12 + h * 12) + 'h3M' + f(X + 6.5 + h2 * 40) + ' ' + f(Y + 10.5 + h * 12) + 'v3" stroke="#f8fbff" stroke-width=".8" opacity=".9"/>');
       if (h2 > 0.88) s.push('<circle cx="' + f(X + 6 + h * 20) + '" cy="' + f(Y + 6 + h2 * 16) + '" r="1.3" fill="' + (marais ? '#e9e3ff' : sol === 'alpage' ? '#ffd43b' : '#fff8e7') + '"/>');
     }
     // Ombre du sous-bois sur l'herbe qui le touche (les bois font comme les murs du Donjon)

@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.89';
+const VERSION = '5.90';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.89';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.90', 'Vallée', 'La Vallée suit la saison : fleurs au printemps, feuilles rousses à l\'automne, arbres nus l\'hiver. Et les couleurs des habits se voient chez les amis.'],
   ['5.89', 'Mini-golf', 'Deux nouveaux parcours : la forêt d\'automne et la montagne, avec des obstacles inédits (tourbillons, portillons à sens unique, congères, bandes élastiques).'],
   ['5.88', 'Mini-golf', 'Les parcours se publient en ligne depuis l\'éditeur (admin) : jardin et plage retouchés, et de nouveaux parcours de 1 à 18 trous. Un trou modifié repart sans record.'],
   ['5.87', 'Mini-golf', 'Essai d\'un trou de l\'éditeur : « Arrêter » ramène à l\'éditeur.'],
@@ -806,6 +807,12 @@ var Registre = (function () {
     });
     return s;
   }
+  // Les couleurs choisies des habits portés : { id: '#rrggbb' } (même calcul que CP.teintesPortees, sans charger le compagnon)
+  function teintesPortees(a) {
+    var r = {}, t = a.teintes || {}, p = a.porte || {};
+    Object.keys(p).forEach(function (k) { var id = p[k]; if (/^#[0-9a-f]{6}$/i.test(t[id] || '')) r[id] = t[id].toLowerCase(); });
+    return r;
+  }
   // Ma fiche, telle que les amis la verront (null : pas encore de pseudo)
   function fiche() {
     var p = lireStockage('desdale-profil') || {}, a = lireStockage('compagnon-animal');
@@ -814,6 +821,8 @@ var Registre = (function () {
     var profil = { c: /^#[0-9a-f]{6}$/i.test(p.couleur || '') ? p.couleur : '', e: String(p.emoji || '').slice(0, 8) };
     if (groupe()) profil.g = groupe();
     if (a && a.espece) profil.cp = { e: a.espece, c: a.couleur, n: String(a.nom || '').slice(0, 16), p: a.porte || {}, ne: a.ne || 0 };
+    // Les couleurs choisies des habits portés (5.90) : les amis les voient dans la Vallée et le quartier
+    if (a && a.espece) { var tp = teintesPortees(a); if (Object.keys(tp).length) profil.cp.t = tp; }
     // La façade de ma maison dans le quartier des amis (4.35)
     var fa = lireStockage('vallee-facade');
     if (a && a.espece && fa && fa.maison && typeof fa.maison === 'object' && JSON.stringify(fa.maison).length < 1200) profil.f = fa.maison;

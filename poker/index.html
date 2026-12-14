@@ -1335,7 +1335,7 @@
           var c = this.cpTable[s.nom];
           if (!c || typeof CP === 'undefined') return '';
           var cle = s.nom + JSON.stringify(c), cache = this._avatars || (this._avatars = {});
-          if (!cache[cle]) { try { cache[cle] = '<svg viewBox="0 -6 200 216">' + CP.dessin({ espece: c.e, couleur: c.c, porte: c.p || {} }, 'content', false) + '</svg>'; } catch (x) { cache[cle] = ''; } }
+          if (!cache[cle]) { try { cache[cle] = '<svg viewBox="0 -6 200 216">' + CP.dessin(CP.animalDe(c), 'content', false) + '</svg>'; } catch (x) { cache[cle] = ''; } }
           return cache[cle];
         },
         dessinRobot: function(nom) {

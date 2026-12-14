@@ -1254,7 +1254,7 @@
         avatarFiche: function(f) {
           var p = f.profil || {}, c = p.cp, d = '';
           if (c && c.e && typeof CP !== 'undefined') {
-            try { d = '<svg viewBox="0 -6 200 216">' + CP.dessin({ espece: c.e, couleur: c.c, porte: c.p || {} }, 'content', false) + '</svg>'; } catch (e) { d = ''; }
+            try { d = '<svg viewBox="0 -6 200 216">' + CP.dessin(CP.animalDe(c), 'content', false) + '</svg>'; } catch (e) { d = ''; }
           }
           return { couleur: /^#[0-9a-f]{6}$/i.test(p.c || '') ? p.c : '#7d8a94', emoji: p.e || '', initiale: String(f.pseudo || '?').charAt(0).toUpperCase(), dessin: d };
         },
