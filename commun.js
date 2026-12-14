@@ -3,7 +3,7 @@
 // Les clés de stockage gardent l'ancien préfixe "brillant-" : les réglages déjà faits sont conservés.
 
 // Numéro de version affiché (à augmenter à chaque mise en ligne, avec brilliant/index.html et sw.js)
-const VERSION = '5.93';
+const VERSION = '5.94';
 
 // ---------- Nouveautés (2.87, demandé par l'utilisateur) ----------
 // Une ligne très brève par mise en ligne (la plus récente en haut) : l'accueil les montre une seule fois, dans une petite fenêtre,
@@ -11,6 +11,7 @@ const VERSION = '5.93';
 // Version des parcours du mini-golf (5.65 : refaits) : les scores et records d'une autre version sont effacés ou ignorés
 const GOLF_PARCOURS_V = 4;   // 3 : jardin refait en profondeur (5.69) ; 4 : plage (5.70)
 const NOUVEAUTES = [
+  ['5.94', 'Whist', 'Symboles des couleurs plus grands pendant les enchères et dans le rappel de l\'atout.'],
   ['5.93', 'Whist', 'Les règles de Whisthub : paliers d\'enchères, leur barème, tour de passe qui double la donne suivante.'],
   ['5.92', 'Nouveau jeu', 'Whist belge à quatre : emballage, misère, piccolo, abondance… seul contre l\'ordinateur ou entre amis.'],
   ['5.91', 'Vallée', 'Les Terres suivent la saison : prés fleuris au printemps, côte et plage l\'été, bois roux l\'automne, sommets enneigés l\'hiver.'],
