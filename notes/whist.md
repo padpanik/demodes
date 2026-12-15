@@ -35,6 +35,7 @@
   **Fenêtre des contrats** (« Plus fort… », bouton ?, ou le titre) : les 9 contrats, but, détail, points, étiquettes « Possible » / « La plus forte » / « En jeu », boutons d'annonce
   avec couleur et palier (`contratsAff`). Misère étalée et grand chelem demandent confirmation. Trou : 4 boutons d'atout (garder = 8 plis, changer = 9).
   Cartes : `whist/whist-cartes.js` (`WC.svg`, dessin du Poker, lettres R, D, V, **fond uni** : un dégradé à identifiant disparaît).
+- **5.95 (signalé par l'utilisateur)** : le whist tourne dans le sens des aiguilles d'une montre : le suivant est à gauche (`places`, angle 90 + rel × 90 ; le Tarot reste à droite).
 - **5.94 (demandé par l'utilisateur)** : symboles des couleurs agrandis pendant les enchères (annonces des sièges, centre, boutons, fenêtre des contrats) et dans le rappel de l'atout en haut.
 - **Tests** (5.93) : simulation 3 000 donnes par paire de niveaux sans erreur ; navigateur 360 × 800 : solo sur 3 donnes, proposition sans réponse (bouton Seul), petite misère « moi aussi » + écart,
   misère étalée ; salon à deux téléphones + deux ordinateurs jusqu'au bilan (scores identiques des deux côtés).

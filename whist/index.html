@@ -519,7 +519,7 @@
     const NOM_JEU = 'Whist';
     function copie(o) { return JSON.parse(JSON.stringify(o)); }
     function estOrdi(n) { return estNomOrdi(n); }
-    // Autour de la table ovale : moi en bas, le jeu tourne vers la droite
+    // Autour de la table ovale : moi en bas, le jeu tourne dans le sens des aiguilles d'une montre (le suivant est à ma gauche)
     const CENTRE = { x: 50, y: 48 };
 
     // ================== RÉSEAU ==================
@@ -608,7 +608,7 @@
         places: function() {
           var e = this.e, n = 4, k0 = Math.max(0, e.joueurs.indexOf(this.moiJ)), P = {};
           e.joueurs.forEach((j, i) => {
-            var rel = (i - k0 + n) % n, a = (90 - rel * 360 / n) * Math.PI / 180;
+            var rel = (i - k0 + n) % n, a = (90 + rel * 360 / n) * Math.PI / 180;
             var x = 50 + 41 * Math.cos(a), y = 49 + 41 * Math.sin(a);
             var bas = rel === 0 ? 0 : y > 40 ? 6 : 4;
             P[j] = { x: Math.max(12, Math.min(88, x)), y: Math.max(12, Math.min(89, y)), cx: CENTRE.x + 0.47 * (x - CENTRE.x), cy: CENTRE.y + 0.45 * (y - CENTRE.y) + bas };
